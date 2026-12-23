@@ -72,6 +72,14 @@ test('a read gives its answer as data: the whole of it, a copy the document does
   tree[0].children[0].tag = 'x-changed'; read('theme').data.tokens['--x'] = '1'; for (const s of Object.values(read(`states @${session.doc.screens[0].id}`).data)) s.patches.x = {};
   assert.equal(session.digest(), before, 'changing what a read gave changes no document');
 });
+test('a refused line makes no file where there was none, from a person or an agent; one that applies or proposes does, and a file that is there keeps its refusals', async () => {
+  const file = join(dir, 'typo.json');
+  assert.equal((await run([file, 'nonsense here'])).code, 1); assert.equal(existsSync(file), false);
+  const rpc = (tool, args) => Readable.from([JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool, arguments: args } }) + '\n']), sink = { write: () => true };
+  await run([file, 'mcp'], { input: rpc('edit', { lines: ['nonsense here'], why: 'x' }), output: sink }); assert.equal(existsSync(file), false);
+  await run([file, 'mcp'], { input: rpc('edit', { lines: ['screen add @home "Home"'], why: 'start' }), output: sink }); assert.equal(existsSync(file), true);
+  await run([file, 'nonsense here']); assert.ok(JSON.parse(readFileSync(file, 'utf8')).script.includes('# refused (unknown-command): nonsense here'));
+});
 test('diff: two files\' documents compared whole, exit 0 either way; it writes neither, and a file that is not there is refused, not taken as empty', async () => {
   const a = join(dir, 'before.json'), b = join(dir, 'after.json');
   await run([a, '-'], { stdin: () => CHECKOUT }); writeFileSync(b, readFileSync(a));

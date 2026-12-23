@@ -11,7 +11,7 @@
  * refusal ends the turn with the words "The model declined this request."; an answer the API refuses throws a ChatError with its message.
  * The request (Messages API, read 2026-12-18): adaptive thinking at an effort, server-side fallbacks on Opus and Sonnet, `tool_choice` auto.
  */
-import { open, save } from './store.mjs';
+import { open, keep } from './store.mjs';
 import { TOOLS, render } from '../session.js';
 import { Refusal } from '../document.js';
 
@@ -44,7 +44,7 @@ export function createChat({ file, world, key, model = 'sonnet', effort = 'mediu
   /** @type {any[]} */ const messages = [];
   let running = false;
   /** One tool call on the file, as the MCP door makes it. @param {string} name @param {any} input */
-  const act = (name, input) => { const { session } = open(file, { world, caller: 'agent', surface: 'mcp', random }), before = session.script(), r = session.dispatch(name, input ?? {}); if (session.script() !== before) save(file, session); return r; };
+  const act = (name, input) => { const { session } = open(file, { world, caller: 'agent', surface: 'mcp', random }), before = session.script(), r = session.dispatch(name, input ?? {}); keep(file, session, before); return r; };
   /** @param {string} text @param {{ onStep?: (step: any) => void }} [options] */
   async function ask(text, { onStep } = {}) {
     if (running) throw new ChatError('the model is still answering the last message');

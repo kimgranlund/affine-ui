@@ -4,6 +4,7 @@
  *
  *   open(path, { world, caller, surface }) → { session, existed, notes }
  *   save(path, session)
+ *   keep(path, session, before)   saves where an act changed the script since `before`; a refused line alone makes no new file
  *   compare([before, after], { world }) → { same, files: [{ file, digest }, …], notes, diff }   two files' documents; a path with no file is refused
  *   compared(result) → string   the same as text
  *
@@ -33,6 +34,11 @@ export function save(path, session) {
   const tmp = `${path}.tmp-${process.pid}`;
   writeFileSync(tmp, JSON.stringify(session.save(), null, 1) + '\n');
   renameSync(tmp, path);
+}
+/** After an act: a file that exists keeps its refusals too (the script is the record), a path with none gets a file only once a line was applied or proposed, so a mistyped command leaves nothing behind. @param {string} path @param {ReturnType<typeof createSession>} session @param {string} before the script ahead of the act */
+export function keep(path, session, before) {
+  const script = session.script(); if (script === before) return;
+  if (existsSync(path) || script.split('\n').some((l) => l.trim() && (!l.startsWith('#') || l.startsWith('# proposed ')))) save(path, session);
 }
 /** @param {string[]} files the one before and the one after @param {{ world: any }} options */
 export function compare(files, { world }) {

@@ -17,7 +17,7 @@
  * With --json (`<file> --json '<line>'`, a script, diff or describe too), one object on the standard output whatever happens: { ok, file, digest, notes, results }, each result whole (session.js, Result), or { ok: false, failed, code, teach } where it could not run.
  * `cli(argv, io)` is the whole door, with the world, the streams and the random source handed in, so a check runs it without a process.
  */
-import { open, save, compare, compared } from './store.mjs';
+import { open, keep, compare, compared } from './store.mjs';
 import { createMcp, serveStdio } from './mcp.mjs';
 import { createPreview, servePreview } from './preview.mjs';
 import { createChat, keyFrom } from './model.mjs';
@@ -45,7 +45,7 @@ export async function cli(argv, { world, out, err, stdin, input, output, random,
     }
     if (rest[0] === 'mcp' && rest.length === 1) {
       open(file, { world, caller: 'agent', surface: 'mcp', random }); // refuse a broken file before serving it
-      const mcp = createMcp({ version: world.version ?? '0.0.0', call(tool, toolInput) { const { session } = open(file, { world, caller: 'agent', surface: 'mcp', random }), before = session.script(), r = session.dispatch(tool, toolInput); if (session.script() !== before) save(file, session); return r; } });
+      const mcp = createMcp({ version: world.version ?? '0.0.0', call(tool, toolInput) { const { session } = open(file, { world, caller: 'agent', surface: 'mcp', random }), before = session.script(), r = session.dispatch(tool, toolInput); keep(file, session, before); return r; } });
       return await serveStdio(mcp, { input, output }), 0;
     }
     // A checkout's world links /tokens/ and /kit/ under base=/, so the preview serves those folders; an installed package's world names CDN addresses.
@@ -69,7 +69,7 @@ export async function cli(argv, { world, out, err, stdin, input, output, random,
       for (const r of session.run(line, { plan })) { results.push(r); if (!json) (r.ok ? out : err)(render(r) + '\n'); }
       if (results.at(-1)?.ok === false) break;
     }
-    const ok = results.every((r) => r.ok); if (!plan && session.script() !== before) save(file, session);
+    const ok = results.every((r) => r.ok); if (!plan) keep(file, session, before);
     if (json) print({ ok, file, digest: session.digest(), notes, results });
     return ok ? 0 : 1;
   } catch (e) {
