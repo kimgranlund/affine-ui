@@ -49,6 +49,7 @@ export const FUNCTION_GROUPS = [
   ] },
   { id: 'fn-color', modules: [
     { from: '@affine-ui/tokens/scale.js', src: 'tokens/scale.js', list: { colorScale: 'Twelve steps, their alphas and the text on step 9, for light and dark, from one colour. With `neutral`, the colour only tints a grey.', scaleCss: 'Writes a scale as the tokens the kit reads, for a stylesheet after the token files.', hexOf: 'An OKLCH colour as `#rrggbb`.' } },
+    { from: '@affine-ui/tokens/values.js', src: 'tokens/values.js', list: { tokenValues: 'Every length in px as a number at a font size, by its CSS name, with no browser. Constants you pass, or a whole design, move what derives from them.' } },
     { from: '@affine-ui/tokens/theme.js', src: 'tokens/theme.js', list: { themeCss: 'A design as a theme\'s stylesheet, the file `affine-ui-theme` writes. Throws an error that names every fault.', themeAttributes: 'What the page\'s root carries for that theme: its name, and a material or a scheme where the design has one.' } },
   ] },
   { id: 'fn-agent', modules: [
@@ -123,7 +124,6 @@ export const PAYLOADS = {
 /** The roadmap, in the order suggested: functions that do not exist. Each says what today's code cannot do; none is decided. A row goes when its function is listed above. */
 export const ROADMAP_LEDE = 'Suggestions, most useful first. None of these exists yet, and none is decided.';
 export const ROADMAP = [
-  { name: '`tokenValues(size, constants)`', does: 'Every length as a number at a text size, with no browser.', why: 'A test, a native app or a drawing tool has to load a page to measure one.' },
   { name: '`affine-ui-validate --json`', does: 'The findings as data.', why: '`validate()` returns them, but the command prints sentences a script must read back.' },
   { name: '`affine-ui-compose --json`', does: 'A line\'s whole result as data.', why: 'The command and the MCP tools answer in text; only JavaScript sees the result.' },
   { name: '`import page.html`', does: 'A Compose line that turns an existing page into a screen.', why: 'The `markup` line adds a fragment to a screen; a page has to be cut up by hand.' },

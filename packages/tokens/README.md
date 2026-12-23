@@ -49,7 +49,8 @@ You see `dist/main.css` holding the same system. Vite, Rollup and the others res
 | `groups/<id>.css` | You want one token group alone (`control`, `radius`, `type`, `small`, `levels`, `tiers`, `layout`, `popup`, `page`, `elevation`, `color`, `materials`, `motion`). A group that reads another's properties holds that group first, so each file loads alone and any combination works in any order. Use them or the system files, not both. |
 | `registry.json` | You want what each token is for: every group (its system, layers and file), each token's value or formula and its line in F (`2F - 8`), what it is for, when not to use it and what to use instead, and every theme with the attributes its root needs and what it overrides. |
 | `scale.js`, `scale.data.js` | You want a whole scale from one colour, your brand's: `colorScale('#0f766e')` (below). The data file holds the source families it is shaped by. |
-| `theme.js`, `theme.data.js` | You want a theme of your own from JavaScript, in a build or a page: `themeCss({ accent: '#0f766e' })` (below). The data file holds the constants, families and themes it reads. |
+| `theme.js`, `theme.data.js` | You want a theme of your own from JavaScript, in a build or a page: `themeCss({ accent: '#0f766e' })` (below). The data file holds the constants, families and themes it reads; `design.js` and `calc.js` are its and `values.js`'s own parts. |
+| `values.js` | You want the lengths as numbers with no browser, for a test, a native app or a drawing tool: `tokenValues(14)['--control-height']` is 30 (below). |
 | `light.tokens.json`, `dark.tokens.json` | A tool reads the W3C Design Tokens format (Format and Color modules 2025.10), one file per scheme (below). |
 | `bin/theme.mjs` | You want a theme of your own, from a design as JSON or a jig change set: run it as `npx --yes -p @affine-ui/tokens affine-ui-theme` (below). |
 | `llms.txt` | You read the CDN folder and want where to start: the catalog's index first, then this package's main files and the other packages' `llms.txt`. |
@@ -66,6 +67,19 @@ const css = scaleCss('accent', colorScale('#0f766e'));
 `colorScale(color, { neutral })` gives `{ light, dark }`, each with steps `1` to `12`, their alphas `a1` to `a12`, and `contrast`, the text on step 9. `scaleCss(name, scale)` writes them as `--color-<name>-1` and on, for a stylesheet linked after the token files; the names the system reads are `neutral`, `accent`, `critical`, `warning`, `success` and `information`. It needs no browser, so it runs in a build or in a page.
 
 Step 9 is your colour itself, except in a scheme whose page it would sink into: a deep colour is lightened in the dark scheme, a pale one darkened in the light. With `{ neutral: true }` the colour only tints a grey. Nothing measures contrast: check a text pair you depend on.
+
+## The lengths as numbers
+
+```js
+import { tokenValues } from '@affine-ui/tokens/values.js';
+
+tokenValues(14)['--control-height']; // 30
+tokenValues(16, { '--control-mg': 1.2 })['--control-height']; // the same control, roomier
+```
+
+`tokenValues(size, constants)` gives every token that is a length, in px, by its CSS name. `size` is the font size F of the scope, any number above 0. `constants` holds what a page changes: constants, or a whole design (below), whose `theme`, `spacing` and `curvature` set constants; its own `F` and its colours are not read. `{ '--tiers-base': 1.5 }` gives the content tier's spacing (2 the brand tier's); a tier also makes the text larger, so add that to `size`.
+
+The numbers are the formulas' own, never rounded. It needs no browser. A constant that does not fit throws an `Error` that names each fault.
 
 ## Tokens as DTCG JSON
 

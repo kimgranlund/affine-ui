@@ -81,8 +81,9 @@ test('every default and every theme\'s value is one its constant takes; text tha
   for (const v of ['', 'fast', 'cubic-bezier(2, 0, 0, 1)', 'cubic-bezier(0, 0, 1)', 'steps(0)', 'ease; x', 'var(--e)']) assert.notEqual(ease.test(v), '', v);
 });
 test('themeCss, in the repo and in the package, writes the same file with no page and no file read, and throws what the command says', async () => {
-  const { version } = JSON.parse(await read('package.json')), pkg = await read('dist/packages/tokens/theme.js');
-  assert.deepEqual([...pkg.matchAll(/\bfrom\s*"([^"]+)"/g)].map((m) => m[1]).sort(), ['./scale.js', './theme.data.js']);
+  const { version } = JSON.parse(await read('package.json'));
+  const imports = async (f) => [...(await read(`dist/packages/tokens/${f}`)).matchAll(/^import .*from\s*["']([^"']+)["'];/gm)].map((m) => m[1]).sort();
+  assert.deepEqual([await imports('theme.js'), await imports('design.js')], [['./design.js', './theme.data.js'], ['./scale.js']]);
   for (const file of ['tokens/theme.js', 'dist/packages/tokens/theme.js']) {
     const { themeCss, themeAttributes } = await import(at(file));
     for (const object of [{ F: 16, accent: '#0f766e', neutral: 'sage', curvature: 0.5, '--elevation-ratio': 3 }, { critical: 'ruby' }, ...THEMES.map((t) => ({ theme: t.id, spacing: 2, scheme: 'dark' }))]) {

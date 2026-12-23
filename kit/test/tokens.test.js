@@ -1,5 +1,6 @@
 import { html } from '../core/html.js';
 import { stage, eq, test, data, color, mount } from './harness.js';
+import { tokenValues } from '../../tokens/values.js';
 
 // The colour source (tokens/color/source/radix/<family>.json, the user's HCT boards, D78; a pass-through, D74): the expected values are each file's own css (Display P3, the default) or srgb.css (the sRGB companion), read from it, never copied. The families are the ones
 // tokens.palettes.css names (its --<family>-1), each fetched from the source folder, so a family the build drops or the folder lacks fails here.
@@ -214,4 +215,19 @@ await test('tokens: each surface sets the fills of its level on itself, so a par
     eq([getComputedStyle(document.querySelector('ui-card')).backgroundColor, getComputedStyle(document.querySelector('ui-card[level="dialog"]')).backgroundColor], r('over-1', 'over-2'), `${scheme}: the card paints over-1, at level dialog over-2`);
   }
   eq(getComputedStyle(document.getElementById('c')).backgroundColor !== getComputedStyle(document.getElementById('p')).backgroundColor, true, 'dark: a card\'s --color-fill-up is not the page\'s, so the card declares its own');
+});
+
+// tokens/values.js works a length out with no browser; here the browser says what it is. A length may be negative, so each is read as a margin.
+await test('tokens: tokenValues gives every length the browser computes, at 10, 14, 16 and 22px, in each space tier and with constants moved', async () => {
+  const cases = [...[10, 14, 16, 22].map((F) => [F, {}]), ...[1.5, 2].map((t) => [16, { '--tiers-base': t }]), [14, { '--control-mg': 1.2, '--radius-slope': 2, '--radius-offset': '0px', '--control-slot-slope': 2.5, '--page-factor': 2, '--type-floor': '20px' }]];
+  const bad = []; let read = 0;
+  for (const [F, constants] of cases) {
+    const values = tokenValues(F, constants);
+    const box = await mount(`<div class="scope" style="font-size:${F}px;${Object.entries(constants).map(([k, v]) => `${k}:${v}`).join(';')}">${Object.keys(values).map((name) => `<i data-name="${name}" style="display:block;margin-left:var(${name})"></i>`).join('')}</div>`);
+    for (const el of box.querySelectorAll('i')) {
+      const got = parseFloat(getComputedStyle(el).marginLeft), want = values[el.dataset.name]; read++;
+      if (!(Math.abs(got - want) < 0.02)) bad.push(`${el.dataset.name} at ${F}px ${JSON.stringify(constants)}: ${got}, tokenValues ${want}`);
+    }
+  }
+  eq([bad, read > 700], [[], true], `${read} lengths read`);
 });

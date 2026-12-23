@@ -1,6 +1,6 @@
 /**
  * design.js: a design as one flat JSON object, read, checked and written as a theme's stylesheet. A page that edits designs, theme.js and the command `affine-ui-theme` all use it, so they take the same JSON and write the same file.
- * It touches no page and no file. The package holds it only inside `theme.js` and `bin/theme.mjs`.
+ * It touches no page and no file. The package holds it for `theme.js` and `values.js`, and inside `bin/theme.mjs`.
  *
  *   { "F": "16px", "scheme": "dark", "theme": "glass", "accent": "#0f766e", "neutral": "sage", "spacing": 2, "curvature": 0.5, "--control-margin-offset": "-3px" }
  *
