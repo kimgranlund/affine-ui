@@ -753,6 +753,20 @@ ui-tier { display: block; }
     }
   }
 }
+/* Where the reader asks for less transparency, a glass surface is solid: its face is the whole of its rung and nothing behind it is filtered. Its rim, its sheen and its cast stay, since they are paint on it.
+   kit/core/lens.js takes its lens back by the same query. */
+@media (prefers-reduced-transparency: reduce) {
+  @scope ([data-material="frosted-glass"], [data-material="liquid-glass"]) to ([data-material]) {
+    :scope, .scope, ui-tier {
+      --materials-relief-lifted-ground: var(--color-over-2);
+      --materials-relief-lifted-face: 100%;
+      --materials-relief-lifted-face-dark: 100%;
+      --materials-relief-lifted-filter: initial;
+      --materials-relief-floating-ground: var(--color-over-2);
+      --materials-relief-floating-filter: initial;
+    }
+  }
+}
 
 /* The page base. Loadable alone: every token has a fallback. */
 :root { font-family: var(--type-font-body, system-ui, sans-serif); background: var(--color-mid, whitesmoke); color: var(--color-ink, black); }
@@ -922,8 +936,8 @@ body { line-height: var(--type-line-body, 1.5em); }
 <div><dt>Agents</dt><dd>5</dd></div>
 <div><dt>Skills</dt><dd>4</dd></div>
 <div><dt>Path rules</dt><dd>7</dd></div>
-<div><dt>Stack layers</dt><dd>509</dd></div>
-<div><dt>Lanes run</dt><dd>105</dd></div>
+<div><dt>Stack layers</dt><dd>514</dd></div>
+<div><dt>Lanes run</dt><dd>114</dd></div>
 </dl>
 </header>
 <section>
@@ -949,7 +963,7 @@ body { line-height: var(--type-line-body, 1.5em); }
 <tr><td><code>/add-component</code></td><td>Adds one new component (a ui-* tag) to the kit as a stack layer - a checklist naming every file it touches, routed to kit/CONTEXT.md's Author steps. Use for &quot;add a &lt;name&gt; component&quot; or &quot;build ui-&lt;name&gt;&quot;. Not for a pattern, block, shell or token group (their own CLAUDE.md), changing an existing component, or choosing which component a page uses (kit/choices.ts).</td></tr>
 <tr><td><code>/build-loop</code></td><td>Runs one or several goals for the Affine UI repo in parallel lanes, each owned end to end by one agent, with the orchestrator as a merge queue. Use for &quot;run the loop on …&quot;, a roadmap of goals, or any goal of more than one file. Not for a question or a jig change set.</td></tr>
 <tr><td><code>/publish</code></td><td>Publishes from a green batch - the generated pages (site, demo, jig, roadmap, agent system) to their artifacts with their hashes in docs/registry.ts, and the npm packages, which the user releases. Use for &quot;republish the site&quot;, &quot;publish the pages&quot;, &quot;publish the packages&quot; or &quot;release 0.x&quot;. Not for a snapshot page (republished only at the user's word, from the repo), building or checking (stack.mjs batch), or pushing to GitHub (review-cycle).</td></tr>
-<tr><td><code>/review-cycle</code></td><td>Runs one review of a built stack layer through to its push - the reviewer, the verdict in docs/STATE.md, a fix stack layer for blocking findings, its batch, then the local code review and the user's push. Use for &quot;review L-&lt;n&gt;&quot; or &quot;build the review's fixes&quot;. Not for building a goal (build-loop), a lane's review (build-loop, Review by risk), or a code review alone (the built-in /code-review).</td></tr>
+<tr><td><code>/review-cycle</code></td><td>Runs one review of a built stack layer through to its pull request - the reviewer, the verdict, its blocking findings fixed inside the same stack layer before done, then the push. Use for &quot;review L-&lt;n&gt;&quot; or &quot;build the review's fixes&quot;. Not for building a goal (build-loop), a lane's review (build-loop, Review by risk), or a code review alone (the built-in /code-review).</td></tr>
 </tbody>
 </table></div>
 </section>
@@ -989,23 +1003,23 @@ body { line-height: var(--type-line-body, 1.5em); }
 <ul>
 <li><strong>Run the loop:</strong> <code>/build-loop &lt;goal&gt;</code>; the main session is the orchestrator. Each goal is a lane, owned by one agent, in <code>.claude/worktrees/lane-&lt;slug&gt;</code> on a branch <code>loop/&lt;slug&gt;</code>. Every step of the bookkeeping is <code>node scripts/loop.mjs</code>, never git by hand (<code>scripts/CONTEXT.md</code> lists the commands). The shared checkout is never switched.
 </li>
-<li><strong>The queue</strong> is the branch <code>loop/next</code>, in <code>.claude/worktrees/next</code>. <code>start</code> makes a lane from it; <code>gate</code> builds, runs the full check and commits only if it is green.
+<li><strong>The queue</strong> is the branch <code>loop/next</code>, in <code>.claude/worktrees/next</code>. <code>start</code> makes a lane from it; <code>gate</code> builds, runs what <code>scripts/touched.mjs</code> plans against <code>loop/next</code> (D243), first waiting for the machine's load to fall when that runs browsers (D244), and commits only if it is green.
 </li>
 <li><code>finish</code> merges the gated commit into <code>loop/next</code>, runs the static check (which builds first) and removes the lane; <code>land</code> fast-forwards <code>main</code> to <code>loop/next</code> when <code>main</code> has no uncommitted change. A lane behind the queue runs <code>sync</code>, then gates again. Merging is at the user's word.
 </li>
 <li><strong>What a lane writes:</strong> its own files and <code>docs/loops/&lt;slug&gt;/result.md</code>, never a shared file (<code>docs/STATE.md</code>, <code>docs/decisions.md</code>, a registry, a guide at its budget). The orchestrator folds the result into those before <code>finish</code>; <code>scripts/loop.mjs</code> writes the lane's log. <code>checkpoint</code> commits a lane without a gate, for a review of work that is red on purpose; <code>finish</code> still needs a gate.
 </li>
-<li><strong>Review, by risk:</strong> <code>review &lt;slug&gt;</code> makes a detached worktree at the lane's tip for the <code>reviewer</code>, and <code>reported</code> removes it. Findings go to a fix lane (named <code>…-fix</code>), each proven by a test that fails first; a false sentence is fixed at once.
+<li><strong>Review, by risk:</strong> <code>review &lt;slug&gt;</code> makes a detached worktree at the lane's tip for the <code>reviewer</code>, and <code>reported</code> removes it. Findings go to a fix lane (named <code>…-fix</code>), each proven by a test that fails first, in Chromium unless the fault is one engine's (D238); a false sentence is fixed at once.
 </li>
 <li><strong>Published pages:</strong> the generated files are not in git (D63); what is published is, in <code>artifacts/</code> (D213). When a build changes <code>site/dist/site.html</code>, <code>demo/dist/demo.html</code> or <code>jig/dist/jig.html</code>, <code>check</code> prints <code>stale</code>. <code>/publish</code> copies the green batch's page into <code>artifacts/</code>, writes its hash into <code>docs/registry.ts</code> and uploads from there (GitHub Pages follows the release tag, D205); the packages too.
 </li>
 <li><strong>Work the user is waiting on</strong> runs as stack layers in the main checkout, the tree the dev server serves, through <code>node scripts/stack.mjs</code> (its header lists the commands; D48): <code>done</code> gates several together, <code>test &lt;id&gt;</code> checks one alone in a copy. A stack layer has a folder under <code>docs/loops/stack/</code>, a declared scope and one commit; two are active together only when their scopes do not overlap.
 </li>
-<li><strong>A stack layer's review:</strong> <code>/review-cycle</code> (review, verdict, fix stack layer, batch, push). <strong>A new component:</strong> <code>/add-component</code>.
+<li><strong>A stack layer's review:</strong> <code>/review-cycle</code>. A <code>/code-review</code> finding is fixed inside the stack layer it reviews, before <code>done</code>, never as a new stack layer (D238). Quick and Standard work takes no stack layer: one commit, its message the record. <strong>A new component:</strong> <code>/add-component</code>.
 </li>
 <li><strong>A prototype, not a stack layer or a lane:</strong> an idea not yet decided, or one the user asks to see before deciding, is a folder in <code>prototypes/</code> (<code>prototypes/CONTEXT.md</code>). It changes nothing in the system; once decided, the item is built as a stack layer or a lane.
 </li>
-<li><code>batch</code> runs the full check on a clean snapshot of HEAD (the check builds first) and tags it <code>green-&lt;n&gt;</code>. It keeps the pages it checked in .green/green-&lt;n&gt;/ and prints each one's hash: publish only those. Lanes remain for work the user is not waiting on.
+<li><code>batch</code> runs the full check on a clean snapshot of HEAD (the check builds first) and tags it <code>green-&lt;n&gt;</code>. It keeps the pages it checked in .green/green-&lt;n&gt;/ and prints each one's hash: publish only those. It is for a release or a publish, not each pull request (D237). Lanes remain for work the user is not waiting on.
 </li>
 <li><strong>In a Claude Code session on the web</strong> (environment setup: <code>scripts/cloud-setup.sh</code>, Full network): build, <code>check</code>, stack layers and <code>batch</code> run; <code>batch</code> tags nothing (the proxy refuses a tag push) and <code>.github/workflows/green-tag.yml</code> tags the record's commit once <code>main</code> is pushed. Artifact pages (<code>/publish</code>) and the user's <code>v&lt;version&gt;</code> tag stay on the desktop.
 </li>
@@ -1048,7 +1062,7 @@ body { line-height: var(--type-line-body, 1.5em); }
 </li>
 <li>Push (D226, amending D191): a session pushes its own <code>claude/…</code> branch and opens a pull request into main with auto-merge on; GitHub merges it when <code>static</code> and <code>lane</code> pass (<code>.github/CONTEXT.md</code>). Never a push to main, a tag (the proxy refuses them), a merge by hand or <code>--no-verify</code>.
 </li>
-<li>Gate with <code>node scripts/stack.mjs batch --no-tag</code> as the branch's last code commit: <code>lane</code> reads its record, and <code>.github/workflows/green-tag.yml</code> tags it once the pull request merges.
+<li>No batch per pull request (D237): run <code>node scripts/touched.mjs</code>, the tests of what you touched. The full check runs nightly on main in a scheduled session; <code>batch --no-tag</code> is for a release or a publish.
 </li>
 <li>Local-only inputs, absent in the cloud: artifact publishing, the user's <code>v&lt;version&gt;</code> tag and the kept copies of green batches (<code>/publish</code> needs them). Ask for them; do not guess.
 </li>
