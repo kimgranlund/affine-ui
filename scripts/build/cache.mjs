@@ -20,7 +20,7 @@ const NEVER = /(^|\/)\.env(\.|$)/;
 
 /** The inputs of one output path, as a test over the tree's paths; null means the whole tree. Pure. */
 export const inputsOf = (path) => {
-  if (/^tokens\/tokens\.[^/]+\.css$/.test(path)) return (f) => f.startsWith('tokens/') || f === 'kit/manifest.ts';
+  if (/^tokens\/(tokens\.[^/]+\.css|scale\.data\.js)$/.test(path)) return (f) => f.startsWith('tokens/') || f === 'kit/manifest.ts';
   if (path === 'compose/registry.json' || path === 'compose/api.js') return (f) => f.startsWith('compose/');
   return null;
 };

@@ -40,6 +40,8 @@
  *   - Calls read() in the next frame, once however many causes, when the popup, its content or the anchor changes size, the window resizes, or anything scrolls but the popup's
  *     own content; never on a closed popup or a disconnected anchor. The popup, and each scroller inside it, keeps its scroll offset through a read. read() clears its marks, measures where
  *     the CSS then puts the popup and marks it again, in one task, so nothing between is painted. stop() removes the observers and the listeners.
+ *   - The reads of one frame run outermost popup first, whoever asked first: one whose anchor is inside another waiting reader's popup runs after it, since that read may change where its own popup is placed from.
+ *     The order is not carried through a popup between them that has no read waiting (one at side start or end is not followed).
  *   - Not heard: an anchor moved by layout alone, at one size (content inserted above it): the CSS moves the popup with it, and its room is read at the next cause.
  * stepWidth(popup) → number
  *   - The one measurement of its width a popup that lists items takes (D59): call it in the task that showed it, right after showPopup (or
@@ -207,23 +209,43 @@ export function stepWidth(popup) {
   return width;
 }
 
+/** @typedef {{ popup: HTMLElement, anchor: Element, live: boolean, run: () => void }} Reader One follower of followRoom; live until it is stopped. */
+/** The readers whose next frame is asked for, per window: one frame runs them all. @type {WeakMap<Window, Set<Reader>>} */
+const waiting = new WeakMap();
+
+/** Runs a reader in the next frame, once however often it is asked for. @param {Window} win @param {Reader} reader */
+const inFrame = (win, reader) => {
+  const asked = waiting.get(win);
+  if (asked) { asked.add(reader); return; }
+  const readers = new Set([reader]);
+  waiting.set(win, readers);
+  win.requestAnimationFrame(() => {
+    waiting.delete(win); // a cause heard from here on is the next frame's
+    while (readers.size) {
+      const left = [...readers];
+      // The next: one whose anchor is inside no other popup still to be read (the first, if two popups hold each other's anchors).
+      const next = left.find((r) => !left.some((o) => o.popup !== r.popup && o.popup.contains(r.anchor))) ?? left[0];
+      readers.delete(next);
+      if (next.live) { try { next.run(); } catch (error) { reportError(error); } } // one that throws keeps none from its own
+    }
+  });
+};
+
 /**
  * Reads a popup's room again while it is open (D239). @param {HTMLElement} popup @param {Element} anchor @param {() => void} read
  * @returns {() => void}
  */
 export function followRoom(popup, anchor, read) {
   const doc = popup.ownerDocument, win = /** @type {Window & typeof globalThis} */ (doc.defaultView);
-  let frame = 0;
-  const later = () => {
-    frame ||= win.requestAnimationFrame(() => {
-      frame = 0;
-      if (!popup.matches(':popover-open') || !anchor.isConnected) return;
-      // Unmarked for the measure, the popup and a scroller inside it may be taller, and their offsets clamped: each is put back.
-      const held = [popup, ...popup.querySelectorAll('*')].filter((el) => el.scrollTop !== 0).map((el) => /** @type {const} */ ([el, el.scrollTop]));
-      read();
-      for (const [el, top] of held) if (el.scrollTop !== top) el.scrollTop = top;
-    });
-  };
+  /** @type {Reader} */
+  const reader = { popup, anchor, live: true, run: () => {
+    if (!popup.matches(':popover-open') || !anchor.isConnected) return;
+    // Unmarked for the measure, the popup and a scroller inside it may be taller, and their offsets clamped: each is put back.
+    const held = [popup, ...popup.querySelectorAll('*')].filter((el) => el.scrollTop !== 0).map((el) => /** @type {const} */ ([el, el.scrollTop]));
+    read();
+    for (const [el, top] of held) if (el.scrollTop !== top) el.scrollTop = top;
+  } };
+  const later = () => inFrame(win, reader);
   const size = new ResizeObserver(later), off = new AbortController();
   // Its children too: capped under rtl it fills its side (both insets), so content that shrinks inside changes no size of its own.
   const watch = () => { size.disconnect(); for (const el of [popup, anchor, ...popup.children]) size.observe(el); };
@@ -231,7 +253,7 @@ export function followRoom(popup, anchor, read) {
   watch(); content.observe(popup, { childList: true, characterData: true, subtree: true });
   win.addEventListener('resize', later, { signal: off.signal });
   doc.addEventListener('scroll', (event) => { if (!(event.target instanceof Node && popup.contains(event.target))) later(); }, { capture: true, passive: true, signal: off.signal });
-  return () => { size.disconnect(); content.disconnect(); off.abort(); if (frame) win.cancelAnimationFrame(frame); frame = 0; };
+  return () => { size.disconnect(); content.disconnect(); off.abort(); reader.live = false; };
 }
 
 /** @type {WeakMap<object, () => void>} what stops following each host's popup */

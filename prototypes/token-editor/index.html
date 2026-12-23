@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token editor · a prototype of Affine UI</title>
+<link rel="stylesheet" href="../../tokens/tokens.geometry.css">
+<link rel="stylesheet" href="../../tokens/tokens.color.css">
+<link rel="stylesheet" href="../../tokens/tokens.motion.css">
+<link rel="stylesheet" href="../../tokens/reset.css">
+<link rel="stylesheet" href="../../tokens/fonts.css">
+<link rel="stylesheet" href="editor.css">
+<script type="module" src="editor.js"></script>
+</head>
+<body>
+<!--
+  What this tries: the system's constants, edited on one page, with the whole kit drawn from them beside the editor.
+  The editor is the kit itself, in the App shell: its sidebar holds the inputs at the system's defaults, and only main,
+  a scope, takes the edited constants, the theme, the scheme and the material, so the inputs never move while you change them.
+  Found:
+  - Every geometry group derives again on a scope (`:root, .scope, ui-tier`), so a constant set on main redraws everything
+    inside it, popups too, which inherit from where they sit in the document.
+  - The shadows do not: the build writes them out from the elevation constants, so changing one on a page changes nothing.
+    This page works them out again (`casts` in tokens/design.js), on main and on every scope inside it.
+  - A shell's and a block's private parts have stylesheets of their own (`private[].load` in the catalog). A page that
+    loads only the item's own files gets a sidebar with no ground and a trigger with no handle, and no error.
+  - A constant takes any text, and one with no unit where a length is wanted breaks every length derived from it without a
+    word. The editor checks each value by the kind of its default before it is applied.
+  - A formula such as H = 4F - 26 holds only at the default constants, so the sizes above the kit are measured, at three
+    font sizes, and their lines worked out from those.
+  - An open dialog or toast is placed by its containing block and gives it no height, so its example is blank in a box that
+    has none; a block-trigger lives in the top layer and no box holds it, so it is shown when asked for.
+  - Five numbers move the geometry: size, density, spacing, curvature and depth. Three are one constant each; spacing is five
+    constants and curvature four, so this page works those out from one number. A constant changed by hand still wins over it.
+  - The gap between fields is half of H, an odd number, so it is whole only at whole steps of spacing. The two themes that move
+    the spacing had already left that gap on a whole step.
+  - The instructions for an agent are written from the same limits the editor tests, so they cannot fall behind it. The names and
+    notes of the constants carry most of it; what had to be said by hand is which value wins and how a colour is used.
+  - One colour is enough for a scale: the nearest of the 31 families lends its lightness and chroma, step by step, turned to the
+    colour's hue. Given only a colourful family's own step 9, it rebuilds its twelve steps to within 0.04 in OKLab. The neutral
+    is the exception: text and grounds need its lightness, so it takes a tint and nothing else.
+  - The system puts white on step 9 of every scale. On amber, lime, mint, sky, yellow or any light brand colour that cannot be
+    read, so a colour set here gets black text where its lightness is over 0.7. The default warning scale keeps its white.
+  - A light brand colour is fine under a button's black text, and lost everywhere the accent is drawn thin on a light page: #ffd400
+    is 1.2 to 1 against a card, on a slider, a progress bar and a chosen checkbox. The instructions send it to a dark scheme, or
+    put the brand's darker colour in its place. The page itself does not warn.
+  - A design leaves as one stylesheet of the shape the system's own themes have. It holds the base theme's values too, since a page
+    takes one theme at a time, and the shadows, which the build would have made. A material and a scheme are attributes, not values,
+    so the page is told what to write on its root.
+  - The jig block is not drawn: its example throws outside a page of its own.
+-->
+<shell-app>
+  <shell-app-sidebar aria-label="Constants">
+    <div data-part="head">
+      <ui-stack gap="group">
+        <ui-stack row gap="row" class="ed-title">
+          <ui-text variant="title">Token editor</ui-text>
+          <ui-button id="ed-open" class="ed-narrow" aria-expanded="false" aria-controls="ed-body">Constants</ui-button>
+        </ui-stack>
+        <div class="ed-size">
+          <ui-field label="Font size" layout="inline"><ui-slider id="ed-f-slider" min="8" max="40" step="1" value="14"></ui-slider></ui-field>
+          <ui-number id="ed-f" min="8" max="40" step="1" unit="px" value="14" aria-label="Font size in pixels"></ui-number>
+        </div>
+        <ui-field label="Scheme" layout="inline">
+          <ui-toggle-group id="ed-scheme" value="system" aria-label="Scheme">
+            <ui-button value="system">System</ui-button><ui-button value="light">Light</ui-button><ui-button value="dark">Dark</ui-button>
+          </ui-toggle-group>
+        </ui-field>
+        <ui-field label="Theme" layout="inline">
+          <ui-select id="ed-theme" value=""><div data-part="list"><ui-option value="">Default</ui-option></div></ui-select>
+        </ui-field>
+        <ui-stack row gap="row" class="ed-title">
+          <ui-switch id="ed-changed">Changed only</ui-switch>
+          <ui-button id="ed-reset" variant="quiet" disabled><ui-icon name="arrow-counter-clockwise"></ui-icon>Reset all</ui-button>
+        </ui-stack>
+      </ui-stack>
+    </div>
+    <div data-part="body" id="ed-body">
+      <ui-stack id="ed-masters" gap="field" role="group" aria-label="Whole sets"></ui-stack>
+      <ui-disclosure id="ed-colours" open>
+        <h3><span data-part="summary">Colours <span class="count"></span></span></h3>
+        <div data-part="panel"><ui-stack id="ed-colour-rows" gap="group"></ui-stack></div>
+      </ui-disclosure>
+      <ui-text id="ed-none" variant="caption" hidden>Nothing is changed yet.</ui-text>
+      <ui-accordion id="ed-groups" multiple aria-label="Constants by group"></ui-accordion>
+      <ui-disclosure class="ed-json">
+        <span data-part="summary">Copy or paste as JSON</span>
+        <div data-part="panel">
+          <ui-stack gap="group">
+            <ui-text variant="caption">Only what you changed. Nothing is saved, so copy it to keep it. A name or a value that does not fit is skipped and listed.</ui-text>
+            <ui-textarea id="ed-json" mono rows="10" aria-label="Constants as JSON"></ui-textarea>
+            <ui-stack row gap="row">
+              <ui-button id="ed-apply" variant="primary">Apply</ui-button>
+              <ui-button id="ed-copy"><ui-icon name="copy"></ui-icon>Copy</ui-button>
+              <ui-button id="ed-agent"><ui-icon name="robot"></ui-icon>Agent instructions</ui-button>
+            </ui-stack>
+            <div id="ed-msg" class="alert" role="status" hidden><div data-part="body"><p data-part="description"></p></div></div>
+            <ui-textarea id="ed-brief" mono readonly rows="10" aria-label="Agent instructions" hidden></ui-textarea>
+          </ui-stack>
+        </div>
+      </ui-disclosure>
+      <ui-disclosure>
+        <span data-part="summary">Use it in a project</span>
+        <div data-part="panel">
+          <ui-stack gap="group">
+            <ui-text variant="caption">The whole design as one stylesheet: sizes, colours and shadows. Link it after the token files.</ui-text>
+            <ui-field id="ed-name-field" label="Theme name" layout="inline"><ui-input id="ed-name" value="mine" spellcheck="false"></ui-input></ui-field>
+            <ui-stack row gap="row"><ui-button id="ed-css" variant="primary"><ui-icon name="copy"></ui-icon>Copy theme CSS</ui-button></ui-stack>
+            <div id="ed-css-msg" class="alert" role="status" hidden><div data-part="body"><p data-part="description"></p></div></div>
+            <ui-textarea id="ed-css-text" mono readonly rows="10" aria-label="Theme CSS" hidden></ui-textarea>
+          </ui-stack>
+        </div>
+      </ui-disclosure>
+    </div>
+    <div data-part="foot" class="ed-help" aria-hidden="true">
+      <code id="help-name">Point at a constant</code>
+      <ui-text id="help-why" variant="caption">What it does, and its token's name, appear here.</ui-text>
+    </div>
+  </shell-app-sidebar>
+  <header class="kit-head">
+    <dl id="kit-sizes" class="metric" aria-label="Sizes derived from the constants"></dl>
+    <div class="kit-nav">
+      <ui-input id="kit-filter" placeholder="Filter the kit" aria-label="Filter the kit"><ui-icon name="magnifying-glass"></ui-icon></ui-input>
+      <nav id="kit-jump" aria-label="Kit sections"></nav>
+    </div>
+  </header>
+  <main id="kit" class="scope kit">
+    <div id="kit-probes" class="kit-probes" aria-hidden="true"></div>
+    <div id="kit-items" class="kit-items"><ui-spinner aria-label="Loading the kit"></ui-spinner></div>
+  </main>
+</shell-app>
+</body>
+</html>
