@@ -122,6 +122,7 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     ['a docs/loops/README.md of 61 lines', add('docs/loops/README.md', lines(61)), null, 'docs/loops/README.md: 61 of 60 lines'],
     ['a page using shell-y without linking its private CSS', edit(html, '<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">\n', ''), null, 'demo/y.html uses shell-y and does not link kit/shells/y/components/bar/bar.css'],
     ['a page using block-x without linking a component it uses', edit(html, '<link rel="stylesheet" href="../kit/components/button/button.css">\n', ''), null, 'demo/y.html uses block-x and does not link kit/components/button/button.css'],
+    ['a page linking a component it uses for print alone', edit(html, '<link rel="stylesheet" href="../kit/components/button/button.css">', '<link rel="stylesheet" href="../kit/components/button/button.css" media="print">'), null, 'demo/y.html uses block-x and does not link kit/components/button/button.css'],
     ['a page linking a shell before its private CSS', edit(html, '<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">\n<link rel="stylesheet" href="../kit/shells/y/y.css">', '<link rel="stylesheet" href="../kit/shells/y/y.css">\n<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">'), null, 'demo/y.html links kit/shells/y/components/bar/bar.css after kit/shells/y/y.css'],
     ['a page using the pattern without linking it', edit(html, '<link rel="stylesheet" href="../kit/patterns/note/note.css">\n', ''), null, 'demo/y.html uses the pattern aside.note and does not link kit/patterns/note/note.css'],
   ];
@@ -129,8 +130,9 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
   // What a page or stylesheet may write and stay green: a stylesheet link in single quotes, one only in an HTML comment (not a second link) and a @keyframes step (no selector).
   const single = { ...files }; single[html] = single[html].replaceAll(/<link rel="stylesheet" href="([^"]*)">/g, "<link rel='stylesheet' href='$1'>");
   const commented = { ...files }; commented[html] += '<!-- <link rel="stylesheet" href="../kit/blocks/x/x.css"> -->\n';
+  const screen = { ...files }; screen[html] = screen[html].replace('<link rel="stylesheet" href="../kit/components/button/button.css">', '<link rel="stylesheet" href="../kit/components/button/button.css" media="screen">');
   const framed = { ...files }; framed['kit/blocks/x/x.css'] = framed['kit/blocks/x/x.css'].replace('\n}\n', '\n  @keyframes x-turn { from { opacity: 0; } 50% { opacity: 1; } to { opacity: 0; } }\n}\n');
-  for (const [what, map] of [['single-quoted links', single], ['a link only in a comment', commented], ['@keyframes in a block stylesheet', framed]]) {
+  for (const [what, map] of [['single-quoted links', single], ['a link only in a comment', commented], ['a link for the screen (media="screen")', screen], ['@keyframes in a block stylesheet', framed]]) {
     const got = await run(map, world()).catch((e) => [`threw: ${line1(e)}`]);
     if (got.length || Object.keys(files).every((k) => map[k] === files[k])) problems.push(`${what}: expected a changed fixture and no problem, got ${got.join(' | ') || 'no change'}`);
   }
