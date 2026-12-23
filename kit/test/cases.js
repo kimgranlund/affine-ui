@@ -5,7 +5,7 @@
 //   FROZEN                               the 18 components built before the conformance gate (kit/manifest.ts, A11y), less each given a keymap since (K12): a list that may only shrink.
 //                                        A component outside it adds each of its `examples` as a case, as a layer item does.
 //   cases(manifest)                      the cases of one component, pattern, block, shell or private component (a pattern passes `root`, its selector, for a tag
-//                                        it lacks; STATES and EXTRA hold ui- components only): its example, each boolean on and each enum value, each crossed
+//                                        it lacks; STATES and EXTRA hold ui- components only, LAYER_EXTRA the layer items' extras): its example, each boolean on and each enum value, each crossed
 //                                        with the states that apply to it (STATES below). No cross product of two props. Then its fixed
 //                                        extra cases (EXTRA below): markup the example lacks, a part or a chosen, focused radio. The
 //                                        reach lines of scripts/check.mjs and `paint` both read them, so each is drawn by both. A component with an
@@ -19,7 +19,7 @@
 //   snapshot(host, { drawn })            every element under the host: its box relative to the host and every computed longhand
 //                                        (custom properties left out), and the same for each ::before and ::after that generates a box.
 //                                        With `drawn` (the reach lines), an element in a closed popup (a popover not showing, a dialog not open) is
-//                                        left out, so a popup's property reaches only in a case that shows it; `paint` reads every element.
+//                                        left out, and so are the margins of a dialog out of the flow, so a popup's property reaches only in a case that shows it; `paint` reads every element.
 //   standIns(manifests)                  extra, beside the three (it scans the extras' markup too): { name: pathData } for every icon name in a manifest example, to hand
 //                                        to the tree's own registerIcons, so glyphs exist with setIconSource(null).
 
@@ -122,6 +122,18 @@ const POINTED = {
 };
 for (const [id, list] of Object.entries(POINTED)) EXTRA[id] = [...(EXTRA[id] ?? []), ...list];
 
+// An item is drawn only in its open menu, and holds no state that opens it: `holder` is the menu, driven open and claimed in the root's place. The item is the root, so a name set on it is read by it.
+const IN_OPEN_MENU = { state: 'open', holder: 'ui-menu', drive: { keys: ['ArrowDown'] } };
+EXTRA['menu-item'] = [
+  { name: 'extra · disabled, in its open menu', ...IN_OPEN_MENU, root: 'ui-menu-item[disabled]', ex: true },
+  { name: 'extra · with a submenu, in its open menu', ...IN_OPEN_MENU, root: 'ui-menu-item[value="share"]', html: '<div><ui-button id="case-send">Send</ui-button><ui-menu for="case-send"><ui-menu-item value="share">Share to<ui-menu><ui-menu-item value="mail">Mail</ui-menu-item></ui-menu></ui-menu-item></ui-menu></div>' },
+];
+/** As EXTRA, for a layer item, by tag: a panel its own cases leave closed. Its `drive` is the case's own, so an example without the part is never driven. */
+const LAYER_EXTRA = {
+  'block-trigger': [{ name: 'extra · its panel open', state: 'open', drive: { start: 'block-trigger-handle', keys: ['Enter'] }, html: '<block-trigger storage-key=""><block-trigger-handle data-part="handle" aria-label="Open the settings">+</block-trigger-handle><div data-part="panel" popover aria-label="Settings"><p>Theme, text size and zoom.</p></div></block-trigger>' }],
+  'block-composer': [{ name: 'extra · the effort panel open', state: 'open', drive: { start: 'ui-button[data-part="effort"]', keys: ['Enter'] }, ex: true }],
+};
+
 const optionList = (example) => `<ui-option value="us">United States</ui-option>${example}`;
 
 export function cases(manifest) {
@@ -159,7 +171,7 @@ export function cases(manifest) {
       out.push(c);
     }
   }
-  for (const { ex, ...e } of (component && EXTRA[manifest.id]) || []) out.push({ id: manifest.id, tag: manifest.tag, attrs: {}, state: null, root, ...(ex ? { html: manifest.example } : {}), ...e });
+  for (const { ex, ...e } of (component ? EXTRA[manifest.id] : LAYER_EXTRA[manifest.tag]) || []) out.push({ id: manifest.id, tag: manifest.tag, attrs: {}, state: null, root, ...(ex ? { html: manifest.example } : {}), ...e });
   if (component) for (const c of out) if (!c.point && POINT[manifest.id] && (c.state === 'hover' || c.state === 'press')) c.point = POINT[manifest.id];
   // A layer item's other examples are its variants and states: each is a case, driven into `state` (hover, focus-visible) when it names one.
   if (!component || !FROZEN.includes(manifest.id)) for (const e of manifest.examples ?? []) {
@@ -279,6 +291,7 @@ export async function letGo(host, drive) {
 }
 export async function apply(c, root, { drive, host = root.parentElement }) {
   if (c.state === 'open' && c.id === 'option') root = root.closest('ui-select');
+  if (c.holder) root = root.closest(c.holder);
   if (held) { held = false; hovered = false; await drive([{ move: away(host) }, { release: true }]); }
   if (hovered && c.state !== 'hover') { hovered = false; await drive([{ move: away(host) }]); }
   // A case may first be put somewhere by keys of its own (`prepare`, as a State.drive), then driven into its state.
@@ -300,6 +313,9 @@ export async function apply(c, root, { drive, host = root.parentElement }) {
 
 /** Every longhand of a computed style, values only, in the order of `names`. */
 const valuesOf = (st, names) => names.map((n) => st.getPropertyValue(n));
+/** A shown dialog out of the flow: its margins are left out of a drawn snapshot. Chromium gives an auto one as 0px until the next layout and then its used length, with the box in the same place;
+ *  a margin that does something moves the box, which is read. */
+const outOfFlowDialog = (el, st) => el.localName === 'dialog' && (st.position === 'fixed' || st.position === 'absolute');
 
 /** In a closed popup: the element is, or is inside, a popover that is not showing or a dialog that is not open. Nothing of it is drawn. */
 const inClosedPopup = (el) => !!el.closest('[popover]:not(:popover-open), dialog:not([open])');
@@ -316,7 +332,8 @@ export function snapshot(host, { drawn = false } = {}) {
   for (let i = 0; i < probe.length; i++) if (!probe[i].startsWith('--')) names.push(probe[i]);
   const items = [...host.querySelectorAll('*')].map((el, i) => [el, i]).filter(([el]) => !drawn || !inClosedPopup(el)).map(([el, i]) => {
     const r = el.getBoundingClientRect();
-    const item = { at: `<${el.localName}>#${i}`, box: [r.left - o.left, r.top - o.top, r.width, r.height], values: valuesOf(win.getComputedStyle(el), names) };
+    const own = win.getComputedStyle(el), noMargin = drawn && outOfFlowDialog(el, own);
+    const item = { at: `<${el.localName}>#${i}`, box: [r.left - o.left, r.top - o.top, r.width, r.height], values: valuesOf(own, noMargin ? names.filter((n) => !n.startsWith('margin-')) : names) };
     for (const pseudo of ['::before', '::after']) {
       const st = win.getComputedStyle(el, pseudo);
       if (st.content !== 'none' && st.content !== 'normal') (item.pseudo ??= {})[pseudo] = valuesOf(st, names);
