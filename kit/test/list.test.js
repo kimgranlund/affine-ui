@@ -116,14 +116,15 @@ await test('ui-list: Down and Up scroll by one child, Home and End to the ends, 
   near(skip.scrollTop, 50 + 2 * G, 'an undrawn child is no stop: Down passes the display none one and the invisible one to the next drawn row');
   const inside = await tall('', `<ui-button>Act</ui-button>${rows(8, 'div', 'height:40px')}`);
   inside.firstElementChild.focus();
-  // The list handles a key by preventing its default and scrolling by a row. The browser's own arrow scroll of a focused button is not the list's: Chromium and Firefox on Linux scroll the box under a focused
-  // button by their own steps (L-397, D196), macOS does not, so the scroll is held at 0 there and the list's not having handled the key everywhere.
-  let handled = null;
-  const heard = (e) => { handled = e.defaultPrevented; };
+  // The list handles a key by preventing its default and scrolling by a row at once, inside the key's dispatch. The browser's own arrow scroll of the box under a focused button is its default action, run after
+  // the dispatch and animated: Chromium and Firefox scroll it by their own step (on Linux, L-397, D196, and on macOS, measured 2026-12-21) over the next frames, and WebKit scrolls it for as long as the key is down, so a later read of scrollTop races them
+  // (WebKit, loaded, read 2px). Both are read in the dispatch, from document, after the list's own listener: no default prevented and the scroll still where it was.
+  let handled = null, at = null;
+  const heard = (e) => { handled = e.defaultPrevented; at = inside.scrollTop; };
   document.addEventListener('keydown', heard, { once: true });
   await press('ArrowDown');
   eq(handled, false, 'Down on a child inside: the list did not handle the key (no default prevented)');
-  if (/Mac/.test(navigator.platform)) eq(inside.scrollTop, 0, 'Down on a child inside is the child\'s, not the list\'s');
+  eq(at, 0, 'Down on a child inside is the child\'s, not the list\'s: the list scrolled nothing in the key\'s dispatch');
 });
 
 await test('ui-list: Right and Left scroll a horizontal list by one child, mirrored right to left, and a child\'s own dir does not turn it', async () => {

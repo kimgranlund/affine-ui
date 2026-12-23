@@ -6,7 +6,8 @@
  *
  * The list is a popover (the top layer, `position: fixed`), so its box is placed from the box's measured rectangle, in px, and no CSS tries or anchor() insets are involved: nothing differs by engine, direction or an ancestor's transform
  * (a top-layer element escapes it). The rule is D186's. Below when the whole list (to its row cap) fits below the box, one margin off it; else above when it fits there; else the side with more room, capped to that room and scrolling inside, so
- * it never covers the box. Across, the list's start edge is the box's start edge (its end edge under right to left, read from the list's computed `direction`), held inside the visible part of the viewport.
+ * it never covers the box. The gap is the list's offset token (--select-list-offset, --combobox-list-offset), which the script reads to choose the side and never writes: the list's stylesheet adds it to the top and takes it from the cap
+ * (the channels --popup-y, --popup-shift, --popup-room), so a change of the token moves an open list in the next frame with no observer (a change that makes the list cross its room is chosen again at the next cause). Across, the list's start edge is the box's start edge (its end edge under right to left, read from the list's computed `direction`), held inside the visible part of the viewport.
  * Lengths are measured in the layout viewport's px (what a rectangle and a fixed inset are in) and written in the list's own CSS px: the ratio of its rectangle to its computed width (`lengths()`) is the zoom in force on it (a `zoom` on the page
  * or an ancestor), so it is divided out. The room is the visual viewport's band: its size, at its offset in the layout viewport (a pinch zoom shrinks and pans it); the root margin of the move watch is the layout viewport's own size.
  *
@@ -15,17 +16,19 @@
  * A box that moves with none of those (content inserted above it, its margin, an ancestor's transform or zoom set, a sideways move) takes its list with it nowhere: an IntersectionObserver whose root margin hugs the box's rectangle (threshold from 0 to 1,
  * rebuilt after each placement, as Floating UI's observeMove) wakes the script, which compares the box's rectangle with the one placed against: the same size and another origin, or another zoom, is a move and calls `onMove` (the owner closes the list);
  * another size alone is a resize, re-placed. The same comparison runs before every placement, so a placement another cause asked for never absorbs a move. Nothing is left after the returned function runs: the observers and listeners are gone,
- * and the inline `position`, `inset`, `margin`, `min-height` and `max-height` are what they were (a list the script finds already placed is placed again, not stacked).
+ * the channels are gone, and the inline `position`, `inset`, `margin`, `min-height` and `max-height` are what they were (a list the script finds already placed is placed again, not stacked).
  */
 import { lengths } from '../../core/fit.js';
 
 const PROPS = ['position', 'inset', 'margin', 'min-height', 'max-height'];
+/** What the list's stylesheet turns into its top and its cap, with its offset token added there (so a change of the token moves an open list in the next frame): the top before the offset, how many offsets it moves by, and the raw room on its side. */
+const CHANNELS = ['--popup-y', '--popup-shift', '--popup-room'];
 
 /** @param {HTMLElement} list @param {Element} box @param {() => void} onMove Called once when the box has moved by layout alone. @returns {() => void} */
 export function sidePopup(list, box, onMove) {
   const doc = list.ownerDocument, win = /** @type {Window} */ (doc.defaultView), style = list.style;
   const before = PROPS.map((p) => /** @type {const} */ ([p, style.getPropertyValue(p), style.getPropertyPriority(p)]));
-  const restore = () => { for (const p of ['top', 'right', 'bottom', 'left']) style.removeProperty(p); for (const [p, value, priority] of before) { if (value) style.setProperty(p, value, priority); else style.removeProperty(p); } };
+  const restore = () => { for (const p of ['top', 'right', 'bottom', 'left', ...CHANNELS]) style.removeProperty(p); for (const [p, value, priority] of before) { if (value) style.setProperty(p, value, priority); else style.removeProperty(p); } };
   let frame = 0, stopped = false, scrolled = false, placements = 0, placed = /** @type {{ left: number, top: number, width: number, height: number, zoom: number } | null} */ (null), watch = /** @type {IntersectionObserver | null} */ (null);
 
   /** The box's rectangle and the zoom in force on it (its rectangle's width over its own width in CSS px). */
@@ -71,7 +74,7 @@ export function sidePopup(list, box, onMove) {
     const keep = list.scrollTop;
     restore();
     const gapLocal = parseFloat(win.getComputedStyle(list).marginTop) || 0, rtl = win.getComputedStyle(list).direction === 'rtl';
-    style.setProperty('position', 'fixed'); style.setProperty('inset', 'auto'); style.setProperty('margin', '0');
+    style.setProperty('position', 'fixed'); style.setProperty('right', 'auto'); style.setProperty('bottom', 'auto'); style.setProperty('margin', '0');
     const own = list.getBoundingClientRect(), now = boxNow(), rect = { left: now.left, top: now.top, right: now.left + now.width, bottom: now.top + now.height }, local = lengths(list)?.width ?? 0, zoom = local > 0 && own.width > 0 ? own.width / local : 1;
     if (!moved) { placed = now; placements++; }
     // The visible band, in the layout viewport's px (what the rectangle and a fixed inset are in): the visual viewport's size at its offset (a pinch zoom shrinks and pans it).
@@ -80,9 +83,12 @@ export function sidePopup(list, box, onMove) {
     const side = own.height <= below ? 'below' : own.height <= above ? 'above' : below >= above ? 'below' : 'above', room = Math.max(0, side === 'below' ? below : above);
     const left = Math.max(ox, Math.min(rtl ? rect.right - own.width : rect.left, ox + vw - own.width));
     style.setProperty('left', `${left / zoom}px`);
-    // Above, the list's top is its box's top less the gap and its own height (the room, when capped): no inset from the bottom, whose edge is the layout viewport's.
-    style.setProperty('top', `${(side === 'below' ? rect.bottom + gap : rect.top - gap - Math.min(own.height, room)) / zoom}px`);
-    if (own.height > room) { style.setProperty('max-height', `${room / zoom}px`); style.setProperty('min-height', '0px'); } // a room under one row still holds the list inside the viewport
+    // The gap is not written: the stylesheet adds its offset token to --popup-y, --popup-shift times, and takes it from --popup-room, so an open list follows a change of the token without a placement.
+    // Below, the top is the box's bottom, one offset down. Above, the box's top less the list's height, one offset up; no inset from the bottom, whose edge is the layout viewport's. Above and capped, the top is the band's and the room ends one offset above the box.
+    const capped = own.height > room, raw = side === 'below' ? oy + vh - rect.bottom : rect.top - oy;
+    const y = side === 'below' ? rect.bottom : capped ? oy : rect.top - own.height, shift = side === 'below' ? 1 : capped ? 0 : -1;
+    style.setProperty('--popup-y', `${y / zoom}px`); style.setProperty('--popup-shift', String(shift));
+    if (capped) { style.setProperty('--popup-room', `${Math.max(0, raw) / zoom}px`); style.setProperty('min-height', '0px'); } // a room under one row still holds the list inside the viewport
     list.scrollTop = keep;
     hug(now);
   };

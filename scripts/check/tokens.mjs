@@ -843,7 +843,7 @@ function fallbackProblem(v) {
 // ---- the token block (kit/CONTEXT.md, Properties; docs/decisions.md D25): every stylesheet of a component with properties holds `/* tokens */` and keeps these rules ----
 /** The states a property may carry between its id and its facet (D149). */
 const STATES = ['hover', 'press', 'focus', 'active', 'selected', 'checked', 'open', 'invalid', 'disabled', 'current'];
-const channels = new Set(['--pn', '--pl', '--rows', '--popup-x', '--popup-y', '--popup-content', '--radius-start', '--radius-end', '--row-radius', '--tw', '--th', '--at']);
+const channels = new Set(['--pn', '--pl', '--rows', '--popup-x', '--popup-y', '--popup-shift', '--popup-room', '--popup-content', '--radius-start', '--radius-end', '--row-radius', '--tw', '--th', '--at']);
 /**
  * The surfaces of the kit and their container levels (D80, tokens/levels `containers`): each paints its level's rung through `bg`, draws its border through `edge` (null: it draws none, or
  * another stylesheet draws it), and declares the three fills on itself (`selector`, its rule as written). The one place a styling rule declares a token: `--color-fill`, `--color-fill-up`, `--color-fill-down`.

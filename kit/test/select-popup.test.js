@@ -572,3 +572,43 @@ await test('ui-select list: a script\'s option.click() picks, also after a real 
   s.querySelector('ui-option[value="v3"]').click(); await soon(); await frames2();
   eq([s.value, isOpen(s)], ['v3', false], 'the script\'s click picked v3 and closed the list');
 });
+
+// The user's pick of 2026-12-21, "Follow while open": the list offset tokens move an open list in the next frame, set on the element or on a scope above it, below and above the box, and capped to its room.
+// The uncapped lists are short with room to spare, so the change resizes nothing and only the stylesheet can move them; the capped ones sit in a frame 200px tall, where every size scrolls. The first observer delivery after the open is let pass first.
+await test('ui-select and ui-combobox list: an open list follows a change of its offset token in the next frame, below, above and capped, at 10, 14 and 22px', async () => {
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  const gapOf = (b, l) => (l.top >= b.bottom - 0.5 ? ['below', l.top - b.bottom] : ['above', b.top - l.bottom]);
+  for (const kind of ['ui-select', 'ui-combobox']) {
+    const token = kind === 'ui-select' ? '--select-list-offset' : '--combobox-list-offset';
+    for (const size of [10, 14, 22]) {
+      for (const where of ['below', 'above', 'capped']) {
+        for (const on of ['element', 'scope']) {
+          const body = (style, n) => `<div class="scope" style="font-size:${size}px">${boxOf(kind, n, style)}</div>`;
+          let s, vh;
+          if (where === 'capped') {
+            const f = await framed(740, 200, body('position:fixed;top:80px;left:40px;width:200px', 30), (d) => d.getElementById('s')?.getBoundingClientRect().height > 0);
+            s = f.contentDocument.getElementById('s'); vh = f.contentDocument.documentElement.clientHeight;
+          } else {
+            const w = await mount(body(where === 'below' ? 'position:fixed;top:40px;left:40px;width:200px' : 'position:fixed;bottom:20px;left:40px;width:200px', 3));
+            s = w.querySelector('#s'); vh = document.documentElement.clientHeight;
+          }
+          const list = listOf(s), at = on === 'element' ? s : s.parentElement, what = `${kind} at ${size}px, ${where}, the token on the ${on}`;
+          s.open = true; await soon(); await frames2(); await frames2();
+          const [side, first] = gapOf(s.getBoundingClientRect(), list.getBoundingClientRect());
+          near(first, len(s.parentElement, 'var(--control-margin)'), `${what}: one margin off the box at the open`, 0.6);
+          if (where === 'capped') eq(list.scrollHeight > list.clientHeight, true, `${what}: precondition, capped to its room and scrolling`);
+          else eq(side, where, `${what}: the side`);
+          for (const px of [20, 3, 11.5]) {
+            at.style.setProperty(token, `${px}px`); await frame();
+            const b = s.getBoundingClientRect(), l = list.getBoundingClientRect(), [now, gap] = gapOf(b, l);
+            eq(now, side, `${what}: still ${side} at ${px}px`);
+            near(gap, px, `${what}: ${px}px off the box in the next frame`, 0.6);
+            if (where === 'capped') eq([l.top >= -0.5, l.bottom <= vh + 0.5], [true, true], `${what}: inside the viewport at ${px}px (${l.top}, ${l.bottom} of ${vh})`);
+          }
+          eq(isOpen(s), true, `${what}: still open`);
+          s.open = false; await soon();
+        }
+      }
+    }
+  }
+});
