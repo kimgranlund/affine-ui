@@ -102,6 +102,12 @@ const loose = createSession({ world: { parse: world.parse }, surface: 'cli' }); 
   const strict = createSession({ world, surface: 'cli', doc: loose.doc }); assert.ok(strict.run('export @s')[0].ok); assert.equal(strict.run('export @s as=module')[0].error.code, 'invalid');
 });
 
+test('base= from a clone is a folder: a word such as cdn, which only the installed package knows, is refused for a page and a module', () => {
+  const s = session('screen add @s "S" ; add ui-button @b "B" in @s');
+  for (const line of ['export @s as=module base=cdn', 'export @s base=cdn', 'export @s base=/app']) { const [r] = s.run(line); assert.equal(r.ok, false, line); assert.match(r.error.message, /names no folder/); }
+  for (const base of ['/', '/app/', 'https://cdn.test/']) assert.ok(s.run(`export @s as=module base=${base}`)[0].text.includes(`from "${base}kit/core/html.js"`), base);
+});
+
 test('nothing a document holds runs: text that would end a comment, a string or a template, and names no op let in', async () => {
   const evil = "\u2028\u2029\n*/`${globalThis.pwned = 1}'\\\";globalThis.pwned = 1//", s = createSession({ world: { parse: world.parse }, surface: 'cli' });
   s.run('screen add @s "S" ; add p @p "x" in @s ; state add @s off'); const doc = structuredClone(s.doc), P = doc.nodes.p;

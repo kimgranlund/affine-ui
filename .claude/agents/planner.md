@@ -10,7 +10,7 @@ You plan work in the Affine UI repo. You do not edit anything. Your plan is the 
 
 ## Read first, in this order
 
-1. `docs/STATE.md`: what works, the known gaps, and the open decisions.
+1. `docs/STATE.md`: the known gaps, what is not verified, and the open decisions. What exists is in the registries.
 2. `tokens/registry.ts` and `kit/components/registry.ts`: what exists. Read registries, not folders.
 3. The manifest of every token group or component the goal touches, and the `CONTEXT.md` of each folder it touches.
 4. `docs/model.md` if the goal involves a length, and `docs/decisions.md` for why things are as they are.

@@ -15,7 +15,7 @@ export default defineComponent({
   props: [
     { name: "heading", type: "string", default: "", note: "The element creates its heading part from it; empty hides the created part.", purpose: "content" },
     { name: "level", type: "enum", default: "card", values: ["card", "dialog"], purpose: "config", valueNotes: {
-      card: "A surface in the page: the surface padding and radius, a line border.",
+      card: "A surface in the page: the surface padding and radius. Under Flat its fill marks it, and it draws a line only on another surface.",
       dialog: "A dialog-sized surface drawn in the page: the larger dialog padding and radius, an edge border. It is a box only: no focus trap, no backdrop. For a dialog that opens, use the dialog pattern (dialog class=\"dialog\"), which has this look itself.",
     } },
   ],

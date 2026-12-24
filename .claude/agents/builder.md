@@ -31,7 +31,7 @@ In a batch with other builders (the brief says so) run neither of these: other f
 **In a lane** (the brief says so) run neither of these either: run `node scripts/check.mjs --only <your names>`, one browser run at a time, and `node scripts/touched.mjs` only with `--dry`. The gate is the orchestrator's (`node scripts/loop.mjs gate`), and two browser runs at once on a loaded machine fail lines that pass alone (D244).
 
 1. `npm run build`
-2. `npm run check`. Read every line. It must exit 0 with no `skip` line, Firefox two passes over WebKit (two lines WebKit lacks by design, `WEBKIT_ABSENT` in `scripts/gate.mjs`), and Chromium one over Firefox.
+2. `node scripts/touched.mjs`. Read every line. It must exit 0 with no `skip` line. Where it runs the full check, Firefox has two passes over WebKit (two lines WebKit lacks by design, `WEBKIT_ABSENT` in `scripts/gate.mjs`), and Chromium two over Firefox (`CHROMIUM_ONLY`).
 
 When a step changes what a page looks like, take screenshots at the widths a person will use, read them before you report, and say in FOUND what you saw, because a check on text and boxes passed twice while the page was plainly wrong.
 Save them in the shots folder beside your record, the brief's SHOTS (`docs/loops/<slug>/shots/`, a stack layer's under `docs/loops/stack/`), in the main checkout: git ignores it, and it outlives a worktree. It is the one place outside your directory you may write (in the stack: besides your own snapshot copies); name each file by page, width and engine.

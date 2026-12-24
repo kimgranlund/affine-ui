@@ -9,13 +9,13 @@ You are the orchestrator. Publish only at the user's word, and only from a green
 
 ## Pick the batch
 
-- The newest green tag holding everything to publish: `node scripts/stack.mjs status`, and `docs/STATE.md`'s full-check entry. A stack layer done since it is not in it: run `node scripts/stack.mjs batch` first.
+- The newest green tag holding everything to publish: `node scripts/stack.mjs status`, and `docs/STATE.digest.md`'s last full check. A stack layer done since it is not in it: run `node scripts/stack.mjs batch` first.
 - The batch printed each kept page with its hash and the packages it kept; `.green/green-<n>/` holds them, with `check.log`. Re-read the hashes there; never recompute them by hand.
 
 ## Pages
 
 1. Each generated page is a row of `docs/registry.ts` (kind generated): its artifact's URL, its source file, its `local` copy in `artifacts/` (D213) and the hash it was published at. `npm run check` prints a `stale` line for each page behind its source.
-2. Copy `.green/green-<n>/<file>` to the row's `local` (`artifacts/<id>/index.html`) and write the hash the batch printed into `published`; `check:static` must pass (it holds the copy to the hash). Commit both by path (the root `CLAUDE.md`, Record a decision).
+2. Copy `.green/green-<n>/<file>` to the row's `local` (`artifacts/<id>/index.html`) and write the hash the batch printed into `published`; `check:static` must pass (it holds the copy to the hash). Commit both by path (the root `AGENTS.md`, Record a decision).
 3. Read the artifact (its slug from the URL) for its live version, then upload the page from its `local` path with `publish_files`, with that version as the base. A live or snapshot page changes only at the user's word, the same way: edit its copy in `artifacts/`, commit, upload.
 4. Update the "Pages:" item of the Tracked list in `docs/STATE.md`.
 5. Kept updated (the user, 2026-12-15): after each green batch, republish every generated page its `stale` line names, Roadmap and Agent System included, without asking, and write the Runs board's rows (`docs/loops/README.md`, The run board).
@@ -28,7 +28,7 @@ The packages at one version, `PACKAGES` in `scripts/build/package-paths.mjs` (`@
 2. Never a version already on the registry: `npm view <name> versions` for each. The version is in the root `package.json` and each package's; a bump is its own stack layer, at the user's word.
 3. In each package folder: `npm pack --dry-run`, and read its file list against the package's README and D137.
 4. A scratch install: `npm pack` the packages into a scratch folder, install them into an empty project there, load a page of a token file, one component and the catalog's validator, and run `npx affine-ui-compose describe`. Report what ran.
-5. By tag (D139): once the batch's `green-<n>` tag is pushed, the user pushes `v<version>` on the same commit (`git tag v<version> green-<n>`, then `git push origin v<version>`). `.github/workflows/publish.yml` checks the version and the green tag, builds, runs the static check and publishes the three in order with the `NPM_TOKEN` secret.
+5. By tag (D139): once the batch's `green-<n>` tag is on GitHub (`.github/workflows/green-tag.yml` makes it when the record reaches main), the user pushes `v<version>` on the same commit (`git tag v<version> green-<n>`, then `git push origin v<version>`). `.github/workflows/publish.yml` checks the version and the green tag, builds, runs the static check and publishes the five in order with the `NPM_TOKEN` secret.
    The same tag deploys the public pages, every one `scripts/public-pages.mjs` lists, to GitHub Pages (`.github/workflows/pages.yml`, D205, D241); the `github-pages` environment must allow `v*`. Confirm both runs.
 6. By hand, the fallback: `npm publish` and a tag push are denied to agents by `.claude/settings.json` (a guard rail, not a guarantee: a prefixed form can slip past it). Give the user the exact commands, one per package, in order, each `cd` into its folder under `.green/green-<n>/packages/` and `npm publish --access public`. Each may ask for a 2FA code; the user types it.
 7. When the user says it is done, confirm with `npm view <name> version`, record the published version and the tag it came from in `docs/STATE.md` (a "Released <version>" item under "Done since 2026-12-10"), and add the news entry's release if `site/news.mjs` waits for it.

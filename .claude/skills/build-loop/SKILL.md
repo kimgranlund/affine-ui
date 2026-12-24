@@ -32,7 +32,7 @@ Pick the agent by the work: a `builder` for a repeated change or a mechanical la
 
 1. `node scripts/loop.mjs start <slug>` makes the lane. Its agent runs only `node scripts/check.mjs --only <its names>`, one browser run at a time; `scripts/touched.mjs` only with `--dry`, never the full check: the gate is yours, it waits for the machine's load to fall (D244), and browser runs at once on a loaded machine fail lines that pass alone.
 2. When a lane reports, `node scripts/loop.mjs gate <slug> "<message>"`: the check `scripts/touched.mjs` plans against `loop/next` (D243; it builds first), and a commit only if it is green (exit 0, no `skip`; a full run's engines apart by `WEBKIT_ABSENT` and `CHROMIUM_ONLY` of `scripts/gate.mjs`). A red gate goes back to the lane's agent with the lines.
-3. Fold the result file into `docs/STATE.md` and the registries in the lane, gate again if you changed more than docs, then `node scripts/loop.mjs finish <slug>`: it merges with the undo point, runs the static check and removes the lane. Merge at the user's word; a standing word for the session counts. Never push a `loop/*` branch.
+3. Fold the result file into `docs/STATE.md` and the registries in the lane, gate again if you changed more than docs, then push its tip as `HEAD:refs/heads/claude/<slug>` and open a pull request with auto-merge (`.github/CONTEXT.md`, D226). `node scripts/loop.mjs finish <slug>` merges into the local `loop/next` only, for a lane another lane builds on. Never push a `loop/*` branch.
 4. Look, for what a page shows: the demo and the jig in the browser pane, both colour schemes, the console. Say it is one Chromium engine and your own eye.
 5. A lane behind the queue takes `loop/next` in with `node scripts/loop.mjs sync <slug>`, then gates on the merged tree: `finish` refuses a lane that does not hold the current `loop/next`, or whose tip is not its last green gate.
 
@@ -62,7 +62,7 @@ The repo is public (D135, remote `origin`); a stack layer runs this way (`node s
 
 ## Finishing a goal
 
-- `docs/STATE.md`: what was finished under "Works, and is checked", what was found, each pick in the "Open decisions" register with an id, what was not reviewed. Delete the record the goal acted on, with its row in `docs/registry.ts`.
+- The commit message or the lane's result file records what was finished (D238). `docs/STATE.md` takes only what stays open: what was found, each pick in the "Open decisions" register with an id, what was not reviewed. Delete the record the goal acted on, with its row in `docs/registry.ts`.
 - Sync the run board after a lane's `finish` and a stack layer's `done` or `batch`: write the rows `node scripts/board.mjs diff` lists, then run `node scripts/board.mjs synced` (`docs/loops/README.md`, The run board). No row is written from memory; `check` prints `stale` while the board is behind.
 - Tell the user what was built, the check per engine, the lane's times from its log, what you looked at, and what is not verified or not reviewed.
 

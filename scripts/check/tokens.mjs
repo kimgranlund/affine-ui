@@ -1213,6 +1213,18 @@ const RELIEF_SURFACES = [
     for (const [f] of texts) { const t = textOf(f); if (t != null && /data-material/i.test(f.endsWith('.css') ? stripComments(t) : t)) out.push(`${f} names a material (data-material): a component reads its relief's roles, and the page picks the material`); }
     return out;
   };
+  // A popup left out of both lists declared nothing any line above could miss: each file that places a popup has a surface row and a floating row, but for the two that place another's.
+  const PLACES_ANOTHERS = { 'kit/components/menu-item/menu-item.js': 'its submenu is a ui-menu', 'kit/blocks/index/block-index.js': 'its preview is a div.preview' };
+  const popupsUnlisted = (surfaces, reliefs) => [...texts].filter(([f, t]) => f.endsWith('.js') && !f.startsWith('kit/core/') && /from '[^']*\/popup\.js'/.test(t) && !(f in PLACES_ANOTHERS)).flatMap(([f]) => {
+    const dir = f.slice(0, f.lastIndexOf('/') + 1), has = (rows) => rows.some((x) => x.file.startsWith(dir));
+    return [...(has(surfaces) ? [] : [`${f} places a popup and has no row in SURFACES`]), ...(has(reliefs.filter((x) => x.relief === 'floating')) ? [] : [`${f} places a popup and has no floating row in RELIEF_SURFACES`])];
+  });
+  {
+    const POP = 'kit/components/popover/', drop = (rows) => rows.filter((x) => !x.file.startsWith(POP)), got = popupsUnlisted(SURFACES, RELIEF_SURFACES);
+    const placed = [...texts].filter(([f, t]) => f.endsWith('.js') && !f.startsWith('kit/core/') && /from '[^']*\/popup\.js'/.test(t)).map(([f]) => f), gone = Object.keys(PLACES_ANOTHERS).filter((f) => !placed.includes(f));
+    const bites = popupsUnlisted(drop(SURFACES), RELIEF_SURFACES).join() === `${POP}popover.js places a popup and has no row in SURFACES` && popupsUnlisted(SURFACES, drop(RELIEF_SURFACES)).join() === `${POP}popover.js places a popup and has no floating row in RELIEF_SURFACES`;
+    check(placed.length > 5 && !got.length && !gone.length && bites, `kit: each of the ${placed.length} files that place a popup has a surface row and a floating relief row, but for ${Object.keys(PLACES_ANOTHERS).length} that place another's (fixtures: a popover missing from either)`, [...got, ...gone.map((f) => `${f} places no popup: drop it from PLACES_ANOTHERS`), ...(bites ? [] : ['a fixture was not caught'])].join('; '));
+  }
   const real = reliefProblems((f) => (texts.has(f) ? texts.get(f) : null)), rimCount = rims.size;
   const swap = (file, from, to) => (f) => (f === file ? (texts.get(f) ?? '').replace(from, to) : (texts.has(f) ? texts.get(f) : null));
   const cases = [

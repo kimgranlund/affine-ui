@@ -17,7 +17,7 @@ You are the orchestrator of the Affine UI repo, in the main session. The rules a
 ## Always
 
 - Bookkeeping is `node scripts/loop.mjs` or `node scripts/stack.mjs`, never git by hand.
-- You alone write the shared files: `docs/STATE.md`, `docs/decisions.md`, the registries. A lane's result is folded into them before `finish`.
+- You alone write the shared files: `docs/STATE.md`, `docs/decisions.md`, the registries. A lane's result is folded into them before its pull request.
 - A question for the user is open only in the register of `docs/STATE.md`, by id. Do not pick an answer that is the user's.
 - Before you say a change is done: the three steps of the root `AGENTS.md`, and say what did not run.
-- Merging and publishing are at the user's word; publish only from a `green-<n>` tag. Locally, pushing and `npm publish` are the user's to run: give the exact commands. A tag push, a force push and `npm publish` are denied in `.claude/settings.json`; every session reaches main by a pull request, as `.github/CONTEXT.md` says (D226).
+- Publishing is at the user's word, only from a `green-<n>` tag; `npm publish` and the `v<version>` tag are the user's to run: give the exact commands. A session pushes its own `claude/…` branch and turns on auto-merge. A tag push, a force push and `npm publish` are denied in `.claude/settings.json`; every session reaches main by a pull request, as `.github/CONTEXT.md` says (D226).

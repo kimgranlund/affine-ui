@@ -14,7 +14,7 @@
  *
  * Give the line as one quoted argument: a shell strips the quotes of `"Save"`, and the line needs them. Several arguments are joined by spaces.
  * Exit 0: every line ran. 1: a line was refused (its message and a line that works on the standard error). 2: it could not run.
- * With --json (`<file> --json '<line>'`, a script, diff or describe too), one object on the standard output whatever happens: { ok, file, digest, notes, results }, each result whole (session.js, Result), or { ok: false, failed, code, teach } where it could not run.
+ * With --json (`<file> --json '<line>'` or a script), one object on the standard output whatever happens: { ok, file, digest, notes, results }, each result whole (session.js, Result); describe gives { ok, results }, diff { ok, same, files, notes, diff }; or { ok: false, failed, code, teach } where it could not run.
  * `cli(argv, io)` is the whole door, with the world, the streams and the random source handed in, so a check runs it without a process.
  */
 import { open, text as readFile, keep, compare, compared } from './store.mjs';
