@@ -34,6 +34,8 @@
   /* A person: a lifted surface at the inline end. */
   article.turn[data-from="person"] > [data-part="body"] { grid-column: 1; justify-self: end; padding: var(--_pattern-turn-padding); border: var(--_pattern-turn-border-width) solid var(--_pattern-turn-border-color);
     border-radius: var(--_pattern-turn-radius); background: var(--_pattern-turn-bg); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  article.turn[data-from="person"] > [data-part="body"] > * { --color-surface-line: var(--color-line); }
   article.turn[data-from="person"] > [data-part="actions"] { grid-column: 1; justify-self: end; }
   article.turn > [data-part="actions"] { grid-row: 2; display: flex; align-items: center; gap: var(--_pattern-turn-actions-gap); min-inline-size: 0; max-inline-size: 100%; }
   article.turn[hidden], article.turn > [data-part][hidden] { display: none; }

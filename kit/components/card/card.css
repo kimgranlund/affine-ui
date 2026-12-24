@@ -1,5 +1,5 @@
 /* <ui-card>: a surface padded S, its children one gap (S) apart; the description sits right under the heading, both in the head part.
-   It paints its container level's rung (D80, tokens/levels containers): over-1 with a line at level card, over-2 with an edge at level dialog, and sets the fills on itself.
+   It paints its container level's rung (D80, tokens/levels containers): over-1 at level card, with a line only on another surface (D245), over-2 with an edge at level dialog, and sets the fills on itself.
    Source of this component's look. Contract: card.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md. */
 
 @layer kit {
@@ -8,7 +8,7 @@
     --_card-gap: var(--card-gap, var(--levels-surface-padding, 1.5em));
     --_card-padding: var(--card-padding, calc(var(--levels-surface-padding, 1.5em) - var(--control-border, 1px)));
     --_card-border-width: var(--card-border-width, var(--control-border, 1px));
-    --_card-border-color: var(--card-border-color, var(--materials-relief-lifted-edge, var(--color-line, gainsboro)));
+    --_card-border-color: var(--card-border-color, var(--materials-relief-lifted-edge, var(--color-surface-line, gainsboro)));
     --_card-radius: var(--card-radius, var(--radius-surface, 1.1875em));
     --_card-bg: var(--card-bg, var(--materials-relief-lifted-ground, var(--color-over-1, white)));
     --_card-heading-font-size: var(--card-heading-font-size, var(--type-title, 1.125em));
@@ -35,6 +35,8 @@
     padding: var(--_card-padding); border: var(--_card-border-width) solid; border-color: var(--_card-border-color);
     border-radius: var(--_card-radius); background: var(--_card-rim,) var(--_card-bg);
     --color-fill: var(--color-over-1); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-mid); box-shadow: var(--_card-shadow); backdrop-filter: var(--_card-filter); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  ui-card > * { --color-surface-line: var(--color-line); }
   ui-card[hidden], ui-card > [hidden], ui-card > [data-part="head"] > [hidden],
   ui-card > [data-part="head"]:has(> [hidden]):not(:has(> :not([hidden]))) { display: none !important; }
   ui-card[level="dialog"] { padding: var(--_card-dialog-padding); border-radius: var(--_card-dialog-radius); border-color: var(--_card-dialog-border-color); background: var(--_card-dialog-rim,) var(--_card-dialog-bg);

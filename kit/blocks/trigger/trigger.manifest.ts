@@ -40,7 +40,7 @@ export default defineBlock({
   provides: [],
   consumes: [],
   tokens: ["--control-border", "--control-height", "--control-margin", "--levels-region-padding", "--levels-surface-padding", "--radius-surface", "--materials-relief-floating-ground", "--materials-relief-floating-edge", "--materials-relief-floating-shadow", "--materials-relief-floating-filter", "--materials-relief-floating-lit", "--materials-relief-floating-blend", "--materials-relief-floating-shade"],
-  colors: ["--color-over-1", "--color-edge", "--color-ink", "--color-over-2"],
+  colors: ["--color-over-1", "--color-edge", "--color-ink", "--color-over-2", "--color-line"],
   properties: [
     { name: "--block-trigger-inset", default: "var(--levels-region-padding, 1.5em)", note: "From the viewport's edges: S at the Product tier." },
     { name: "--block-trigger-size", default: "var(--control-height, 2.375em)", note: "The handle's side: H." },

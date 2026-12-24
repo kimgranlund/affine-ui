@@ -24,7 +24,7 @@ export default definePattern({
     { part: "actions", by: "author", what: "A form method=\"dialog\" marked data-part=\"actions\", last, holding ui-button type=\"submit\" elements in a row; each one's value becomes the returnValue." },
   ],
   tokens: ["--levels-dialog-padding", "--control-border", "--levels-surface-padding", "--type-title", "--type-line-title", "--control-row-gap", "--page-margin", "--materials-relief-floating-ground", "--materials-relief-floating-edge", "--materials-relief-floating-shadow", "--materials-relief-floating-filter", "--materials-relief-floating-lit", "--materials-relief-floating-shade", "--materials-relief-floating-blend"],
-  colors: ["--color-strong", "--color-edge", "--color-over-1", "--color-ink", "--color-muted", "--color-over-2"],
+  colors: ["--color-strong", "--color-edge", "--color-over-1", "--color-ink", "--color-muted", "--color-over-2", "--color-line"],
   properties: [
     { name: "--pattern-drawer-padding", default: "var(--levels-dialog-padding, 2.375em)" },
     { name: "--pattern-drawer-padding-start", default: "calc(var(--levels-dialog-padding, 2.375em) - var(--control-border, 1px))" },

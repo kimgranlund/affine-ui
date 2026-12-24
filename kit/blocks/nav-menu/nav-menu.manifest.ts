@@ -28,7 +28,7 @@ export default defineBlock({
   provides: [],
   consumes: [],
   tokens: ["--control-border", "--control-height", "--radius-control", "--control-inset", "--type-line-body", "--control-margin", "--control-text-edge", "--materials-relief-floating-ground", "--materials-relief-floating-edge", "--materials-relief-floating-shadow", "--materials-relief-floating-filter", "--materials-relief-floating-lit", "--materials-relief-floating-blend", "--materials-relief-floating-shade"],
-  colors: ["--color-over-1", "--color-edge", "--color-hover", "--color-ink", "--color-press", "--color-tint", "--color-over-2"],
+  colors: ["--color-over-1", "--color-edge", "--color-hover", "--color-ink", "--color-press", "--color-tint", "--color-over-2", "--color-line"],
   properties: [
     { name: "--block-nav-menu-gap", default: "var(--control-margin, 0.4375em)", note: "Between the top-level items." },
     { name: "--block-nav-menu-link-height", default: "var(--control-height, 2.375em)" },

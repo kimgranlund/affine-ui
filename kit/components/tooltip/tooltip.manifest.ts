@@ -46,7 +46,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--control-height", "--control-border", "--radius-control", "--type-line-label", "--control-margin", "--page-margin", "--control-text-edge", "--type-label", "--materials-relief-floating-ground", "--materials-relief-floating-edge", "--materials-relief-floating-shadow", "--materials-relief-floating-filter", "--materials-relief-floating-lit", "--materials-relief-floating-blend", "--materials-relief-floating-shade"],
-  colors: ["--color-edge", "--color-ink", "--color-over-2", "--color-over-1"],
+  colors: ["--color-edge", "--color-ink", "--color-over-2", "--color-over-1", "--color-line"],
   properties: [
     { name: "--tooltip-font-size", default: "var(--type-label, 0.875em)", note: "The label role, one step under the body text around it. The other lengths stay the scope's." },
     { name: "--tooltip-line-height", default: "var(--type-line-label, calc(22em / 14))" },

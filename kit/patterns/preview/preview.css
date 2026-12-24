@@ -31,6 +31,8 @@
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   div.preview { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  div.preview > * { --color-surface-line: var(--color-line); }
   /* In flow it stands one gap under what it belongs to, and scrolls inside itself past its cap, as the popover does. */
   div.preview { box-sizing: border-box; width: var(--_pattern-preview-width); max-width: var(--_pattern-preview-max-width);
     margin: var(--_pattern-preview-gap) 0 0; max-height: var(--_pattern-preview-max-height); overflow: auto;

@@ -28,7 +28,7 @@ export default definePattern({
     { part: "actions", by: "author", what: "A form method=\"dialog\" marked data-part=\"actions\", last, holding ui-button type=\"submit\" elements in a row; each one's value becomes the dialog's returnValue." },
   ],
   tokens: ["--control-height", "--control-border", "--levels-dialog-padding", "--radius-dialog", "--type-line-title", "--page-margin", "--control-row-gap", "--levels-surface-padding", "--type-title", "--materials-relief-floating-ground", "--materials-relief-floating-edge", "--materials-relief-floating-shadow", "--materials-relief-floating-filter", "--materials-relief-floating-lit", "--materials-relief-floating-blend", "--materials-relief-floating-shade"],
-  colors: ["--color-strong", "--color-over-1", "--color-edge", "--color-ink", "--color-muted", "--color-over-2"],
+  colors: ["--color-strong", "--color-over-1", "--color-edge", "--color-ink", "--color-muted", "--color-over-2", "--color-line"],
   properties: [
     { name: "--pattern-dialog-padding", default: "calc(var(--levels-dialog-padding, 2.375em) - var(--control-border, 1px))", note: "Inside the border: the content sits --levels-dialog-padding from the outer edge." },
     { name: "--pattern-dialog-radius", default: "var(--radius-dialog, 1.625em)" },

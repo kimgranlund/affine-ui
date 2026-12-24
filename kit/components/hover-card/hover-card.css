@@ -21,6 +21,8 @@
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-hover-card { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  ui-hover-card > * { --color-surface-line: var(--color-line); }
   /* Closed, and before the element has upgraded and set popover on itself: not drawn. */
   ui-hover-card:not(:popover-open), ui-hover-card[hidden] { display: none !important; }
   /* Below, at the trigger's start edge, flipped above when it does not fit. No inset or margin is auto (popup.js). Left to right by an area; right to left

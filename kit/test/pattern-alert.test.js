@@ -117,7 +117,7 @@ await test('pattern alert: neutral colours, and each data-tone (critical, warnin
   for (const scheme of ['light', 'dark']) {
     await mount(markup(14, { scheme }));
     const scope = $('a').parentElement, st = getComputedStyle($('a'));
-    eq([st.backgroundColor, st.borderTopColor, st.color, getComputedStyle($('d')).color], [colorIn(scope, 'var(--color-over-1)'), colorIn(scope, 'var(--color-line)'), colorIn(scope, 'var(--color-ink)'), colorIn(scope, 'var(--color-muted)')], `${scheme}: over-1, line, ink, muted`);
+    eq([st.backgroundColor, st.borderTopColor, st.color, getComputedStyle($('d')).color], [colorIn(scope, 'var(--color-over-1)'), 'rgba(0, 0, 0, 0)', colorIn(scope, 'var(--color-ink)'), colorIn(scope, 'var(--color-muted)')], `${scheme}: over-1, a clear border on the page (D245), ink, muted`);
     seen.push(st.backgroundColor + getComputedStyle($('d')).color);
     eq(getComputedStyle($('h')).color, colorIn(scope, 'var(--color-strong)'), `${scheme}: a neutral alert's heading is the strong text role (D113)`);
     const tones = ['critical', 'warning', 'success', 'information'], drawn = [];
@@ -130,7 +130,7 @@ await test('pattern alert: neutral colours, and each data-tone (critical, warnin
     }
     eq(new Set(drawn).size, tones.length, `${scheme}: the four tones are four colours`);
     await mount(markup(14, { scheme, tone: 'bad' }));
-    eq(getComputedStyle($('a')).borderTopColor, colorIn($('a').parentElement, 'var(--color-line)'), `${scheme}: data-tone="bad" is no tone (the role is critical): the neutral edge`);
+    eq(getComputedStyle($('a')).borderTopColor, 'rgba(0, 0, 0, 0)', `${scheme}: data-tone="bad" is no tone (the role is critical): the neutral edge, clear on the page`);
   }
   eq(seen[0] !== seen[1], true, 'light and dark differ');
 });

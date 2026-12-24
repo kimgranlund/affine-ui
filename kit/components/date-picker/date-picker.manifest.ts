@@ -97,7 +97,7 @@ export default defineComponent({
     { key: "formYear", default: "yyyy" },
   ],
   tokens: ["--control-text-edge", "--control-icon-sm", "--control-border", "--control-height", "--radius-control", "--radius-corner-style", "--control-inset", "--control-margin", "--materials-relief-flush-ground", "--materials-relief-flush-edge", "--materials-relief-flush-shadow", "--materials-relief-floating-ground", "--materials-relief-floating-edge", "--materials-relief-floating-shadow", "--materials-relief-floating-filter", "--materials-relief-floating-lit", "--materials-relief-floating-blend", "--materials-relief-floating-shade", "--materials-relief-flush-edge-hover", "--materials-relief-flush-ground-hover", "--control-disabled-opacity"],
-  colors: ["--color-critical", "--color-edge", "--color-ink", "--color-over-2", "--color-over-1", "--color-faint", "--color-field-hover", "--color-field", "--color-muted"],
+  colors: ["--color-critical", "--color-edge", "--color-ink", "--color-over-2", "--color-over-1", "--color-faint", "--color-field-hover", "--color-field", "--color-muted", "--color-line"],
   properties: [
     { name: "--date-picker-height", default: "var(--control-height, 2.375em)" },
     { name: "--date-picker-end-width", default: "calc(var(--control-text-edge, 0.875em) - var(--_date-picker-border-width))", note: "An end that holds nothing: the start, and in mode time the end too. Two margins less the border, on every corner, so the text starts 2M from the outer edge (D112)." },

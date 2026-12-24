@@ -1,4 +1,4 @@
-/* <div class="alert">: the alert pattern. A bordered box with an optional icon and a body of heading and description; neutral, or with data-tone="critical", "warning",
+/* <div class="alert">: the alert pattern. A lifted box with an optional icon and a body of heading and description; neutral, or with data-tone="critical", "warning",
    "success" or "information" that status role on its border, its icon and its heading. Source of this pattern's look. Contract: alert.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CONTEXT.md. */
 
 @layer kit {
@@ -12,7 +12,7 @@
     --_pattern-alert-icon-offset: var(--pattern-alert-icon-offset, calc((var(--type-line-title, calc(26em / 16)) - var(--_pattern-alert-icon-size)) / 2));
     --_pattern-alert-icon-offset-description: var(--pattern-alert-icon-offset-description, calc((var(--type-line-body, calc(22em / 16)) - var(--_pattern-alert-icon-size)) / 2));
     --_pattern-alert-border-width: var(--pattern-alert-border-width, var(--control-border, 1px));
-    --_pattern-alert-border-color: var(--pattern-alert-border-color, var(--materials-relief-lifted-edge, var(--color-line, gainsboro)));
+    --_pattern-alert-border-color: var(--pattern-alert-border-color, var(--materials-relief-lifted-edge, var(--color-surface-line, gainsboro)));
     --_pattern-alert-bg: var(--pattern-alert-bg, var(--materials-relief-lifted-ground, var(--color-over-1, white)));
     --_pattern-alert-fg: var(--pattern-alert-fg, var(--color-ink, black));
     --_pattern-alert-heading-font-size: var(--pattern-alert-heading-font-size, var(--type-title, 1.125em));
@@ -34,6 +34,8 @@
   }
   /* Its fills, for what sits on it (D80): the surface level's rung, over-1, and the rungs one up and one down. */
   div.alert { --color-fill: var(--color-over-1); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-mid); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  div.alert > * { --color-surface-line: var(--color-line); }
   div.alert { box-sizing: border-box; display: flex; align-items: flex-start; column-gap: var(--_pattern-alert-gap); min-width: 0;
     padding: var(--_pattern-alert-padding); border: var(--_pattern-alert-border-width) solid; border-color: var(--_pattern-alert-border-color);
     border-radius: var(--_pattern-alert-radius); background: var(--_pattern-alert-rim,) var(--_pattern-alert-bg); color: var(--_pattern-alert-fg); box-shadow: var(--_pattern-alert-shadow); backdrop-filter: var(--_pattern-alert-filter); }

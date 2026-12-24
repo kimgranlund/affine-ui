@@ -3,7 +3,7 @@ import { definePattern } from '../../manifest.ts';
 /** <div class="alert">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "alert",
-  summary: "A bordered box with an optional icon and a body of heading and description, neutral or in a status tone (critical, warning, success, information). It carries role alert (urgent) or status (polite).",
+  summary: "A lifted box with an optional icon and a body of heading and description, neutral or in a status tone (critical, warning, success, information). It carries role alert (urgent) or status (polite).",
   use: "For a message that stays in the page's flow until its cause is gone: an error summary over a form, a warning before an action, a notice about the page.",
   avoid: [
     { when: "The message reports what just happened and may go by itself", instead: "section.toasts", why: "A toast is shown over the page and moves nothing in it." },
@@ -23,7 +23,7 @@ export default definePattern({
   ],
   uses: { components: ["icon"] },
   tokens: ["--control-height", "--control-row-gap", "--levels-surface-padding", "--control-border", "--control-text-edge", "--radius-surface", "--control-icon-sm", "--type-title", "--type-line-title", "--type-line-body", "--materials-relief-lifted-ground", "--materials-relief-lifted-edge", "--materials-relief-lifted-shadow", "--materials-relief-lifted-filter", "--materials-relief-lifted-lit", "--materials-relief-lifted-blend", "--materials-relief-lifted-shade"],
-  colors: ["--color-strong", "--color-line", "--color-over-1", "--color-ink", "--color-muted", "--color-critical", "--color-warning", "--color-success", "--color-information", "--color-over-2", "--color-mid"],
+  colors: ["--color-strong", "--color-line", "--color-over-1", "--color-ink", "--color-muted", "--color-critical", "--color-warning", "--color-success", "--color-information", "--color-over-2", "--color-mid", "--color-surface-line"],
   properties: [
     { name: "--pattern-alert-padding", default: "calc(var(--levels-surface-padding, 1.5em) - var(--control-border, 1px))" },
     { name: "--pattern-alert-radius", default: "var(--radius-surface, 1.1875em)" },
@@ -33,7 +33,7 @@ export default definePattern({
     { name: "--pattern-alert-icon-offset", default: "calc((var(--type-line-title, calc(26em / 16)) - var(--_pattern-alert-icon-size)) / 2)", note: "How far the icon's top moves from the body's top so its centre is on the first line's centre: (line - icon box) / 2, the line the heading's (--type-line-title); with no heading the description's, by --pattern-alert-icon-offset-description. Negative when the icon is taller than the line (-3px at 10, 14 and 22px text): the icon is moved by position, so no box grows and the alert's height is unchanged, and it rises into the padding above, which is always wider." },
     { name: "--pattern-alert-icon-offset-description", default: "calc((var(--type-line-body, calc(22em / 16)) - var(--_pattern-alert-icon-size)) / 2)", note: "The same offset for an alert with no heading: the icon's centre on the description's first line, (--type-line-body - icon box) / 2." },
     { name: "--pattern-alert-border-width", default: "var(--control-border, 1px)" },
-    { name: "--pattern-alert-border-color", default: "var(--materials-relief-lifted-edge, var(--color-line, gainsboro))" },
+    { name: "--pattern-alert-border-color", default: "var(--materials-relief-lifted-edge, var(--color-surface-line, gainsboro))" },
     { name: "--pattern-alert-bg", default: "var(--materials-relief-lifted-ground, var(--color-over-1, white))" },
     { name: "--pattern-alert-fg", default: "var(--color-ink, black)" },
     { name: "--pattern-alert-heading-font-size", default: "var(--type-title, 1.125em)" },

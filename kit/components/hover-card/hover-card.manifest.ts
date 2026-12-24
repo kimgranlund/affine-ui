@@ -46,7 +46,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--control-height", "--control-border", "--control-margin", "--page-margin", "--levels-surface-padding", "--radius-surface", "--materials-relief-floating-ground", "--materials-relief-floating-edge", "--materials-relief-floating-shadow", "--materials-relief-floating-filter", "--materials-relief-floating-lit", "--materials-relief-floating-blend", "--materials-relief-floating-shade"],
-  colors: ["--color-edge", "--color-ink", "--color-over-2", "--color-over-1"],
+  colors: ["--color-edge", "--color-ink", "--color-over-2", "--color-over-1", "--color-line"],
   properties: [
     { name: "--hover-card-padding", default: "calc(var(--levels-surface-padding, 1.5em) - var(--control-border, 1px))", note: "The border is inside the padding, as on a card." },
     { name: "--hover-card-border-width", default: "var(--control-border, 1px)" },

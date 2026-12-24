@@ -57,6 +57,8 @@
     background: var(--_block-nav-menu-panel-rim,) var(--_block-nav-menu-panel-bg); color: var(--_block-nav-menu-panel-fg); box-shadow: var(--_block-nav-menu-panel-shadow); backdrop-filter: var(--_block-nav-menu-panel-filter); }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   block-nav-menu ui-disclosure > [data-part="panel"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  block-nav-menu ui-disclosure > [data-part="panel"] > * { --color-surface-line: var(--color-line); }
   /* A panel of the bar, in the top layer, placed by anchor() insets alone (popup.js's second way; no inset or margin is auto): under its summary from
      the summary's start edge; when that runs past the viewport, from its end edge; when that does too, flush with the viewport's edge on the side
      it ran past, the least slide that shows it whole. Its width is capped by the viewport, so the last always fits. Not position-area: under rtl

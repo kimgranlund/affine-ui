@@ -35,6 +35,8 @@
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-menu { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  ui-menu > * { --color-surface-line: var(--color-line); }
   ui-menu:not(:popover-open), ui-menu[hidden], ui-menu > [hidden] { display: none !important; }
   ui-menu {
     position: fixed; position-try-fallbacks: flip-block; inset: 0; margin: 0; margin-top: var(--_menu-offset);

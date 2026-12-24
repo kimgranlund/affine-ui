@@ -66,9 +66,9 @@ export default defineTokens({
     { level: "control", rung: null, edge: null, note: "A control paints its own face (a button over-1, a text box mid); as a container it paints none." },
     { level: "field", rung: null, edge: null, note: "A label, a control and its help sit on their host." },
     { level: "group", rung: null, edge: null, note: "Fields together sit on their host; a group's rule is a line, not an edge." },
-    { level: "surface", rung: "over-1", edge: "--color-line", note: "A card, an alert, an empty, an item: one rung over the page, ruled off it by a line." },
+    { level: "surface", rung: "over-1", edge: "--color-surface-line", note: "A card, an alert, an empty, an item: one rung over the page, marked by its fill there and by a line on another surface (D245). An empty keeps its dashed line everywhere." },
     { level: "dialog", rung: "over-2", edge: "--color-edge", note: "A dialog, a drawer and every popup float over the page and over surfaces: the top rung, with a control's edge." },
-    { level: "region", rung: "over-1", edge: "--color-line", note: "A sidebar or a stage beside the page's content: one rung over the page, as a surface." },
+    { level: "region", rung: "over-1", edge: "--color-surface-line", note: "A sidebar or a stage beside the page's content: one rung over the page, as a surface." },
     { level: "page", rung: "mid", edge: null, note: "The page's ground, the middle rung; nothing borders it." },
   ],
 });

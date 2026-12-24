@@ -177,6 +177,7 @@
   --color-faint: var(--color-neutral-8);
   --color-disabled: var(--color-neutral-7);
   --color-line: var(--color-neutral-6);
+  --color-surface-line: transparent;
   --color-edge: var(--color-neutral-7);
   --color-accent: var(--color-accent-9);
   --color-on-accent: var(--color-accent-contrast);

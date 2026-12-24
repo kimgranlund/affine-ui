@@ -47,6 +47,8 @@
     block-size: min(var(--_block-index-stage-block-size), 100%); display: grid; grid-template-columns: minmax(0, 1fr); place-items: start; background: var(--_block-index-stage-bg); box-shadow: var(--_block-index-stage-shadow); backdrop-filter: var(--_block-index-stage-filter); }
   /* Its fills, for what sits on it (D80): the region level's rung, over-1, and the rungs one up and one down. */
   block-index > [data-part="stage"] { --color-fill: var(--color-over-1); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-mid); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  block-index > [data-part="stage"] > * { --color-surface-line: var(--color-line); }
   /* On the stage the preview is in flow (the block takes its popover attribute off while it shows): a group filling the part of the stage that is in the
      window (and in a scrolling ancestor, as the site's modal) less one stage padding on each side, the caption at its top start and the specimen centred in the
      rest (the user, 2026-11-30). The block's script sets the group's block size to that part at each open, scroll and resize (block-index.js); the block size

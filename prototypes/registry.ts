@@ -86,8 +86,9 @@ export const prototypes: Prototype[] = [
   {
     id: 'flat-borders',
     name: 'Flat borders',
-    summary: 'One small app drawn three ways under Flat (today\'s borders, transparent borders on the surfaces that sit on the page, and none on popups either over a darker light page), with a shadow and a step up to try, and a table of what still marks each edge.',
-    status: 'trial',
+    summary: 'One small app drawn three ways under Flat (every border, as before, transparent borders on the surfaces that sit on the page, and none on popups either over a darker light page), with a shadow and a step up to try, and a table of what still marks each edge.',
+    status: 'promoted',
+    became: 'kit/components/card',
     date: '2026-12-24',
   },
 ];
