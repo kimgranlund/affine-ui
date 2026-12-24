@@ -70,7 +70,8 @@
  *   - The pointer resting on the trigger for delay() starts a timer, and show() runs when it ends if the pointer is still
  *     over, the trigger and popup are connected, and no open modal dialog (topModal) lacks the popup. Focus on the trigger
  *     shows it at once, unless skipFocus() says no or a pointer press on the trigger gave it (pressedIn, change.js: it waits
- *     for the hover as the pointer does). Leaving the bridge hides it, unless focus is in the trigger (or the popup).
+ *     for the hover as the pointer does). Leaving the bridge hides it, unless focus is in the trigger (or the popup);
+ *     a leave while no pointer is over does nothing. Wired while the popup is open under a resting pointer, that pointer is over from the start.
  *   - follow() starts the document's pointer moves while it is open, for the caller's effect to return as cleanup: a point in
  *     the zone is over; a pointer that was over and leaves hides it; a trigger gone from the document hides it at the next
  *     move. reset() drops a pending open and the pointer's state (the caller's disconnect). stop() removes every listener.
@@ -354,7 +355,9 @@ export const inZone = (popup, trigger, x, y) => {
  */
 export function hoverIntent(popup, trigger, { delay, isOpen, show, hide, popupHoldsFocus = false, skipFocus, blurCloses = false, pressCloses = false }) {
   const doc = popup.ownerDocument;
-  let over = false;
+  // Wired again while it is open under a resting pointer, no pointerenter comes. Only while open: before its style sheet loads a popup lies in the page's flow, and
+  // the browser may hold a mouse as over it that is nowhere near where it opens (its leave comes at the open).
+  let over = popup.matches(':popover-open') && (trigger.matches(':hover') || popup.matches(':hover'));
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let timer;
   const cancel = () => { if (timer !== undefined) { clearTimeout(timer); timer = undefined; } };
@@ -372,6 +375,7 @@ export function hoverIntent(popup, trigger, { delay, isOpen, show, hide, popupHo
   };
   /** @param {PointerEvent} e */
   const leave = (e) => {
+    if (!over) return; // no pointer is over: none entered it as a popup (a leave from where it lay before its style sheet), or follow() saw it go
     if (inZone(popup, trigger, e.clientX, e.clientY)) return;
     over = false;
     cancel();
