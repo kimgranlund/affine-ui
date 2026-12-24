@@ -28,5 +28,4 @@ The reviewer (Sonnet; Fable was at its limit) passed ecc2dec5 with six notes. Ea
 
 - `scripts/loop.mjs` predates merging by pull request: nothing moves `loop/next` after a merge (67 commits behind on 2026-12-24), so the guide gives the command by hand. The run board marks a lane done only on a `finish` row, so a lane merged by pull request shows as running (`scripts/board.mjs`).
 - "Known gaps" (14,100 words): its records of built layers name what is still left in 33 of 49 entries, so it needs a reading, not a move.
-- Kim's: whether the claude.ai pages are republished after each green batch or only when asked (`.claude/skills/publish/SKILL.md` says both; they are at `green-189`), and with it the run board's sync and the line on published links in `INSTRUCTIONS.md`.
-- Kim's: deny rules for five generated files `.claude/settings.json` does not list (`docs/dist/**`, `compose/registry.json`, `compose/api.js`, `tokens/scale.data.js`, `tokens/theme.data.js`).
+- Kim's two questions, the republishing and the deny rules, were answered the same day: D246.

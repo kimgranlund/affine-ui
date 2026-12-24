@@ -63,7 +63,7 @@ The repo is public (D135, remote `origin`); a stack layer runs this way (`node s
 ## Finishing a goal
 
 - The commit message or the lane's result file records what was finished (D238). `docs/STATE.md` takes only what stays open: what was found, each pick in the "Open decisions" register with an id, what was not reviewed. Delete the record the goal acted on, with its row in `docs/registry.ts`.
-- Sync the run board after a lane's `finish` and a stack layer's `done` or `batch`: write the rows `node scripts/board.mjs diff` lists, then run `node scripts/board.mjs synced` (`docs/loops/README.md`, The run board). No row is written from memory; `check` prints `stale` while the board is behind.
+- Sync the run board only when Kim asks (D246): write the rows `node scripts/board.mjs diff` lists, then run `node scripts/board.mjs synced` (`docs/loops/README.md`, The run board). No row is written from memory; `check` prints `stale` while the board is behind.
 - Tell the user what was built, the check per engine, the lane's times from its log, what you looked at, and what is not verified or not reviewed.
 
 ## What you must not do
