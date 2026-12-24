@@ -1,6 +1,6 @@
 # State archive: result
 
-Moved out of `docs/STATE.md` whole on 2026-12-24 (Kim's "Run the review"): finished work, each entry as it stood, so a version, a count or a "not released" here is of its own date. What stays open was left in `docs/STATE.md`. Look here for why an old layer was built or what its review found; the rest is in each `docs/loops/` folder.
+Moved out of `docs/STATE.md` whole on 2026-12-24 (Kim's "Run the review"): finished work, each entry as it stood, so a version, a count or a "not released" here is of its own date. Open items noted inside an entry were not all copied to `docs/STATE.md`: read the entry before calling its area closed. Look here for why an old layer was built or what its review found; the rest is in each `docs/loops/` folder.
 
 ## Works, and is checked
 
