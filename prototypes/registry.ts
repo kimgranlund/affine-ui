@@ -83,6 +83,13 @@ export const prototypes: Prototype[] = [
     status: 'trial',
     date: '2026-12-22',
   },
+  {
+    id: 'flat-borders',
+    name: 'Flat borders',
+    summary: 'One small app drawn three ways under Flat (today\'s borders, transparent borders on the surfaces that sit on the page, and none on popups either over a darker light page), with a shadow and a step up to try, and a table of what still marks each edge.',
+    status: 'trial',
+    date: '2026-12-24',
+  },
 ];
 
 export default prototypes;

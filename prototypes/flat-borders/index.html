@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flat borders · a prototype of Affine UI</title>
+<link rel="stylesheet" href="../../tokens/tokens.geometry.css">
+<link rel="stylesheet" href="../../tokens/tokens.color.css">
+<link rel="stylesheet" href="../../tokens/tokens.motion.css">
+<link rel="stylesheet" href="../../tokens/reset.css">
+<link rel="stylesheet" href="../../kit/components/icon/icon.css">
+<link rel="stylesheet" href="../../kit/components/button/button.css">
+<link rel="stylesheet" href="../../kit/components/card/card.css">
+<link rel="stylesheet" href="../../kit/components/field/field.css">
+<link rel="stylesheet" href="../../kit/components/text-field/text-field.css">
+<link rel="stylesheet" href="../../kit/components/input/input.css">
+<link rel="stylesheet" href="../../kit/components/menu/menu.css">
+<link rel="stylesheet" href="../../kit/patterns/alert/alert.css">
+<link rel="stylesheet" href="../../kit/patterns/item/item.css">
+<link rel="stylesheet" href="../../kit/patterns/table/table.css">
+<link rel="stylesheet" href="../../kit/patterns/badge/badge.css">
+<link rel="stylesheet" href="../../kit/patterns/toast/toast.css">
+<link rel="stylesheet" href="../../kit/patterns/dialog/dialog.css">
+<link rel="stylesheet" href="../../kit/shells/app/app.css">
+<link rel="stylesheet" href="../../kit/shells/app/components/sidebar/sidebar.css">
+<link rel="stylesheet" href="flat-borders.css">
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Can Flat drop its borders?</h1>
+    <p>The same small app, three ways, on the kit's own parts. Only colours change: every border keeps its width, so nothing moves.</p>
+    <div class="bars">
+      <div class="bar" role="group" aria-label="Scheme"><ui-button data-g="scheme" data-v="light" aria-pressed="true">Light</ui-button><ui-button data-g="scheme" data-v="dark" aria-pressed="false">Dark</ui-button></div>
+      <div class="bar" role="group" aria-label="View"><ui-button data-g="view" data-v="all" aria-pressed="true">Side by side</ui-button><ui-button data-g="view" data-v="a" aria-pressed="false">A</ui-button><ui-button data-g="view" data-v="b" aria-pressed="false">B</ui-button><ui-button data-g="view" data-v="c" aria-pressed="false">C</ui-button></div>
+      <div class="bar" role="group" aria-label="Try with B and C"><ui-button data-t="shadow" aria-pressed="false">Shadow on popups</ui-button><ui-button data-t="step" aria-pressed="false">Nested surfaces step up</ui-button></div>
+    </div>
+    <p class="hint">A, B and C show one version at a time in the same place, which makes a faint difference easier to see. The last two switches change B and C only.</p>
+  </header>
+  <div id="scenes"></div>
+  <section class="text">
+    <h2>Where one layer meets another</h2>
+    <p>Read from the page as drawn, for the scheme and switches chosen above. The number is the contrast between the two fills; 1.00 means they are the same colour. “Nothing” means no border, no shadow and no change of colour: the edge cannot be seen.</p>
+    <div class="wrap"><table class="table" id="edges"></table></div>
+  </section>
+  <section class="text" id="findings">
+    <h2>What it found</h2>
+    <p>Measured in Chromium, Firefox and WebKit in the default theme, light and dark; read by eye in Chromium only. The other themes were not drawn here. The number is a contrast ratio, not a verdict on how visible an edge is on a poor screen.</p>
+    <ul>
+      <li><strong>B works today, with no new colour.</strong> A card, an alert, an item or the sidebar on the page is held by its fill alone, 1.09 to 1.11. It is faint: the border was doing most of the work.</li>
+      <li><strong>B needs one new rule:</strong> a surface inside a surface keeps its line. The kit has no such rule now, since a part looks the same wherever it sits.</li>
+      <li><strong>C alone is not enough.</strong> The darker page gives light its third layer, so a popup over a card shows. Three edges still vanish in both schemes: an item in a card, a card in a card and a popup over a dialog.</li>
+      <li><strong>C with both switches loses no edge.</strong> The step up holds nested surfaces and the shadow holds a popup over a dialog. That is the full borderless look, and it changes three decisions: the light page's colour, no shadows under Flat, and a part keeping its own fill wherever it sits. A third surface inside the second would tie again.</li>
+      <li><strong>The step up does nothing for B in light.</strong> Without the darker page, the next rung is the same colour.</li>
+      <li><strong>Text on the darker page still reads.</strong> Muted text goes from 5.51 to 4.96, above 4.5. Faint text goes from 2.74 to 2.47; it was already under 4.5.</li>
+      <li><strong>Buttons and rules keep their lines in all three.</strong> A default button has the card's own colour, and a table rule or the header's line has no fill to stand in for it.</li>
+      <li><strong>Clear borders are safe in forced colours.</strong> With Chromium's emulation, the four container kinds read in C all get a solid 1px border from the system.</li>
+    </ul>
+  </section>
+</div>
+</body>
+</html>
