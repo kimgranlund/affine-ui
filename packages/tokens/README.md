@@ -151,7 +151,7 @@ npx --yes -p @affine-ui/tokens affine-ui-theme change-set.json --id mine > mine.
 
 Link `mine.css` after the token files and put `data-affine-theme="mine"` on the root. It holds only the constants the set moved, each with the set's note as its reason, and the elevation casts again when an elevation constant moved (the casts are generated from the constants, so a shadow follows them). The same set always gives the same file.
 
-The jig is not public yet; a link to it comes here once it is. Until then a change set is the JSON in the jig's **Change set… → Copy as prompt**, or one you write by hand:
+Open the [jig](https://kimgranlund.github.io/affine-ui/jig/), tune it and take the JSON from **Change set… → Copy as prompt**, or write one by hand:
 
 ```json
 {

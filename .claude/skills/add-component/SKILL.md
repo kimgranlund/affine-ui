@@ -1,6 +1,6 @@
 ---
 name: add-component
-description: Adds one new component (a ui-* tag) to the kit as a stack layer - a checklist naming every file it touches, routed to kit/CONTEXT.md's Author steps. Use for "add a <name> component" or "build ui-<name>". Not for a pattern, block, shell or token group (their own CLAUDE.md), changing an existing component, or choosing which component a page uses (kit/choices.ts).
+description: Adds one new component (a ui-* tag) to the kit as a stack layer - a checklist naming every file it touches, routed to kit/CONTEXT.md's Author steps. Use for "add a <name> component" or "build ui-<name>". Not for a pattern, block, shell or token group (their own CONTEXT.md), changing an existing component, or choosing which component a page uses (kit/choices.ts).
 ---
 
 # add-component
@@ -21,6 +21,7 @@ You are the orchestrator. The rules are `kit/CONTEXT.md` ("Author a component" a
 - `kit/test/beforechange/` with `<id>.js`, when its `static agent` has a key.
 - `kit/test/preupgrade/` with `<id>.js`, when the element adds a part before which a box moves (the Before the script rule).
 - `demo/index.html`: an element of it (`demo/CONTEXT.md`); its icons in `demo/icons.js`.
+- `scripts/check/tokens.mjs`: a row in `SURFACES` and `RELIEF_SURFACES`, when it paints a ground of its own (`kit/CONTEXT.md`, A new surface).
 - `kit/choices.ts`: an option where it answers a choice, and the `avoid`s that send to it (`kit/CONTEXT.md`, the schema line of `scripts/CONTEXT.md`).
 - `package.json` only if `sideEffects` would miss its define file.
 

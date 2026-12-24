@@ -3,6 +3,7 @@
 Status: maintained.
 
 Why things are the way they are. Add an entry when you change a constant or a rule; say what was chosen, and what it cost.
+A row takes the next number at the end of the table. Its title names a decision it amends ("amends D80"); its Why opens with who, when and their words (`Kim, 2026-12-24: "Build B"`), then what was rejected. An answered question leaves the register of `docs/STATE.md` in the same change.
 
 | # | Decision | Why | Cost |
 |---|---|---|---|

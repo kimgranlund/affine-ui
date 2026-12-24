@@ -630,7 +630,7 @@
     {
       "id": "author-github",
       "as": "author",
-      "task": "Add a path that always waits for Kim before a pull request into main may merge.",
+      "task": "Add a path whose pull requests are labelled for Kim's audit after they merge.",
       "expect": [
         ".github/CONTEXT.md#Author",
         "scripts/lane-gate.mjs",

@@ -86,10 +86,14 @@ function loads(catalog, used, classes) {
   return { css, defines, scripts };
 }
 /** Where the files are (D225): a world that names them (an installed package: specifiers to CDN addresses) says so; else the repo's paths under base. @param {any} world @param {string} base */
-const places = (world, base) => ({
-  tokenFiles: /** @type {(id: string) => string[]} */ (world.files?.tokens ?? ((/** @type {string} */ id) => ['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', ...(id === 'affine' ? [] : [`tokens/tokens.theme-${id}.css`]), 'tokens/reset.css'])),
-  href: /** @type {(f: string) => string} */ (world.files?.href ?? ((/** @type {string} */ f) => base + f)),
-});
+const places = (world, base) => {
+  // From a clone an address is a folder: base=cdn is a word only the installed package knows, and joined to a path it names no file.
+  if (!world.files && base && !base.endsWith('/')) refuse('parse', `base=${base} names no folder: give the address the files are served under, ending in / (base=cdn works only from the installed package)`, 'export @home base=/');
+  return {
+    tokenFiles: /** @type {(id: string) => string[]} */ (world.files?.tokens ?? ((/** @type {string} */ id) => ['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', ...(id === 'affine' ? [] : [`tokens/tokens.theme-${id}.css`]), 'tokens/reset.css'])),
+    href: /** @type {(f: string) => string} */ (world.files?.href ?? ((/** @type {string} */ f) => base + f)),
+  };
+};
 const rootOf = (/** @type {any} */ world, /** @type {string} */ theme) => world.themeAttributes?.[theme] ?? { 'data-affine-theme': theme };
 /** A repo path as the published package's specifier; a specifier as it is. @param {string} f */
 const specifier = (f) => (f.startsWith('@') ? f : `@affine-ui/${f.replace(/^tokens\/tokens\.theme-/, 'tokens/themes/').replace(/^tokens\/tokens\./, 'tokens/')}`);

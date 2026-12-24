@@ -53,7 +53,7 @@ section('agents');
     // The refusals an entry file states are in `permissions.deny` (L-347): each rule is listed with the file that says it, and a rule dropped from the settings turns the line red.
     const PUSH = 'A tag push, a force push and `npm publish` are denied in `.claude/settings.json`';
     const STATED = [
-      ...['jig/dist/**', 'tokens/tokens.*.css', 'kit/catalog.json', 'kit/catalog.md', 'demo/dist/**', 'site/dist/**', 'dist/**'].map((g) => [`Edit(./${g})`, '.claude/INDEX.md', 'edits to every generated file denied']),
+      ...['jig/dist/**', 'tokens/tokens.*.css', 'kit/catalog.json', 'kit/catalog.md', 'demo/dist/**', 'site/dist/**', 'dist/**'].map((g) => [`Edit(./${g})`, '.claude/INDEX.md', 'edits to the generated token CSS, catalog, jig, demo, site and packages denied']),
       ['Bash(git push --tags*)', '.claude/agents/orchestrator.md', PUSH],
       ['Bash(git push --force*)', '.claude/agents/orchestrator.md', PUSH],
       ['Bash(npm publish:*)', '.claude/agents/orchestrator.md', PUSH],

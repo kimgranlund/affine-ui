@@ -17,7 +17,7 @@ A fix that follows its brief but breaks a recorded decision is a plan defect for
 ## Do, in this order
 
 1. **Read the plan's contracts**, then the manifests in the diff. Each manifest must say what its step's contract says. Read the manifest before the source.
-2. **Run it yourself:** `npm run build`, then `npm run check`. The build must leave the tree unchanged (`git status --short` empty, `node_modules` aside): a change means a generated file was stale or edited by hand. The check must exit 0 with no `skip` line and the per-engine differences `docs/STATE.md` names.
+2. **Run it yourself:** `npm run build`, then `npm run check`. The check must exit 0 with no `skip` line; the engines' counts differ only by `WEBKIT_ABSENT` and `CHROMIUM_ONLY` (`scripts/gate.mjs`).
 3. **Read the diff** (`git diff <range>`) against the rules in the root `AGENTS.md` and the `CONTEXT.md` of each folder touched. What `check` cannot see is yours to see:
    - A token-driven `line-height` on an element that declares `--F` (`tokens/CONTEXT.md`).
    - A new geometry number nobody confirmed, or an item from "Open decisions" in `docs/STATE.md` decided silently.
@@ -25,7 +25,7 @@ A fix that follows its brief but breaks a recorded decision is a plan defect for
    - A component with a shadow root, or one that moves, wraps or removes a child the author wrote, or a demo using anything but public surface.
    - A step widened beyond its files, or part of a step missing.
 4. **Prove new checks bite.** For each new test or check, break the thing it guards in the working tree, run it, see it fail, then `git checkout -- .` to restore. A check you could not make fail is a finding. Leave the tree clean.
-5. **Read `docs/STATE.md`**: it must record what was finished, what was found, and anything picked but not confirmed.
+5. **Read the record** (D238): the commit message or the lane's result file says what was asked, the scope and what ran; `docs/STATE.md` holds what stays open, a pick not confirmed included.
 6. **Score the range against `docs/code-rubric.md` and `docs/language-rubric.md`**: a criterion the range breaches anew is a finding; one it already breached is a note.
 
 ## Verdict

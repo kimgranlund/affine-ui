@@ -53,7 +53,7 @@ npx affine-ui-compose design.json 'export @home' > home.html
 npx affine-ui-compose pages.json 'import home.html "Start" as @start'
 ```
 
-`import` makes a screen of the whole page. The name and the id are yours to give; without them (`import home.html`) both come from the page's `<title>`. A design holds no script and no style, so `<script>`, `<style>`, `style=`, `onclick=` and the like are left out, and the answer lists each with its line. Classes and addresses stay as written; what a stylesheet did to them does not come along. A page with an unclosed tag, or with an element the kit refuses, is refused whole; `affine-ui-validate`, from `@affine-ui/catalog`, lists every fault with its line. The design keeps what it made, not the page, so the page can change or go. `--plan` before `import` shows what would be added and left out.
+`import` makes a screen of the whole page. The name and the id are yours to give; without them (`import home.html`) both come from the page's `<title>`. A design holds no script and no style, so `<script>`, `<style>`, `style=`, `onclick=` and the like are left out, and the answer lists each with its line. Classes and addresses stay as written, but for those on `<html>` and `<body>` and an address that runs a script; what a stylesheet did to them does not come along. A page with an unclosed tag, or with an element the kit refuses, is refused whole; `affine-ui-validate`, from `@affine-ui/catalog`, lists every fault with its line. The design keeps what it made, not the page, so the page can change or go. `--plan` before `import` shows what would be added and left out.
 
 To review a change, compare two files:
 
