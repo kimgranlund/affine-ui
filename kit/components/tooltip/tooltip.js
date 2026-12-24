@@ -114,6 +114,7 @@ export class UITooltip extends UIElement {
     // While open: the pointer's moves decide the bridge (it stays open while the pointer is in the zone, and closes when the pointer it
     // held leaves it); a trigger that has left the document closes it at the next move or press.
     this.effect(() => {
+      this.#parsed.value; this.for; // a trigger looked up again has a new wiring to follow
       if (!this.open) return;
       return this.#hover?.follow();
     });

@@ -107,3 +107,20 @@ for (const c of ALL) {
     eq([host.open, host.matches(':state(open)'), [...live.values()]], [false, false, []], 'closed, and no listener left on the document or the window');
   });
 }
+
+// A popup that has just opened can get a pointerleave with no pointerenter before it, for a mouse at rest away from both (seen in Chromium: before its style sheet loads the popup lies in the page's flow, under that mouse).
+for (const tag of ['ui-tooltip', 'ui-hover-card']) {
+  await test(`${tag}: a pointerleave from a pointer that never entered closes nothing; one that entered and leaves closes it`, async () => {
+    await mount(`<ui-button id="t" style="position:fixed;top:120px;left:40px">T</ui-button><${tag} id="p" for="t">Text</${tag}>`);
+    const p = document.getElementById('p'), t = document.getElementById('t'), far = { clientX: window.innerWidth - 5, clientY: window.innerHeight - 5, pointerType: 'mouse' };
+    const send = async (el, type, at) => { el.dispatchEvent(new PointerEvent(type, at)); await settled(); };
+    for (const el of [p, t]) {
+      p.open = true; await until(() => p.matches(':popover-open')); await settled();
+      await send(el, 'pointerleave', far);
+      eq([p.open, p.matches(':popover-open')], [true, true], `left by a pointer that never entered (${el.id})`);
+      const b = el.getBoundingClientRect(); await send(el, 'pointerenter', { ...far, clientX: b.left + 2, clientY: b.top + 2 });
+      await send(el, 'pointerleave', far);
+      eq([p.open, p.matches(':popover-open')], [false, false], `left by one that entered (${el.id})`);
+    }
+  });
+}

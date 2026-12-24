@@ -115,6 +115,7 @@ export class UIHoverCard extends UIElement {
     // held leaves it); a trigger that has left the document closes it at the next move. A press: dismissable's outside rule closes it
     // once the trigger is gone, since the press is then outside both.
     this.effect(() => {
+      this.#parsed.value; this.for; // a trigger looked up again has a new wiring to follow
       if (!this.open) return;
       return this.#hover?.follow();
     });

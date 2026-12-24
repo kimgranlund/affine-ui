@@ -456,3 +456,22 @@ await test('ui-hover-card: under dir=rtl a card that fits neither below nor abov
   eq([isOpen(p), pb.top >= -0.5, pb.bottom <= vh + 0.5, pb.top >= tb.bottom || pb.bottom <= tb.top], [true, true, true, true], `inside the viewport and off the trigger (${pb.top}..${pb.bottom})`);
   near(pb.right, tb.right, 'from the trigger\'s right edge');
 });
+
+// The wiring is made again when `for` changes: the pointer that rests on the open popup sends the new one no pointerenter.
+await test('ui-hover-card: its trigger changed while the pointer rests on it, the pointer leaving still closes it, at once or by way of the gap', async () => {
+  for (const gap of [false, true]) {
+    const at = 'style="position:fixed;top:60px;left:40px"';
+    await mount(`<div class="scope" style="font-size:14px"><ui-button id="t" ${at}>Same</ui-button><ui-button id="t2" ${at}>Same</ui-button><ui-hover-card id="p" for="t2">Some text to rest on</ui-hover-card></div>`);
+    const p = $('p'), tb = r($('t2'));
+    await away(); document.activeElement?.blur();
+    await move(tb.left + 10, tb.top + tb.height / 2); await rest(p);
+    const pb = r(p);
+    await move(pb.left + 10, pb.top + pb.height / 2); await calm(p);
+    eq(shape(p), OPEN, 'the pointer rests on it');
+    p.for = 't'; await calm(p);
+    eq([...shape(p), p.trigger === $('t')], [...OPEN, true], 'the other trigger, at the same place: still open');
+    if (gap) { await move(pb.left + 10, (tb.bottom + pb.top) / 2); await calm(p); eq(shape(p), OPEN, 'in the gap: still open'); }
+    await away(); await calm(p);
+    eq(shape(p), SHUT, `away${gap ? ' from the gap' : ''}: closed`);
+  }
+});
