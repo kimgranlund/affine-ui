@@ -34,6 +34,8 @@
 .host .pgx { display: flex; flex-direction: column; gap: var(--page-margin); padding: var(--page-margin); background-color: var(--color-over-1); border-radius: 8px; min-width: 0; }
 /* On the children: .pgx is also a scope, and an element that declares --F cannot take its line height from a token (Firefox voids the tokens). */
 .host .pgx > * { line-height: var(--type-line-body); }
+/* These grounds are over-1, a card's own fill, so a card on them keeps its line (D245). */
+.host .pgx > *, .host .rg > * { --color-surface-line: var(--color-line); }
 .host .pg { line-height: var(--type-line-body); }
 .host .type-spec { display: flex; flex-direction: column; }
 

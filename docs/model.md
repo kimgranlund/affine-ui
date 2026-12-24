@@ -71,9 +71,9 @@ The container levels (`CONTAINER_LEVELS` in `tokens/manifest.ts`; "level" means 
 | Control | button, input | M | G inside; row gap 2M between controls, at least 4px | 5, 5, 10 | its own face | its own |
 | Field | control + help | — | field gap, M | 5 | its host's | none |
 | Group | fields together | — | group gap, H/2 | 15 | its host's | none |
-| Surface | card, alert, empty, item | S | S | 20 | over-1 | line |
+| Surface | card, alert, empty, item | S | S | 20 | over-1 | surface-line |
 | Dialog | dialog, drawer, every popup | H | S | 30 | over-2 | edge |
-| Region | sidebar, the index's stage | S | S | 20 | over-1 | line |
+| Region | sidebar, the index's stage | S | S | 20 | over-1 | surface-line |
 | Page | content area | H | H | 30 | mid | none |
 
 An app shell is flush: the sidebar and the content area touch. A dialog is its own level, padded by H, not a step between control and page.
@@ -91,6 +91,8 @@ Five rungs, under darker and over lighter than the middle in both schemes (D81),
 | over-2 | 1 | 3 | a dialog, every popup |
 
 The source has no step lighter than 1 in light nor darker than 1 in dark, so over-2 equals over-1 in light and under-1 and under-2 equal mid in dark: the page and the surfaces keep their grounds. Each surface sets `--color-fill`, `--color-fill-up` and `--color-fill-down` on itself: its rung and the rungs one up and one down, held at the ends. No kit part reads them: a part keeps its own rung wherever it sits, and the fills stay for a page's own use (D84).
+
+**A surface's line (D245).** Under Flat a card, an alert, an item and the sidebar have a transparent border on the page, of the same width, so no box moves: their fill marks them, 1.09 to 1.13 to 1 against the page in every theme. On another surface the fills can be equal (a card in a card in both schemes, a card in a popup in light), so there the border is `--color-line`. The role is `--color-surface-line`: transparent on the root, and `--color-line` on the children of every surface and of a person's turn. Unchanged: an empty's dashed line, a person's turn, a toned alert's tone, every popup's edge, the default button's, and the rules between parts.
 
 ## Text strengths
 

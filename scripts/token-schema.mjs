@@ -120,7 +120,8 @@ export function colourPairProblems(group, css) {
       else if (p.fg === t && !(g.on ?? []).includes(p.ground)) out.push(`${t}: sits on ${p.ground} in "${k}", which its on does not list`);
     }
     for (const o of g.on ?? []) if (!pairs.has(`${t} on ${o}`)) out.push(`${t}: its on lists ${o}, and contrast has no pair "${t} on ${o}"`);
-    if (['role', 'ring'].includes(g.kind) && !g.aliasOf && !(g.pairs ?? []).length) out.push(`${t}: a ${g.kind} with no pair of contrast`);
+    // a role that is transparent on the root paints nothing there: what a surface sets it to is a role with pairs of its own (D245)
+    if (['role', 'ring'].includes(g.kind) && !g.aliasOf && !(g.pairs ?? []).length && (group.constants ?? []).find((c) => c.name === t)?.default !== 'transparent') out.push(`${t}: a ${g.kind} with no pair of contrast`);
   }
   for (const [k, p] of pairs) for (const side of ['fg', 'ground']) {
     const g = guide.get(p[side]);

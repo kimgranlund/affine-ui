@@ -323,7 +323,7 @@
         "--color-fill-down"
       ],
       "definition": "The three tokens a surface sets on itself: its own rung (`--color-fill`), the rung one up and the rung one down, held at the ladder's ends (D80, massimo-v4's shape). No kit part reads them: a part keeps its own rung wherever it sits, and the fills stay for a page's own use (D84).",
-      "scopeNote": "Declared on each surface itself, since a var() resolves where it is declared; the root's are the page's. A token kind of its own (`fill`).",
+      "scopeNote": "Declared on each surface itself, since a var() resolves where it is declared; the root's are the page's. A token kind of its own (`fill`). What a surface sets on its children instead is the line a surface on it draws, `--color-surface-line` (D245), a role of family line.",
       "related": [
         "surface-rung",
         "relief"

@@ -94,4 +94,6 @@
   ui-select[multiple] > [data-part="list"] ui-option:state(selected):not(:state(active)) { background: var(--_select-multiple-selected-bg); }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-select > [data-part="list"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  ui-select > [data-part="list"] > * { --color-surface-line: var(--color-line); }
 }

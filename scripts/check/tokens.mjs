@@ -739,6 +739,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     ['a scale step only in a comment', run(groups, typeCss, [['kit/components/x/x.css', '/* var(--color-neutral-3) */ @layer kit { x { color: var(--color-ink); } }']]), null],
     ['a role with no family (L-065)', edit((gs) => { delete guideFor(gs, 'color', '--color-muted').family; }), '--color-muted: a role needs a family'],
     ['a family outside the list', edit((gs) => { guideFor(gs, 'color', '--color-line').family = 'border'; }), '--color-line: a role needs a family, one of'],
+    ['a role with no pair that is not transparent on the root (D245)', edit((gs) => { g('color', gs).constants.find((c) => c.name === '--color-surface-line').default = 'var(--color-neutral-6)'; }), '--color-surface-line: a role with no pair of contrast'],
     ['a family on a scale step', edit((gs) => { guideFor(gs, 'color', '--color-accent-9').family = 'accent'; }), 'only a role, the ring or a fill has a family'],
     ['the ring with no family', edit((gs) => { delete guideFor(gs, 'color', '--color-focus-ring').family; }), '--color-focus-ring: a ring needs a family'],
     ['a rung no role names', edit((gs) => { delete guideFor(gs, 'color', '--color-under-2').rung; }), 'rung under-2: 0 roles name it'],
@@ -853,7 +854,7 @@ const STATES = ['hover', 'press', 'focus', 'active', 'selected', 'checked', 'ope
 const channels = new Set(['--pn', '--pl', '--rows', '--popup-x', '--popup-y', '--popup-shift', '--popup-room', '--popup-content', '--radius-start', '--radius-end', '--row-radius', '--tw', '--th', '--at']);
 /**
  * The surfaces of the kit and their container levels (D80, tokens/levels `containers`): each paints its level's rung through `bg`, draws its border through `edge` (null: it draws none, or
- * another stylesheet draws it), and declares the three fills on itself (`selector`, its rule as written). The one place a styling rule declares a token: `--color-fill`, `--color-fill-up`, `--color-fill-down`.
+ * another stylesheet draws it; `line`, last, is an edge role of its own: an empty's dashed line is what marks it, wherever it sits), and declares the three fills on itself (`selector`, its rule as written). The one place a styling rule declares a token: `--color-fill`, `--color-fill-up`, `--color-fill-down`.
  */
 const SURFACES = [
   ['kit/components/card/card.css', 'ui-card', 'surface', '--_card-bg', '--_card-border-color'],
@@ -870,16 +871,20 @@ const SURFACES = [
   ['kit/patterns/toast/toast.css', 'section.toasts > [data-part="toast"]', 'dialog', '--_pattern-toast-bg', '--_pattern-toast-border-color'],
   ['kit/patterns/preview/preview.css', 'div.preview', 'dialog', '--_pattern-preview-bg', '--_pattern-preview-border-color'],
   ['kit/patterns/alert/alert.css', 'div.alert', 'surface', '--_pattern-alert-bg', '--_pattern-alert-border-color'],
-  ['kit/patterns/empty/empty.css', 'div.empty', 'surface', '--_pattern-empty-bg', '--_pattern-empty-border-color'],
+  ['kit/patterns/empty/empty.css', 'div.empty', 'surface', '--_pattern-empty-bg', '--_pattern-empty-border-color', '--color-line'],
   ['kit/patterns/item/item.css', 'div.item', 'surface', '--_pattern-item-bg', '--_pattern-item-border-color'],
   ['kit/blocks/nav-menu/nav-menu.css', 'block-nav-menu ui-disclosure > [data-part="panel"]', 'dialog', '--_block-nav-menu-panel-bg', '--_block-nav-menu-panel-border-color'],
   ['kit/blocks/trigger/trigger.css', 'block-trigger > [data-part="panel"]', 'dialog', '--_block-trigger-panel-bg', '--_block-trigger-panel-border-color'],
   ['kit/blocks/index/index.css', 'block-index > [data-part="stage"]', 'region', '--_block-index-stage-bg', null],
   ['kit/shells/app/app.css', 'shell-app', 'page', '--_shell-app-bg', null],
   ['kit/shells/app/components/sidebar/sidebar.css', 'shell-app-sidebar', 'region', '--_shell-app-sidebar-bg', '--_shell-app-sidebar-border-color'],
-].map(([file, selector, level, bg, edge]) => ({ file, selector, level, bg, edge }));
+].map(([file, selector, level, bg, edge, line]) => ({ file, selector, level, bg, edge, line }));
 const FILLS = ['--color-fill', '--color-fill-up', '--color-fill-down'];
 const SURFACE_SELECTORS = new Set(SURFACES.map((x) => x.selector));
+/** The role a surface's line reads, and every ground that sets it on what sits on it (D245): each surface but the page, a card's own rule for both its levels, and a person's turn, a lifted body with no fills. */
+const SURFACE_LINE = '--color-surface-line';
+const LINE_HOSTS = [...SURFACES.filter((x) => x.level !== 'page' && x.selector !== 'ui-card[level="dialog"]').map((x) => ({ file: x.file, selector: x.selector })), { file: 'kit/patterns/turn/turn.css', selector: 'article.turn[data-from="person"] > [data-part="body"]' }];
+const LINE_SELECTORS = new Set(LINE_HOSTS.map((x) => `${x.selector} > *`));
 const lookProps = new Set(['color', 'background', 'background-color', 'border-color', 'outline', 'outline-offset', 'opacity', 'font-weight', 'font-size', 'font-family', 'line-height', 'letter-spacing', 'text-transform', 'border-radius']);
 /** Every CSS named colour. */
 const NAMED = new Set(('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen').split(' '));
@@ -965,6 +970,11 @@ function blockProblems({ c, ids, own, base, all, tokenNames = allTokens, foreign
       if (!SURFACE_SELECTORS.has(squash(r.selector))) problems.push(`${at} declares ${name}: a fill is declared only on a surface's own rule, one of SURFACES in scripts/check/tokens.mjs`);
       continue;
     }
+    if (name === SURFACE_LINE && !r.property) {
+      // Its host sets a surface's line, on what sits on it (D245); the surface line check holds the hosts and the value.
+      if (!LINE_SELECTORS.has(squash(r.selector))) problems.push(`${at} declares ${name}: only a surface sets it, on its children, one of LINE_HOSTS in scripts/check/tokens.mjs`);
+      continue;
+    }
     if (name.startsWith('--')) {
       const channel = (join && ['--radius-start', '--radius-end'].includes(name)) || (c.id === 'slider' && r.selector === c.tag && ['--tw', '--th', '--at'].includes(name)) || (['menu', 'listbox', 'select', 'combobox'].includes(c.id) && r.selector === c.tag && name === '--row-radius') || channelBefore(c, r.selector, name);
       if (foreign.some((f) => f.names.has(name) && onTag(r.selector, f.tag))) { /* a component's own public name, on that component: its manifest lists it */ }
@@ -1032,7 +1042,7 @@ const { line1, esb, diskFs, memoryFs, specifiersOf, stringsOf, minifiedOf, tagsW
   const schema = await import(at('tokens/manifest.ts'));
   const levels = groups.find((x) => x.id === 'levels');
   const texts = new Map();
-  for (const sf of SURFACES) if (!texts.has(sf.file)) texts.set(sf.file, await read(sf.file).catch(() => null));
+  for (const { file } of [...SURFACES, ...LINE_HOSTS]) if (!texts.has(file)) texts.set(file, await read(file).catch(() => null));
   /** The role a private name's block line falls back to: `--_x: var(--x, var(--color-y, …))` gives --color-y, read through a relief role (L-062), whose fallback is the surface's own. */
   const roleOf = (text, priv) => new RegExp(`${priv}\\s*:\\s*var\\(\\s*--[\\w-]+\\s*,\\s*(?:var\\(\\s*--materials-relief-[\\w-]+\\s*,\\s*)?var\\(\\s*(--[\\w-]+)`).exec(text)?.[1] ?? null;
   const tieProblems = (textOf) => {
@@ -1054,14 +1064,18 @@ const { line1, esb, diskFs, memoryFs, specifiersOf, stringsOf, minifiedOf, tagsW
         const drawn = [...decls].some(([k, v]) => /^border/.test(k) && v.includes(`var(${sf.edge})`));
         if (!drawn) out.push(`${sf.selector}: no border reads var(${sf.edge})`);
         const edge = roleOf(text, sf.edge);
-        if (edge !== tie.edge) out.push(`${sf.selector}: ${sf.edge} defaults to ${edge ?? 'no role'}; the ${sf.level} level's edge is ${tie.edge}`);
+        if (edge !== (sf.line ?? tie.edge)) out.push(`${sf.selector}: ${sf.edge} defaults to ${edge ?? 'no role'}; ${sf.line ? `its own edge is ${sf.line}` : `the ${sf.level} level's edge is ${tie.edge}`}`);
       }
       for (const [n, want] of [['--color-fill', fills.fill], ['--color-fill-up', fills.up], ['--color-fill-down', fills.down]]) if (decls.get(n) !== `var(${want})`) out.push(`${sf.selector}: ${n} is ${decls.get(n) ?? 'unset'}, the ${sf.level} level's is var(${want})`);
+    }
+    for (const h of LINE_HOSTS) {
+      const got = cssRules(stripComments(textOf(h.file) ?? '')).filter((r) => r.selector && squash(r.selector) === `${h.selector} > *`).flatMap((r) => r.decls).filter(([k]) => k === SURFACE_LINE).map(([, v]) => v);
+      if (got.join() !== 'var(--color-line)') out.push(`${h.selector}: what sits on it has ${got.length ? `the line ${got.join(', ')}` : 'no line'}: \`${h.selector} > * { ${SURFACE_LINE}: var(--color-line); }\` draws a surface on it, whose fill can be its own (D245)`);
     }
     return out;
   };
   const real = tieProblems((f) => texts.get(f));
-  check(!real.length, `kit: each of the ${SURFACES.length} surfaces (${[...new Set(SURFACES.map((x) => x.level))].join(', ')} levels) paints its level's rung, draws its level's edge and sets its fills on itself, as tokens/levels containers says (D80)`, real.slice(0, 6).join('; '));
+  check(!real.length, `kit: each of the ${SURFACES.length} surfaces (${[...new Set(SURFACES.map((x) => x.level))].join(', ')} levels) paints its level's rung, draws its level's edge, sets its fills on itself and the line of a surface on its children, as tokens/levels containers says (D80)`, real.slice(0, 6).join('; '));
   const swap = (file, from, to) => (f) => (f === file ? (texts.get(f) ?? '').replace(from, to) : texts.get(f));
   const cases = [
     ['a card on the page\'s rung', swap('kit/components/card/card.css', '--_card-bg: var(--card-bg, var(--materials-relief-lifted-ground, var(--color-over-1, white)))', '--_card-bg: var(--card-bg, var(--materials-relief-lifted-ground, var(--color-mid, whitesmoke)))'), 'ui-card: --_card-bg defaults to --color-mid; the surface level paints --color-over-1'],
@@ -1070,6 +1084,10 @@ const { line1, esb, diskFs, memoryFs, specifiersOf, stringsOf, minifiedOf, tagsW
     ['a menu without its fills', swap('kit/components/menu/menu.css', /--color-fill-up:[^;]+;/, ''), 'ui-menu: --color-fill-up is unset'],
     ['a card whose fill-down is the page\'s', swap('kit/components/card/card.css', '--color-fill-down: var(--color-mid);', '--color-fill-down: var(--color-under-1);'), 'ui-card: --color-fill-down is var(--color-under-1), the surface level\'s is var(--color-mid)'],
     ['the sidebar painting a literal', swap('kit/shells/app/components/sidebar/sidebar.css', 'background: var(--_shell-app-sidebar-rim,) var(--_shell-app-sidebar-bg)', 'background: white'), 'shell-app-sidebar: its ground is white'],
+    ['a card with a line of its own on the page (as before D245)', swap('kit/components/card/card.css', 'var(--color-surface-line, gainsboro)', 'var(--color-line, gainsboro)'), 'ui-card: --_card-border-color defaults to --color-line; the surface level\'s edge is --color-surface-line'],
+    ['an empty that loses its dashed line', swap('kit/patterns/empty/empty.css', 'var(--color-line, gainsboro)', 'var(--color-surface-line, gainsboro)'), 'div.empty: --_pattern-empty-border-color defaults to --color-surface-line; its own edge is --color-line'],
+    ['a popover that draws no line round a card on it', swap('kit/components/popover/popover.css', /ui-popover > \* \{[^}]*\}/, ''), 'ui-popover: what sits on it has no line'],
+    ['a person\'s turn that sets a clear line', swap('kit/patterns/turn/turn.css', '--color-surface-line: var(--color-line)', '--color-surface-line: transparent'), 'what sits on it has the line transparent'],
     ['a surface whose rule is gone', swap('kit/patterns/item/item.css', /div\.item \{/g, 'div.items {'), 'no rule `div.item`'],
   ];
   const missed = cases.filter(([, textOf, want]) => !tieProblems(textOf).some((x) => x.includes(want))).map(([what, textOf]) => `${what}: ${tieProblems(textOf).slice(0, 2).join('; ') || 'nothing'}`);

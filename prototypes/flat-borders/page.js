@@ -10,8 +10,8 @@ import '../../kit/shells/app/app.define.js';
 import '../../kit/shells/app/components/sidebar/sidebar.define.js';
 
 const VERSIONS = [
-  { id: 'a', name: 'A. Today', what: 'Every container has a border.' },
-  { id: 'b', name: 'B. Surfaces on the page lose it', what: 'Nested surfaces, popups, dialogs, buttons and rules keep theirs.' },
+  { id: 'a', name: 'A. Before', what: 'Every container has a border.' },
+  { id: 'b', name: 'B. Surfaces on the page lose it (chosen)', what: 'Nested surfaces, popups, dialogs, buttons and rules keep theirs.' },
   { id: 'c', name: 'C. Containers and popups lose it, on a darker page', what: 'In light the page is one step darker, which gives three layers. Buttons and rules keep their borders.' },
 ];
 // The two boxes marked "pop" are cards at the dialog level: the fill, edge and shadow every popup reads, held open. The Sort button opens the real menu.

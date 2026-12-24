@@ -64,7 +64,7 @@ export default defineComponent({
     { key: "selectItem", default: "Please select an item in the list." },
   ],
   tokens: ["--control-text-edge", "--control-border", "--control-height", "--radius-control", "--radius-corner-style", "--control-icon-sm", "--control-inset", "--control-margin", "--popup-cap", "--popup-step", "--materials-relief-flush-ground", "--materials-relief-flush-edge", "--materials-relief-flush-shadow", "--materials-relief-floating-ground", "--materials-relief-floating-edge", "--materials-relief-floating-shadow", "--materials-relief-floating-filter", "--materials-relief-floating-lit", "--materials-relief-floating-blend", "--materials-relief-floating-shade", "--materials-relief-flush-edge-hover", "--materials-relief-flush-ground-hover", "--control-disabled-opacity"],
-  colors: ["--color-critical", "--color-edge", "--color-ink", "--color-muted", "--color-press", "--color-over-2", "--color-over-1", "--color-faint", "--color-field", "--color-field-hover", "--color-track"],
+  colors: ["--color-critical", "--color-edge", "--color-ink", "--color-muted", "--color-press", "--color-over-2", "--color-over-1", "--color-faint", "--color-field", "--color-field-hover", "--color-track", "--color-line"],
   properties: [
     { name: "--select-height", default: "var(--control-height, 2.375em)", note: "The box's height." },
     { name: "--select-border-width", default: "var(--control-border, 1px)", note: "The box's border, and the list's." },

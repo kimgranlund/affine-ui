@@ -10,7 +10,7 @@ export default defineComponent({
   css: "card.css",
   kinds: ["surface"],
   summary: "A surface: a card, or with level=\"dialog\" a dialog's box.",
-  use: "A bordered surface that groups a heading, text, fields and actions on a page, or the box of a dialog.",
+  use: "A lifted surface that groups a heading, text, fields and actions on a page, or the box of a dialog.",
   status: "stable",
   props: [
     { name: "heading", type: "string", default: "", note: "The element creates its heading part from it; empty hides the created part.", purpose: "content" },
@@ -33,12 +33,12 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--control-height", "--control-border", "--levels-dialog-padding", "--radius-dialog", "--type-line-title", "--control-row-gap", "--levels-surface-padding", "--radius-surface", "--type-title", "--materials-relief-lifted-ground", "--materials-relief-lifted-edge", "--materials-relief-lifted-shadow", "--materials-relief-lifted-filter", "--materials-relief-floating-ground", "--materials-relief-floating-edge", "--materials-relief-floating-shadow", "--materials-relief-floating-filter", "--materials-relief-lifted-lit", "--materials-relief-lifted-blend", "--materials-relief-lifted-shade", "--materials-relief-floating-lit", "--materials-relief-floating-blend", "--materials-relief-floating-shade"],
-  colors: ["--color-strong", "--color-over-1", "--color-over-2", "--color-mid", "--color-edge", "--color-line", "--color-muted"],
+  colors: ["--color-strong", "--color-over-1", "--color-over-2", "--color-mid", "--color-edge", "--color-line", "--color-muted", "--color-surface-line"],
   properties: [
     { name: "--card-gap", default: "var(--levels-surface-padding, 1.5em)", note: "The one gap between the drawn children, bare text and a display: contents wrapper's children included. The heading and its description sit together in the head, with none between them." },
     { name: "--card-padding", default: "calc(var(--levels-surface-padding, 1.5em) - var(--control-border, 1px))", note: "Inside the border, at level card." },
     { name: "--card-border-width", default: "var(--control-border, 1px)" },
-    { name: "--card-border-color", default: "var(--materials-relief-lifted-edge, var(--color-line, gainsboro))", note: "At level card." },
+    { name: "--card-border-color", default: "var(--materials-relief-lifted-edge, var(--color-surface-line, gainsboro))", note: "At level card." },
     { name: "--card-radius", default: "var(--radius-surface, 1.1875em)", note: "At level card." },
     { name: "--card-bg", default: "var(--materials-relief-lifted-ground, var(--color-over-1, white))" },
     { name: "--card-heading-font-size", default: "var(--type-title, 1.125em)" },

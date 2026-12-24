@@ -52,12 +52,12 @@ for (const f of [10, 14, 22]) {
   });
 }
 
-await test('pattern item: over-1, line, ink and muted in both colour schemes', async () => {
+await test('pattern item: over-1, no line on the page (D245), ink and muted in both colour schemes', async () => {
   const seen = [];
   for (const scheme of ['light', 'dark']) {
     await mount(markup(14, { scheme }));
     const scope = $('a').parentElement, st = getComputedStyle($('a'));
-    eq([st.backgroundColor, st.borderTopColor, st.color, getComputedStyle($('d')).color], [colorIn(scope, 'var(--color-over-1)'), colorIn(scope, 'var(--color-line)'), colorIn(scope, 'var(--color-ink)'), colorIn(scope, 'var(--color-muted)')], `${scheme}: over-1, line, ink, muted`);
+    eq([st.backgroundColor, st.borderTopColor, st.color, getComputedStyle($('d')).color], [colorIn(scope, 'var(--color-over-1)'), 'rgba(0, 0, 0, 0)', colorIn(scope, 'var(--color-ink)'), colorIn(scope, 'var(--color-muted)')], `${scheme}: over-1, a clear border, ink, muted`);
     seen.push(st.backgroundColor + st.color);
   }
   eq(seen[0] !== seen[1], true, 'light and dark differ');

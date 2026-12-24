@@ -9,7 +9,7 @@
     --_pattern-item-gap: var(--pattern-item-gap, var(--control-gutter, 0.4375em));
     --_pattern-item-radius: var(--pattern-item-radius, var(--radius-control, 0.625em));
     --_pattern-item-border-width: var(--pattern-item-border-width, var(--control-border, 1px));
-    --_pattern-item-border-color: var(--pattern-item-border-color, var(--materials-relief-lifted-edge, var(--color-line, gainsboro)));
+    --_pattern-item-border-color: var(--pattern-item-border-color, var(--materials-relief-lifted-edge, var(--color-surface-line, gainsboro)));
     --_pattern-item-bg: var(--pattern-item-bg, var(--materials-relief-lifted-ground, var(--color-over-1, white)));
     --_pattern-item-fg: var(--pattern-item-fg, var(--color-ink, black));
     --_pattern-item-title-line-height: var(--pattern-item-title-line-height, var(--type-line-body, 1.5em));
@@ -24,6 +24,8 @@
   }
   /* Its fills, for what sits on it (D80): the surface level's rung, over-1, and the rungs one up and one down. */
   div.item { --color-fill: var(--color-over-1); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-mid); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  div.item > * { --color-surface-line: var(--color-line); }
   div.item { box-sizing: border-box; display: flex; align-items: center; column-gap: var(--_pattern-item-gap); min-width: 0;
     padding: var(--_pattern-item-padding-block) var(--_pattern-item-padding-inline); border: var(--_pattern-item-border-width) solid; border-color: var(--_pattern-item-border-color);
     border-radius: var(--_pattern-item-radius); background: var(--_pattern-item-rim,) var(--_pattern-item-bg); color: var(--_pattern-item-fg); box-shadow: var(--_pattern-item-shadow); backdrop-filter: var(--_pattern-item-filter); }

@@ -32,6 +32,7 @@ export const FILES = [
   'locale', 'validation-messages',
   'hover-press',
   'materials',
+  'surface-line',
   'materials-sheen',
   'lens', 'starters', 'corner-shape', 'theme-corners', 'nested-corner',
 ];

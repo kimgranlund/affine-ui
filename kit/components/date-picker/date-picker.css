@@ -66,6 +66,8 @@
     background: var(--_date-picker-popup-rim,) var(--_date-picker-popup-bg); color: var(--_date-picker-popup-fg); cursor: default; box-shadow: var(--_date-picker-popup-shadow); backdrop-filter: var(--_date-picker-popup-filter); }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-date-picker > [data-part="calendar"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  ui-date-picker > [data-part="calendar"] > * { --color-surface-line: var(--color-line); }
   /* Left to right by an area; right to left by one anchor() inset per axis, mirrored (popup.js: under rtl Firefox misplaces an area): from the box's
      right edge, flipped above when it does not fit, else flush with the viewport's left edge. */
   ui-date-picker > [data-part="calendar"]:dir(ltr) { position-area: bottom span-right; position-try-fallbacks: flip-block; }

@@ -20,7 +20,7 @@ export default definePattern({
     { part: "card", by: "author", what: "Optional, after the caption: a div holding the specimen, with the preview's edge, radius, ground and padding. block-index makes it on its stage around a row's template." },
   ],
   tokens: ["--control-border", "--control-height", "--control-margin", "--page-inset", "--radius-surface", "--type-label", "--type-line-label", "--materials-relief-floating-ground", "--materials-relief-floating-edge", "--materials-relief-floating-shadow", "--materials-relief-floating-filter", "--materials-relief-floating-lit", "--materials-relief-floating-blend", "--materials-relief-floating-shade"],
-  colors: ["--color-over-1", "--color-edge", "--color-ink", "--color-muted", "--color-over-2"],
+  colors: ["--color-over-1", "--color-edge", "--color-ink", "--color-muted", "--color-over-2", "--color-line"],
   properties: [
     { name: "--pattern-preview-width", default: "calc(9 * var(--control-height, 2.375em))", note: "9H: 126, 270 and 558px at F = 10, 14 and 22. A starting value of the pages plan." },
     { name: "--pattern-preview-max-width", default: "calc(100vw - 2 * var(--control-margin, 0.4375em))", note: "The viewport less a margin at each side." },

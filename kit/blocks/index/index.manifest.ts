@@ -47,7 +47,7 @@ export default defineBlock({
     { key: "allShown", default: "All shown" },
   ],
   tokens: ["--control-row-gap", "--layout-sidebar-width", "--control-margin", "--control-height", "--materials-relief-lifted-ground", "--materials-relief-lifted-shadow", "--materials-relief-lifted-filter"],
-  colors: ["--color-over-1", "--color-mid", "--color-tint", "--color-over-2"],
+  colors: ["--color-over-1", "--color-mid", "--color-tint", "--color-over-2", "--color-line"],
   properties: [
     { name: "--block-index-gap", default: "var(--control-row-gap, 0.875em)", note: "Between the search and the table." },
     { name: "--block-index-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)", note: "Drawn on the focused row." },

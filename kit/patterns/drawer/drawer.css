@@ -25,6 +25,8 @@
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   dialog.drawer { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  dialog.drawer > * { --color-surface-line: var(--color-line); }
   dialog.drawer { box-sizing: border-box; position: fixed; inset-block: 0; inset-inline: auto 0; width: max-content; height: auto; min-width: 0; margin: 0; overflow: auto;
     max-width: calc(100% - var(--_pattern-drawer-inset)); max-height: none; padding: var(--_pattern-drawer-padding); padding-inline-start: var(--_pattern-drawer-padding-start);
     border: 0; border-inline-start: var(--_pattern-drawer-border-width) solid; border-color: var(--_pattern-drawer-border-color); border-radius: 0;

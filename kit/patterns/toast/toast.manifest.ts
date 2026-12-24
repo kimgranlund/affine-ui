@@ -24,7 +24,7 @@ export default definePattern({
     { part: "dismiss", by: "author", what: "Inside a toast: a button type=\"button\" marked data-part=\"dismiss\", last." },
   ],
   tokens: ["--control-border", "--control-height", "--radius-control", "--control-gutter", "--control-margin", "--page-margin", "--radius-surface", "--control-text-edge", "--materials-relief-floating-ground", "--materials-relief-floating-edge", "--materials-relief-floating-shadow", "--materials-relief-floating-filter", "--materials-relief-floating-lit", "--materials-relief-floating-blend", "--materials-relief-floating-shade"],
-  colors: ["--color-critical", "--color-edge", "--color-hover", "--color-information", "--color-ink", "--color-press", "--color-success", "--color-warning", "--color-over-2", "--color-over-1"],
+  colors: ["--color-critical", "--color-edge", "--color-hover", "--color-information", "--color-ink", "--color-press", "--color-success", "--color-warning", "--color-over-2", "--color-over-1", "--color-line"],
   properties: [
     { name: "--pattern-toast-offset", default: "var(--page-margin, 2.375em)", note: "From the block-end and inline-end edges of the viewport to the region." },
     { name: "--pattern-toast-gap", default: "var(--control-gutter, 0.4375em)", note: "Between two toasts, and between the parts of one." },

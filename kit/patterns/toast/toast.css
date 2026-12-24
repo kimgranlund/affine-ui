@@ -46,6 +46,8 @@
     border-radius: var(--_pattern-toast-radius); background: var(--_pattern-toast-rim,) var(--_pattern-toast-bg); color: var(--_pattern-toast-fg); box-shadow: var(--_pattern-toast-shadow); backdrop-filter: var(--_pattern-toast-filter); }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   section.toasts > [data-part="toast"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  section.toasts > [data-part="toast"] > * { --color-surface-line: var(--color-line); }
   section.toasts > [data-part="toast"][data-tone="critical"] { border-color: var(--_pattern-toast-critical-border-color); }
   section.toasts > [data-part="toast"][data-tone="warning"] { border-color: var(--_pattern-toast-warning-border-color); }
   section.toasts > [data-part="toast"][data-tone="success"] { border-color: var(--_pattern-toast-success-border-color); }

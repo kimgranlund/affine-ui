@@ -25,6 +25,8 @@
   }
   /* Its fills, for what sits on it (D80): the surface level's rung, over-1, and the rungs one up and one down. */
   div.empty { --color-fill: var(--color-over-1); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-mid); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  div.empty > * { --color-surface-line: var(--color-line); }
   div.empty { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: var(--_pattern-empty-gap); min-width: 0; text-align: center;
     padding: var(--_pattern-empty-padding); border: var(--_pattern-empty-border-width) dashed; border-color: var(--_pattern-empty-border-color);
     border-radius: var(--_pattern-empty-radius); background: var(--_pattern-empty-rim,) var(--_pattern-empty-bg); color: var(--_pattern-empty-fg); box-shadow: var(--_pattern-empty-shadow); backdrop-filter: var(--_pattern-empty-filter); }

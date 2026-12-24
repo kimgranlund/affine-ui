@@ -45,6 +45,8 @@
     border-radius: var(--_block-trigger-panel-radius); background: var(--_block-trigger-panel-rim,) var(--_block-trigger-panel-bg); color: var(--_block-trigger-panel-fg); box-shadow: var(--_block-trigger-panel-shadow); backdrop-filter: var(--_block-trigger-panel-filter); }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   block-trigger > [data-part="panel"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  block-trigger > [data-part="panel"] > * { --color-surface-line: var(--color-line); }
   /* Left to right. At the top, below the handle; at the bottom, above it; at the left or right middle, beside it, running down. */
   block-trigger:dir(ltr):is(:state(top-left), :state(top)) > [data-part="panel"] { position-area: bottom span-right; margin-top: var(--_block-trigger-panel-gap);
     max-width: min(var(--_block-trigger-panel-max-width), calc(100% - var(--_block-trigger-inset))); max-height: calc(100% - var(--_block-trigger-panel-gap) - var(--_block-trigger-inset)); }

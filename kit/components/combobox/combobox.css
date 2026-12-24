@@ -149,6 +149,8 @@
   ui-combobox[flush] > [data-part="list"] ui-option > [data-part="end"] { padding-inline-end: var(--_combobox-list-flush-end-width); }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-combobox > [data-part="list"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
+  /* What sits on it keeps its line; on the page a surface has none (D245). */
+  ui-combobox > [data-part="list"] > * { --color-surface-line: var(--color-line); }
   /* Placement (D186, D194): none here. side.js places the open list from the box's measured rectangle, in every engine and direction: below when the whole list fits, above when only there, else the roomier side, capped to its room and scrolling inside
      (an inline top or bottom, left, max-height; popup.js). Before it runs the list holds the base rule's fixed place; the least height below is one row, so a list filtered to one row is one row tall. */
 }
