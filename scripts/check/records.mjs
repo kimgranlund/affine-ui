@@ -137,7 +137,7 @@ section('records');
     const bytes = await readFile(at(p.source ?? '')).catch(() => null);
     if (!bytes) { pageBad.push(`${p.title}: its source ${p.source} does not exist`); continue; }
     const now = pageHash(bytes); // the hash a green batch prints for its kept page (keepPages in scripts/build/outputs.mjs)
-    if (now !== p.published) say('stale', `${p.title}: ${p.source} is not what was published (${p.published || 'never recorded'}); republish it, then set published: "${now}" in docs/registry.ts`);
+    if (now !== p.published) say('stale', `${p.title}: ${p.source} is not what was published (${p.published || 'never recorded'}); when Kim asks (D246), republish it, then set published: "${now}" in docs/registry.ts`);
   }
   const folders = (await readdir(at('artifacts'), { withFileTypes: true }).catch(() => [])).filter((d) => d.isDirectory()).map((d) => `artifacts/${d.name}/index.html`);
   for (const f of folders) if (!reg.pages.some((p) => p.local === f)) pageBad.push(`${f} is the page of no row of docs/registry.ts`);
@@ -152,7 +152,7 @@ section('records');
     const board = deriveBoard(boardFs(root));
     const late = boardBehind(board, synced);
     const n = late.changed.length + late.gone.length;
-    if (n) say('stale', `Affine UI Runs: ${n} rows behind the records; run node scripts/board.mjs diff, write them, then node scripts/board.mjs synced`);
+    if (n) say('stale', `Affine UI Runs: ${n} rows behind the records; when Kim asks (D246), run node scripts/board.mjs diff, write them, then node scripts/board.mjs synced`);
 
     // Fixtures: an in-memory tree with a finished lane, a lane mid-run, a dropped layer, a layer in a green batch, a layer done since, an active layer and a register.
     const loopLog = (slug, rows) => `# ${slug}: the run's log\n\nWritten by \`scripts/loop.mjs\`; times are the clock's, UTC.\n\n| Time | Node | Result |\n|---|---|---|\n${rows.map((r) => `| ${r.join(' | ')} |`).join('\n')}\n`;
