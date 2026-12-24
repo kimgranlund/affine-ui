@@ -1,7 +1,7 @@
 // check.mjs's section "agents": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { readFile, readdir } from 'node:fs/promises';
 import { at, read, root } from '../fs.mjs';
-import { build } from '../build/outputs.mjs'; // the generated files, not in git (D63)
+import { build, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { section, check, same, diff } from './shared.mjs';
 
 /** The Markdown files that tell an agent what to do, found by folder so a new one is read with no list to edit: a Markdown file directly in each of `.claude/agents`, `.claude/rules` and every folder of `.claude/skills`. `list(dir)` names a folder's entries, and none for a file or a missing folder. */
@@ -53,7 +53,7 @@ section('agents');
     // The refusals an entry file states are in `permissions.deny` (L-347): each rule is listed with the file that says it, and a rule dropped from the settings turns the line red.
     const PUSH = 'A tag push, a force push and `npm publish` are denied in `.claude/settings.json`';
     const STATED = [
-      ...['jig/dist/**', 'tokens/tokens.*.css', 'kit/catalog.json', 'kit/catalog.md', 'demo/dist/**', 'site/dist/**', 'dist/**'].map((g) => [`Edit(./${g})`, '.claude/INDEX.md', 'edits to the generated token CSS, catalog, jig, demo, site and packages denied']),
+      ...['jig/dist/**', 'tokens/tokens.*.css', 'kit/catalog.json', 'kit/catalog.md', 'demo/dist/**', 'site/dist/**', 'dist/**'].map((g) => [`Edit(./${g})`, '.claude/INDEX.md', 'edits to every file the build writes denied']),
       ['Bash(git push --tags*)', '.claude/agents/orchestrator.md', PUSH],
       ['Bash(git push --force*)', '.claude/agents/orchestrator.md', PUSH],
       ['Bash(npm publish:*)', '.claude/agents/orchestrator.md', PUSH],
@@ -62,6 +62,10 @@ section('agents');
     const said = { '.claude/INDEX.md': texts['.claude/INDEX.md'], '.claude/agents/orchestrator.md': await read('.claude/agents/orchestrator.md').catch(() => '') };
     const deny = settings.permissions?.deny ?? [];
     const real = denyProblems(deny, said);
+    // Every file the build writes has a rule that refuses an edit (D246): the rules are paths with `*` (one folder) and `**` (any depth).
+    const open = (rules) => { const res = rules.flatMap((r) => { const m = /^Edit\(\.\/(.+)\)$/.exec(r); return m ? [new RegExp(`^${m[1].split('**').map((x) => x.split('*').map((y) => y.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')).join('.*')}$`)] : []; }); return GENERATED.filter((p) => !res.some((re) => re.test(p))); };
+    const editable = open(deny), dropped = open(deny.filter((r) => r !== 'Edit(./compose/api.js)')).join();
+    check(!editable.length && dropped === 'compose/api.js', `.claude/settings.json: permissions.deny refuses an edit to each of the ${GENERATED.length} generated files (fixture: without its rule, compose/api.js alone is open)`, editable.length ? `no rule covers ${editable.slice(0, 5).join(', ')}` : `the fixture found "${dropped}"`);
     const missed = STATED.filter(([rule]) => { const got = denyProblems(deny.filter((r) => r !== rule), said); return got.length !== 1 || !got[0].startsWith(rule); }).map(([rule]) => rule);
     const quiet = denyProblems(deny, { ...said, '.claude/INDEX.md': '' }).length === STATED.filter(([, f]) => f === '.claude/INDEX.md').length;
     check(!real.length && !missed.length && quiet, `.claude/settings.json: permissions.deny holds the ${STATED.length} refusals the entry files state (generated files, tag and force pushes, npm publish); a fixture dropping each rule, and one dropping a sentence, are red`, real.join('; ') + (missed.length ? `; not caught: ${missed.join(', ')}` : '') + (quiet ? '' : '; a dropped sentence was not caught'));

@@ -19,7 +19,7 @@ Record decisions in docs/decisions.md. Any input needed from Kim is an A/B/C cho
 
 Memory: project memory is off. Operating facts that fit no file go in the Facts list at the end of .claude/CONTEXT.md (one line, source, date); rules go in the entry files or decisions, state in docs/STATE.md. Before resolving a thread, put each fact it learned in its home and fix any Fact it proved wrong.
 
-Artifacts: pages live in artifacts/<id>/ and docs/registry.ts. The published links belong to the old AFFINE-UI project and can't be reached from here: a publish into this project makes a new page, and its url in docs/registry.ts changes in the same commit. Keep the Roadmap, Agent System and Components pages current; the Runs board is rebuilt here only at Kim's word.
+Artifacts: pages live in artifacts/<id>/ and docs/registry.ts. The site, Components, jig, Roadmap and Agent System pages are this project's and are republished only when Kim asks (D246). The snapshot pages and the Runs board belong to the old AFFINE-UI project and can't be reached from here: a publish of one makes a new page, and its url in docs/registry.ts changes in the same commit; the Runs board is rebuilt here only at Kim's word.
 
 Desktop only: the v<version> tag, social preview upload, and deleting branches.
 
