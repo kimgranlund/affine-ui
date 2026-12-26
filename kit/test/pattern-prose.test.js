@@ -56,13 +56,27 @@ for (const f of [10, 14, 22]) {
   await test(`pattern-prose: the roles of the headings and the line of each (${f}px)`, async () => {
     await mount(markup(f, doc()));
     const lead = T('--type-leading'), cs = (id) => getComputedStyle($(id));
-    near(parseFloat(cs('h3').fontSize), T('--type-subheading'), 'h3 is the sub-heading size');
-    near(parseFloat(cs('h4').fontSize), T('--type-title'), 'h4 is the title size');
-    for (const id of ['h5', 'h6']) near(parseFloat(cs(id).fontSize), T('--type-body'), `${id} is the body size`);
-    near(R('h3').height, T('--type-subheading') + lead, 'h3 is its size plus the leading');
-    near(R('h4').height, T('--type-title') + lead, 'h4 is its size plus the leading');
-    near(R('h5').height, T('--type-line-body'), 'h5 is a body line');
-    eq([cs('h3').fontWeight, cs('h6').color === color('var(--color-muted)'), cs('h3').color === color('var(--color-strong)')], ['600', true, true], 'weight and colours');
+    near(parseFloat(cs('h3').fontSize), T('--type-title'), 'h3 is the title size');
+    for (const id of ['h4', 'h5']) near(parseFloat(cs(id).fontSize), T('--type-body'), `${id} is the body size`);
+    near(parseFloat(cs('h6').fontSize), T('--type-label'), 'h6 is the label size');
+    near(R('h3').height, T('--type-title') + lead, 'h3 is its size plus the leading');
+    near(R('h4').height, T('--type-line-body'), 'h4 is a body line');
+    near(R('h6').height, T('--type-label') + lead, 'h6 is its size plus the leading');
+    // The six ranks (D247): a step is the title less the body; the element's own number, or the mark's where a renderer moved it, gives the same look; and no two ranks look alike.
+    const body = T('--type-body'), step = T('--type-title') - body, sizes = [body + 3 * step, body + 2 * step, body + step, body, body, T('--type-label')];
+    const look = (e) => { const s = getComputedStyle(e); return [s.fontSize, s.lineHeight, s.color, s.fontWeight, s.marginTop].join(' '); };
+    const ranks = (html) => { const d = document.createElement('div'); d.className = 'prose'; d.innerHTML = '<p>a</p>' + html; $('w').append(d); return [...d.querySelectorAll('h1,h2,h3,h4,h5,h6')]; };
+    const own = ranks([1, 2, 3, 4, 5, 6].map((n) => `<h${n}>Rank <code>x</code></h${n}>`).join('')), moved = ranks([1, 2, 3, 4, 5, 6].map((n) => `<h${Math.min(6, n + 2)} data-heading="${n}">Rank <code>x</code></h${Math.min(6, n + 2)}>`).join(''));
+    own.forEach((h, i) => {
+      const s = getComputedStyle(h);
+      near(parseFloat(s.fontSize), sizes[i], `rank ${i + 1}'s size`);
+      near(h.getBoundingClientRect().height, sizes[i] + lead, `rank ${i + 1} is one line of its size plus the leading, code and all`);
+      near(parseFloat(s.marginTop), T('--levels-section-gap'), `rank ${i + 1} has the section gap above`);
+      eq([s.fontWeight, s.color === color(i < 4 ? 'var(--color-strong)' : 'var(--color-muted)')], ['600', true], `rank ${i + 1}'s weight and colour`);
+      if (i < 3) near(parseFloat(getComputedStyle(h.querySelector('code')).fontSize), sizes[i] - body + T('--type-label'), `code in rank ${i + 1} is as much under it as under the body`);
+    });
+    eq(moved.map(look), own.map(look), 'a heading moved down the outline keeps the look of its mark');
+    eq(new Set(own.map(look)).size, 6, 'the six ranks differ');
   });
   await test(`pattern-prose: a list's text starts at the slot, a nested list one more, and a quote's at the text edge (${f}px)`, async () => {
     await mount(markup(f, doc()));
@@ -80,6 +94,20 @@ for (const f of [10, 14, 22]) {
     await mount(markup(f, doc(), { dir: 'rtl' }));
     near(R('pr').right - R('l1').right, T('--control-slot'), 'under rtl the list indents from the right');
     near(R('pr').right - R('bq').right, 0, 'a quote is at the right'); near(parseFloat(getComputedStyle($('bq')).borderRightWidth), T('--control-border'), 'its rule is on the right');
+  });
+  await test(`pattern-prose: a block after an item's text is an item gap under it, a table in an item or a quote scrolls, a task's mark takes the marker's room (${f}px)`, async () => {
+    const item = (inner) => `<li>Text${inner}</li>`, lone = '<li id="lone">Text</li>';
+    for (const dir of ['ltr', 'rtl']) {
+      await mount(markup(f, `<div id="pr" class="prose"><ul>${lone}${item(code)}${item('<blockquote>Quote</blockquote>')}${item(table(12, true))}</ul><blockquote>${table(12, true).replace(/ id="[^"]*"/g, '')}</blockquote><ul><li id="t1" data-task="done"><ui-icon id="mk" data-part="task" name="check-square" aria-label="Done"></ui-icon>Done <em>so</em></li></ul></div>`, { width: 24 * f, dir }));
+      const line = R('lone').height, gap = T('--control-margin');
+      for (const li of $('pr').querySelectorAll('ul > li:not([id])')) near(li.firstElementChild.getBoundingClientRect().top - li.getBoundingClientRect().top - line, gap, `${dir}: ${li.firstElementChild.localName} under an item's text`);
+      const parts = [...$('pr').querySelectorAll('[data-part="scroll"]')];
+      eq([parts.length, parts.every((p) => getComputedStyle(p).overflowX === 'auto' && p.scrollWidth > p.clientWidth + 1 && p.getBoundingClientRect().width <= p.parentElement.getBoundingClientRect().width + 0.01), $('pr').scrollWidth <= $('pr').clientWidth + 0.01], [2, true, true], `${dir}: both tables scroll in their part`);
+      near(R('t1').height, line, `${dir}: a task item is one line`);
+      near(dir === 'rtl' ? R('mk').left - R('t1').right : R('t1').left - R('mk').right, 0, `${dir}: the mark ends where the text starts`);
+      near(R('mk').width, T('--control-slot'), `${dir}: and is a slot wide, the marker's room`);
+      eq([Math.abs((R('mk').top + R('mk').bottom) / 2 - (R('t1').top + R('t1').bottom) / 2) <= 1, getComputedStyle($('t1')).listStyleType], [true, 'none'], `${dir}: it is centred on the line, with no bullet`);
+    }
   });
   await test(`pattern-prose: a long address wraps inside the prose, a wide table scrolls in its part and the prose does not widen (${f}px)`, async () => {
     const width = 24 * f;

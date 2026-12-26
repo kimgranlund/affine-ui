@@ -6,16 +6,18 @@
  * or as an attribute from a closed list; href is set from the one function that reads it (safeHref). No markup is ever parsed from a string.
  *
  *   renderProse(target, source, options?)            → nothing
- *   options.headingLevel   the element a `#` becomes, 3 to 6 (default 3; deeper marks shift and stop at 6; the pattern styles h3 to h6)
+ *   options.headingLevel   the element a `#` becomes, 1 to 6 (default 3, under a page's own h1 and h2; deeper marks shift and stop at h6). A heading keeps the look of its mark:
+ *                          where the element's number is not the mark's, `data-heading` holds the mark's, 1 to 6, so the six stay apart at any headingLevel
  *   options.highlight      (code, language) → a Node (page's own: appended as it is) or a string (set as text, never parsed); an exception is caught
  *   options.idPrefix       the prefix of each code caption's id: `<prefix>-code-<n>`, n the code block's place among the code blocks of the target,
  *                          counted in document order. Default: the target's own id, else `prose-<n>` once for the target. Two targets on one
  *                          page need two prefixes; the default gives them.
  *
- * Subset: paragraphs, hard breaks (two spaces or a backslash, then a newline; a single newline is kept as a newline in the text), # headings,
- * emphasis, strong, inline code, links, lists (ordered and not) nested to 3, block quotes, fenced code (figure.code with a Copy button this file wires),
- * tables (GitHub: a column ruled `---:` is a figure column), thematic rules. An image is a link whose text is its alt. Everything else, raw HTML,
- * <autolinks>, bare addresses, footnotes, task lists, maths, indented code, setext headings, reference links, shows as text.
+ * Subset (D154, D247): paragraphs, hard breaks (two spaces or a backslash, then a newline; a single newline is kept as a newline in the text), # headings and a
+ * paragraph underlined with `=` (a `#`; one underlined with `-` is a paragraph and a rule), emphasis, strong, ~~struck~~ (two tildes; one is text), inline code, links,
+ * <autolinks> of an accepted scheme or an email, bare http and https addresses, lists (ordered and not) nested to 3, task items (`[ ]`, `[x]`: a named ui-icon in the
+ * marker's room, nothing to press), block quotes, fenced code (figure.code with a Copy button this file wires), tables (GitHub: a column ruled `---:` is a figure column,
+ * `:---:` is centred), thematic rules. An image is a link whose text is its alt. Everything else, raw HTML, footnotes, maths, indented code, reference links, shows as text.
  * A quote line needs its own `>`, and an item's later lines their indent (no lazy continuation). A tab at a line start counts four columns.
  *
  * Links: the address is read after entities and backslash escapes are decoded, white space, control and format characters removed, as the browser
@@ -40,8 +42,8 @@ import { copyCode } from './copy.js';
 const MAX_NEST = 3;
 const MAX_WRAP = 12;
 const MAX_DEST = 2048;
-const ELEMENTS = new Set(['p', 'h3', 'h4', 'h5', 'h6', 'hr', 'br', 'blockquote', 'ul', 'ol', 'li', 'em', 'strong', 'code', 'a', 'figure', 'figcaption', 'span', 'pre', 'div', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'ui-button', 'ui-icon']);
-const ATTRIBUTES = new Set(['href', 'rel', 'start', 'data-language', 'data-part', 'data-figure', 'id', 'aria-labelledby', 'aria-label', 'tabindex', 'role', 'scope', 'variant', 'size', 'name']);
+const ELEMENTS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'br', 'blockquote', 'ul', 'ol', 'li', 'em', 'strong', 'del', 'code', 'a', 'figure', 'figcaption', 'span', 'pre', 'div', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'ui-button', 'ui-icon']);
+const ATTRIBUTES = new Set(['href', 'rel', 'start', 'data-language', 'data-part', 'data-figure', 'data-align', 'data-heading', 'data-task', 'id', 'aria-labelledby', 'aria-label', 'tabindex', 'role', 'scope', 'variant', 'size', 'name']);
 const SCHEMES = new Set(['http', 'https', 'mailto']);
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
@@ -102,6 +104,8 @@ function atx(line) {
   else if (k < text.length && (text[k - 1] === ' ' || text[k - 1] === '\t')) text = text.slice(0, k).trimEnd();
   return { n, text };
 }
+/** The line under a paragraph that makes it a heading: `=` alone. @param {string} line */
+const underline = (line) => lead(line) <= 3 && /^=+[ \t]*$/.test(line.slice(at));
 /** @param {string} line */
 function rule(line) {
   if (lead(line) > 3) return false;
@@ -168,25 +172,25 @@ function splitRow(line) {
   if (from < n) cells.push((cur + s.slice(from)).trim());
   return cells;
 }
-/** The columns of a delimiter row, true for a right-aligned one, or null. @param {string} line */
+/** The columns of a delimiter row, each 'right', 'center' or '', or null. @param {string} line */
 function delimiter(line) {
   if (lead(line) > 3 || !line.includes('|')) return null;
   const cells = splitRow(line);
   if (!cells.length) return null;
-  const right = [];
+  const align = [];
   for (const cell of cells) {
     if (!/^:?-+:?$/.test(cell)) return null;
-    right.push(cell.endsWith(':') && !cell.startsWith(':'));
+    align.push(!cell.endsWith(':') ? '' : cell.startsWith(':') ? 'center' : 'right');
   }
-  return right;
+  return align;
 }
 /** @param {string[]} lines @param {number} i */
 function tableAt(lines, i) {
   if (i + 1 >= lines.length || !lines[i].includes('|') || lead(lines[i]) > 3) return null;
-  const right = delimiter(lines[i + 1]);
-  if (!right) return null;
+  const align = delimiter(lines[i + 1]);
+  if (!align) return null;
   const head = splitRow(lines[i]);
-  return head.length === right.length ? { head, right } : null;
+  return head.length === align.length ? { head, align } : null;
 }
 
 // ---- blocks ----
@@ -244,14 +248,15 @@ function parseBlocks(lines, depth) {
       while (i < n && !blank(lines[i]) && !starts(lines[i], depth)) rows.push(splitRow(lines[i++]));
       let size = 0;
       for (let k = s; k < i; k++) size += lines[k].length;
-      b = { t: 'table', head: tb.head, right: tb.right, rows, size };
+      b = { t: 'table', head: tb.head, align: tb.align, rows, size };
     } else {
       lead(line);
       const parts = [line.slice(at)];
+      let title = false;
       i++;
-      while (i < n && !blank(lines[i]) && !starts(lines[i], depth) && !tableAt(lines, i)) { lead(lines[i]); parts.push(lines[i].slice(at)); i++; }
+      while (i < n && !(title = underline(lines[i])) && !blank(lines[i]) && !starts(lines[i], depth) && !tableAt(lines, i)) { lead(lines[i]); parts.push(lines[i].slice(at)); i++; }
       parts[parts.length - 1] = parts[parts.length - 1].trimEnd();
-      b = { t: 'p', text: parts.join('\n') };
+      if (title) { b = { t: 'h', n: 1, text: parts.join('\n') }; i++; } else b = { t: 'p', text: parts.join('\n') };
     }
     b.s = s; b.e = i;
     out.push(b);
@@ -274,9 +279,11 @@ function entity(hex, dec, name) {
   const cp = hex ? parseInt(hex, 16) : parseInt(/** @type {string} */ (dec), 10);
   return cp === 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff) ? '�' : String.fromCodePoint(cp);
 }
+/** A string as written, its backslash escapes and entities read. @param {string} raw */
+const decode = (raw) => raw.replace(ESCAPED_OR_ENTITY, (_, ch, hex, dec, name) => ch ?? entity(hex, dec, name));
 /** The destination of a link as a person wrote it, decoded: the one place an address is read. @param {string} raw */
 function safeHref(raw) {
-  const decoded = raw.replace(ESCAPED_OR_ENTITY, (_, ch, hex, dec, name) => ch ?? entity(hex, dec, name));
+  const decoded = decode(raw);
   const url = decoded.replace(/[\s\p{Cc}\p{Cf}]+/gu, '');
   if (!url) return null;
   const colon = url.indexOf(':'), stop = url.search(/[/?#\\]/);
@@ -285,6 +292,17 @@ function safeHref(raw) {
     if (!SCHEMES.has(scheme)) return null;
   }
   return url;
+}
+/** `<scheme:address>` or `<a@b.c>`; a `<` ends the reading, so many of them cost no more than their length. */
+const ANGLE = /<(?:([a-z][a-z0-9+.-]{1,31}:[^\s<>]+)|([\w.+-]+@[\w-]+(?:\.[\w-]+)+))>/iy;
+/** A bare address to its end: white space, `<` or a square bracket (so a link's text or destination is never swallowed). */
+const BARE = /https?:\/\/[\p{L}\p{N}][^\s<[\]]*/iuy;
+/** The length of a bare address without what a sentence puts after it: marks, and a `)` the address did not open. @param {string} s */
+function bareEnd(s) {
+  let open = 0, n = s.length;
+  for (const c of s) if (c === '(') open++; else if (c === ')') open--;
+  for (; n > 0; n--) { const c = s[n - 1]; if (c === ')' && open < 0) open++; else if (!'?!.,:;*_~\'"`'.includes(c)) break; }
+  return n;
 }
 /** @param {string} s @param {number} i @param {number} lim */
 function skipSpace(s, i, lim) { while (i < lim && (s[i] === ' ' || s[i] === '\t' || s[i] === '\n')) i++; return i; }
@@ -374,7 +392,7 @@ function parseInline(text) {
       const old = closer;
       if (found) {
         const use = closer.n >= 2 && opener.n >= 2 ? 2 : 1;
-        wrap(opener.node, closer.node, use === 2 ? 'strong' : 'em');
+        wrap(opener.node, closer.node, closer.c === '~' ? 'del' : use === 2 ? 'strong' : 'em');
         opener.n -= use; closer.n -= use;
         opener.node.s = opener.node.s.slice(0, opener.n); closer.node.s = closer.node.s.slice(use);
         opener.next = closer; closer.prev = opener;
@@ -404,7 +422,18 @@ function parseInline(text) {
     return r.k < r.pos.length ? r.pos[r.k] : -1;
   }
 
-  const special = /[\\`*_[\]!&\n]/g;
+  /** An address written as itself: a link whose text it is. False when it is no safe address, and it stays text. */
+  const addAddress = (/** @type {number} */ p, /** @type {number} */ end, /** @type {string} */ dest, /** @type {string} */ shown) => {
+    const href = dest.length > MAX_DEST ? null : safeHref(dest);
+    if (href === null) return false;
+    flush(p);
+    const t = { t: 'text', s: decode(shown), prev: null, next: null };
+    add({ t: 'a', href, lvl: 1, first: t, last: t });
+    from = end;
+    return true;
+  };
+
+  const special = /[\\`*_~[\]!&\n<]|https?:\/\//gi;
   for (;;) {
     special.lastIndex = i;
     const m = special.exec(text);
@@ -425,9 +454,23 @@ function parseInline(text) {
       if (s.length > 1 && s[0] === ' ' && s[s.length - 1] === ' ' && s.trim() !== '') s = s.slice(1, -1);
       add({ t: 'code', s });
       i = from = q + n;
-    } else if (ch === '*' || ch === '_') {
+    } else if (ch === '<') {
+      ANGLE.lastIndex = p;
+      const e = ANGLE.exec(text);
+      i = p + 1;
+      if (e && (e[2] || SCHEMES.has(e[1].slice(0, e[1].indexOf(':')).toLowerCase())) && addAddress(p, p + e[0].length, e[2] ? `mailto:${e[2]}` : e[1], e[1] ?? e[2])) i = from;
+    } else if (ch === 'h' || ch === 'H') {
+      // Read only at the start of a word, and once: past an address that is refused, so a long one costs its length and no more.
+      const cb = before(text, p);
+      BARE.lastIndex = p;
+      const e = cb !== -1 && /[\p{L}\p{N}_]/u.test(String.fromCodePoint(cb)) ? null : BARE.exec(text);
+      if (!e) { i = p + m[0].length; continue; }
+      const end = p + bareEnd(e[0]), dest = text.slice(p, end);
+      i = addAddress(p, end, dest, dest) ? end : p + e[0].length;
+    } else if (ch === '*' || ch === '_' || ch === '~') {
       let e = p;
       while (text[e] === ch) e++;
+      if (ch === '~' && e - p !== 2) { i = e; continue; }
       const cb = before(text, p), ca = after(text, e);
       const wb = isSpace(cb), wa = isSpace(ca), pb = isPunct(cb), pa = isPunct(ca);
       const left = !wa && (!pa || wb || pb), right = !wb && (!pb || wa || pa);
@@ -528,12 +571,15 @@ function emit(parent, first, depth, inLink = false) {
 /** @param {Node} parent @param {string} text */
 function inline(parent, text) { emit(parent, parseInline(text), 0); }
 
+/** A cell of a figure column, or of a centred one. @param {Element} cell @param {string} align */
+function column(cell, align) { if (align === 'right') attr(cell, 'data-figure', ''); else if (align) attr(cell, 'data-align', align); }
+
 /** @typedef {{ prefix: string, headingLevel: number, highlight: ((code: string, language: string) => Node | string) | undefined, code: number }} Context */
 /** @param {Block} b @param {Context} ctx @returns {Node} */
 function blockNode(b, ctx) {
   switch (b.t) {
     case 'p': { const e = el('p'); inline(e, b.text); return e; }
-    case 'h': { const e = el(`h${Math.min(6, ctx.headingLevel + b.n - 1)}`); inline(e, b.text); return e; }
+    case 'h': { const n = Math.min(6, ctx.headingLevel + b.n - 1), e = el(`h${n}`); if (n !== b.n) attr(e, 'data-heading', String(b.n)); inline(e, b.text); return e; }
     case 'hr': return el('hr');
     case 'quote': { const e = el('blockquote'); for (const k of b.kids) e.appendChild(blockNode(k, ctx)); return e; }
     case 'list': {
@@ -542,7 +588,18 @@ function blockNode(b, ctx) {
       for (const item of b.items) {
         const li = el('li');
         let kids = item;
-        if (kids[0]?.t === 'p') { inline(li, kids[0].text); kids = kids.slice(1); }
+        if (kids[0]?.t === 'p') {
+          let text = kids[0].text;
+          const task = /^\[([ xX])\][ \t\n]+(?=\S)/.exec(text);
+          if (task) {
+            const done = task[1] !== ' ', mark = el('ui-icon');
+            attr(li, 'data-task', done ? 'done' : 'open');
+            attr(mark, 'data-part', 'task'); attr(mark, 'name', done ? 'check-square' : 'square'); attr(mark, 'aria-label', done ? 'Done' : 'To do');
+            li.appendChild(mark);
+            text = text.slice(task[0].length);
+          }
+          inline(li, text); kids = kids.slice(1);
+        }
         for (const k of kids) li.appendChild(blockNode(k, ctx));
         e.appendChild(li);
       }
@@ -581,7 +638,7 @@ function blockNode(b, ctx) {
       attr(scroll, 'aria-label', `Table: ${b.head.join(', ')}`.slice(0, 120));
       const table = el('table'); table.className = 'table';
       const head = el('tr');
-      b.head.forEach((cell, c) => { const th = el('th'); attr(th, 'scope', 'col'); if (b.right[c]) attr(th, 'data-figure', ''); inline(th, cell); head.appendChild(th); });
+      b.head.forEach((cell, c) => { const th = el('th'); attr(th, 'scope', 'col'); column(th, b.align[c]); inline(th, cell); head.appendChild(th); });
       const thead = el('thead'); thead.appendChild(head); table.appendChild(thead);
       if (b.rows.length) {
         const tbody = el('tbody');
@@ -591,7 +648,7 @@ function blockNode(b, ctx) {
           const own = Math.min(row.length, b.head.length), gap = b.head.length - own;
           const width = gap <= room ? b.head.length : own;
           if (gap <= room) room -= gap;
-          for (let c = 0; c < width; c++) { const td = el('td'); if (b.right[c]) attr(td, 'data-figure', ''); inline(td, row[c] ?? ''); tr.appendChild(td); }
+          for (let c = 0; c < width; c++) { const td = el('td'); column(td, b.align[c]); inline(td, row[c] ?? ''); tr.appendChild(td); }
           tbody.appendChild(tr);
         }
         table.appendChild(tbody);
@@ -630,7 +687,7 @@ export function renderProse(target, source, options = {}) {
     target.addEventListener('click', onCopy);
   }
   const prefix = String(options.idPrefix ?? (target.id || st.fallback)).replace(/\s+/g, '-');
-  const headingLevel = Math.min(6, Math.max(3, Math.trunc(Number(options.headingLevel ?? 3)) || 3));
+  const headingLevel = Math.min(6, Math.max(1, Math.trunc(Number(options.headingLevel ?? 3)) || 3));
   const key = `${prefix}\n${headingLevel}`;
   const text = String(source ?? '').replace(/\r\n?/g, '\n').replace(/\0/g, '�');
   const lines = text.split('\n');

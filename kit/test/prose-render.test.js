@@ -32,6 +32,8 @@ const render = (source, options = {}, mod) => { const t = document.createElement
 const FIG = (lang, n, code) => `<figure class="code"${lang ? ` data-language="${lang}"` : ''}><figcaption data-part="bar"><span data-part="label" id="${ID}-code-${n}">${lang || 'Code'}</span><ui-button aria-label="Copy code" data-part="action" size="sm" variant="quiet"><ui-icon name="copy"></ui-icon>Copy</ui-button></figcaption><pre aria-labelledby="${ID}-code-${n}" data-part="pre" tabindex="0"><code>${code}</code></pre></figure>`;
 const TBL = (label, head, rows) => `<div aria-label="Table: ${label}" data-part="scroll" role="region" tabindex="0"><table class="table"><thead><tr>${head}</tr></thead>${rows ? `<tbody>${rows}</tbody>` : ''}</table></div>`;
 const EXT = ' rel="noopener noreferrer"';
+const BARE = (url) => `<a href="${url}"${EXT}>${esc(url)}</a>`;
+const TASK = (name, label) => `<ui-icon aria-label="${label}" data-part="task" name="${name}"></ui-icon>`;
 
 /** [name, source, the tree it must give] */
 const CORPUS = [
@@ -41,8 +43,8 @@ const CORPUS = [
   ['a hard break of two spaces', 'a  \nb', '<p>a<br>b</p>'],
   ['a hard break of a backslash', 'a\\\nb', '<p>a<br>b</p>'],
   ['CRLF and a lone CR', 'a\r\nb\r\n\r\nc\rd', '<p>a↵b</p><p>c↵d</p>'],
-  ['headings shift and stop at h6', '# T\n## U\n###### V', '<h3>T</h3><h4>U</h4><h6>V</h6>'],
-  ['a heading with trailing hashes, and a name that ends in one', '# Title #\n\n# C#', '<h3>Title</h3><h3>C#</h3>'],
+  ['headings shift and stop at h6', '# T\n## U\n###### V', '<h3 data-heading="1">T</h3><h4 data-heading="2">U</h4><h6>V</h6>'],
+  ['a heading with trailing hashes, and a name that ends in one', '# Title #\n\n# C#', '<h3 data-heading="1">Title</h3><h3 data-heading="1">C#</h3>'],
   ['a hash without a space is text', '#nope', '<p>#nope</p>'],
   ['emphasis', '*a* _b_', '<p><em>a</em> <em>b</em></p>'],
   ['strong', '**a** __b__', '<p><strong>a</strong> <strong>b</strong></p>'],
@@ -82,12 +84,32 @@ const CORPUS = [
   ['a thematic rule', 'a\n\n---\n\nb\n\n***', '<p>a</p><hr><p>b</p><hr>'],
   ['a rule ends a paragraph', 'Foo\n---', '<p>Foo</p><hr>'],
   ['entities decode to text', '&lt;b&gt; &amp; &#65; &bogus;', '<p>&lt;b&gt; &amp; A &amp;bogus;</p>'],
-  ['footnote, task list and maths are text', '- [ ] todo\n\n[^1]: note\n\n$x^2$', '<ul><li>[ ] todo</li></ul><p>[^1]: note</p><p>$x^2$</p>'],
+  ['footnote and maths are text', '[^1]: note\n\n$x^2$', '<p>[^1]: note</p><p>$x^2$</p>'],
+  // the wider subset (D247)
+  ['task items', '- [ ] todo\n- [x] *done*\n- [X] too\n- plain', `<ul><li data-task="open">${TASK('square', 'To do')}todo</li><li data-task="done">${TASK('check-square', 'Done')}<em>done</em></li><li data-task="done">${TASK('check-square', 'Done')}too</li><li>plain</li></ul>`],
+  ['a numbered task item, and one with a block', '1. [ ] a\n\n   > q', `<ol><li data-task="open">${TASK('square', 'To do')}a<blockquote><p>q</p></blockquote></li></ol>`],
+  ['a box with nothing after it, one with no space after it, and one outside a list are text', '- [ ]\n- [x]y\n\n[ ] a', '<ul><li>[ ]</li><li>[x]y</li></ul><p>[ ] a</p>'],
+  ['a link that starts an item is not a task', '- [x](/u) a', '<ul><li><a href="/u">x</a> a</li></ul>'],
+  ['struck text', '~~a *b*~~ c', '<p><del>a <em>b</em></del> c</p>'],
+  ['one tilde, three tildes and an unclosed pair are text', '~a~ a ~~~b~~~ ~~c', '<p>~a~ a ~~~b~~~ ~~c</p>'],
+  ['a title underlined with equals signs', 'Title\n===\ntext', '<h3 data-heading="1">Title</h3><p>text</p>'],
+  ['a title of two lines, underlined', 'a\n*b*\n=', '<h3 data-heading="1">a↵<em>b</em></h3>'],
+  ['equals signs with no paragraph above are text', '===\n\na\n\n===', '<p>===</p><p>a</p><p>===</p>'],
+  ['a line that only starts with equals signs is text', 'a\n== b', '<p>a↵== b</p>'],
+  ['a centred column', '| a | b |\n|:-:|:--|\n| 1 | 2 |', TBL('a, b', '<th data-align="center" scope="col">a</th><th scope="col">b</th>', '<tr><td data-align="center">1</td><td>2</td></tr>')],
+  ['autolinks: an address and an email', '<https://example.com/a?b=c> <a.b@example.com> <MAILTO:a@b.c>', `<p><a href="https://example.com/a?b=c"${EXT}>https://example.com/a?b=c</a> <a href="mailto:a.b@example.com">a.b@example.com</a> <a href="MAILTO:a@b.c">MAILTO:a@b.c</a></p>`],
+  ['an autolink of another scheme, with a space, or unclosed is text', '<ftp://a.b> <https://a b> <https://a', `<p>&lt;ftp://a.b&gt; &lt;${BARE('https://a')} b&gt; &lt;${BARE('https://a')}</p>`],
+  ['a bare address leaves the sentence its marks', 'See https://example.com/a_b_c?d=1&e=2. Or (http://example.com/x), "https://e.com".', `<p>See ${BARE('https://example.com/a_b_c?d=1&e=2')}. Or (${BARE('http://example.com/x')}), "${BARE('https://e.com')}".</p>`],
+  ['a bare address keeps the brackets it opens', 'https://e.com/a_(b) (https://e.com/a_(b))', `<p>${BARE('https://e.com/a_(b)')} (${BARE('https://e.com/a_(b)')})</p>`],
+  ['a bare address in emphasis', '**https://e.com/a** *https://e.com*', `<p><strong>${BARE('https://e.com/a')}</strong> <em>${BARE('https://e.com')}</em></p>`],
+  ['a bare address in a link text is its text', '[https://e.com](https://e.com/b)', `<p><a href="https://e.com/b"${EXT}>https://e.com</a></p>`],
+  ['a bare address inside a word, with no host, or in code is text', 'xhttp://a.b http:// https://. `http://a.b`', '<p>xhttp://a.b http:// https://. <code>http://a.b</code></p>'],
+  ['a bare address of another scheme is text', 'javascript://a ftp://a.b www.a.b', '<p>javascript://a ftp://a.b www.a.b</p>'],
   ['a NUL becomes the replacement character', 'a\0b', '<p>a�b</p>'],
   // hostile
   ['raw HTML is text', '<b>x</b> & <script>alert(1)</script>', '<p>&lt;b&gt;x&lt;/b&gt; &amp; &lt;script&gt;alert(1)&lt;/script&gt;</p>'],
   ['an img with onerror is text', '<img src=x onerror="window.__proseHit=1">', '<p>&lt;img src=x onerror="window.__proseHit=1"&gt;</p>'],
-  ['a script in a heading is text', '# <script>window.__proseHit=1</script>', '<h3>&lt;script&gt;window.__proseHit=1&lt;/script&gt;</h3>'],
+  ['a script in a heading is text', '# <script>window.__proseHit=1</script>', '<h3 data-heading="1">&lt;script&gt;window.__proseHit=1&lt;/script&gt;</h3>'],
   ['markup in link text is text', '[<img src=x onerror=window.__proseHit=1>](/u)', '<p><a href="/u">&lt;img src=x onerror=window.__proseHit=1&gt;</a></p>'],
   ['a javascript link is its text', '[x](javascript:window.__proseHit=1)', '<p>x</p>'],
   ['a javascript link in capitals', '[x](JAVASCRIPT:window.__proseHit=1)', '<p>x</p>'],
@@ -101,7 +123,7 @@ const CORPUS = [
   ['an entity tab in the scheme', '[x](java&#9;script:window.__proseHit=1)', '<p>x</p>'],
   ['spaces before the scheme', '[x](  javascript:window.__proseHit=1)', '<p>x</p>'],
   ['a zero-width character in the scheme', '[x](java​script:window.__proseHit=1)', '<p>x</p>'],
-  ['an autolink is text', '<javascript:window.__proseHit=1> and <https://example.com>', '<p>&lt;javascript:window.__proseHit=1&gt; and &lt;https://example.com&gt;</p>'],
+  ['a javascript autolink is text', '<javascript:window.__proseHit=1> <data:text/html,x> <java&#9;script:1>', '<p>&lt;javascript:window.__proseHit=1&gt; &lt;data:text/html,x&gt; &lt;java\tscript:1&gt;</p>'],
   ['an image with a javascript address is its alt', '![alt](javascript:window.__proseHit=1)', '<p>alt</p>'],
   ['an empty address is not a link', '[x]()', '<p>x</p>'],
   // the address's reading: the case fold and the strip (L-367)
@@ -111,15 +133,15 @@ const CORPUS = [
   // a `!` that opens no image is text (L-367)
   ['an exclamation mark in a paragraph', 'Hello! world', '<p>Hello! world</p>'],
   ['a not-equal sign', 'a != b', '<p>a != b</p>'],
-  ['an exclamation mark ends a heading', '# Great!', '<h3>Great!</h3>'],
+  ['an exclamation mark ends a heading', '# Great!', '<h3 data-heading="1">Great!</h3>'],
   ['an exclamation mark before a newline and before a hard break', 'Wow!\nnext!  \nlast!', '<p>Wow!↵next!<br>last!</p>'],
   ['an exclamation mark beside an image, a bracket and itself', '!! ![a](/i.png)! ![b', '<p>!! <a href="/i.png">a</a>! ![b</p>'],
   ['an HTML comment shows as written', '<!-- c -->', '<p>&lt;!-- c --&gt;</p>'],
   ['an exclamation mark in a link text and in emphasis', '[hi!](/u) *wow!*', '<p><a href="/u">hi!</a> <em>wow!</em></p>'],
 ];
 
-const TAGS = new Set(['p', 'h3', 'h4', 'h5', 'h6', 'hr', 'br', 'blockquote', 'ul', 'ol', 'li', 'em', 'strong', 'code', 'a', 'figure', 'figcaption', 'span', 'pre', 'div', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'ui-button', 'ui-icon']);
-const ATTRS = new Set(['href', 'rel', 'start', 'class', 'data-language', 'data-part', 'data-figure', 'id', 'aria-labelledby', 'aria-label', 'tabindex', 'role', 'scope', 'variant', 'size', 'name']);
+const TAGS = new Set(['p', 'del', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'br', 'blockquote', 'ul', 'ol', 'li', 'em', 'strong', 'code', 'a', 'figure', 'figcaption', 'span', 'pre', 'div', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'ui-button', 'ui-icon']);
+const ATTRS = new Set(['href', 'rel', 'start', 'class', 'data-language', 'data-part', 'data-figure', 'data-align', 'data-heading', 'data-task', 'id', 'aria-labelledby', 'aria-label', 'tabindex', 'role', 'scope', 'variant', 'size', 'name']);
 const OK_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', location.protocol]);
 
 /** What is wrong with a rendered tree, judged by the browser: an element, an attribute or an address outside the subset. */
@@ -191,13 +213,15 @@ await test('prose-render: nothing a source carries runs: no script, no handler, 
 });
 
 // ---- the options ----
-await test('prose-render: headingLevel shifts the marks and stops at h6; an out-of-range one is the nearest the pattern styles', async () => {
+await test('prose-render: headingLevel shifts the marks and stops at h6, data-heading keeps the mark where the element is not it; an out-of-range level is the nearest', async () => {
   const src = '# a\n## b\n### c\n#### d\n##### e\n###### f';
-  eq(ser(render(src)), '<h3>a</h3><h4>b</h4><h5>c</h5><h6>d</h6><h6>e</h6><h6>f</h6>', 'default 3');
-  eq(ser(render(src, { headingLevel: 4 })), '<h4>a</h4><h5>b</h5><h6>c</h6><h6>d</h6><h6>e</h6><h6>f</h6>', '4');
-  eq(ser(render('# a', { headingLevel: 1 })), '<h3>a</h3>', '1 is 3');
-  eq(ser(render('# a', { headingLevel: 'x' })), '<h3>a</h3>', 'not a number is 3');
-  eq(ser(render('# a', { headingLevel: 9 })), '<h6>a</h6>', '9 is 6');
+  eq(ser(render(src)), '<h3 data-heading="1">a</h3><h4 data-heading="2">b</h4><h5 data-heading="3">c</h5><h6 data-heading="4">d</h6><h6 data-heading="5">e</h6><h6>f</h6>', 'default 3');
+  eq(ser(render(src, { headingLevel: 4 })), '<h4 data-heading="1">a</h4><h5 data-heading="2">b</h5><h6 data-heading="3">c</h6><h6 data-heading="4">d</h6><h6 data-heading="5">e</h6><h6>f</h6>', '4');
+  eq(ser(render('# a', { headingLevel: 1 })), '<h1>a</h1>', '1 is the mark itself');
+  eq(ser(render('# a', { headingLevel: 0 })), '<h3 data-heading="1">a</h3>', '0 is 3');
+  eq(ser(render('# a', { headingLevel: -2 })), '<h1>a</h1>', 'below 1 is 1');
+  eq(ser(render('# a', { headingLevel: 'x' })), '<h3 data-heading="1">a</h3>', 'not a number is 3');
+  eq(ser(render('# a', { headingLevel: 9 })), '<h6 data-heading="1">a</h6>', '9 is 6');
 });
 await test('prose-render: highlight: a Node is appended, a string is text, a throw falls back to the plain code, the language is passed', async () => {
   const seen = [];
@@ -290,7 +314,7 @@ const PIECES = ['<p>The build is <strong>green</strong>: every check passed, as 
 const HAND = `<div id="pr" class="prose">${PIECES[0]}${CODE}${PIECES[1]}${TABLE}${PIECES[2]}</div>`;
 const MARKDOWN = `The build is **green**: every check passed, as *noted* in [the checks page](https://example.com/checks), and \`npm run check\` exits 0.
 
-# What ran
+### What ran
 
 - Tokens
   - Geometry
@@ -300,17 +324,17 @@ const MARKDOWN = `The build is **green**: every check passed, as *noted* in [the
 1. Build
 2. Check
 
-## Details
+#### Details
 
 > Nothing is rounded.
 
-### Command
+##### Command
 
 \`\`\`js
 npm run check
 \`\`\`
 
-#### Results
+###### Results
 
 | Engine | Passes |
 |---|--:|
@@ -336,7 +360,7 @@ for (const f of [10, 14, 22]) {
     };
     const hand = await measure(HAND);
     const host = document.createElement('div'); host.className = 'prose';
-    renderProse(host, MARKDOWN, { idPrefix: 'prose-code' });
+    renderProse(host, MARKDOWN, { idPrefix: 'prose-code', headingLevel: 1 });
     const got = await measure(host.outerHTML.replace('class="prose"', 'id="pr" class="prose"'));
     const near = (a, b) => Math.abs(a - b) < 0.01;
     const bad = [];
@@ -366,6 +390,9 @@ const PATHOLOGICAL = [
   ['open brackets, then links', (n) => '['.repeat(n / 2) + sized('[a](u)', n / 2)],
   ['open images, then links', (n) => '!['.repeat(n / 4) + sized('[a](u)', n / 2)],
   ['emphasis pairs round a 12-deep run and open brackets', (n) => { const k = Math.floor(n / 24); return '*a _a '.repeat(k) + '*a _a '.repeat(6) + 'x' + ' a_ a*'.repeat(6) + '['.repeat(n / 2) + ' a_ a*'.repeat(k); }],
+  // the address readings (D247)
+  ['bare addresses in one word', (n) => sized('http://a,', n)], ['bare addresses after a letter', (n) => sized('ahttp://a', n)], ['closing brackets after an address', (n) => 'http://a' + ')'.repeat(n)], ['angle openers', (n) => sized('<https:', n)], ['emails in angles', (n) => sized('<a@b', n)],
+  ['tildes', (n) => sized('~~a ', n)], ['title underlines', (n) => sized('a\n=\n', n)], ['task items', (n) => sized('- [ ] a\n', n)],
   ['links nested past 12', (n) => '['.repeat(n / 8) + 'a' + '](u)'.repeat(n / 8)],
 ];
 for (const [name, make] of PATHOLOGICAL) {
