@@ -462,3 +462,31 @@ await test('ui-tabs: a focused tab\'s ring, at no offset, is whole inside the li
     }
   }
 });
+
+await test('ui-tabs manual: the keys move focus and leave the selection; Enter and Space select, prevented; Tab goes on to the panel, and coming back lands on the selected tab', async () => {
+  const root = await mount(`<div><input id="before" aria-label="Before">${tabs(' value="billing" activation="manual"')}</div>`), el = /** @type {any} */ (root.lastElementChild);
+  await el.settled;
+  const log = proposals(el), prevented = [];
+  root.addEventListener('keydown', (e) => prevented.push([e.key, e.defaultPrevented]));
+  const on = (focus) => ({ ...at('billing', focus), stop: [focus] });
+  root.querySelector('#before').focus(); // a text field: WebKit's Tab passes over a native button
+  await press('Tab'); eq(shape(el), at('billing'), 'Tab in: the selected tab, though it is the last');
+  await press('Home'); await el.settled; eq(shape(el), on('general'), 'Home: focus alone, and the tab stop with it');
+  await press('ArrowRight'); await el.settled; eq(shape(el), on('privacy'), 'Right: focus alone');
+  await press('Tab'); await el.settled;
+  eq([document.activeElement === panelOf(el, 'billing'), shape(el).stop], [true, ['billing']], 'Tab: on to the shown panel, past the selected tab after it; the stop is the selected tab again');
+  await press('Shift+Tab'); await el.settled; eq(shape(el), at('billing'), 'Shift+Tab: back on the selected tab');
+  await press('Home'); await press('Shift+Tab'); await el.settled;
+  eq([document.activeElement.id, shape(el).stop], ['before', ['billing']], 'Shift+Tab from another tab leaves the list');
+  eq(log, [], 'nothing was proposed');
+  tabOf(el, 'general').focus(); prevented.length = 0;
+  await press('Enter'); await el.settled; eq(shape(el), at('general'), 'Enter selects');
+  await press('ArrowRight'); await press(' '); await el.settled; eq(shape(el), at('privacy'), 'Space selects');
+  eq([log, prevented], [[['general', 'item-press'], ['privacy', 'item-press']], [['Enter', true], ['ArrowRight', true], [' ', true]]], 'reason item-press; every key prevented, so the page does not scroll');
+  await drive([{ click: mid(tabOf(el, 'billing')) }]); await el.settled; eq(shape(el), at('billing'), 'a click selects');
+  // The focused tab goes: the stop is the selected one, not the first.
+  await press('Home'); tabOf(el, 'general').hidden = true; await el.settled;
+  eq(shape(el).stop, ['billing'], 'a focused tab hidden: the stop is the selected tab');
+  el.activation = 'automatic'; await el.settled;
+  tabOf(el, 'billing').focus(); await press('ArrowLeft'); await el.settled; eq(shape(el), at('privacy'), 'made automatic: a key selects again');
+});

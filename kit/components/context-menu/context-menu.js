@@ -16,12 +16,17 @@
  *   - Before opening, focus moves to the target (no scroll), so Escape, Tab and an item's click put focus back there (openAt's rule).
  *   - The target gets tabindex 0 unless the author wrote one, also a target added or replaced later. The target and the menu are
  *     looked up at each event, so a replaced one is used at once.
+ * `disabled` gives the target back to the page and the browser: a contextmenu and Shift+F10 are neither prevented nor answered (the browser's own menu
+ * opens), an open menu closes, one waiting for its button's release never opens, and the tabindex this element wrote on the target goes; an author's stays.
  * An event already prevented (a context menu nested inside this target) is left alone.
  */
 import { UIElement } from '../../core/element.js';
 
 export class UIContextMenu extends UIElement {
-  static props = {};
+  static props = { disabled: Boolean };
+
+  /** The targets whose tabindex this element wrote: it takes off no other. @type {WeakSet<HTMLElement>} */
+  #stops = new WeakSet();
 
   /** Its target part, looked up at each use. @returns {HTMLElement | null} */
   get target() { return /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="target"]')); }
@@ -34,21 +39,28 @@ export class UIContextMenu extends UIElement {
   /** Focus to the target, then open the menu at a point. @param {HTMLElement} target @param {number} x @param {number} y */
   #open(target, x, y) {
     const menu = /** @type {any} */ (this.menu);
-    if (!menu || !target.isConnected) return;
+    if (!menu || !target.isConnected || this.disabled) return;
     if (document.activeElement !== target) target.focus({ preventScroll: true });
     menu.openAt(x, y);
   }
 
   connected() {
-    // A tab stop on the target, unless the author gave it one; a target added or replaced later gets one too.
-    const stop = () => { const t = this.target; if (t && !t.hasAttribute('tabindex')) t.tabIndex = 0; };
-    stop();
+    let fromKey = false, waiting = new AbortController();
+    // A tab stop on the target, unless the author gave it one; a target added or replaced later gets one too. None while disabled.
+    const stop = () => { const t = this.target; if (t && !this.disabled && !t.hasAttribute('tabindex')) { t.tabIndex = 0; this.#stops.add(t); } };
+    this.effect(() => {
+      if (!this.disabled) { stop(); return; }
+      waiting.abort();
+      /** @type {any} */ (this.menu)?.close?.();
+      const t = this.target;
+      if (t && this.#stops.has(t) && t.getAttribute('tabindex') === '0') t.removeAttribute('tabindex');
+      if (t) this.#stops.delete(t);
+    });
     this.observe(this, { childList: true }, stop);
 
-    let fromKey = false, waiting = new AbortController();
     this.listen(this, 'contextmenu', (/** @type {MouseEvent} */ event) => {
       const target = this.#on(event);
-      if (!target || event.defaultPrevented || !this.menu) return;
+      if (!target || event.defaultPrevented || !this.menu || this.disabled) return;
       event.preventDefault();
       if (fromKey) return;
       const r = target.getBoundingClientRect();
@@ -64,7 +76,7 @@ export class UIContextMenu extends UIElement {
     this.effect(() => () => waiting.abort());
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       const target = this.target;
-      if (!target || event.target !== target || event.defaultPrevented || !this.menu) return;
+      if (!target || event.target !== target || event.defaultPrevented || !this.menu || this.disabled) return;
       if (event.key !== 'F10' || !event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
       if (event.repeat) return;
