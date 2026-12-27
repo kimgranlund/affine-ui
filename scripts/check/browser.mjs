@@ -195,7 +195,7 @@ const bounded = async (work, ms) => {
   try { return await Promise.race([work.then(() => undefined, (error) => ({ error })), new Promise((r) => { timer = setTimeout(() => r(TIMED_OUT), ms); })]); }
   finally { clearTimeout(timer); work.catch(() => {}); }
 };
-/** Trusted input for a test page: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {keydown|keyup: key}, {down|move|up|click: [x, y]}, {release: true}.
+/** Trusted input for a test page: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {keydown|keyup: key}, {down|move|up|click: [x, y]}, {release: true}, {wheel: [dx, dy]} (where the mouse is).
  *  {keydown} holds a key (a Playwright key name: 'Shift', 'Space') until its {keyup}. A test that fails between a down and its up leaves the button or the key pressed (WebKit then fails the next pointer test too):
  *  the step {release: true} lets up the button and every key still held, and the suite sends it before each test. */
 const exposeDrive = async (page, env = null) => {
@@ -234,6 +234,7 @@ const exposeDrive = async (page, env = null) => {
       else if ('press' in s) await page.keyboard.press(s.press);
       else if ('down' in s) { await moveTo(s.down, false, true); await page.mouse.down(); held = true; }
       else if ('move' in s) await moveTo(s.move);
+      else if ('wheel' in s) await page.mouse.wheel(...s.wheel);
       else if ('up' in s) { await moveTo(s.up, true); await page.mouse.up(); held = false; dragFramed = false; }
       else if ('click' in s) { await moveTo(s.click); await page.mouse.down(); await page.mouse.up(); }
       else throw new Error(`drive: unknown step ${JSON.stringify(s)}`);
@@ -687,6 +688,25 @@ if (!process.argv.includes('--static')) {
           if (JSON.stringify(after) !== JSON.stringify(want) || JSON.stringify(after) === JSON.stringify(before)) bad.push(`${said}: read ${JSON.stringify(before)} before and ${JSON.stringify(after)} after, expected ${JSON.stringify(want)}`);
         }
         check(!bad.length && !errors.length, what, [...bad, ...errors.map((e) => `page error: ${e}`)].slice(0, 4).join('; '));
+      } catch (e) { check(false, what, `threw ${first(e)}`); }
+      finally { await touch.close(); }
+    }
+    // A tooltip and a tap (2026-12-27): a press shuts it for a mouse, a pen and a key, not for a finger, since a tap is the only way to it on a touch screen.
+    if (!partial || only.has('tooltip')) {
+      const what = `${name}: in a touch context a tap on its trigger opens a ui-tooltip after its delay, and a second tap leaves it open; Enter there shuts it`;
+      const touch = await browser.newContext({ hasTouch: true, ...(name === 'chromium' ? { isMobile: true } : {}) });
+      try {
+        const url = `${base}/kit/test/touch-tooltip.html`;
+        await touch.route(url, (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">${['button', 'tooltip'].map((i) => `<link rel="stylesheet" href="../components/${i}/${i}.css"><script type="module" src="../components/${i}/${i}.define.js"></script>`).join('')}<div style="padding:120px 20px"><ui-button id="t">Save</ui-button><ui-tooltip for="t" delay="200">Saves the draft</ui-tooltip></div>` }));
+        const tp = await touch.newPage(), errors = [];
+        tp.on('pageerror', (e) => errors.push(first(e)));
+        await tp.goto(url); await tp.waitForFunction(() => customElements.get('ui-tooltip') && customElements.get('ui-button'), null, { timeout: 10000 });
+        const open = () => tp.evaluate(() => document.querySelector('ui-tooltip').matches(':popover-open'));
+        const got = [await open()];
+        await tp.tap('#t'); await tp.waitForFunction(() => document.querySelector('ui-tooltip').matches(':popover-open'), null, { timeout: 3000 }).catch(() => {}); got.push(await open());
+        await tp.tap('#t'); await tp.waitForTimeout(350); got.push(await open());
+        await tp.focus('#t'); await tp.keyboard.press('Enter'); await tp.waitForTimeout(50); got.push(await open());
+        check(got.join() === 'false,true,true,false' && !errors.length, what, `open before, after the tap, after a second, after Enter: ${got.join()}, expected false,true,true,false; ${errors.join('; ')}`);
       } catch (e) { check(false, what, `threw ${first(e)}`); }
       finally { await touch.close(); }
     }

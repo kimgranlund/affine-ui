@@ -40,7 +40,8 @@
   dialog.drawer > [data-part="head"] > [data-part="heading"] { display: block; font-size: var(--_pattern-drawer-heading-font-size); line-height: var(--_pattern-drawer-heading-line-height); font-weight: var(--_pattern-drawer-heading-font-weight); color: var(--_pattern-drawer-heading-fg); }
   dialog.drawer > [data-part="head"] > [data-part="description"] { color: var(--_pattern-drawer-description-fg); }
   dialog.drawer > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_pattern-drawer-actions-gap); }
-  /* Open as a modal, the page behind it stands still where it is: the page's own scroll box is shut and the room of a classic scrollbar kept (an overlay one takes none), so nothing moves
-     sideways. A dialog shown with show() is not modal and leaves the page alone. The one rule that starts at the root: only the root's overflow is the page's. */
-  :root:has(dialog.drawer:modal) { overflow: hidden; scrollbar-gutter: stable; }
+  /* A wheel or a swipe that the box, or the backdrop, has no use for goes no further than it: where the browser contains a box that has nothing to scroll (Chromium 159), the page behind
+     holds still by this alone. Elsewhere the script holds it (kit/core/page-lock.js, called by openDialog). */
+  dialog.drawer, dialog.drawer::backdrop { overscroll-behavior: contain; }
+  dialog.drawer::backdrop { overflow: hidden; }
 }
