@@ -8,14 +8,38 @@ shell-app {
   height: 100dvh;
 }
 .ed-title { justify-content: space-between; }
-shell-app-sidebar > [data-part="head"] { --field-label-column: calc(2.75 * var(--control-height)); }
+.ed-pinned { --field-label-column: calc(2.75 * var(--control-height)); flex: none; }
+/* The sidebar's body holds two views; each scrolls a box of its own. The boxes reach the sidebar's edges, so a focus ring is not cut. */
+#ed-side { display: flex; flex-direction: column; overflow: hidden; padding-inline: 0; }
+#ed-views, #ed-views > ui-tab-panel:not([hidden]) { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+#ed-views > [data-part="list"] { flex: none; }
+#ed-views > [data-part="list"], #ed-views > ui-tab-panel > * { padding-inline: var(--levels-region-padding); }
+#ed-views > ui-tab-panel { padding: 0; }
+.ed-pinned { padding-block-end: var(--levels-group-gap); }
 #ed-body { --field-label-column: calc(3.75 * var(--control-height)); --disclosure-panel-padding-inline-start: var(--control-text-edge); --disclosure-panel-padding-inline-end: var(--control-text-edge); --disclosure-panel-padding-block-end: var(--levels-group-gap); }
 /* The caret closes the row, so a group's title starts where its rows' labels do; the row's ground reaches one text edge past them. */
 #ed-body ui-disclosure { --disclosure-caret-margin-inline: auto var(--control-margin); --disclosure-summary-padding-inline: var(--control-text-edge) calc(var(--control-margin) + var(--control-slot) + var(--control-gutter)); margin-inline: calc(-1 * var(--control-text-edge)); }
 :is(#ed-groups, #ed-colours) [data-part="panel"] > ui-stack { padding-block-start: var(--control-margin); }
 .ed-size { display: grid; grid-template-columns: minmax(0, 1fr) calc(2.75 * var(--control-height)); gap: var(--control-row-gap); align-items: center; }
 .ed-size > ui-field { min-width: 0; --slider-width: 100%; }
-#ed-body { display: grid; gap: var(--levels-group-gap); align-content: start; }
+#ed-body { display: grid; gap: var(--levels-group-gap); align-content: start; flex: 1 1 auto; min-height: 0; overflow: auto; }
+
+/* The chat: the turns scroll, the composer stays under them. */
+.chat-scroll { display: flex; flex-direction: column; gap: var(--levels-group-gap); flex: 1 1 auto; min-height: 0; overflow: auto; }
+.chat-scroll > * { flex: none; }
+#chat-composer { flex: none; margin: var(--control-row-gap) var(--levels-region-padding) 0; }
+#chat-composer:not([hidden]) { display: flex; }
+#chat-empty { --pattern-empty-padding: var(--levels-surface-padding); margin-inline: var(--levels-region-padding); }
+#chat-empty [data-part="actions"] { flex-direction: column; align-items: stretch; align-self: stretch; }
+#chat-none, #chat-brief-msg, #chat-brief { margin-inline: var(--levels-region-padding); }
+#chat-feed .turn p { overflow-wrap: anywhere; }
+#chat-feed .turn > [data-part="body"] { min-width: 0; }
+.chat-note { margin: 0; color: var(--color-muted); }
+.chat-note[data-tone="critical"] { color: var(--color-critical); }
+.chat-result { display: grid; gap: var(--control-row-gap); justify-items: start; margin-block-start: var(--control-row-gap); }
+.chat-changes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--control-margin); font-size: var(--type-label); }
+.chat-changes li { display: flex; flex-wrap: wrap; column-gap: var(--control-row-gap); overflow-wrap: anywhere; }
+.chat-result[data-undone] .chat-changes { text-decoration: line-through; color: var(--color-muted); }
 
 /* A constant: its name and value on one row, and the reset's place held so the value never moves. */
 .ed-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--control-height); gap: var(--control-margin); align-items: start; }
@@ -65,8 +89,14 @@ shell-app > main#kit { position: relative; align-self: stretch; overflow: auto; 
   shell-app, shell-app:has(> shell-app-sidebar) { display: block; height: auto; }
   shell-app > shell-app-sidebar { position: static; max-height: none; border-inline-end: 0; }
   shell-app-sidebar > [data-part="head"] { padding-block-end: var(--levels-group-gap); }
-  shell-app-sidebar:not([data-open]) > #ed-body, .ed-help { display: none; }
+  shell-app-sidebar:not([data-open]) #ed-body, .ed-help { display: none; }
   shell-app > main#kit { overflow: clip; }
+  /* The chat takes the lower part of the screen, the composer at its foot, and the kit is seen changing above it. */
+  shell-app[data-view="chat"], shell-app[data-view="chat"]:has(> shell-app-sidebar) { display: flex; flex-direction: column; height: 100dvh; }
+  shell-app[data-view="chat"] > shell-app-sidebar { order: 2; flex: none; height: 68dvh; max-height: none; border-block-start: var(--control-border) solid var(--color-line); }
+  shell-app[data-view="chat"] > header, shell-app[data-view="chat"] .ed-narrow, shell-app[data-view="chat"] shell-app-sidebar > [data-part="head"] { display: none; }
+  shell-app[data-view="chat"] > main#kit { order: 1; flex: 1 1 0; min-height: 0; overflow: auto; }
 }
 @media (width >= 48em) { .ed-narrow { display: none; } }
 @media (height < 40em) { .ed-help { display: none; } }
+shell-app[data-view="chat"] .ed-help { display: none; }

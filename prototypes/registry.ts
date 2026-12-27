@@ -79,9 +79,9 @@ export const prototypes: Prototype[] = [
   {
     id: 'token-editor',
     name: 'Token editor',
-    summary: 'Every constant of the token groups in one editable list, or pasted as JSON, with a theme, a scheme and F, applied on the root, and every example of every component, pattern and block drawn below from it.',
+    summary: 'Every constant of the token groups in one editable list, as pasted JSON or changed by a chat whose model has one tool over the same keys, with a theme, a scheme and F, and every example of every component, pattern and block drawn beside it.',
     status: 'trial',
-    date: '2026-12-22',
+    date: '2026-12-27',
   },
   {
     id: 'flat-borders',

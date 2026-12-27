@@ -1,0 +1,167 @@
+// The chat in the editor's sidebar: the transcript, the composer and the tool loop. The model is reached only through /api/model on `npm run serve`
+// (scripts/model-route.mjs), which holds the key; with no route or no key the view says so and there is no stand-in. editor.js owns the design.
+import { renderProse } from '../../kit/core/prose.js';
+import { TOOL, applyInput, contrast, moved, record, snapshot, systemPrompt, toolSchema, undo, userMessage } from './chat-design.js';
+
+/** Requests one answer may take: a change, a correction of what was skipped, and the closing words, twice over. */
+const MAX_TURNS = 6;
+const $ = (id) => document.getElementById(id);
+
+function el(tag, attrs = {}, ...children) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  e.append(...children);
+  return e;
+}
+
+/** A failure the chat says in one sentence. `gone`: the route or its key is not there. */
+class Failed extends Error {
+  constructor(message, gone = false) { super(message); this.gone = gone; }
+}
+
+async function call(body, signal) {
+  let res, json;
+  try {
+    res = await fetch('/api/model', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal });
+    json = await res.json().catch(() => null);
+  } catch (e) {
+    if (signal.aborted) throw e;
+    throw new Failed('The model could not be reached: check that npm run serve is still running and that you are online.');
+  }
+  if (res.status === 404 || res.status === 405 || res.status === 503) throw new Failed('The model route or its key is gone.', true);
+  if (res.status === 429) throw new Failed('The model is rate limited: wait a moment and send again.');
+  if (res.status === 529) throw new Failed('The model is overloaded: wait a moment and send again.');
+  if (!res.ok) throw new Failed(`The model could not answer (${res.status}): ${String(json?.error?.message ?? 'no reason given').split('\n')[0].slice(0, 200)}`);
+  if (!Array.isArray(json?.content)) throw new Failed('The model\'s reply could not be read.');
+  return json;
+}
+
+/**
+ * `editor`: { sys, design(), draw(keys), brief(), sizes(), colours(), copyBrief(box, field) }.
+ */
+export async function startChat(editor) {
+  const { sys } = editor;
+  const feed = $('chat-feed'), transcript = $('chat-transcript'), composer = $('chat-composer'), empty = $('chat-empty');
+  const history = []; // the conversation as the model reads it across answers: words only
+  const answers = []; // { changes, box }, those that changed something, in order; an undone one leaves
+  let busy = null, seen = null;
+
+  function unavailable() {
+    $('chat-none').hidden = false;
+    composer.hidden = true;
+    empty.hidden = true;
+  }
+  $('chat-brief-copy').addEventListener('click', () => editor.copyBrief($('chat-brief-msg'), $('chat-brief')));
+
+  function turn(who, ...children) {
+    const agent = who === 'agent';
+    const body = el('div', { 'data-part': 'body' }, ...children);
+    const article = el('article', { class: 'turn', 'aria-label': agent ? 'Assistant said' : 'You said' }, body);
+    article.dataset.from = who;
+    if (agent) article.prepend(el('ui-avatar', { 'data-part': 'avatar', 'aria-label': 'Assistant' }, el('span', { 'data-part': 'fallback' }, 'A')));
+    feed.append(article);
+    empty.hidden = true;
+    return body;
+  }
+
+  const lockUndo = (on) => { for (const b of feed.querySelectorAll('.chat-undo')) b.toggleAttribute('disabled', on); };
+
+  /** The answer's list of old and new values, and its Undo. */
+  function listChanges(body, changes) {
+    if (!changes.size) return;
+    const rows = [...changes].map(([key, c]) => el('li', {}, el('code', {}, key), el('span', {}, `${c.was} \u2192 ${c.now}`)));
+    const button = el('ui-button', { size: 'sm', class: 'chat-undo' }, el('ui-icon', { name: 'arrow-counter-clockwise' }), 'Undo');
+    const box = el('div', { class: 'chat-result' }, el('ul', { class: 'chat-changes', 'aria-label': 'What changed' }, ...rows), button);
+    const answer = { changes };
+    answers.push(answer);
+    body.append(box);
+    button.addEventListener('click', () => {
+      if (busy) return;
+      const at = answers.indexOf(answer);
+      const { restored, left } = undo(editor.design(), changes, answers.slice(at + 1).map((a) => a.changes));
+      answers.splice(at, 1);
+      editor.draw(restored);
+      const words = !left.length ? 'Undone.' : restored.length ? `Undone, except ${left.join(', ')}, changed since this answer.` : `Nothing to undo: ${left.join(', ')} changed since this answer.`;
+      const note = el('p', { class: 'chat-note', role: 'status', tabindex: '-1' }, words);
+      button.replaceWith(note);
+      box.toggleAttribute('data-undone', restored.length > 0);
+      note.focus({ preventScroll: true });
+    });
+  }
+
+  /** One tool call, on the design as it stands now, drawn at once. `unread`: told when the input is no object at all, which the person is told too. */
+  function runTool(use, changes, unread) {
+    if (use.name !== TOOL) return { is_error: true, content: `There is no tool ${use.name}; the one tool is ${TOOL}.` };
+    const design = editor.design(), { applied, skipped, notes } = applyInput(sys, design, use.input);
+    record(changes, applied);
+    if (!use.input || typeof use.input !== 'object' || Array.isArray(use.input)) unread();
+    editor.draw(applied.map((a) => a.key));
+    const colours = editor.colours();
+    const contrasts = Object.fromEntries(Object.entries(colours).map(([scheme, c]) => [scheme, { textOnAccent: contrast(c.onAccent, c.accent), accentOnPage: contrast(c.accent, c.page) }]));
+    const result = { applied: Object.fromEntries(applied.map((a) => [a.key, `${a.was} -> ${a.now}`])), skipped, notes, sizesInPx: editor.sizes(), contrast: contrasts, design: sys.json(design) };
+    return { content: JSON.stringify(result), ...(skipped.length && !applied.length ? { is_error: true } : {}) };
+  }
+
+  async function send(text, model) {
+    text = String(text).trim();
+    if (!text || busy) return;
+    const words = el('p', {}, text);
+    turn('person', words);
+    const prose = el('div', { class: 'prose' }), note = el('p', { class: 'chat-note' }, 'Working\u2026');
+    const body = turn('agent', prose, note);
+    const { signal } = (busy = new AbortController());
+    composer.setAttribute('busy', '');
+    transcript.setAttribute('busy', '');
+    lockUndo(true);
+
+    const now = snapshot(sys, editor.design()), hand = seen && moved(seen, now);
+    const system = systemPrompt(editor.brief()), tools = [toolSchema(sys)];
+    const messages = [...history, { role: 'user', content: userMessage(text, sys.json(editor.design()), hand) }];
+    const changes = new Map(), said = [];
+    let failed = '', gone = false, read = now, unread = false;
+    try {
+      for (let i = 0; ; i++) {
+        if (i === MAX_TURNS) throw new Failed(`The answer was stopped after ${MAX_TURNS} requests without finishing.`);
+        const reply = await call({ model, system, messages, tools }, signal);
+        signal.throwIfAborted();
+        const spoken = reply.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+        if (spoken) { said.push(spoken); renderProse(prose, said.join('\n\n')); }
+        if (reply.stop_reason === 'refusal') throw new Failed('The model declined this request.');
+        if (reply.stop_reason === 'max_tokens') throw new Failed('The reply was cut off before it finished.');
+        const uses = reply.content.filter((b) => b.type === 'tool_use');
+        if (reply.stop_reason !== 'tool_use' || !uses.length) break;
+        messages.push({ role: 'assistant', content: reply.content });
+        messages.push({ role: 'user', content: uses.map((use) => ({ type: 'tool_result', tool_use_id: use.id, ...runTool(use, changes, () => { unread = true; }) })) });
+        read = snapshot(sys, editor.design());
+      }
+    } catch (error) {
+      gone = Boolean(error.gone);
+      failed = signal.aborted ? 'Stopped.' : error instanceof Failed ? error.message : 'Something went wrong in the page while answering.';
+      if (!signal.aborted && !(error instanceof Failed)) console.error(error);
+    }
+    busy = null;
+    seen = read;
+    if (failed) note.textContent = changes.size ? `${failed} What had already changed is listed here, with Undo.` : failed;
+    else if (!said.length) note.textContent = changes.size ? 'Done.' : 'The model changed nothing and said nothing.';
+    else note.remove();
+    if (failed) note.dataset.tone = 'critical';
+    if (unread) body.append(el('p', { class: 'chat-note' }, 'A change the model sent could not be read, so it was not applied.'));
+    listChanges(body, changes);
+    lockUndo(false);
+    composer.removeAttribute('busy');
+    transcript.end(signal.aborted ? 'stopped' : failed ? 'failed' : 'done');
+    // words alone go on: the next message carries the design itself
+    history.push({ role: 'user', content: text }, { role: 'assistant', content: said.join('\n\n') || failed || '(no words)' });
+    if (gone) unavailable();
+  }
+
+  composer.addEventListener('submit', (e) => { if (busy) e.preventDefault(); else send(e.detail.text, e.detail.model || 'sonnet'); });
+  composer.addEventListener('stop', () => busy?.abort());
+  for (const b of empty.querySelectorAll('[data-prompt]')) b.addEventListener('click', () => send(b.textContent, composer.model || 'sonnet'));
+
+  // whether a model answers here: a GET says so and no more
+  const ready = await fetch('/api/model').then((r) => (r.ok ? r.json() : null)).then((j) => Boolean(j?.ready)).catch(() => false);
+  if (!ready) return unavailable();
+  composer.hidden = false;
+  empty.hidden = feed.children.length > 0;
+}

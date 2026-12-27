@@ -48,69 +48,124 @@
     takes one theme at a time, and the shadows, which the build would have made. A material and a scheme are attributes, not values,
     so the page is told what to write on its root.
   - The jig block is not drawn: its example throws outside a page of its own.
+  What the chat tries (2026-12-27): the sidebar's second view is block-transcript over block-composer, and the model changes the design
+  through one tool, change_design, whose input is the JSON's own flat keys merged into the present design, null putting a key back. The
+  prompt is the agent instructions less the two parts written for a paste, and every value is held by tokens/design.js `read`, so the
+  chat has no limits of its own. It is reached through /api/model on `npm run serve`; with no route or key the view says so.
+  Found:
+  - The JSON cannot be merged as text: it writes out the constants a master sets, which would then win over a new spacing or curvature.
+    The merge works on the design's own keys (chat-design.js).
+  - One answer is one undo step. Undo goes key by key and takes back only what still holds the answer's value, so a slider moved since
+    stays; undoing an older answer first hands its starting value on to the later one.
+  - An answer that fails or is stopped keeps what it had applied, listed and undoable.
+  - The system computes no contrast (D74), so the page measures the drawn colors and tells the model both ratios, light and dark.
+  - block-transcript follows the nearest scrolling box, so a sidebar takes it as it is; the composer sits under that box and stays in view.
+    On a phone the Chat view splits the screen, the kit above and the chat below, so a change is seen as it lands.
+  - Not tried: images, or a picture of the page for the model.
 -->
 <shell-app>
   <shell-app-sidebar aria-label="Constants">
     <div data-part="head">
-      <ui-stack gap="group">
-        <ui-stack row gap="row" class="ed-title">
-          <ui-text variant="title">Token editor</ui-text>
-          <ui-button id="ed-open" class="ed-narrow" aria-expanded="false" aria-controls="ed-body">Constants</ui-button>
-        </ui-stack>
-        <div class="ed-size">
-          <ui-field label="Font size" layout="inline"><ui-slider id="ed-f-slider" min="8" max="40" step="1" value="14"></ui-slider></ui-field>
-          <ui-number id="ed-f" min="8" max="40" step="1" unit="px" value="14" aria-label="Font size in pixels"></ui-number>
-        </div>
-        <ui-field label="Scheme" layout="inline">
-          <ui-toggle-group id="ed-scheme" value="system" aria-label="Scheme">
-            <ui-button value="system">System</ui-button><ui-button value="light">Light</ui-button><ui-button value="dark">Dark</ui-button>
-          </ui-toggle-group>
-        </ui-field>
-        <ui-field label="Theme" layout="inline">
-          <ui-select id="ed-theme" value=""><div data-part="list"><ui-option value="">Default</ui-option></div></ui-select>
-        </ui-field>
-        <ui-stack row gap="row" class="ed-title">
-          <ui-switch id="ed-changed">Changed only</ui-switch>
-          <ui-button id="ed-reset" variant="quiet" disabled><ui-icon name="arrow-counter-clockwise"></ui-icon>Reset all</ui-button>
-        </ui-stack>
+      <ui-stack row gap="row" class="ed-title">
+        <ui-text variant="title">Token editor</ui-text>
+        <ui-button id="ed-open" class="ed-narrow" aria-expanded="false" aria-controls="ed-body">Constants</ui-button>
       </ui-stack>
     </div>
-    <div data-part="body" id="ed-body">
-      <ui-stack id="ed-masters" gap="field" role="group" aria-label="Whole sets"></ui-stack>
-      <ui-disclosure id="ed-colours" open>
-        <h3><span data-part="summary">Colours <span class="count"></span></span></h3>
-        <div data-part="panel"><ui-stack id="ed-colour-rows" gap="group"></ui-stack></div>
-      </ui-disclosure>
-      <ui-text id="ed-none" variant="caption" hidden>Nothing is changed yet.</ui-text>
-      <ui-accordion id="ed-groups" multiple aria-label="Constants by group"></ui-accordion>
-      <ui-disclosure class="ed-json">
-        <span data-part="summary">Copy or paste as JSON</span>
-        <div data-part="panel">
-          <ui-stack gap="group">
-            <ui-text variant="caption">Only what you changed. Nothing is saved, so copy it to keep it. A name or a value that does not fit is skipped and listed.</ui-text>
-            <ui-textarea id="ed-json" mono rows="10" aria-label="Constants as JSON"></ui-textarea>
-            <ui-stack row gap="row">
-              <ui-button id="ed-apply" variant="primary">Apply</ui-button>
-              <ui-button id="ed-copy"><ui-icon name="copy"></ui-icon>Copy</ui-button>
-              <ui-button id="ed-agent"><ui-icon name="robot"></ui-icon>Agent instructions</ui-button>
+    <div data-part="body" id="ed-side">
+      <ui-tabs id="ed-views" value="controls" aria-label="Editor views">
+        <div data-part="list"><ui-tab value="controls">Controls</ui-tab><ui-tab value="chat">Chat</ui-tab></div>
+        <ui-tab-panel value="controls">
+          <ui-stack gap="group" class="ed-pinned">
+            <div class="ed-size">
+              <ui-field label="Font size" layout="inline"><ui-slider id="ed-f-slider" min="8" max="40" step="1" value="14"></ui-slider></ui-field>
+              <ui-number id="ed-f" min="8" max="40" step="1" unit="px" value="14" aria-label="Font size in pixels"></ui-number>
+            </div>
+            <ui-field label="Scheme" layout="inline">
+              <ui-toggle-group id="ed-scheme" value="system" aria-label="Scheme">
+                <ui-button value="system">System</ui-button><ui-button value="light">Light</ui-button><ui-button value="dark">Dark</ui-button>
+              </ui-toggle-group>
+            </ui-field>
+            <ui-field label="Theme" layout="inline">
+              <ui-select id="ed-theme" value=""><div data-part="list"><ui-option value="">Default</ui-option></div></ui-select>
+            </ui-field>
+            <ui-stack row gap="row" class="ed-title">
+              <ui-switch id="ed-changed">Changed only</ui-switch>
+              <ui-button id="ed-reset" variant="quiet" disabled><ui-icon name="arrow-counter-clockwise"></ui-icon>Reset all</ui-button>
             </ui-stack>
-            <div id="ed-msg" class="alert" role="status" hidden><div data-part="body"><p data-part="description"></p></div></div>
-            <ui-textarea id="ed-brief" mono readonly rows="10" aria-label="Agent instructions" hidden></ui-textarea>
           </ui-stack>
-        </div>
-      </ui-disclosure>
-      <ui-disclosure>
-        <span data-part="summary">Use it in a project</span>
-        <div data-part="panel">
-          <ui-stack gap="group">
-            <ui-text variant="caption">The whole design as one stylesheet: sizes, colours and shadows. Link it after the token files.</ui-text>
-            <ui-field id="ed-name-field" label="Theme name" layout="inline"><ui-input id="ed-name" value="mine" spellcheck="false"></ui-input></ui-field>
-            <ui-stack row gap="row"><ui-button id="ed-css" variant="primary"><ui-icon name="copy"></ui-icon>Copy theme CSS</ui-button></ui-stack>
-            <div id="ed-css-msg" class="alert" role="status" hidden><div data-part="body"><p data-part="description"></p></div></div>
-            <ui-textarea id="ed-css-text" mono readonly rows="10" aria-label="Theme CSS" hidden></ui-textarea>
-          </ui-stack>
-        </div>
-      </ui-disclosure>
+          <div id="ed-body">
+            <ui-stack id="ed-masters" gap="field" role="group" aria-label="Whole sets"></ui-stack>
+            <ui-disclosure id="ed-colours" open>
+              <h3><span data-part="summary">Colours <span class="count"></span></span></h3>
+              <div data-part="panel"><ui-stack id="ed-colour-rows" gap="group"></ui-stack></div>
+            </ui-disclosure>
+            <ui-text id="ed-none" variant="caption" hidden>Nothing is changed yet.</ui-text>
+            <ui-accordion id="ed-groups" multiple aria-label="Constants by group"></ui-accordion>
+            <ui-disclosure class="ed-json">
+              <span data-part="summary">Copy or paste as JSON</span>
+              <div data-part="panel">
+                <ui-stack gap="group">
+                  <ui-text variant="caption">Only what you changed. Nothing is saved, so copy it to keep it. A name or a value that does not fit is skipped and listed.</ui-text>
+                  <ui-textarea id="ed-json" mono rows="10" aria-label="Constants as JSON"></ui-textarea>
+                  <ui-stack row gap="row">
+                    <ui-button id="ed-apply" variant="primary">Apply</ui-button>
+                    <ui-button id="ed-copy"><ui-icon name="copy"></ui-icon>Copy</ui-button>
+                    <ui-button id="ed-agent"><ui-icon name="robot"></ui-icon>Agent instructions</ui-button>
+                  </ui-stack>
+                  <div id="ed-msg" class="alert" role="status" hidden><div data-part="body"><p data-part="description"></p></div></div>
+                  <ui-textarea id="ed-brief" mono readonly rows="10" aria-label="Agent instructions" hidden></ui-textarea>
+                </ui-stack>
+              </div>
+            </ui-disclosure>
+            <ui-disclosure>
+              <span data-part="summary">Use it in a project</span>
+              <div data-part="panel">
+                <ui-stack gap="group">
+                  <ui-text variant="caption">The whole design as one stylesheet: sizes, colours and shadows. Link it after the token files.</ui-text>
+                  <ui-field id="ed-name-field" label="Theme name" layout="inline"><ui-input id="ed-name" value="mine" spellcheck="false"></ui-input></ui-field>
+                  <ui-stack row gap="row"><ui-button id="ed-css" variant="primary"><ui-icon name="copy"></ui-icon>Copy theme CSS</ui-button></ui-stack>
+                  <div id="ed-css-msg" class="alert" role="status" hidden><div data-part="body"><p data-part="description"></p></div></div>
+                  <ui-textarea id="ed-css-text" mono readonly rows="10" aria-label="Theme CSS" hidden></ui-textarea>
+                </ui-stack>
+              </div>
+            </ui-disclosure>
+          </div>
+        </ui-tab-panel>
+        <ui-tab-panel value="chat">
+          <div class="chat-scroll">
+            <div id="chat-none" class="alert" role="status" hidden>
+              <div data-part="body">
+                <p data-part="description">No model answers here: to chat, run <code>npm run serve</code> from a clone of the repo with <code>ANTHROPIC_API_KEY</code> set in its environment and open this page from it, or copy the instructions for an agent of your own.</p>
+                <div data-part="actions"><ui-button id="chat-brief-copy"><ui-icon name="robot"></ui-icon>Agent instructions</ui-button></div>
+              </div>
+            </div>
+            <div id="chat-brief-msg" class="alert" role="status" hidden><div data-part="body"><p data-part="description"></p></div></div>
+            <ui-textarea id="chat-brief" mono readonly rows="10" aria-label="Agent instructions to copy" hidden></ui-textarea>
+            <div id="chat-empty" class="empty" hidden>
+              <div data-part="head"><h2 data-part="heading">Describe a look</h2><p data-part="description">The model changes the design as you watch, and each answer can be undone.</p></div>
+              <div data-part="actions">
+                <ui-button data-prompt>Warmer, tighter, less round</ui-button>
+                <ui-button data-prompt>A calm dark theme with a teal accent</ui-button>
+                <ui-button data-prompt>Roomy and large, for reading</ui-button>
+                <ui-button data-prompt>Flat and square, like a terminal</ui-button>
+              </div>
+            </div>
+            <block-transcript id="chat-transcript">
+              <ui-list id="chat-feed" data-part="feed" follow aria-label="Conversation about the design"></ui-list>
+              <ui-button data-part="jump" hidden><ui-icon name="arrow-down"></ui-icon>Jump to latest</ui-button>
+            </block-transcript>
+          </div>
+          <block-composer id="chat-composer" model="sonnet" hidden>
+            <ui-textarea data-part="input" aria-label="Message" placeholder="Describe a change" rows="1"></ui-textarea>
+            <div data-part="bar">
+              <ui-button data-part="model" variant="text">Claude Sonnet 5.5<ui-icon name="caret-down" size="sm"></ui-icon></ui-button>
+              <ui-menu data-part="models" aria-label="Model"><div role="group"><span data-part="label">Claude</span><ui-menu-item type="radio" value="opus" data-label="Claude Opus 5.5">Opus 5.5<span>Most capable</span></ui-menu-item><ui-menu-item type="radio" value="sonnet" data-label="Claude Sonnet 5.5" checked>Sonnet 5.5<span>Everyday work</span></ui-menu-item><ui-menu-item type="radio" value="haiku" data-label="Claude Haiku 5.5">Haiku 5.5<span>Fastest</span></ui-menu-item></div></ui-menu>
+              <ui-button data-part="send" variant="primary" aria-label="Send" hidden><ui-icon name="arrow-up"></ui-icon></ui-button>
+              <ui-button data-part="stop" variant="primary" aria-label="Stop" hidden><ui-icon name="stop"></ui-icon></ui-button>
+            </div>
+          </block-composer>
+        </ui-tab-panel>
+      </ui-tabs>
     </div>
     <div data-part="foot" class="ed-help" aria-hidden="true">
       <code id="help-name">Point at a constant</code>
