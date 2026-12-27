@@ -122,6 +122,9 @@ const round = (n) => Math.round(n * 100) / 100;
 function buildSizes() {
   for (let i = 0; i < 3; i++) $('kit-probes').append(el('div', { class: 'scope' }, ...SIZES.map(([, token]) => el('div', { style: `width: var(${token})` }))));
   for (const [title] of SIZES) $('kit-sizes').append(el('div', {}, el('dt', {}, title), el('dd', {}, el('span', {}), el('span', { 'data-line': '' }))));
+  // WebKit applies no rule while any stylesheet is still loading, and buildKit's are when the page first measures: it measures again when the probes change size.
+  const again = new ResizeObserver(() => showSizes());
+  for (const probe of $('kit-probes').firstElementChild.children) again.observe(probe);
 }
 function showSizes() {
   const probes = [...$('kit-probes').children];
