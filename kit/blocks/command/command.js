@@ -363,7 +363,7 @@ export class BlockCommand extends UIElement {
     const doc = this.ownerDocument;
     // The shortcut: a keydown in the document, after every handler before the document's bubble, that is exactly it.
     this.listen(doc, 'keydown', (/** @type {KeyboardEvent} */ event) => {
-      const shortcut = /** @type {any} */ (this).shortcut;
+      const shortcut = this.shortcut;
       if (!shortcut || event.defaultPrevented || event.repeat || event.isComposing || !isShortcut(event, shortcut)) return;
       event.preventDefault();
       this.open();

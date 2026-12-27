@@ -18,9 +18,8 @@ export class UITextarea extends UITextElement {
   static parts = { text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'textbox', 'aria-multiline': 'true' } } };
 
   connected() {
-    const self = /** @type {any} */ (this);
     this.effect(() => {
-      const rows = String(self.rows);
+      const rows = String(this.rows);
       if (this.style.getPropertyValue('--rows') !== rows) this.style.setProperty('--rows', rows);
     });
     // The text part fills the box inside the border and carries the padding, so a press on it is the browser's: it places the caret, drags a

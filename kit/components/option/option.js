@@ -43,17 +43,16 @@ export class UIOption extends UIElement {
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
     const select = this.consume(SelectContext);
     if (!this.id) this.id = `ui-option-${++serial}`;
     this.effect(() => {
       const api = select.value;
       const selected = !!api && api.isSelected(this);
       this.internals.ariaSelected = String(selected);
-      this.internals.ariaDisabled = self.disabled ? 'true' : null;
+      this.internals.ariaDisabled = this.disabled ? 'true' : null;
       this.state('selected', selected);
       this.state('active', !!api && api.active.value === this);
-      this.state('disabled', self.disabled);
+      this.state('disabled', this.disabled);
     });
     this.listen(this, 'click', () => { select.peek()?.pick(this); });
     this.listen(this, 'pointermove', (/** @type {PointerEvent} */ event) => { select.peek()?.activate(this, event.clientX, event.clientY, event.pointerType === 'mouse' && event.movementX === 0 && event.movementY === 0); });

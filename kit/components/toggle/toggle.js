@@ -23,6 +23,8 @@ import { press, tabStop } from '../shared.js';
 /** What inside the label takes its own click (L-025): a link, a native control, anything with a tabindex, editable content; and any other kit form control, whose host may have none. */
 const OWN_CLICK = 'a[href], area[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])';
 
+/** @typedef {{ indeterminate?: boolean }} Mixed What a toggle with a third state adds (ui-checkbox); undefined on one with two. */
+
 export class UIToggleElement extends UIFormElement {
   /** @type {Record<string, import('../../core/element.js').PropDeclaration>} */
   static props = {
@@ -33,30 +35,29 @@ export class UIToggleElement extends UIFormElement {
   /** @type {Record<string, import('../../core/locale.js').PhraseDeclaration>} */
   static phrases = { turnOn: 'Please turn this on to continue.' };
 
-  formValue() { const self = /** @type {any} */ (this); return self.checked ? self.value : null; }
+  formValue() { return this.checked ? this.value : null; }
   problem() {
-    const self = /** @type {any} */ (this);
-    return self.required && !self.checked ? { flags: { valueMissing: true }, message: this.phrase('turnOn') } : null;
+    return this.required && !this.checked ? { flags: { valueMissing: true }, message: this.phrase('turnOn') } : null;
   }
   /** @param {string | File | FormData | null} state */
-  restore(state) { /** @type {any} */ (this).checked = state != null; }
+  restore(state) { this.checked = state != null; }
 
   /** Proposes `checked`; written, it ends the mixed state in the same step, so a listener reads both as they now are. @param {boolean} checked @param {{ reason: 'press' | 'imperative', event?: Event }} how */
   #propose(checked, how) {
-    const self = /** @type {any} */ (this);
+    const self = /** @type {Mixed & this} */ (this);
     return this.proposeChange('checked', checked, { ...how, write: (next) => { self.checked = next; if (self.indeterminate) self.indeterminate = false; } });
   }
 
   /** An action: proposes `checked`, reason `imperative`. @param {boolean} checked @returns {boolean} True if it changed. */
   setChecked(checked) {
-    const self = /** @type {any} */ (this);
+    const self = /** @type {Mixed & this} */ (this);
     if (this.isDisabled) return false;
     if (self.indeterminate && self.checked === !!checked) { self.indeterminate = false; return true; }
     return this.#propose(!!checked, { reason: 'imperative' });
   }
 
   /** An action: proposes the other state, reason `imperative`. @returns {boolean} True if it changed. */
-  toggle() { return this.setChecked(!(/** @type {any} */ (this)).checked); }
+  toggle() { return this.setChecked(!this.checked); }
 
   /** Whether a click on `target` belongs to an interactive element inside this one: OWN_CLICK, or another form control (a ui-input's padding). @param {Node} target */
   #ownedInside(target) {
@@ -67,7 +68,7 @@ export class UIToggleElement extends UIFormElement {
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
+    const self = /** @type {Mixed & this} */ (this);
     // Space toggles both; Enter toggles a switch only, as the ARIA patterns have it.
     this.use(press, { disabled: () => this.isDisabled, enter: this.internals.role === 'switch' });
     this.effect(() => tabStop(this, this.isDisabled));

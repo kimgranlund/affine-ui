@@ -23,7 +23,7 @@ export class UIAccordion extends UIElement {
 
   /** Closes every member but `keep` by removing its `open` attribute, which works on a member not yet upgraded and, like a property write, fires nothing. @param {HTMLElement | null} keep */
   #closeOthers(keep) {
-    if ((/** @type {any} */ (this)).multiple) return;
+    if (this.multiple) return;
     for (const m of this.members) if (m !== keep && m.hasAttribute('open')) m.removeAttribute('open');
   }
 
@@ -31,10 +31,9 @@ export class UIAccordion extends UIElement {
   #one() { this.#closeOthers(this.members.find((m) => m.hasAttribute('open')) ?? null); }
 
   connected() {
-    const self = /** @type {any} */ (this);
     // Tracks `multiple` only: #one reads the members' `open` attribute, no signal, so a later opening never re-runs this and
     // closes it, and members parsed with the accordion, not yet upgraded when it connects, count too.
-    this.effect(() => { self.multiple; this.#one(); });
+    this.effect(() => { this.multiple; this.#one(); });
     // A member opened by its change path: the write is done and its input is about to fire, so close the others first. The
     // input is the first event after the write (core/element.js, proposeChange), dispatched on the member, captured here.
     this.listen(this, 'input', (/** @type {Event} */ event) => {

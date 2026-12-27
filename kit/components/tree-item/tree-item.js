@@ -35,30 +35,28 @@ export class UITreeItem extends UIElement {
 
   /** @param {boolean} open @returns {boolean} */
   #set(open) {
-    const self = /** @type {any} */ (this);
-    if (!this.isParent || self.disabled || this.#tree?.value?.disabled.value) return false;
+    if (!this.isParent || this.disabled || this.#tree?.value?.disabled.value) return false;
     return this.proposeChange('expanded', open, { reason: 'imperative' });
   }
 
   /** An action: opens it if closed, closes it if open. */
-  toggle() { return this.#set(!(/** @type {any} */ (this).expanded)); }
+  toggle() { return this.#set(!this.expanded); }
   /** An action: opens it. */
   expand() { return this.#set(true); }
   /** An action: closes it. */
   collapse() { return this.#set(false); }
 
   connected() {
-    const self = /** @type {any} */ (this);
     const tree = (this.#tree = this.consume(TreeContext));
     this.ensurePart('toggle');
     const parent = this.computed(() => { tree.value?.tick.value; return this.isParent; });
-    this.effect(() => { attr(this, 'aria-expanded', parent.value ? String(!!self.expanded) : null); });
-    this.effect(() => { this.state('expanded', parent.value && !!self.expanded); });
-    const selected = this.computed(() => !!tree.value && self.value !== '' && tree.value.value.value === self.value);
+    this.effect(() => { attr(this, 'aria-expanded', parent.value ? String(!!this.expanded) : null); });
+    this.effect(() => { this.state('expanded', parent.value && !!this.expanded); });
+    const selected = this.computed(() => !!tree.value && this.value !== '' && tree.value.value.value === this.value);
     this.effect(() => { attr(this, 'aria-selected', tree.value ? String(selected.value) : null); });
     this.effect(() => { this.state('selected', selected.value); });
     this.effect(() => { this.state('active', !!tree.value && tree.value.active.value === this); });
-    const off = this.computed(() => !!self.disabled || !!tree.value?.disabled.value);
+    const off = this.computed(() => !!this.disabled || !!tree.value?.disabled.value);
     this.effect(() => { attr(this, 'aria-disabled', off.value ? 'true' : null); });
     this.effect(() => { this.state('disabled', off.value); });
   }

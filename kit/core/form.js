@@ -47,7 +47,7 @@ export class UIFormElement extends UIElement {
   #first = null;
 
   /** True when the element's own `disabled` is set, or a fieldset above it is disabled. */
-  get isDisabled() { return /** @type {any} */ (this).disabled || this.#disabledByForm.value; }
+  get isDisabled() { return this.disabled || this.#disabledByForm.value; }
   /** True once the value is invalid and the user is due to hear about it: after a change, or a failed submit. */
   get showsInvalid() { return this.#told.value && this.#invalid.value; }
   /** True while the control draws as invalid: it shows its own problem, or markInvalid marked it. */
@@ -64,16 +64,15 @@ export class UIFormElement extends UIElement {
   setCustomValidity(message) { this.#custom.value = message; this.publish(); }
 
   /** @returns {string | File | FormData | null} */
-  formValue() { return /** @type {any} */ (this).value; }
+  formValue() { return this.value; }
 
   /** @returns {Problem | null} */
   problem() {
-    const self = /** @type {any} */ (this);
-    return self.required && !this.formValue() ? { flags: { valueMissing: true }, message: this.phrase('fillIn') } : null;
+    return this.required && !this.formValue() ? { flags: { valueMissing: true }, message: this.phrase('fillIn') } : null;
   }
 
   /** @param {string | File | FormData | null} state */
-  restore(state) { if (typeof state === 'string') /** @type {any} */ (this).value = state; }
+  restore(state) { if (typeof state === 'string') this.value = state; }
 
   /** Writes the form value and the validity now. A prop change does this by itself; call it after changing anything else formValue() or problem() reads. */
   publish() {
@@ -102,9 +101,8 @@ export class UIFormElement extends UIElement {
   }
 
   setup() {
-    const self = /** @type {any} */ (this);
     const resets = /** @type {typeof UIFormElement} */ (this.constructor).resets;
-    this.#first ??= Object.fromEntries(resets.map((name) => [name, self[name]]));
+    this.#first ??= Object.fromEntries(resets.map((name) => [name, this[name]]));
     // Only its own change marks it: a nested control's (a switch inside an input) bubbles past.
     this.listen(this, 'change', (/** @type {Event} */ event) => { if (event.target === this) this.touch(); });
     this.listen(this, 'invalid', () => this.touch());
@@ -132,8 +130,7 @@ export class UIFormElement extends UIElement {
   formDisabledCallback(disabled) { this.#disabledByForm.value = disabled; }
 
   formResetCallback() {
-    const self = /** @type {any} */ (this);
-    for (const [name, value] of Object.entries(this.#first ?? {})) self[name] = value;
+    for (const [name, value] of Object.entries(this.#first ?? {})) this[name] = value;
     this.#told.value = false;
     this.publish();
   }

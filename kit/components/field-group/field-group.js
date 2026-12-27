@@ -17,9 +17,8 @@ export class UIFieldGroup extends UIElement {
   static parts = { heading: { tag: 'strong', at: /** @type {const} */ ('start') } };
 
   connected() {
-    const self = /** @type {any} */ (this);
     this.effect(() => {
-      const text = self.heading;
+      const text = this.heading;
       this.internals.ariaLabel = text || null;
       const part = text ? this.ensurePart('heading') : /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="heading"]'));
       if (text && part) { part.textContent = text; part.hidden = false; }

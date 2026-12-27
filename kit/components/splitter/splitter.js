@@ -57,10 +57,9 @@ export class UISplitter extends UIElement {
 
   /** The range, inside 0 to 100, with max at least min. @returns {{ min: number, max: number, step: number }} */
   get #range() {
-    const self = /** @type {any} */ (this);
-    const min = Math.min(100, Math.max(0, Number.isFinite(self.min) ? self.min : 0));
-    const max = Math.min(100, Math.max(min, Number.isFinite(self.max) ? self.max : 100));
-    return { min, max, step: self.step > 0 && Number.isFinite(self.step) ? self.step : 1 };
+    const min = Math.min(100, Math.max(0, Number.isFinite(this.min) ? this.min : 0));
+    const max = Math.min(100, Math.max(min, Number.isFinite(this.max) ? this.max : 100));
+    return { min, max, step: this.step > 0 && Number.isFinite(this.step) ? this.step : 1 };
   }
 
   /** The nearest step from min inside the range. @param {number} number */
@@ -92,7 +91,6 @@ export class UISplitter extends UIElement {
   decrement() { return this.#propose(this.value - this.#range.step, 'imperative'); }
 
   connected() {
-    const self = /** @type {any} */ (this);
     const handle = /** @type {HTMLElement} */ (this.ensurePart('handle'));
     const start = /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="start"]'));
     // The created handle goes between the panes; it is the element's own child, so placing it moves nothing of the author's.
@@ -120,9 +118,9 @@ export class UISplitter extends UIElement {
     aria('aria-valuenow', () => String(this.value));
     aria('aria-valuemin', () => String(this.#range.min));
     aria('aria-valuemax', () => String(this.#range.max));
-    aria('aria-orientation', () => (self.orientation === 'vertical' ? 'horizontal' : 'vertical'));
+    aria('aria-orientation', () => (this.orientation === 'vertical' ? 'horizontal' : 'vertical'));
 
-    const horizontal = () => self.orientation !== 'vertical';
+    const horizontal = () => this.orientation !== 'vertical';
     const rtl = () => horizontal() && getComputedStyle(this).direction === 'rtl';
 
     // `before` is the value last committed while a drag is held (null when none is); `heard` is true once a move fired input.

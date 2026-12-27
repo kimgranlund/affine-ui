@@ -21,9 +21,8 @@ export class UICard extends UIElement {
   };
 
   connected() {
-    const self = /** @type {any} */ (this);
     this.effect(() => {
-      const text = self.heading;
+      const text = this.heading;
       const part = text ? this.ensurePart('heading') : /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="head"] > [data-part="heading"]'));
       if (!part) return;
       if (text) {

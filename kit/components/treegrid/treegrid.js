@@ -72,7 +72,7 @@ export class UITreegrid extends UIGrid {
   }
 
   /** The open keys. @returns {Set<string>} */
-  #open() { return new Set(String(/** @type {any} */ (this).expanded ?? '').split(/\s+/).filter(Boolean)); }
+  #open() { return new Set(String(this.expanded ?? '').split(/\s+/).filter(Boolean)); }
 
   /** Folded: some row above it is a closed parent. @param {{ info: Map<HTMLTableRowElement, { up: HTMLTableRowElement | null }> }} t @param {HTMLTableRowElement} row */
   #folded(t, row, open = this.#open()) {
@@ -148,7 +148,6 @@ export class UITreegrid extends UIGrid {
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
     // Before ui-grid's listeners and gridNav. On a row: Right opens a closed parent, Left closes an open one or climbs to the parent
     // row, Enter opens or closes a parent; every other key, and Right on an open parent or a leaf, is gridNav's (the row's lead).
     // On a row's first cell: Right opens a closed parent, as before; Left is gridNav's, back to the row.
@@ -182,7 +181,7 @@ export class UITreegrid extends UIGrid {
 
     // The structure: each body row's level, set size, position and expanded state, and data-folded under a closed parent.
     this.effect(() => {
-      self.expanded;
+      this.expanded;
       const t = this.#tree(), open = this.#open();
       /** @type {Map<HTMLTableRowElement | null, HTMLTableRowElement[]>} */
       const siblings = new Map();
@@ -202,7 +201,7 @@ export class UITreegrid extends UIGrid {
     // Focus under a parent that closed, by any path (a key, a click, an action, a property write): it moves to the nearest row above
     // it that is still shown, the parent row, before the browser drops it from the folded row.
     this.effect(() => {
-      self.expanded;
+      this.expanded;
       const a = document.activeElement, row = this.#rowOf(a);
       if (!row) return;
       const t = this.#tree(), open = this.#open();

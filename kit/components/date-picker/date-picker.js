@@ -397,7 +397,7 @@ export class UIDatePicker extends UITextElement {
   get open() { return this.#open.value; }
   set open(value) { if (!value) this.#open.value = false; else if (this.#canOpen) this.#open.value = true; }
   /** Editable, and has a calendar to show: a time-only picker never opens. */
-  get #canOpen() { return this.editable && /** @type {any} */ (this).mode !== 'time'; }
+  get #canOpen() { return this.editable && this.mode !== 'time'; }
   /** The clock of the nearest lang (the element's own, an ancestor's, the root's): twelve-hour where that locale uses it (D87). */
   get #clock() {
     let locale;
@@ -415,7 +415,7 @@ export class UIDatePicker extends UITextElement {
 
   /** The form of the dates the locale opts into (ui-locale dates="locale", D130): date and datetime modes, else null and the text is ISO. @returns {DateForm | null} */
   get #dateForm() {
-    if (/** @type {any} */ (this).mode === 'time') return null;
+    if (this.mode === 'time') return null;
     let locale;
     try { locale = this.locale.value; } catch { locale = localeAt(this); } // not connected yet: a one-time read
     return locale.dates === 'locale' ? dateFormFor(langOf(this)) : null;
@@ -427,8 +427,8 @@ export class UIDatePicker extends UITextElement {
     // The base calls this to write the part (or to compare with it): what the picker writes in a date form reads back as the same value (D132). Every write replaces the pair.
     // A limit in a message and a pick's event data go through #shows and are no write; nor is a call for text that is not the value (a page's own `textFor('abc')`):
     // the base always asks for the value it holds.
-    const self = /** @type {any} */ (this), mode = self.mode;
-    if (mode === 'time' || value !== self.value) return text;
+    const mode = this.mode;
+    if (mode === 'time' || value !== this.value) return text;
     const dates = this.#dates, own = this.#wrote;
     // D140: the part shows what was written for this value, and only the language or the clock moved since (the locale's `dates` is the same): the base's compare gets
     // the text that stands, so it does not rewrite it when focus leaves. It stays until the person edits it, and reads as its value while it shows (D134).
@@ -470,14 +470,14 @@ export class UIDatePicker extends UITextElement {
 
   /** The text a value shows as, with no memory of it. @param {string} value */
   #shows(value) {
-    if (/** @type {any} */ (this).mode !== 'time') {
+    if (this.mode !== 'time') {
       const form = this.#dateForm;
-      if (form && /** @type {any} */ (this).mode === 'datetime') {
+      if (form && this.mode === 'datetime') {
         const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(value);
         return m && parseISO(m[1]) !== null && parseTime(m[2]) !== null ? writeDateTime(m[1], m[2], form, langOf(this), this.#clock) : value;
       }
       const one = (/** @type {string} */ date) => (form ? writeDate(date, form) : date);
-      if (/** @type {any} */ (this).mode === 'range' && parsePair(value)) return value.split('/').map(one).join(' – ');
+      if (this.mode === 'range' && parsePair(value)) return value.split('/').map(one).join(' – ');
       return parseISO(value) !== null ? one(value) : value;
     }
     const t = parseTime(value);
@@ -486,23 +486,23 @@ export class UIDatePicker extends UITextElement {
 
   /** A time as ISO HH:mm in the clock in force, else the text as it is; any other mode's text as it is. @param {string} text */
   #timeFor(text) {
-    if (/** @type {any} */ (this).mode !== 'time') return text;
+    if (this.mode !== 'time') return text;
     const read = readTime(text, this.#clock);
     return read ? iso(read.t) : text;
   }
 
   /** The seam: in mode time a text that reads as a time in the locale's clock (or ISO) gives ISO HH:mm; in mode date under the locale's dates ISO text or the language's form gives ISO yyyy-mm-dd (bidi marks removed); other text is the value as it is (and invalid). @param {string} text */
   valueFor(text) {
-    if (/** @type {any} */ (this).mode === 'time') return this.#timeFor(text);
-    const form = this.#dateForm, range = /** @type {any} */ (this).mode === 'range';
+    if (this.mode === 'time') return this.#timeFor(text);
+    const form = this.#dateForm, range = this.mode === 'range';
     if (!form && !range) return text;
     // Its own text first, then ISO, then the language's form (D132): in the languages that write year-day-month with hyphens only the first keeps what the picker wrote.
     const own = this.#wrote;
-    if (text !== '' && text === own.text && own.mode === /** @type {any} */ (this).mode) return own.value;
+    if (text !== '' && text === own.text && own.mode === this.mode) return own.value;
     const clean = noBidi(text);
     if (range) return readRange(clean, form) ?? text;
     if (!form) return text;
-    if (/** @type {any} */ (this).mode === 'datetime') {
+    if (this.mode === 'datetime') {
       // D148: text the person edited from the picker's own (its date part unchanged or one digit off) keeps the date the picker wrote, as long as the picker's text still starts with the date in this language's form.
       const mine = this.#ownDate(form);
       return readDateTime(clean, form, langOf(this), this.#clock, mine) ?? text;
@@ -519,16 +519,15 @@ export class UIDatePicker extends UITextElement {
 
   /** A time written in the locale's form (el.value = '9:30 PM', or a value attribute) is kept as ISO; so is one written before mode time was read. A date is not: a write is canonical only (D130). @param {string} name @param {unknown} value @param {unknown} before */
   changed(name, value, before) {
-    const self = /** @type {any} */ (this);
     if (name === 'mode') { this.#erased = NO_PAIR; this.#typed = ''; }
     if (name === 'value') {
       // An emptied value forgets what was written (kept aside in `#erased` for an Undo of the erase, D133); text the person typed stays "typed" only while the value is what it reads as (any other write, a script's, a pick or a reset, is not typed).
       if (value === '') { if (this.#wrote !== NO_PAIR) this.#erased = this.#wrote; this.#wrote = NO_PAIR; }
       if (this.#typed !== '' && typeof value === 'string' && this.valueFor(this.#typed) !== value) this.#typed = '';
     }
-    if ((name === 'value' || name === 'mode') && typeof self.value === 'string') {
-      const iso = this.#timeFor(self.value);
-      if (iso !== self.value) { self.value = iso; if (name === 'value') return; }
+    if ((name === 'value' || name === 'mode') && typeof this.value === 'string') {
+      const iso = this.#timeFor(this.value);
+      if (iso !== this.value) { this.value = iso; if (name === 'value') return; }
     }
     super.changed(name, value, before);
   }
@@ -553,32 +552,32 @@ export class UIDatePicker extends UITextElement {
 
   /** A limit in a message: in datetime under the locale's dates, its date in the language's form; else as textFor shows it. @param {string} limit */
   #limitText(limit) {
-    const form = this.#dateForm, date = dateOf(/** @type {any} */ (this).mode, limit);
-    return form && /** @type {any} */ (this).mode === 'datetime' && date !== null && parseISO(date) !== null ? writeDate(date, form) : this.#shows(limit);
+    const form = this.#dateForm, date = dateOf(this.mode, limit);
+    return form && this.mode === 'datetime' && date !== null && parseISO(date) !== null ? writeDate(date, form) : this.#shows(limit);
   }
 
   /** @returns {import('../../core/form.js').Problem | null} */
   problem() {
     const found = super.problem();
     if (found) return found;
-    const self = /** @type {any} */ (this), value = self.value;
+    const value = this.value;
     if (value === '') return null;
     const anchor = /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="text"]')) ?? undefined;
-    const mode = self.mode, clock = this.#clock, parts = split(mode, value, clock);
+    const mode = this.mode, clock = this.#clock, parts = split(mode, value, clock);
     if (mode === 'range' && !parts.ok) {
       const form = this.#dateFormText();
       return { flags: { badInput: true }, message: parts.date === null ? this.phrase('rangeBad', { form: `${form} – ${form}` }) : this.phrase('rangeOrder'), anchor };
     }
     if (!parts.ok) return { flags: { badInput: true }, message: mode === 'time' ? this.phrase('timeBad', { form: formOf(clock, this.phrase('amOrPm', { am: clock.am, pm: clock.pm })) }) : mode === 'datetime' ? this.phrase('dateTimeBad', { form: this.#dateTimeFormText() }) : this.phrase('dateBad', { form: this.#dateFormText() }), anchor };
     if (mode === 'time') {
-      const lo = parseTime(self.min), hi = parseTime(self.max);
+      const lo = parseTime(this.min), hi = parseTime(this.max);
       if (lo !== null && parts.time < lo) return { flags: { rangeUnderflow: true }, message: this.phrase('timeUnder', { time: writeTime(lo, clock) }), anchor };
       if (hi !== null && parts.time > hi) return { flags: { rangeOverflow: true }, message: this.phrase('timeOver', { time: writeTime(hi, clock) }), anchor };
       return null;
     }
-    const n = parts.date, lo = parseISO(dateOf(mode, self.min) ?? ''), hi = parseISO(dateOf(mode, self.max) ?? '');
-    if (lo !== null && n < lo) return { flags: { rangeUnderflow: true }, message: this.phrase('dateUnder', { date: this.#limitText(self.min) }), anchor };
-    if (hi !== null && (parts.last ?? n) > hi) return { flags: { rangeOverflow: true }, message: this.phrase('dateOver', { date: this.#limitText(self.max) }), anchor };
+    const n = parts.date, lo = parseISO(dateOf(mode, this.min) ?? ''), hi = parseISO(dateOf(mode, this.max) ?? '');
+    if (lo !== null && n < lo) return { flags: { rangeUnderflow: true }, message: this.phrase('dateUnder', { date: this.#limitText(this.min) }), anchor };
+    if (hi !== null && (parts.last ?? n) > hi) return { flags: { rangeOverflow: true }, message: this.phrase('dateOver', { date: this.#limitText(this.max) }), anchor };
     return null;
   }
 
@@ -642,8 +641,8 @@ export class UIDatePicker extends UITextElement {
     if (event?.type === 'keydown' && (/** @type {KeyboardEvent} */ (event).key === 'Enter' || /** @type {KeyboardEvent} */ (event).key === ' ')) this.#held = /** @type {KeyboardEvent} */ (event).key;
     if (!this.editable) return;
     // A date and time picker keeps the time already typed (else 00:00): choosing a day changes the date only.
-    if (/** @type {any} */ (this).mode === 'datetime') {
-      const value = /** @type {any} */ (this).value, had = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2})$/.exec(value);
+    if (this.mode === 'datetime') {
+      const value = this.value, had = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2})$/.exec(value);
       // Else the time of text whose date part does not read (2/30/2026, 9:30 PM), under the locale's dates; else midnight.
       const time = had && parseTime(had[1]) !== null ? had[1] : this.#dateForm ? timeInText(noBidi(value), langOf(this), this.#clock, this.#dateForm) : null;
       iso = `${iso}T${time ?? '00:00'}`;
@@ -653,16 +652,16 @@ export class UIDatePicker extends UITextElement {
 
   /** The day the calendar shows: dateOf's, and in datetime under the locale's dates a date typed alone in the language's form (8.12.2026) too, so choosing the shown day completes it. Only typed text is read by the form, and ISO first (D132); a written value is ISO. */
   #shownDate() {
-    const self = /** @type {any} */ (this), form = this.#dateForm, value = self.value;
-    if (self.mode === 'datetime' && form && value === this.#typed) {
+    const form = this.#dateForm, value = this.value;
+    if (this.mode === 'datetime' && form && value === this.#typed) {
       const clean = noBidi(value), mine = this.#ownDate(form);
       // The picker's own date text alone (its time and joining text erased) is the date the picker wrote, not the ISO reading of it (L-330, D148).
       if (mine && clean === mine.text) return mine.date;
       if (parseISO(clean) === null) { const alone = readDate(clean, form); if (alone !== null) return alone; }
     }
     // A first date typed alone is the day the calendar opens on.
-    if (self.mode === 'range' && form && value === this.#typed) return dateIn(noBidi(value), form) ?? dateOf(self.mode, value);
-    return dateOf(self.mode, value);
+    if (this.mode === 'range' && form && value === this.#typed) return dateIn(noBidi(value), form) ?? dateOf(this.mode, value);
+    return dateOf(this.mode, value);
   }
 
   /** What the kit last wrote as the popup's name (a field, so a reconnect remembers it). @type {string | null} */
@@ -671,7 +670,6 @@ export class UIDatePicker extends UITextElement {
   #triggerName = null;
 
   connected() {
-    const self = /** @type {any} */ (this);
     const part = this.textPart, cal = this.calendar;
     this.use(() => relayToggle(this, () => this.calendar));
     if (!cal.id) cal.id = `ui-date-picker-calendar-${++serial}`;
@@ -680,7 +678,7 @@ export class UIDatePicker extends UITextElement {
     // The popup's name: the page's phrase, written over the kit's own last write only; an author's name is kept.
     if (!cal.hasAttribute('aria-labelledby')) {
       this.effect(() => {
-        const text = this.phrase(self.mode === 'range' ? 'chooseDates' : 'chooseDate'), now = cal.getAttribute('aria-label');
+        const text = this.phrase(this.mode === 'range' ? 'chooseDates' : 'chooseDate'), now = cal.getAttribute('aria-label');
         if (now === null || now === this.#popupName) { cal.setAttribute('aria-label', text); this.#popupName = text; }
       });
     }
@@ -690,32 +688,32 @@ export class UIDatePicker extends UITextElement {
     put(trigger, 'aria-controls', cal.id);
     if (!trigger.hasAttribute('aria-labelledby')) {
       this.effect(() => {
-        const text = this.phrase(self.mode === 'range' ? 'chooseDates' : 'chooseDate'), now = trigger.getAttribute('aria-label');
+        const text = this.phrase(this.mode === 'range' ? 'chooseDates' : 'chooseDate'), now = trigger.getAttribute('aria-label');
         if (now === null || now === this.#triggerName) { trigger.setAttribute('aria-label', text); this.#triggerName = text; }
       });
     }
-    this.effect(() => { const time = self.mode === 'time'; if (trigger.hidden !== time) trigger.hidden = time; });
+    this.effect(() => { const time = this.mode === 'time'; if (trigger.hidden !== time) trigger.hidden = time; });
     this.effect(() => put(trigger, 'aria-expanded', String(this.#open.value)));
 
     // The calendar shows what the text says, its limits and its week start: attributes only.
     this.effect(() => {
-      put(cal, 'range', self.mode === 'range' ? '' : null);
+      put(cal, 'range', this.mode === 'range' ? '' : null);
       put(cal, 'value', this.#shownDate());
-      put(cal, 'min', dateOf(self.mode, self.min));
-      put(cal, 'max', dateOf(self.mode, self.max));
-      put(cal, 'week-start', this.#own.value ? String(self.weekStart) : null);
+      put(cal, 'min', dateOf(this.mode, this.min));
+      put(cal, 'max', dateOf(this.mode, this.max));
+      put(cal, 'week-start', this.#own.value ? String(this.weekStart) : null);
       put(cal, 'disabled', this.isDisabled || !this.editable ? '' : null);
     });
     // Time only: a plain text box, with no calendar to name or open.
     this.effect(() => {
-      const time = self.mode === 'time';
+      const time = this.mode === 'time';
       put(part, 'role', time ? 'textbox' : 'combobox');
       put(part, 'aria-haspopup', time ? null : 'dialog');
       put(part, 'aria-controls', time ? null : cal.id);
       put(part, 'aria-expanded', time ? null : String(this.#open.value));
     });
     this.effect(() => { this.state('open', this.#open.value); });
-    this.effect(() => { if (this.#open.value && !(this.editable && self.mode !== 'time')) this.#open.value = false; });
+    this.effect(() => { if (this.#open.value && !(this.editable && this.mode !== 'time')) this.#open.value = false; });
 
     // The calendar proposes nothing for the day it already shows, so a date alone (no time yet) is completed here, as a chosen day is: it writes the datetime.
     // A keydown a page cancelled before the calendar saw it (the calendar itself cancels the keys it takes, after this) is not a choice.
@@ -734,8 +732,8 @@ export class UIDatePicker extends UITextElement {
     const again = (/** @type {Event} */ event) => {
       if (event.type === 'click' ? event.defaultPrevented : cancelled.has(event)) return;
       const cell = event.target instanceof Element ? event.target.closest('[data-date]') : null;
-      if (!cell || !cal.contains(cell) || self.mode !== 'datetime' || cell.getAttribute('aria-selected') !== 'true' || cell.getAttribute('aria-disabled') === 'true') return;
-      if (split('datetime', self.value, this.#clock).ok) return;
+      if (!cell || !cal.contains(cell) || this.mode !== 'datetime' || cell.getAttribute('aria-selected') !== 'true' || cell.getAttribute('aria-disabled') === 'true') return;
+      if (split('datetime', this.value, this.#clock).ok) return;
       this.#choose(/** @type {string} */ (cell.getAttribute('data-date')), event);
     };
     this.listen(cal, 'click', again);
@@ -823,12 +821,12 @@ export class UIDatePicker extends UITextElement {
         const seen = this.#datesSeen, cycled = this.#cycleSeen;
         this.#datesSeen = dates;
         // A change of dates keeps the pair only where the part still shows its text and the value is still its value: text typed meanwhile (ISO, after the form was off) is not what was written.
-        if (seen !== null && seen !== dates && (this.#wrote.text !== (part.textContent ?? '') || this.#wrote.value !== self.value)) this.#wrote = NO_PAIR;
+        if (seen !== null && seen !== dates && (this.#wrote.text !== (part.textContent ?? '') || this.#wrote.value !== this.value)) this.#wrote = NO_PAIR;
         this.#cycleSeen = cycle ?? '';
-        if (self.mode !== 'time' && (seen === null || (seen === dates && (self.mode !== 'datetime' || cycled === (cycle ?? ''))) || self.value !== this.#typed)) return;
-        const read = this.valueFor(self.value);
-        if (read === self.value) return;
-        self.value = read;
+        if (this.mode !== 'time' && (seen === null || (seen === dates && (this.mode !== 'datetime' || cycled === (cycle ?? ''))) || this.value !== this.#typed)) return;
+        const read = this.valueFor(this.value);
+        if (read === this.value) return;
+        this.value = read;
         // The base shows a value again when the text no longer reads as it, and this text still does: unless the person is typing in it (focusout then), it is shown now.
         if (document.activeElement !== part && part.childNodes.length <= 1 && this.valueFor(part.textContent ?? '') === read) part.textContent = this.textFor(read);
       });
@@ -846,7 +844,7 @@ export class UIDatePicker extends UITextElement {
         else if (key === 'ArrowUp' && open) { event.preventDefault(); this.#open.value = false; }
         return;
       }
-      if (self.mode === 'time' && (key === 'ArrowUp' || key === 'ArrowDown')) { event.preventDefault(); this.#step(key === 'ArrowUp' ? 1 : -1, event); return; }
+      if (this.mode === 'time' && (key === 'ArrowUp' || key === 'ArrowDown')) { event.preventDefault(); this.#step(key === 'ArrowUp' ? 1 : -1, event); return; }
       if (key === 'ArrowDown') { event.preventDefault(); this.#show(true); }
     });
   }

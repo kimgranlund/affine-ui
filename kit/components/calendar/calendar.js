@@ -161,13 +161,13 @@ export class UICalendar extends UIElement {
 
   /** The week-start, as 0 to 6: the element's own attribute, else the locale's, else 1; anything else reads as 1. */
   get #start() {
-    const w = this.#own.value ? /** @type {any} */ (this).weekStart : this.locale.value.weekStart;
+    const w = this.#own.value ? this.weekStart : this.locale.value.weekStart;
     return Number.isInteger(w) && w >= 0 && w <= 6 ? w : 1;
   }
   /** The smallest allowed day number: min, but never before 0001-01-01. */
-  get #lo() { const n = parseISO(/** @type {any} */ (this).min); return n === null ? FIRST : Math.max(n, FIRST); }
+  get #lo() { const n = parseISO(this.min); return n === null ? FIRST : Math.max(n, FIRST); }
   /** The largest allowed day number: max, but never after 9999-12-31. */
-  get #hi() { const n = parseISO(/** @type {any} */ (this).max); return n === null ? LAST : Math.min(n, LAST); }
+  get #hi() { const n = parseISO(this.max); return n === null ? LAST : Math.min(n, LAST); }
 
   /** Whether a day may be chosen: inside min and max. @param {number} n */
   #allowed(n) { return n >= this.#lo && n <= this.#hi; }
@@ -182,7 +182,7 @@ export class UICalendar extends UIElement {
 
   /** The chosen days, first and last: one day twice without `range`, or where the value is one date; null when the value is none, or a pair out of order. @returns {[number, number] | null} */
   #span() {
-    const self = /** @type {any} */ (this), pair = self.range ? parsePair(self.value) : null, one = parseISO(self.value);
+    const pair = this.range ? parsePair(this.value) : null, one = parseISO(this.value);
     return pair ? (pair[0] <= pair[1] ? pair : null) : one === null ? null : [one, one];
   }
 
@@ -294,7 +294,7 @@ export class UICalendar extends UIElement {
   /** @param {number} n @param {Event} [event] */
   #choose(n, event) {
     if (this.disabled || !this.#allowed(n)) return false;
-    if (!(/** @type {any} */ (this).range)) return this.proposeChange('value', isoOf(n), { reason: 'item-press', event });
+    if (!this.range) return this.proposeChange('value', isoOf(n), { reason: 'item-press', event });
     const from = this.#from.peek();
     if (from === null) { this.#over.value = null; this.#from.value = n; return false; }
     this.#drop();
@@ -304,7 +304,7 @@ export class UICalendar extends UIElement {
   /** An action: chooses an ISO date, or with `range` two with a slash between, the first not after the last; reason `imperative`. @param {string} text @returns {boolean} True if the value changed. */
   setValue(text) {
     text = String(text ?? '');
-    if (/** @type {any} */ (this).range) {
+    if (this.range) {
       const pair = parsePair(text);
       if (!pair || pair[0] > pair[1] || this.disabled || !pair.every((d) => this.#allowed(d))) return false;
       return this.proposeChange('value', text, { reason: 'imperative' });
@@ -318,7 +318,6 @@ export class UICalendar extends UIElement {
   clear() { return this.disabled ? false : this.proposeChange('value', '', { reason: 'imperative' }); }
 
   connected() {
-    const self = /** @type {any} */ (this);
     const prev = /** @type {HTMLElement} */ (this.ensurePart('prev')), title = /** @type {HTMLElement} */ (this.ensurePart('title'));
     const next = /** @type {HTMLElement} */ (this.ensurePart('next')), grid = /** @type {HTMLElement} */ (this.ensurePart('grid'));
     // The glyph is the caret that points right; the previous control turns it round (calendar.css).
@@ -356,15 +355,15 @@ export class UICalendar extends UIElement {
     }
     // The month shown and the focus follow the value: a new value, written by anyone, brings the grid to its month.
     this.effect(() => {
-      void [self.min, self.max]; // a new limit clamps the day that holds focus
-      void [self.value, self.range];
+      void [this.min, this.max]; // a new limit clamps the day that holds focus
+      void [this.value, this.range];
       // The end of a range just chosen keeps the focus and its month: the grid does not jump back to the start.
       untracked(() => { const span = this.#span(), focus = this.#focus.peek(); this.#drop(); this.#show(span && span[1] === focus ? focus : this.#home()); });
     });
-    this.effect(() => put(grid, 'aria-multiselectable', self.range ? 'true' : null));
+    this.effect(() => put(grid, 'aria-multiselectable', this.range ? 'true' : null));
     // Everything drawn: the limits, the week start, the disabled state and the value, each re-paints.
-    this.effect(() => { void [self.value, self.min, self.max, self.weekStart, this.#own.value, this.locale.value.weekStart, self.disabled, this.#view.value, this.#focus.value, this.#from.value, this.#over.value]; untracked(() => this.#paint()); });
-    this.effect(() => { this.state('disabled', self.disabled); });
+    this.effect(() => { void [this.value, this.min, this.max, this.weekStart, this.#own.value, this.locale.value.weekStart, this.disabled, this.#view.value, this.#focus.value, this.#from.value, this.#over.value]; untracked(() => this.#paint()); });
+    this.effect(() => { this.state('disabled', this.disabled); });
 
     // A press on a day chooses it; a press on a month control moves the view. The focus a press gives moves the tab stop.
     this.listen(grid, 'focusin', (/** @type {FocusEvent} */ event) => {

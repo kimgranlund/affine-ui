@@ -83,7 +83,7 @@ export class UITree extends UIElement {
     return p && this.contains(p) ? /** @type {HTMLElement} */ (p) : null;
   }
 
-  #off(/** @type {any} */ item) { return disabledOf(item) || !!(/** @type {any} */ (this).disabled); }
+  #off(/** @type {any} */ item) { return disabledOf(item) || !!this.disabled; }
 
   /** The items a person can reach now: no item above is collapsed, and neither it nor anything between it and the tree (a group part) is hidden. @returns {HTMLElement[]} */
   #visible() {
@@ -105,9 +105,8 @@ export class UITree extends UIElement {
 
   /** An action: selects the enabled item with this value, reason `imperative`. @param {string} value @returns {boolean} True if the value changed. */
   select(value) {
-    const self = /** @type {any} */ (this);
     const hit = this.#all().find((i) => /** @type {any} */ (i).value === String(value) && !this.#off(i));
-    if (self.disabled || !hit) return false;
+    if (this.disabled || !hit) return false;
     if (!this.proposeChange('value', String(value), { reason: 'imperative' })) return false;
     this.#moveTo(hit);
     return true;
@@ -145,7 +144,6 @@ export class UITree extends UIElement {
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
     // Items and groups added, removed or hidden re-run what reads #tick. It watches no attribute the tree or an item writes, and the class and style a page hides an item by.
     this.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'data-part', 'class', 'style'] }, undefined, { count: this.#tick });
 
@@ -154,19 +152,19 @@ export class UITree extends UIElement {
       let a = this.#active.value;
       while (a && !vis.includes(a)) a = this.#parent(a);
       if (a && on.includes(a)) return a;
-      return on.find((i) => self.value !== '' && /** @type {any} */ (i).value === self.value) ?? on[0] ?? null;
+      return on.find((i) => this.value !== '' && /** @type {any} */ (i).value === this.value) ?? on[0] ?? null;
     });
 
     this.provide(TreeContext, {
       value: this.prop('value'),
       active: current,
-      disabled: this.computed(() => !!self.disabled),
+      disabled: this.computed(() => !!this.disabled),
       tick: this.#tick,
     });
 
-    this.effect(() => tabStop(this, !!self.disabled));
-    this.effect(() => { this.internals.ariaDisabled = self.disabled ? 'true' : null; });
-    this.effect(() => { this.state('disabled', !!self.disabled); });
+    this.effect(() => tabStop(this, !!this.disabled));
+    this.effect(() => { this.internals.ariaDisabled = this.disabled ? 'true' : null; });
+    this.effect(() => { this.state('disabled', !!this.disabled); });
     this.effect(() => { this.state('empty', !current.value); });
     // aria-activedescendant names the active item; an item with no id is given one.
     this.effect(() => {

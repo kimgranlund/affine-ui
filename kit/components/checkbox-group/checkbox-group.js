@@ -59,7 +59,7 @@ export class UICheckboxGroup extends UIFormElement {
   #kept() {
     const chosen = this.#chosen.value;
     if (chosen) return chosen;
-    return (/** @type {any} */ (this).defaultValue ?? '').split(/\s+/).filter(Boolean);
+    return (this.defaultValue ?? '').split(/\s+/).filter(Boolean);
   }
 
   /** The values of the checked boxes, in box order, each once. Reactive. @returns {readonly string[]} */
@@ -93,7 +93,7 @@ export class UICheckboxGroup extends UIFormElement {
 
   /** @returns {FormData | null} One entry per checked value under `name`; nothing when none is checked or the group has no name. */
   formValue() {
-    const values = this.values, name = /** @type {any} */ (this).name;
+    const values = this.values, name = this.name;
     if (!values.length || !name) return null;
     const data = new FormData();
     for (const v of values) data.append(name, v);
@@ -101,17 +101,17 @@ export class UICheckboxGroup extends UIFormElement {
   }
 
   problem() {
-    const self = /** @type {any} */ (this), n = this.values.length;
-    const least = Math.max(self.min > 0 ? self.min : 0, self.required ? 1 : 0);
-    if (n < least) return n === 0 && self.required ? { flags: { valueMissing: true }, message: this.phrase('chooseOne') } : { flags: { rangeUnderflow: true }, message: this.phrase('chooseAtLeast', { min: least }) };
-    if (self.max > 0 && n > self.max) return { flags: { rangeOverflow: true }, message: this.phrase('chooseAtMost', { max: self.max }) };
+    const n = this.values.length;
+    const least = Math.max(this.min > 0 ? this.min : 0, this.required ? 1 : 0);
+    if (n < least) return n === 0 && this.required ? { flags: { valueMissing: true }, message: this.phrase('chooseOne') } : { flags: { rangeUnderflow: true }, message: this.phrase('chooseAtLeast', { min: least }) };
+    if (this.max > 0 && n > this.max) return { flags: { rangeOverflow: true }, message: this.phrase('chooseAtMost', { max: this.max }) };
     return null;
   }
 
   /** @param {string | File | FormData | null} state */
   restore(state) {
     if (typeof state === 'string') this.value = state;
-    else if (state instanceof FormData) this.values = /** @type {string[]} */ (state.getAll(/** @type {any} */ (this).name).filter((v) => typeof v === 'string'));
+    else if (state instanceof FormData) this.values = /** @type {string[]} */ (state.getAll(this.name).filter((v) => typeof v === 'string'));
   }
 
   /** Proposes a new list, put in box order: key `values`. @param {string[]} list @param {import('../../core/change.js').ChangeReason} reason @param {Event} [event] */
@@ -131,7 +131,7 @@ export class UICheckboxGroup extends UIFormElement {
       if (box && !this.#off(box)) found.push(this.#valueOf(box));
     }
     if (!found.length && list?.length) return false;
-    const max = /** @type {any} */ (this).max;
+    const max = this.max;
     return this.#propose(max > 0 ? found.slice(0, max) : found, 'imperative');
   }
 
@@ -139,7 +139,6 @@ export class UICheckboxGroup extends UIFormElement {
   items() { return this.boxes.map((b) => ({ value: this.#valueOf(b), label: (b.textContent ?? '').trim(), ...(this.#off(b) && { disabled: true }) })); }
 
   connected() {
-    const self = /** @type {any} */ (this);
     // A box's own change is taken over: the group proposes the new list and the box follows it.
     this.listen(this, 'beforechange', (/** @type {CustomEvent} */ event) => {
       const box = /** @type {HTMLElement} */ (event.target);
@@ -147,7 +146,7 @@ export class UICheckboxGroup extends UIFormElement {
       event.stopPropagation();
       const { value: checked, reason, event: cause } = event.detail;
       const now = this.values, v = this.#valueOf(box);
-      const refuse = this.isDisabled || this.#off(box) || (checked && self.max > 0 && now.length >= self.max);
+      const refuse = this.isDisabled || this.#off(box) || (checked && this.max > 0 && now.length >= this.max);
       const done = !refuse && this.#propose(checked ? [...now, v] : now.filter((x) => x !== v), reason === 'press' ? 'item-press' : reason, cause);
       // A press is taken over: the box's own change is cancelled, and the group's list sets the box. A script's or an agent's
       // `setChecked` (reason imperative) is let through once the group has taken the new list, so the caller sees it done, not refused.

@@ -148,12 +148,11 @@ export class UIMenu extends UIElement {
   #focus(item) { item.focus(); }
 
   connected() {
-    const self = /** @type {any} */ (this);
     put(this, 'popover', 'auto');
     if (!this.id) this.id = `ui-menu-${++serial}`;
 
     // Its side: the attribute's, else end for a submenu.
-    this.effect(() => { const side = self.side; this.state('end', this.hasAttribute('side') ? side === 'end' : !!this.parentItem); });
+    this.effect(() => { const side = this.side; this.state('end', this.hasAttribute('side') ? side === 'end' : !!this.parentItem); });
 
     // A group's label names it (D166), unless the author named the group; the name is taken back when the label leaves.
     const named = new WeakMap();
@@ -170,7 +169,7 @@ export class UIMenu extends UIElement {
     this.observe(this, { childList: true, subtree: true }, nameGroups);
 
     // The trigger and its wiring.
-    this.effect(() => { self.for; untracked(() => this.#resolve()); });
+    this.effect(() => { this.for; untracked(() => this.#resolve()); });
     this.effect(() => {
       const t = this.#trigger.value;
       if (!t) return;
@@ -348,7 +347,7 @@ export class UIMenu extends UIElement {
 
   /** Looks the trigger up again: its parent item, else the element whose id is `for` in its root node. */
   #resolve() {
-    const id = /** @type {any} */ (this).for, item = this.parentItem;
+    const id = this.for, item = this.parentItem;
     const t = item ?? (id ? /** @type {HTMLElement | null} */ (/** @type {Document} */ (this.getRootNode()).getElementById?.(id) ?? null) : null);
     if (this.#trigger.peek() !== t) this.#trigger.value = t;
   }

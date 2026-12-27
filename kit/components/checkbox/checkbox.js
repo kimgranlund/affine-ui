@@ -21,10 +21,10 @@ export class UICheckbox extends UIToggleElement {
     super.connected();
     const mark = /** @type {HTMLElement} */ (this.ensurePart('mark'));
     if (!mark.firstChild) mark.innerHTML = `<svg viewBox="0 0 256 256"><path></path></svg>`;
-    const self = /** @type {any} */ (this), glyph = mark.querySelector(':scope > svg > path');
+    const glyph = mark.querySelector(':scope > svg > path');
     this.effect(() => {
-      this.state('indeterminate', self.indeterminate);
-      if (mark.hasAttribute('data-created')) glyph?.setAttribute('d', self.indeterminate ? MINUS : CHECK);
+      this.state('indeterminate', this.indeterminate);
+      if (mark.hasAttribute('data-created')) glyph?.setAttribute('d', this.indeterminate ? MINUS : CHECK);
     });
   }
 }

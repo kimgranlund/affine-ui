@@ -48,7 +48,7 @@ export class UIOtp extends UITextElement {
   #focused = signal(false);
 
   /** The number of slots: a whole number from 1, else 6. */
-  get slots() { const n = /** @type {any} */ (this).length; return Number.isInteger(n) && n >= 1 ? n : 6; }
+  get slots() { const n = this.length; return Number.isInteger(n) && n >= 1 ? n : 6; }
 
   /** Typing and paste stop at the length. */
   get maxlength() { return this.slots; }
@@ -58,7 +58,7 @@ export class UIOtp extends UITextElement {
   problem() {
     const found = super.problem();
     if (found) return found;
-    const value = /** @type {any} */ (this).value;
+    const value = this.value;
     if (value.length > 0 && value.length < this.slots) {
       return { flags: { tooShort: true }, message: this.phrase('otpShort', { slots: this.slots, count: value.length }), anchor: this.querySelector(':scope > [data-part="text"]') ?? undefined };
     }
@@ -66,10 +66,9 @@ export class UIOtp extends UITextElement {
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
     const part = this.textPart;
     const box = /** @type {HTMLElement} */ (this.ensurePart('cells'));
-    this.effect(() => { this.state('complete', self.value.length >= this.slots); });
+    this.effect(() => { this.state('complete', this.value.length >= this.slots); });
     // length changes the validity: publish() re-reads problem().
     this.effect(() => { void this.slots; this.publish(); });
 
@@ -82,7 +81,7 @@ export class UIOtp extends UITextElement {
       if (this.style.getPropertyValue('--pn') !== share) this.style.setProperty('--pn', share);
     });
     this.effect(() => {
-      const value = /** @type {string} */ (self.value), holder = /** @type {string} */ (self.placeholder), n = this.slots;
+      const value = /** @type {string} */ (this.value), holder = /** @type {string} */ (this.placeholder), n = this.slots;
       const caret = this.#focused.value ? this.#caret.value : -1;
       const active = caret < 0 ? -1 : Math.min(caret, n - 1);
       [...box.children].forEach((c, i) => {
@@ -116,7 +115,7 @@ export class UIOtp extends UITextElement {
       if (!this.editable) return;
       const text = (event.clipboardData?.getData('text/plain') ?? '').replace(/\s+/g, '');
       const s = getSelection(), selected = s && s.anchorNode && part.contains(s.anchorNode) ? s.toString().length : 0;
-      const cut = text.slice(0, Math.max(0, this.slots - (self.value.length - selected)));
+      const cut = text.slice(0, Math.max(0, this.slots - (this.value.length - selected)));
       if (cut) document.execCommand('insertText', false, cut);
     }, { capture: true });
     // Auto-advance, as a row of one-character boxes does: a character typed in a filled slot replaces that slot's character, and the caret moves on

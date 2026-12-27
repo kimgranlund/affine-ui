@@ -121,7 +121,7 @@ export class UICombobox extends UITextElement {
   /** With `multiple`: the values written, in the order chosen. @type {import('../../core/signals.js').Signal<readonly string[]>} */
   #chosen = signal(NONE);
 
-  get #multiple() { return !!(/** @type {any} */ (this).multiple); }
+  get #multiple() { return !!this.multiple; }
 
   /** With `multiple`: the chosen values, in the order chosen, each once, those a drawn option has (the filter hides none of them). Reactive.
    *  Without, []. Writing it sets the choice and fires no event. @returns {readonly string[]} */
@@ -141,7 +141,7 @@ export class UICombobox extends UITextElement {
   /** @returns {string | File | FormData | null} */
   formValue() {
     if (!this.#multiple) return super.formValue();
-    const values = this.values, name = /** @type {any} */ (this).name;
+    const values = this.values, name = this.name;
     if (!values.length) return null;
     const data = new FormData();
     if (name) for (const v of values) data.append(name, v);
@@ -152,12 +152,12 @@ export class UICombobox extends UITextElement {
   problem() {
     if (!this.#multiple) return super.problem();
     const anchor = /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="text"]')) ?? undefined;
-    return /** @type {any} */ (this).required && !this.values.length ? { flags: { valueMissing: true }, message: this.phrase('selectItem'), anchor } : null;
+    return this.required && !this.values.length ? { flags: { valueMissing: true }, message: this.phrase('selectItem'), anchor } : null;
   }
 
   /** @param {string | File | FormData | null} state */
   restore(state) {
-    if (this.#multiple && state instanceof FormData) { this.values = /** @type {string[]} */ (state.getAll(/** @type {any} */ (this).name).filter((v) => typeof v === 'string')); return; }
+    if (this.#multiple && state instanceof FormData) { this.values = /** @type {string[]} */ (state.getAll(this.name).filter((v) => typeof v === 'string')); return; }
     if (this.#multiple && state === null) { this.values = NONE; return; }
     super.restore(state);
   }
@@ -205,7 +205,7 @@ export class UICombobox extends UITextElement {
   }
 
   /** The text the filter reads: the value, or what it was at compositionstart while a composition runs. Reactive. */
-  #query() { return (this.#composing.value ? this.#frozen.value : /** @type {any} */ (this).value).trim().toLowerCase(); }
+  #query() { return (this.#composing.value ? this.#frozen.value : this.value).trim().toLowerCase(); }
 
   /** @param {HTMLElement} option An option not upgraded yet reads its value attribute, else its text. */
   #valueOf(option) { const own = /** @type {any} */ (option).value; return own !== undefined ? own : option.getAttribute('value') ?? this.#labelOf(option); }
@@ -242,7 +242,7 @@ export class UICombobox extends UITextElement {
   disconnectedCallback() { this.#open.value = false; this.#composing.value = false; super.disconnectedCallback(); }
 
   /** Whether the list is drawn in the page, not as a popup. */
-  get #embedded() { return !!(/** @type {any} */ (this).embedded); }
+  get #embedded() { return !!this.embedded; }
 
   /** Whether the list is showing: an embedded one while open, a popup while the browser shows it. @param {HTMLElement} list */
   #showing(list) { return this.#embedded ? this.#open.peek() : list.matches(':popover-open'); }
@@ -276,7 +276,7 @@ export class UICombobox extends UITextElement {
       const now = this.values;
       // The chosen option becomes the active one, as a click in ui-listbox makes it.
       this.#active.value = option;
-      if (this.#propose(now.includes(v) ? now.filter((x) => x !== v) : [...now, v], 'item-press', event) && /** @type {any} */ (this).value !== '') /** @type {any} */ (this).value = '';
+      if (this.#propose(now.includes(v) ? now.filter((x) => x !== v) : [...now, v], 'item-press', event) && this.value !== '') this.value = '';
       return;
     }
     this.#open.value = false;
@@ -297,8 +297,8 @@ export class UICombobox extends UITextElement {
 
   /** What `complete` adds to the text: the rest of a value that starts with it, ignoring case; '' for any other. @param {HTMLElement | null} option */
   #rest(option) {
-    const self = /** @type {any} */ (this), text = self.value;
-    if (!option || !self.complete || this.#multiple || !text) return '';
+    const text = this.value;
+    if (!option || !this.complete || this.#multiple || !text) return '';
     const v = this.#valueOf(option);
     return v.length > text.length && v.slice(0, text.length).toLowerCase() === text.toLowerCase() ? v.slice(text.length) : '';
   }
@@ -319,7 +319,7 @@ export class UICombobox extends UITextElement {
   /** @param {string} value @param {Parameters<UITextElement['proposeText']>[1]} options */
   proposeText(value, options) {
     const done = super.proposeText(value, options);
-    this.#refused = !done && options.event?.type === 'input' && value !== /** @type {any} */ (this).value ? options.event : null;
+    this.#refused = !done && options.event?.type === 'input' && value !== this.value ? options.event : null;
     return done;
   }
 
@@ -335,7 +335,6 @@ export class UICombobox extends UITextElement {
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
     this.use(() => relayToggle(this, () => (this.#embedded ? null : this.list)));
     const part = this.textPart;
     put(part, 'aria-autocomplete', 'list');
@@ -344,7 +343,7 @@ export class UICombobox extends UITextElement {
     this.#nameList(chevron);
     const shown = this.computed(() => (this.#open.value && !this.isDisabled ? this.#active.value : null));
     this.provide(SelectContext, {
-      isSelected: (option) => (this.#multiple ? this.values.includes(this.#valueOf(option)) : this.#valueOf(option) === self.value),
+      isSelected: (option) => (this.#multiple ? this.values.includes(this.#valueOf(option)) : this.#valueOf(option) === this.value),
       active: shown,
       disabled: this.computed(() => this.isDisabled),
       pick: (option) => { const e = this.#click; this.#choose(option, e && e.eventPhase !== Event.NONE ? e : undefined); },
@@ -549,7 +548,7 @@ export class UICombobox extends UITextElement {
 
     // Typing: the text part's own input is the user's edits only (the base stops it from leaving the part, not from this listener).
     this.listen(part, 'input', (/** @type {Event} */ event) => this.#edited(event));
-    this.listen(part, 'compositionstart', () => { this.#frozen.value = self.value; this.#composing.value = true; });
+    this.listen(part, 'compositionstart', () => { this.#frozen.value = this.value; this.#composing.value = true; });
     // After the base's own compositionend, which has written what was composed.
     this.listen(part, 'compositionend', (/** @type {Event} */ event) => { this.#composing.value = false; this.#edited(event); });
 
@@ -562,7 +561,7 @@ export class UICombobox extends UITextElement {
       const open = this.#open.peek(), key = event.key, active = this.#active.peek();
       if (key === 'Enter' && this.#held) { event.preventDefault(); return; }
       // With `multiple`, Backspace on empty text removes the last chip; a repeat does not, so a held Backspace stops at the empty text.
-      if (key === 'Backspace' && this.#multiple && self.value === '' && !event.altKey && !event.shiftKey) {
+      if (key === 'Backspace' && this.#multiple && this.value === '' && !event.altKey && !event.shiftKey) {
         const now = this.values;
         if (now.length && this.editable) { event.preventDefault(); if (!event.repeat) this.#propose(now.slice(0, -1), 'input-change', event); }
         return;

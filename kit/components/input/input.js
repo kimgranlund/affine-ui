@@ -62,7 +62,7 @@ export class UIInput extends UITextElement {
 
   /** The value the form submits: an email or a URL without the spaces around it, as a native input does. */
   formValue() {
-    const value = /** @type {any} */ (this).value, type = /** @type {any} */ (this).type;
+    const value = this.value, type = this.type;
     return type === 'email' || type === 'url' ? value.trim() : value;
   }
 
@@ -70,27 +70,25 @@ export class UIInput extends UITextElement {
   problem() {
     const found = super.problem();
     if (found) return found;
-    const self = /** @type {any} */ (this);
-    const value = self.value, anchor = /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="text"]')) ?? undefined;
+    const value = this.value, anchor = /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="text"]')) ?? undefined;
     if (value === '') return null;
-    if (self.type === 'email' && !EMAIL.test(value.trim())) return { flags: { typeMismatch: true }, message: this.phrase('emailMismatch'), anchor };
-    if (self.type === 'url' && !URL.canParse(value.trim())) return { flags: { typeMismatch: true }, message: this.phrase('urlMismatch'), anchor };
-    if (self.pattern) {
+    if (this.type === 'email' && !EMAIL.test(value.trim())) return { flags: { typeMismatch: true }, message: this.phrase('emailMismatch'), anchor };
+    if (this.type === 'url' && !URL.canParse(value.trim())) return { flags: { typeMismatch: true }, message: this.phrase('urlMismatch'), anchor };
+    if (this.pattern) {
       let match = true;
-      try { match = new RegExp(`^(?:${self.pattern})$`, 'v').test(value); } catch { /* a pattern that does not compile matches everything, as natively */ }
+      try { match = new RegExp(`^(?:${this.pattern})$`, 'v').test(value); } catch { /* a pattern that does not compile matches everything, as natively */ }
       if (!match) return { flags: { patternMismatch: true }, message: this.phrase('patternMismatch'), anchor };
     }
     return null;
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
-    this.effect(() => this.#default('inputmode', /** @type {Record<string, string>} */ (MODES)[self.type] ?? null));
-    this.effect(() => this.#default('spellcheck', self.type === 'text' || self.type === 'search' ? null : 'false'));
+    this.effect(() => this.#default('inputmode', /** @type {Record<string, string>} */ (MODES)[this.type] ?? null));
+    this.effect(() => this.#default('spellcheck', this.type === 'text' || this.type === 'search' ? null : 'false'));
     // An author's inputmode or spellcheck on the element wins (the base copies it); when it goes, the type's default returns.
     this.observe(this, { attributes: true, attributeFilter: ['inputmode', 'spellcheck'] }, () => {
-      this.#default('inputmode', /** @type {Record<string, string>} */ (MODES)[self.type] ?? null);
-      this.#default('spellcheck', self.type === 'text' || self.type === 'search' ? null : 'false');
+      this.#default('inputmode', /** @type {Record<string, string>} */ (MODES)[this.type] ?? null);
+      this.#default('spellcheck', this.type === 'text' || this.type === 'search' ? null : 'false');
     });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
       const own = /** @type {Element} */ (event.target).closest(INTERACTIVE);

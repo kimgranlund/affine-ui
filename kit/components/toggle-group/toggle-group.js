@@ -55,20 +55,19 @@ export class UIToggleGroup extends UIElement {
   /** @param {HTMLElement} button The text, else the aria-label. */
   #labelOf(button) { return (button.textContent ?? '').replace(/\s+/g, ' ').trim() || (button.getAttribute('aria-label') ?? ''); }
   /** @param {HTMLElement} button Disabled by its own attribute, a fieldset, or this group. */
-  #off(button) { return /** @type {any} */ (this).disabled || /** @type {any} */ (button).isDisabled === true || button.hasAttribute('disabled'); }
+  #off(button) { return this.disabled || /** @type {any} */ (button).isDisabled === true || button.hasAttribute('disabled'); }
 
   #kept() {
     const chosen = this.#chosen.value;
     if (chosen) return chosen;
-    const self = /** @type {any} */ (this);
-    return self.defaultValue !== '' || this.hasAttribute('value') ? [self.defaultValue] : [];
+    return this.defaultValue !== '' || this.hasAttribute('value') ? [this.defaultValue] : [];
   }
 
   /** The values of the selected buttons, in button order, each once; in single mode at most one. Reactive. @returns {readonly string[]} */
   get values() {
     const kept = this.#kept(), out = [];
     for (const b of this.buttons) { const v = this.#valueOf(b); if (kept.includes(v) && !out.includes(v)) out.push(v); }
-    return Object.freeze(/** @type {any} */ (this).multiple ? out : out.slice(0, 1));
+    return Object.freeze(this.multiple ? out : out.slice(0, 1));
   }
   set values(list) { this.#store([...(list ?? [])].map(String)); }
 
@@ -87,9 +86,9 @@ export class UIToggleGroup extends UIElement {
 
   /** Proposes a selection, put in button order: key `value` in single mode, `values` with multiple. @param {string[]} list @param {import('../../core/change.js').ChangeReason} reason @param {Event} [event] */
   #propose(list, reason, event) {
-    if (/** @type {any} */ (this).disabled) return false;
+    if (this.disabled) return false;
     const order = this.buttons.map((b) => this.#valueOf(b)).filter((v, i, all) => all.indexOf(v) === i && list.includes(v));
-    if (!/** @type {any} */ (this).multiple) {
+    if (!this.multiple) {
       const next = order[0], want = next === undefined ? [] : [next];
       if (same(want, this.values)) return false;
       // The value it would read is the one it reads (a button whose value is '', against none): written with no event, as in ui-listbox.
@@ -127,7 +126,6 @@ export class UIToggleGroup extends UIElement {
   items() { return this.buttons.map((b) => ({ value: this.#valueOf(b), label: this.#labelOf(b), ...(this.#off(b) && { disabled: true }) })); }
 
   connected() {
-    const self = /** @type {any} */ (this);
     // aria-pressed on every button, from the selection.
     this.effect(() => {
       const chosen = new Set(this.values);
@@ -142,11 +140,11 @@ export class UIToggleGroup extends UIElement {
       for (const b of mine) if (!this.contains(b)) { b.removeAttribute('disabled'); mine.delete(b); }
     };
     this.effect(() => {
-      if (!self.disabled) return;
+      if (!this.disabled) return;
       apply();
       return () => { for (const b of mine) b.removeAttribute('disabled'); mine.clear(); };
     });
-    this.observe(this, { childList: true, subtree: true }, () => { if (self.disabled) apply(); });
+    this.observe(this, { childList: true, subtree: true }, () => { if (this.disabled) apply(); });
 
     this.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden', 'aria-label'] }, undefined, { count: this.#tick });
 
@@ -156,9 +154,9 @@ export class UIToggleGroup extends UIElement {
     // A press on a button: Enter and Space on a ui-button are clicks. A disabled button stops its own click before it bubbles here.
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
       const b = /** @type {Element} */ (event.target).closest?.('ui-button');
-      if (!b || self.disabled || !this.buttons.includes(/** @type {HTMLElement} */ (b)) || this.#off(/** @type {HTMLElement} */ (b))) return;
+      if (!b || this.disabled || !this.buttons.includes(/** @type {HTMLElement} */ (b)) || this.#off(/** @type {HTMLElement} */ (b))) return;
       const v = this.#valueOf(/** @type {HTMLElement} */ (b)), now = this.values;
-      if (!self.multiple) this.#propose(now.includes(v) ? [] : [v], 'press', event);
+      if (!this.multiple) this.#propose(now.includes(v) ? [] : [v], 'press', event);
       else this.#propose(now.includes(v) ? now.filter((x) => x !== v) : [...now, v], 'press', event);
     });
   }
