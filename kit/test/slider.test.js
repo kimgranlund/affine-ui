@@ -624,7 +624,9 @@ await test('ui-slider range gap: written, given and restored pairs keep it: snap
   el.min = 0; el.max = 1; el.step = 0.1; el.gap = 0.3; eq([reads('0.5/0.6'), reads('0.1/0.4'), reads('0.9/1')], ['0.5/0.8', '0.1/0.4', '0.7/1'], 'tenths, with no float noise');
   el.max = 100; el.step = 1; el.gap = -5; eq(reads('50/50'), '50/50', 'below 0: none');
   el.gap = 0; await settled(); eq([reads('50/50'), aria()], ['50/50', '0 50 50 50 50 100'], 'none: the ends may meet');
-  el.gap = 20; el.range = false; eq(reads('50'), '50', 'without range it is ignored');
+  el.gap = 20; el.range = false; eq(['50', '0', '95', '100'].map(reads), ['50', '0', '95', '100'], 'without range it is ignored');
+  await settled(); eq([el.internals.ariaValueMin, el.internals.ariaValueMax], ['0', '100'], 'nor does it narrow what is read');
+  el.value = '10'; el.focus(); await drive([{ press: 'Home' }]); eq(el.value, '0', 'and a key goes to the end');
 });
 
 await test('ui-slider range gap: a key, a press and a drag stop a gap from the other handle', async () => {

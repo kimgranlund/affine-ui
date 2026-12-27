@@ -420,7 +420,9 @@ await test('ui-popover anchor: set, changed and removed is followed, open or not
   p.setAttribute('anchor', 'other'); await calm(p); under('other', 'changed'); eq(names(), ['other'], 'the row\'s name went');
   p.for = 'none'; await calm(p); under('other', 'a trigger that is gone leaves the anchor'); eq(names(), ['other'], 'still the anchor');
   p.for = 't'; await calm(p);
-  p.anchor = 'nobody'; await calm(p); under('t', 'an unknown id'); eq(names(), ['t'], 'the trigger again');
+  $('t').style.width = '300px'; $('t').style.right = 'auto';
+  p.anchor = 'row'; await calm(p); eq([p.matches(':state(anchored)'), r(p).width < 300], [true, true], 'against the row: narrower than the trigger');
+  p.anchor = 'nobody'; await calm(p); under('t', 'an unknown id'); eq([names(), p.matches(':state(anchored)'), r(p).width >= 300], [['t'], false, true], 'the trigger again, and at least as wide as it');
   p.anchor = 'txt'; await calm(p); under('t', 'an id inside it'); eq([names(), named('txt')], [['t'], ''], 'the trigger again');
   p.anchor = 'row'; await calm(p);
   p.removeAttribute('anchor'); await calm(p); under('t', 'removed');
@@ -443,5 +445,11 @@ await test('ui-popover anchor: its room is read against the anchor: with none be
 });
 
 await test('ui-popover anchor: right to left it is placed at the mirror of left to right, against the anchor', async () => {
-  await mirrored('ui-popover anchor', (dir, at) => `<div dir="${dir}" class="scope" style="font-size:14px"><div id="row" style="position:fixed;${at}width:200px;height:40px"><ui-button id="t">Edit</ui-button></div><ui-popover id="p" for="t" anchor="row" aria-label="Edit"><p style="margin:0;width:260px">Item</p></ui-popover></div>`, async () => { $('p').open = true; await calm($('p')); return $('p'); });
+  await mirrored('ui-popover anchor', (dir, at) => `<div dir="${dir}" class="scope" style="font-size:14px"><div id="row" style="position:fixed;${at}width:200px;height:40px;display:flex;justify-content:flex-end"><ui-button id="t">Edit</ui-button></div><ui-popover id="p" for="t" anchor="row" aria-label="Edit"><p style="margin:0;width:260px">Item</p></ui-popover></div>`, async () => { $('p').open = true; await calm($('p')); return $('p'); });
+  // The row's start edge, not the trigger's at its other end.
+  for (const [dir, edge] of [['ltr', 'left'], ['rtl', 'right']]) {
+    await mount(`<div dir="${dir}" class="scope" style="font-size:14px"><div id="row" style="position:fixed;top:100px;left:300px;width:400px;height:40px;display:flex;justify-content:flex-end"><ui-button id="t">Edit</ui-button></div><ui-popover id="p" for="t" anchor="row" aria-label="Edit"><p style="margin:0">Item</p></ui-popover></div>`);
+    $('p').open = true; await calm($('p'));
+    near(r($('p'))[edge], r($('row'))[edge], `${dir}: the row's ${edge} edge`);
+  }
 });

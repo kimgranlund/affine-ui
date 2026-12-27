@@ -121,11 +121,13 @@ await test('ui-avatar delay: while an image loads the fallback is undrawn for th
   const now = (await mount(far(''))).querySelector('ui-avatar');
   await now.settled;
   eq(drawn(now), [true, false, true], 'no delay: the fallback at once');
-  const el = (await mount(far('delay="400" '))).querySelector('ui-avatar'), t0 = performance.now();
+  const el = (await mount(far('delay="60000" '))).querySelector('ui-avatar');
   await el.settled;
   eq([drawn(el), el.internals.role, el.getAttribute('aria-label'), getComputedStyle(partOf(el, 'image')).opacity], [[true, true, false], 'img', 'Kim Ba', '0'], 'waiting: neither the fallback nor the image is drawn; the name is there');
-  eq(await until(() => !el.matches(':state(waiting)'), 3000), true, 'the wait ends');
-  eq([drawn(el), performance.now() - t0 >= 390], [[true, false, true], true], 'after the delay and not before: the fallback');
+  // A short one, timed from before it connects, so a loaded machine can only make it later.
+  const t0 = performance.now(), brief = (await mount(far('delay="400" '))).querySelector('ui-avatar');
+  eq(await until(() => brief.matches(':state(fallback)') && !brief.matches(':state(waiting)'), 5000), true, 'the wait ends');
+  eq([drawn(brief), performance.now() - t0 >= 390], [[true, false, true], true], 'after the delay and not before: the fallback');
 });
 
 await test('ui-avatar delay: no image and a failed one show the fallback at once, a loaded one ends the wait, and a new src after a failure waits again', async () => {

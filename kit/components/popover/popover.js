@@ -90,7 +90,8 @@ export class UIPopover extends UIElement {
     // Its place: the anchor, else the trigger. The name written on the one it leaves is taken back.
     this.effect(() => {
       this.#parsed.value;
-      const to = this.#anchored() ?? triggerOf(this);
+      const other = this.#anchored(), to = other ?? triggerOf(this);
+      this.state('anchored', !!other);
       this.#place = to;
       if (!to) return;
       const release = anchorPopup(this, to);
