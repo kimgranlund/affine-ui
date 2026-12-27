@@ -69,6 +69,7 @@ export default definePattern({
   example: FULL,
   examples: [
     { title: "The first two ranks, moved down the outline", markup: '<div class="prose"><p>Text.</p><h3 data-heading="1">The <code>build</code></h3><p>Text.</p><h4 data-heading="2">What ran</h4><p>Text, some of it <del>struck</del>.</p></div>' },
+    { title: "The last rank in a quote and in an item", markup: '<div class="prose"><blockquote><p>Text.</p><h6>The <code>last</code> rank</h6></blockquote><ul><li><p>Text.</p><h6>In an item</h6></li></ul></div>' },
     { title: "A heading first, a link focused", markup: '<div class="prose"><h3>Heading</h3><p>See <a href="https://example.com/a">the page</a>.</p></div>', state: "focus-visible" },
     { title: "A long address wraps", markup: '<div class="prose"><p>Read https://example.com/a/very/long/address/that/has/no/break/at/all/and/runs/on/and/on/and/on/and/on/and/on and then stop.</p></div>' },
   ],
