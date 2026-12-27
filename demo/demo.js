@@ -41,6 +41,7 @@ import '../kit/components/carousel/carousel.define.js';
 import '../kit/components/listbox/listbox.define.js';
 import '../kit/components/combobox/combobox.define.js';
 import '../kit/components/toggle-group/toggle-group.define.js';
+import '../kit/components/toolbar/toolbar.define.js';
 import '../kit/components/calendar/calendar.define.js';
 import '../kit/components/otp/otp.define.js';
 import '../kit/components/date-picker/date-picker.define.js';

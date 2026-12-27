@@ -50,6 +50,8 @@
  *   itemsOf(root, selector, own?) → HTMLElement[]   the elements below root that match `selector`, that root owns (with `own`, a selector for
  *                                  the container: the element's nearest `own` ancestor is root, so a nested container's items are not
  *                                  taken) and that are drawn. What a container hands roving as `items`.
+ *   toolbarOf(el) → Element | null           the ui-toolbar whose arrow keys move to `el`: the nearest one around it, with no kit element, popup, native button or link between
+ *                                  that owns what it holds. A ui-toggle-group, ui-join, ui-stack and ui-tier only hold. A ui-toggle-group with one mounts no roving of its own.
  *   disabledOf(el) → boolean                 an item's own disabled: its property, else its attribute (an item not upgraded yet has no
  *                                  property, and its upgrade fires nothing a container observes). A group's own disabled and a fieldset's stay the caller's.
  *
@@ -94,6 +96,18 @@ export const drawnOnPage = (el) => el.isConnected && !el.closest('[hidden]') && 
 
 /** @param {Element} root @param {string} selector @param {string} [own] @returns {HTMLElement[]} */
 export const itemsOf = (root, selector, own) => /** @type {HTMLElement[]} */ ([...root.querySelectorAll(selector)].filter((el) => (!own || el.closest(own) === root) && drawnIn(root, el)));
+
+/** The kit elements that only hold a toolbar's controls. */
+const HOLDS = new Set(['ui-toggle-group', 'ui-join', 'ui-stack', 'ui-tier']);
+
+/** @param {Element} el @returns {Element | null} */
+export function toolbarOf(el) {
+  for (let e = el.parentElement; e; e = e.parentElement) {
+    if (e.localName === 'ui-toolbar') return e;
+    if (/^(ui|block|shell)-/.test(e.localName) ? !HOLDS.has(e.localName) : e.matches('[popover], dialog, button, a[href]')) return null;
+  }
+  return null;
+}
 
 /** @param {Element} el @returns {boolean} */
 export const disabledOf = (el) => { const own = /** @type {any} */ (el).disabled; return typeof own === 'boolean' ? own : el.hasAttribute('disabled'); };

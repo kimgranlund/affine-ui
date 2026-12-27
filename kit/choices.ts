@@ -99,6 +99,15 @@ export const choices: Choice[] = [
     ],
   },
   {
+    id: 'controls-in-a-row',
+    question: 'Several controls stand side by side. What are they together?',
+    options: [
+      { when: 'One control in parts: an input and the button that sends it, a quantity and its unit', use: 'ui-join' },
+      { when: 'Three or more commands or settings for one thing, such as an editor\'s formatting or a table\'s actions', use: 'ui-toolbar' },
+      { when: 'One choice, or several on and off, among a few that act at once, and nothing else', use: 'ui-toggle-group' },
+    ],
+  },
+  {
     id: 'sections',
     question: 'Content is split into sections the person opens or switches between. How many, and how are they read?',
     options: [

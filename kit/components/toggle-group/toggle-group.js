@@ -7,7 +7,7 @@
  * ui-toggle-group); nothing is moved or copied. It writes aria-pressed on each of them: "true" when its value is selected, else "false".
  * A button's value is its value attribute, else its trimmed text. It is one tab stop: focus moves among the buttons (roving, focus mode,
  * ../../core/roving.js): Right and Left, wrapping, Home and End, skipping disabled buttons; the tab stop is the button last focused, else the
- * first enabled one. Roving writes the buttons' tabindex.
+ * first enabled one. Roving writes the buttons' tabindex. Inside a ui-toolbar the arrow keys and the tab stop are the toolbar's, shared with its other controls.
  *
  * Selection is by value, as in ui-listbox (../listbox/listbox.js): `values` is the selected values in button order, each once (a frozen array),
  * `value` its first or ''. Both are properties only. A value no button has is kept and not read; two buttons with one value press together.
@@ -21,7 +21,7 @@
  */
 import { UIElement } from '../../core/element.js';
 import { signal, untracked } from '../../core/signals.js';
-import { roving, itemsOf, drawnIn } from '../../core/roving.js';
+import { roving, itemsOf, drawnIn, toolbarOf } from '../../core/roving.js';
 
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
@@ -149,7 +149,8 @@ export class UIToggleGroup extends UIElement {
     this.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden', 'aria-label'] }, undefined, { count: this.#tick });
 
     // Every button the group owns, an undrawn one named in `disabled`: no move lands on it and its tabindex is -1 (roving.js).
-    this.use(roving, { items: () => untracked(() => /** @type {HTMLElement[]} */ ([...this.querySelectorAll('ui-button')]).filter((b) => b.closest('ui-toggle-group') === this)), orientation: 'horizontal', wrap: true, page: 0, disabled: (b) => this.#off(b) || !drawnIn(this, b) });
+    // Inside a ui-toolbar the toolbar does this for them, with its other controls: two roving behaviours would undo each other's tabindex for ever.
+    if (!toolbarOf(this)) this.use(roving, { items: () => untracked(() => /** @type {HTMLElement[]} */ ([...this.querySelectorAll('ui-button')]).filter((b) => b.closest('ui-toggle-group') === this)), orientation: 'horizontal', wrap: true, page: 0, disabled: (b) => this.#off(b) || !drawnIn(this, b) });
 
     // A press on a button: Enter and Space on a ui-button are clicks. A disabled button stops its own click before it bubbles here.
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {

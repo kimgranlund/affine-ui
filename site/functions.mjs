@@ -91,7 +91,7 @@ export const FUNCTIONS_LEFT_OUT = {
   'kit/core/change.js': ['BEFORECHANGE', 'lastPointerType', 'lastInputType', 'pressedIn', 'heldIn', 'resolveSource'],
   'kit/core/context.js': ['ContextRequestEvent'], 'kit/core/jsx.js': ['Fragment'], 'kit/core/locale.js': ['LOCALE_DEFAULTS', 'LocaleContext'],
   'kit/core/popup.js': ['stepWidth', 'followRoom', 'ROOM', 'pinRoom', 'onToggle', 'relayToggle', 'triggerOf', 'inZone'],
-  'kit/core/roving.js': ['drawnIn', 'drawnOnPage', 'itemsOf', 'disabledOf'],
+  'kit/core/roving.js': ['drawnIn', 'drawnOnPage', 'itemsOf', 'disabledOf', 'toolbarOf'],
 };
 
 /** The shapes data travels in: the file or the call that gives it, what it holds and what reads it. */
