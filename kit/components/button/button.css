@@ -188,10 +188,10 @@
   ui-button:focus-visible:is(:has(+ ui-button:state(icon-end)), ui-button:state(icon-end) + *) { position: relative; z-index: 1; }
   ui-button:state(disabled) { opacity: var(--_button-disabled-opacity); cursor: default; }
   /* Forced colours drop a ground and blank a box-shadow, so a pressed toggle, every variant alike, has a line along its top and its bottom: the row keeps its own paint and takes its parent's
-     colour back, as listbox.css's flush active row does. A ring is focus's, so this is not one. A key or a badge inside is forced again, on its own ground. */
+     colour back, as listbox.css's flush active row does. A ring is focus's, so this is not one. What it holds is forced again, so no ink or ground of its own is left. */
   @media (forced-colors: active) {
     ui-button[aria-pressed="true"], ui-button[variant][aria-pressed="true"] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 2px 0 currentcolor, inset 0 -2px 0 currentcolor; backdrop-filter: none; }
     ui-button[aria-pressed="true"]:focus-visible { outline-color: currentcolor; }
-    ui-button[aria-pressed="true"] > :is(span.badge, kbd.kbd) { forced-color-adjust: auto; }
+    ui-button[aria-pressed="true"] > * { forced-color-adjust: auto; }
   }
 }

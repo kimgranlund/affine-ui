@@ -99,7 +99,6 @@
   /* Forced colours drop the active option's ground, its one mark in this list: it takes an inset ring in the text's colour, as a flush listbox's does. A selected one keeps its weight. */
   @media (forced-colors: active) {
     ui-select > [data-part="list"] ui-option:state(active) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; box-shadow: inset 0 0 0 2px currentcolor; }
-    ui-select > [data-part="list"] ui-option:state(active) > [data-part="end"] { color: inherit; }
-    ui-select > [data-part="list"] ui-option:state(active) :is(span.badge, kbd.kbd) { forced-color-adjust: auto; }
+    ui-select > [data-part="list"] ui-option:state(active) > * { forced-color-adjust: auto; }
   }
 }
