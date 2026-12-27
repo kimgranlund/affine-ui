@@ -498,18 +498,24 @@ await test('pattern-toast: under rtl the swipe that dismisses is leftwards', asy
   eq([swipe(c, [[-90, 0]]), await state(one)], [-90, 'swipe'], 'leftwards: it followed and went');
 });
 
-await test('pattern-toast: a press on a button still clicks it; the click that ends a swipe begun on one does not', async () => {
+await test('pattern-toast: a press on a button still clicks it; a pen\'s drag begun on one does not; a finger\'s short drag does where a click comes', async () => {
   await mount(page());
   const one = toast('Saved', { action: 'Undo' });
   await frames();
-  const act = part(toasts()[0], 'action');
-  swipe(act, [[30, 0]]);
+  let act = part(toasts()[0], 'action');
+  swipe(act, [[30, 0]], { pointerType: 'pen' });
   act.click();
-  eq(await state(one), 'pending', 'the click after a swipe is not the button\'s');
+  eq(await state(one), 'pending', 'the click after a pen\'s swipe is not the button\'s');
   await wait(30);
-  swipe(act, [[3, 1]]);
+  swipe(act, [[3, 1]], { pointerType: 'pen' });
   act.click();
   eq(await state(one), 'action', 'a press that barely moved is a press');
+  const two = toast('Saved', { action: 'Undo' });
+  await frames();
+  act = part(toasts()[0], 'action');
+  eq(swipe(act, [[12, 0]]), 12, 'past the slop: the toast followed the finger');
+  act.click();
+  eq(await state(two), 'action', 'and the click the browser sent for that press acts');
 });
 
 await test('pattern-toast: the time stands still while a finger holds it', async () => {
@@ -536,6 +542,61 @@ await test('pattern-toast: a pen that drifts off before it swipes and lifts else
   finger(toasts()[0], 'pointerleave', x - 200, y, { pointerType: 'pen' });
   await wait(250);
   eq(await state(one), 'timeout', 'gone: it ran out');
+});
+
+await test('pattern-toast: while a finger holds it, another reason ending does not run the time', async () => {
+  await mount(page());
+  await drive([{ move: [5, 5] }]);
+  const one = toast('Held', { timeout: 120 });
+  await frames();
+  const c = part(toasts()[0], 'content'), [x, y] = mid(c);
+  finger(c, 'pointerdown', x, y);
+  away();
+  back();
+  await wait(300);
+  eq(await state(one), 'pending', 'still held');
+  finger(c, 'pointerup', x, y);
+  await wait(250);
+  eq(await state(one), 'timeout', 'let go: it ran out');
+});
+
+await test('pattern-toast: in a frame that never had focus the time runs; once the frame has had it and lost it, a toast waits', async () => {
+  await mount(`${page()}<iframe id="fr" title="framed" style="width:420px;height:200px" srcdoc="<style>section{inset:auto 0 0 auto;margin:0}</style><section class='toasts' aria-label='Notifications'></section><button id='in'>In</button><script type='module'>import { toast } from '/kit/core/toast.js'; window.toast = toast;</script>"></iframe>`);
+  await drive([{ move: [5, 5] }]);
+  const frame = /** @type {HTMLIFrameElement} */ ($('fr'));
+  await until(() => !!(/** @type {any} */ (frame.contentWindow)).toast, 3000);
+  const inner = /** @type {any} */ (frame.contentWindow);
+  eq(inner.document.hasFocus(), false, 'the frame has no focus');
+  let how = 'pending';
+  inner.toast('Framed', { timeout: 120 }).then((h) => { how = h; });
+  await wait(350);
+  eq(how, 'timeout', 'never focused: it ran out');
+  const at = () => { const a = r(frame), b = r(inner.document.getElementById('in')); return [a.left + frame.clientLeft + b.left + b.width / 2, a.top + frame.clientTop + b.top + b.height / 2]; };
+  await drive([{ click: at() }]);
+  await until(() => inner.document.hasFocus(), 1000);
+  await drive([{ click: mid($('b')) }]);
+  await until(() => !inner.document.hasFocus(), 1000);
+  how = 'pending';
+  inner.toast('Framed', { timeout: 120 }).then((h) => { how = h; });
+  await wait(350);
+  eq(how, 'pending', 'focus was there and left: it waits');
+  await drive([{ click: at() }]);
+  await wait(300);
+  eq(how, 'timeout', 'back: it ran out');
+});
+
+await test('pattern-toast: when the place focus came from can no longer take it, Escape gives it to the next toast', async () => {
+  await mount(page(14, '<div id="pane"><input id="field" aria-label="Field"></div>'));
+  region().dataset.hotkey = 'F8';
+  const one = toast('First'), two = toast('Second');
+  await frames();
+  $('field').focus();
+  await press('F8');
+  $('pane').hidden = true;
+  await press('Escape');
+  eq([await state(one), document.activeElement === part(toasts()[0], 'dismiss')], ['dismiss', true], 'focus on the next toast, not lost');
+  part(toasts()[0], 'dismiss').click();
+  await two;
 });
 
 await test('pattern-toast: a toast leaves vertical scrolling to the browser, and its way back is animated only where motion is not reduced', async () => {

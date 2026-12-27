@@ -75,6 +75,13 @@ const before = new WeakMap();
 /** @type {WeakSet<HTMLElement>} */
 const tracked = new WeakSet();
 
+/** Whether this window has had focus. A frame that never had it has no focus coming to end a wait, so its toasts run their time. */
+let focused = false;
+if (typeof window !== 'undefined') {
+  focused = document.hasFocus();
+  for (const type of ['focus', 'blur']) window.addEventListener(type, () => { focused = true; });
+}
+
 /** @param {HTMLElement} region */
 const toastsOf = (region) => region.querySelectorAll(':scope > [data-part="toast"]');
 
@@ -202,7 +209,10 @@ export async function toast(content, { action, actionHint, timeout, tone, dismis
     const off = new AbortController(), on = { signal: off.signal };
     /** @type {ReturnType<typeof setTimeout> | undefined} */
     let timer;
-    let left = timeout ?? 0, since = 0, over = false, inside = false, away = !doc.hasFocus();
+    let left = timeout ?? 0, since = 0, over = false, inside = false;
+    const win = doc.defaultView;
+    // Made while the window is not focused, it waits; in a frame, only once that frame has had focus.
+    let away = !doc.hasFocus() && (focused || win?.parent === win);
     /** The finger or pen on it: where it went down, and whether it swipes yet. @type {{ id: number, x: number, y: number, along: 1 | -1, swiping: boolean } | null} */
     let grip = null;
     const run = () => { if (timeout === undefined || timer !== undefined || over || inside || away || grip) return; since = performance.now(); timer = setTimeout(() => finish('timeout'), left); };
@@ -218,7 +228,8 @@ export async function toast(content, { action, actionHint, timeout, tone, dismis
       if (held) {
         const back = before.get(region);
         if (back && back.isConnected && !region.contains(back) && 'focus' in back) /** @type {HTMLElement} */ (back).focus();
-        else next?.focus();
+        // Connected is not focusable (in a popup that has closed, or hidden): where focus did not land, the next toast.
+        if (!doc.activeElement || doc.activeElement === doc.body) next?.focus();
       }
       if (region.isConnected) place(region);
       resolve(how);
@@ -231,7 +242,6 @@ export async function toast(content, { action, actionHint, timeout, tone, dismis
     item.addEventListener('pointerleave', (e) => { over = false; if (grip && !grip.swiping && e.pointerId === grip.id) rest(); else run(); }, on);
     item.addEventListener('focusin', () => { inside = true; pause(); }, on);
     item.addEventListener('focusout', (e) => { const to = /** @type {FocusEvent} */ (e).relatedTarget; if (to instanceof Node && item.contains(to)) return; inside = false; run(); }, on);
-    const win = doc.defaultView;
     win?.addEventListener('blur', () => { away = true; pause(); }, on);
     win?.addEventListener('focus', () => { away = false; run(); }, on);
 
@@ -252,15 +262,17 @@ export async function toast(content, { action, actionHint, timeout, tone, dismis
         if (dx <= SWIPE_SLOP || dx <= dy) return;
         grip.swiping = true;
         item.setAttribute('data-swiping', '');
-        // Captured only now, so a press that stays a press keeps its button's click; a pointer the browser does not hold refuses.
-        try { item.setPointerCapture(e.pointerId); } catch {}
+        // A finger is already held by what it went down on, which leaves a short drag the browser's click; a pen is captured, and a
+        // pointer the browser does not hold refuses.
+        if (e.pointerType === 'pen') try { item.setPointerCapture(e.pointerId); } catch {}
       }
       item.style.translate = `${Math.max(0, dx) * grip.along}px`;
     }, on);
     item.addEventListener('pointerup', (e) => {
       if (!grip || e.pointerId !== grip.id) return;
       const gone = grip.swiping && (e.clientX - grip.x) * grip.along >= SWIPE_DISMISS;
-      swiped = grip.swiping;
+      // A finger's short drag is still a press where the browser sends its click; a pen's, past the slop, is not.
+      swiped = grip.swiping && e.pointerType === 'pen';
       if (gone) finish('swipe'); else rest();
       // The click a swipe ends with comes in this task or not at all.
       if (swiped) setTimeout(() => { swiped = false; });
