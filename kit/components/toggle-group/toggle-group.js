@@ -7,7 +7,8 @@
  * ui-toggle-group); nothing is moved or copied. It writes aria-pressed on each of them: "true" when its value is selected, else "false".
  * A button's value is its value attribute, else its trimmed text. It is one tab stop: focus moves among the buttons (roving, focus mode,
  * ../../core/roving.js): Right and Left, wrapping, Home and End, skipping disabled buttons; the tab stop is the button last focused, else the
- * first enabled one. Roving writes the buttons' tabindex. Inside a ui-toolbar the arrow keys and the tab stop are the toolbar's, shared with its other controls.
+ * first enabled one. With `orientation="vertical"` it is a column and Down and Up move, in place of Right and Left; role group takes no aria-orientation, so none
+ * is written. Roving writes the buttons' tabindex. Inside a ui-toolbar the arrow keys and the tab stop are the toolbar's, shared with its other controls.
  *
  * Selection is by value, as in ui-listbox (../listbox/listbox.js): `values` is the selected values in button order, each once (a frozen array),
  * `value` its first or ''. Both are properties only. A value no button has is kept and not read; two buttons with one value press together.
@@ -35,6 +36,7 @@ export class UIToggleGroup extends UIElement {
     defaultValue: { type: String, attribute: 'value' },
     multiple: Boolean,
     disabled: Boolean,
+    orientation: { type: String, values: ['horizontal', 'vertical'], default: 'horizontal' },
   };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). In multiple mode the change key is `values`, listed under state. */
   static agent = Object.freeze({ component: 'toggle-group', key: 'value', state: Object.freeze(['values', 'multiple', 'disabled']), actions: Object.freeze(['setValue', 'setValues']), items: 'items' });
@@ -150,7 +152,8 @@ export class UIToggleGroup extends UIElement {
 
     // Every button the group owns, an undrawn one named in `disabled`: no move lands on it and its tabindex is -1 (roving.js).
     // Inside a ui-toolbar the toolbar does this for them, with its other controls: two roving behaviours would undo each other's tabindex for ever.
-    if (!toolbarOf(this)) this.use(roving, { items: () => untracked(() => /** @type {HTMLElement[]} */ ([...this.querySelectorAll('ui-button')]).filter((b) => b.closest('ui-toggle-group') === this)), orientation: 'horizontal', wrap: true, page: 0, disabled: (b) => this.#off(b) || !drawnIn(this, b) });
+    // The arrows follow `orientation`, which roving reads once: a change mounts it again.
+    if (!toolbarOf(this)) this.effect(() => { const { orientation } = this; return untracked(() => roving(this, { items: () => untracked(() => /** @type {HTMLElement[]} */ ([...this.querySelectorAll('ui-button')]).filter((b) => b.closest('ui-toggle-group') === this)), orientation, wrap: true, page: 0, disabled: (b) => this.#off(b) || !drawnIn(this, b) })); });
 
     // A press on a button: Enter and Space on a ui-button are clicks. A disabled button stops its own click before it bubbles here.
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {

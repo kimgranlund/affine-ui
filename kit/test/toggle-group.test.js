@@ -1,6 +1,7 @@
 // Tests of ui-toggle-group (kit/components/toggle-group), a sibling of the lists-pickers family (docs/loops/parity/plan.md, F4).
 // Keys and presses are trusted, through drive(). Each group asserts the opposite state first, so a driver that does nothing fails.
 import '../components/toggle-group/toggle-group.define.js';
+import '../components/toolbar/toolbar.define.js';
 import { BEFORECHANGE } from '../core/change.js';
 import { eq, test, mount, drive, mid, wait } from './harness.js';
 
@@ -215,4 +216,41 @@ await test('ui-toggle-group: a first button hidden by display: none, visibility:
     await settle(g);
     eq(stops(g), ['c'], `${how}: the first drawn button is the stop`);
   }
+});
+
+await test('ui-toggle-group: orientation vertical: a column one row gap apart, as wide as its widest button; Down and Up move, Right and Left do not, and a change is followed both ways; no aria-orientation', async () => {
+  for (const F of [10, 14, 22]) {
+    const root = await mount(`<div class="scope" style="font-size:${F}px">${group(' orientation="vertical"')}<i style="display:block;width:var(--control-row-gap)"></i></div>`), el = /** @type {any} */ (root.firstElementChild);
+    await settle(el);
+    const rects = [...el.children].map((b) => b.getBoundingClientRect()), gap = root.lastElementChild.getBoundingClientRect().width;
+    for (let i = 1; i < rects.length; i++) eq([Math.abs(rects[i].top - rects[i - 1].bottom - gap) < 0.02, Math.abs(rects[i].left - rects[0].left) < 0.02, Math.abs(rects[i].width - rects[0].width) < 0.02], [true, true, true], `${F}px: button ${i}: under the one before, one gap, the same edge and width`);
+    eq(el.getBoundingClientRect().width < root.getBoundingClientRect().width / 2, true, `${F}px: no wider than its buttons`);
+  }
+  const el = /** @type {any} */ (await mount(group(' orientation="vertical"')));
+  await settle(el);
+  eq([el.internals.ariaOrientation, el.hasAttribute('aria-orientation')], [null, false], 'role group has none');
+  at(el, 'l').focus();
+  await keys('ArrowRight'); eq(focused(), 'l', 'Right does nothing');
+  await keys('ArrowLeft'); eq(focused(), 'l', 'nor Left');
+  await keys('ArrowDown'); eq([focused(), stops(el)], ['c', ['c']], 'Down: the next, with the one tab stop');
+  await keys('ArrowUp', 'ArrowUp'); eq(focused(), 'j', 'Up twice: wraps to the last');
+  el.orientation = 'horizontal';
+  await settle(el);
+  eq([stops(el).length, getComputedStyle(el).flexDirection], [1, 'row'], 'made a row: one tab stop');
+  await keys('ArrowUp'); eq(focused(), 'j', 'Up does nothing now');
+  await keys('ArrowLeft'); eq(focused(), 'r', 'Left moves once: no second behaviour is left');
+  el.orientation = 'vertical';
+  await settle(el);
+  await keys('ArrowDown'); eq(focused(), 'j', 'and a column again');
+});
+
+await test('ui-toggle-group: orientation vertical inside a ui-toolbar: the keys and the one tab stop stay the toolbar\'s, also when it changes', async () => {
+  const bar = await mount(`<ui-toolbar aria-label="Bar"><ui-button value="first">First</ui-button>${group(' orientation="vertical"')}<ui-button value="last">Last</ui-button></ui-toolbar>`), el = /** @type {any} */ (bar.querySelector('ui-toggle-group'));
+  await settle(el);
+  eq(stops(bar), ['first'], 'one tab stop for the whole bar');
+  at(bar, 'l').focus();
+  await keys('ArrowDown'); eq(focused(), 'l', 'Down is not the group\'s');
+  await keys('ArrowRight'); eq([focused(), stops(bar)], ['c', ['c']], 'Right is the toolbar\'s');
+  el.orientation = 'horizontal'; await settle(el); el.orientation = 'vertical'; await settle(el);
+  await keys('ArrowDown'); eq([focused(), stops(bar)], ['c', ['c']], 'and after a change still');
 });
