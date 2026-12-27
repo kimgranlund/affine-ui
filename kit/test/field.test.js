@@ -389,3 +389,51 @@ await test('ui-field error: a control moved between two fields that both have an
     eq(marked(), false, `${name}: the field that holds it clears its own`);
   }
 });
+
+// The author's words for a rule (Kim, 2026-12-27: close the gaps to Radix): <span data-part="message" data-match="valueMissing">…</span> in the field.
+const words = (match, text, id = '') => `<span data-part="message" data-match="${match}"${id && ` id="${id}"`}>${text}</span>`;
+const say = async (input, value) => { input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); await soon(); };
+for (const [what, control] of [['a ui-input', '<ui-input name="email" type="email" required></ui-input>'], ['a native input', '<input name="email" type="email" required>']]) await test(`ui-field message, with ${what}: the author's words are drawn nowhere; once the person is told, the words of the broken rule are the help, announced and describing the control; each rule its own, and the help comes back`, async () => {
+  const f = await form(`<ui-field label="Work email" help="To sign in.">${control}${words('valueMissing', ' Enter your\n <b>work</b> email ', 'm')}${words('typeMismatch', 'It needs an @')}</ui-field>`); await soon();
+  const field = f.querySelector('ui-field'), input = f.querySelector('[name]'), help = field.querySelector('[data-part="help"]'), drawn = () => [...field.querySelectorAll('[data-part="message"]')].map((m) => m.getBoundingClientRect().height);
+  eq([help.textContent, drawn(), field.innerText.includes('Enter')], ['To sign in.', [0, 0], false], 'at rest: the help, and no words');
+  f.requestSubmit(); await soon();
+  eq([help.textContent, help.getAttribute('aria-live'), input.getAttribute('aria-describedby') === help.id, field.matches(':state(invalid)'), drawn()], ['Enter your work email', 'polite', true, true, [0, 0]], 'required and empty');
+  eq(getComputedStyle(help).color, color('var(--color-critical)'), 'in the critical colour');
+  await say(input, 'kim'); if (input.localName === 'input') { input.focus(); input.blur(); await soon(); }
+  eq(help.textContent, 'It needs an @', 'the other rule');
+  await say(input, 'a@b.co');
+  eq([help.textContent, field.matches(':state(invalid)')], ['To sign in.', false], 'valid: the help');
+});
+await test('ui-field message: of several that match the first in the document speaks, an empty one is passed over, and a rule with no words keeps the control\'s own', async () => {
+  const f = await form(`<ui-field label="A"><ui-input name="a" required></ui-input>${words('valueMissing', ' ')}${words('tooShort', 'Short')}${words('valueMissing', 'First')}${words('valueMissing', 'Second')}</ui-field><ui-field label="B"><ui-input name="b" type="email" value="x"></ui-input>${words('valueMissing', 'Missing')}${words('nonsense', 'No')}</ui-field>`); await soon();
+  f.requestSubmit(); await soon();
+  const [a, b] = [...f.querySelectorAll('[data-part="help"]')];
+  eq([a.textContent, b.textContent === f.querySelector('[name="b"]').validationMessage && b.textContent.length > 5], ['First', true], 'the first with text; the control\'s own');
+});
+await test('ui-field message: the page\'s error and a setCustomValidity text win over the words; the words for customError win over both', async () => {
+  const f = await form(`<ui-field label="A" error="Taken."><ui-input name="a" required></ui-input>${words('valueMissing', 'Enter it')}</ui-field>`); await soon();
+  const field = f.querySelector('ui-field'), input = f.querySelector('ui-input'), help = field.querySelector('[data-part="help"]');
+  f.requestSubmit(); await soon(); eq(help.textContent, 'Taken.', 'the page\'s error');
+  field.error = ''; await soon(); eq(help.textContent, 'Enter it', 'without it, the words');
+  input.setCustomValidity('Locked by the server'); f.requestSubmit(); await soon(); eq(help.textContent, 'Locked by the server', 'a custom text');
+  field.insertAdjacentHTML('beforeend', words('customError', 'Ask your admin')); await soon(); eq(help.textContent, 'Ask your admin', 'the words for customError');
+  field.error = 'Taken.'; await soon(); eq(help.textContent, 'Ask your admin', 'and before the error');
+  input.setCustomValidity(''); await say(input, 'x'); eq(help.textContent, 'Taken.', 'valid: the error alone');
+  field.querySelector('[data-match="valueMissing"]').remove(); await say(input, ''); eq(help.textContent, input.validationMessage, 'no words for the rule: the control\'s own before the error, as ever');
+});
+await test('ui-field message: parts added, retexted, given another rule or removed while the message shows are followed; a native control with a custom text and a broken rule shows the custom text', async () => {
+  const f = await form('<ui-field label="A"><input name="a" required></ui-field>'); await soon();
+  const field = f.querySelector('ui-field'), input = f.querySelector('input'), help = () => field.querySelector('[data-part="help"]').textContent;
+  f.requestSubmit(); await soon(); const own = input.validationMessage; eq([help(), !!own], [own, true], 'the browser\'s');
+  field.insertAdjacentHTML('beforeend', words('valueMissing', 'Added', 'm')); await soon(); eq(help(), 'Added', 'added');
+  const m = field.querySelector('#m'); m.firstChild.data = 'Changed'; await soon(); eq(help(), 'Changed', 'retexted');
+  m.innerHTML = '<b>Deep</b>'; await soon(); m.firstChild.firstChild.data = 'Deeper'; await soon(); eq(help(), 'Deeper', 'inside an element');
+  m.dataset.match = 'tooShort'; await soon(); eq(help(), own, 'another rule'); m.dataset.match = 'valueMissing'; await soon(); eq(help(), 'Deeper', 'its rule again');
+  input.setCustomValidity('Custom'); input.dispatchEvent(new Event('input', { bubbles: true })); await soon(); eq(help(), 'Custom', 'both broken: the custom text'); input.setCustomValidity('');
+  m.remove(); await soon(); eq(help(), own, 'removed');
+});
+await test('ui-field message: before the script runs the words are not drawn', async () => {
+  const sheet = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules]; } catch { return []; } }).flatMap((r) => (r.cssRules ? [...r.cssRules] : [r])).find((r) => r.selectorText === 'ui-field > [data-part="message"]');
+  eq([sheet?.style.display, sheet?.style.getPropertyPriority('display')], ['none', 'important'], 'the rule asks for no state of the script');
+});

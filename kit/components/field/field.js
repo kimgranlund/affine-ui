@@ -10,6 +10,9 @@
  * `error` is a message the page knows and the control cannot (the server's "That email is already taken"): it shows in the same
  * place from the start, and the control draws as invalid. It changes no validity and blocks no submit; the page takes it away.
  * The control's own message comes before it.
+ * The author's words for one rule: <span data-part="message" data-match="valueMissing">Enter your work email</span>, a child of the field, never drawn itself. data-match is a key of the
+ * control's ValidityState. Where the control's own message would show, the first of them in the document whose rule is broken is shown in its place (its text; an empty one is
+ * passed over). `error` and a setCustomValidity() text come before the words; only a part with data-match="customError" speaks for a custom text, and it comes before `error` too.
  * The control is found by what it is: the first native input (not hidden), select or textarea inside, or the first
  * form-associated element that is not a ui-button (ui-checkbox, ui-switch, ui-radio-group, a kit text control).
  * layout puts the label above the control (stacked), beside it (inline) or out of sight (hidden: it still names
@@ -94,6 +97,16 @@ export class UIField extends UIElement {
     return told ? control.validationMessage || '' : '';
   }
 
+  /** The author's words for a rule the control breaks, or null: while a custom message is set, only the part for customError speaks. @param {any} control @returns {{ text: string, custom: boolean } | null} */
+  #words(control) {
+    const broken = control.validity;
+    for (const part of this.querySelectorAll(':scope > [data-part="message"][data-match]')) {
+      const key = part.getAttribute('data-match') ?? '', text = (part.textContent ?? '').replace(/\s+/g, ' ').trim();
+      if (text && broken?.[key] === true && (key === 'customError' || !broken.customError)) return { text, custom: key === 'customError' };
+    }
+    return null;
+  }
+
   /** Draws one control as invalid for this field's `error`, and the one drawn before it, if another, as it was. @param {any} control The control, or null for none. */
   #mark(control) {
     const before = this.#marked;
@@ -137,6 +150,11 @@ export class UIField extends UIElement {
     this.listen(this, 'invalid', later, { capture: true });
     this.listen(this.ownerDocument, 'reset', later, { capture: true });
     this.observe(this, { childList: true, subtree: true }, later);
+    // The author's words changed, or their rule, or a child became such a part. Not the text typed in a control, nor the help this writes.
+    this.observe(this, { subtree: true, characterData: true, attributes: true, attributeFilter: ['data-match', 'data-part'] }, (records) => {
+      const ours = (/** @type {Node | null} */ n) => { while (n && n.parentNode !== this) n = n.parentNode; return n instanceof Element && n.getAttribute('data-part') === 'message'; };
+      if (records.some((r) => (r.type === 'attributes' ? r.target.parentNode === this : ours(r.target)))) later();
+    });
 
     // The connection's end: a control the page keeps when its field goes is not left drawn as invalid. A reconnect marks it again.
     this.effect(() => () => this.#mark(null));
@@ -156,14 +174,16 @@ export class UIField extends UIElement {
       if (text && label) { if (label.textContent !== text) label.textContent = text; label.hidden = false; }
       else if (label?.hasAttribute('data-created')) /** @type {HTMLElement} */ (label).hidden = true;
 
-      const error = this.#error(control) || this.error;
+      // The control's own message, else the page's error; the author's words stand in for the first, and give way to the second.
+      const own = this.#error(control), words = own ? this.#words(control) : null;
+      const error = words ? (!words.custom && this.error) || words.text : own || this.error;
       this.#mark(this.error ? control : null);
       const said = error || this.help;
       const help = said ? this.ensurePart('help') : /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="help"]'));
       if (help) {
         if (!help.hasAttribute('data-created') && !this.#said.has(help)) this.#said.set(help, help.textContent ?? '');
-        const own = help.hasAttribute('data-created') ? this.help : this.#said.get(help) ?? '';
-        const next = error || own;
+        const plain = help.hasAttribute('data-created') ? this.help : this.#said.get(help) ?? '';
+        const next = error || plain;
         if (help.textContent !== next) help.textContent = next;
         help.hidden = !next;
       }

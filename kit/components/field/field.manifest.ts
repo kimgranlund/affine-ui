@@ -18,7 +18,7 @@ export default defineComponent({
   props: [
     { name: "label", type: "string", default: "", note: "The label text. Without it and without a label part the field has no name for its control.", purpose: "content" },
     { name: "help", type: "string", default: "", note: "The help text under the control. While the control is invalid and the person has been told, its message is shown in its place.", purpose: "content" },
-    { name: "error", type: "string", default: "", note: "A message the page knows and the control cannot: the server's \"That email is already taken\", or an error state in a design. It takes the help's place in the critical colour, from the start; the control is announced as invalid, and drawn so where its stylesheet draws that state (a text control, a select; not a checkbox or a switch). It changes no validity and blocks no submit; take it away when it no longer holds. The control's own message comes before it.", purpose: "content" },
+    { name: "error", type: "string", default: "", note: "A message the page knows and the control cannot: the server's \"That email is already taken\", or an error state in a design. It takes the help's place in the critical colour, from the start; the control is announced as invalid, and drawn so where its stylesheet draws that state (a text control, a select; not a checkbox or a switch). It changes no validity and blocks no submit; take it away when it no longer holds. The control's own message comes before it, unless you wrote words for the broken rule (the message part): then this wins.", purpose: "content" },
     { name: "layout", type: "enum", default: "auto", values: ["auto", "stacked", "inline", "hidden"], note: "Label above, beside, or out of sight. auto takes the layout of the ui-field-group around it, else stacked.", purpose: "config", valueNotes: {
       auto: "The default: the field takes the layout of the ui-field-group around it, else stacked. Leaving the attribute out does the same.",
       stacked: "A label above its control: the usual form, and the one for a long label or a narrow space.",
@@ -29,10 +29,11 @@ export default defineComponent({
   children: [
     { part: "label", by: "element", what: "A label element with the label text, before the control. An author may write their own instead.", accepts: ["text"] },
     { part: "", by: "author", what: "One form control. Or, with no label, a row of actions: in the inline layout it lines up with the controls.", accepts: ["form-control", "input", "select", "textarea", "action", "group"], count: "many" },
+    { part: "message", by: "author", what: "Optional, any number: your words for one broken rule, in place of the browser's. A span marked data-part=\"message\" with data-match, a key of the control's ValidityState: valueMissing, typeMismatch, patternMismatch, tooShort, tooLong, rangeUnderflow, rangeOverflow, stepMismatch, badInput or customError. It is never drawn itself: its text is shown in the help's place when the control's message would be.", accepts: ["text"], repeats: true },
     { part: "help", by: "element", what: "The help text, after the control, aria-live. An author may write their own instead.", accepts: ["text"] },
   ],
   effects: [
-    { on: "form-control", does: "Names the control with its label and describes it with its help; while the control is invalid and the person has been told, shows its validation message in place of the help; while the field has an error, draws and announces the control as invalid" },
+    { on: "form-control", does: "Names the control with its label and describes it with its help; while the control is invalid and the person has been told, shows its validation message, or your words for the broken rule, in place of the help; while the field has an error, draws and announces the control as invalid" },
   ],
   events: [],
   states: [
@@ -63,6 +64,7 @@ export default defineComponent({
     { title: "A hidden label: the placeholder says what goes in, the label still names the control", markup: "<ui-field label=\"Search\" layout=\"hidden\"><ui-input name=\"q\" placeholder=\"Search\"></ui-input></ui-field>" },
     { title: "A hidden label with a leading icon: the label names the control, the icon only shows what goes in and is hidden from assistive technology", markup: "<ui-field label=\"Work email\" layout=\"hidden\"><ui-input name=\"email\" type=\"email\" placeholder=\"Work email\"><ui-icon name=\"envelope-simple\"></ui-icon></ui-input></ui-field>" },
     { title: "An error the page knows: the server refused the value", markup: "<ui-field label=\"Work email\" error=\"That email is already taken. Sign in instead, or use another.\"><ui-input name=\"email\" type=\"email\" value=\"kim@example.com\"></ui-input></ui-field>" },
+    { title: "Your own words for each rule", markup: "<ui-field label=\"Work email\"><ui-input name=\"email\" type=\"email\" required></ui-input><span data-part=\"message\" data-match=\"valueMissing\">Enter your work email.</span><span data-part=\"message\" data-match=\"typeMismatch\">Enter an address with an @, like kim@example.com.</span></ui-field>" },
     { title: "An inline label", markup: "<ui-field label=\"Display name\" layout=\"inline\"><ui-input name=\"display\"></ui-input></ui-field>" },
   ],
   rules: [
@@ -80,6 +82,7 @@ export default defineComponent({
     "Hidden: the label is clipped, not removed, so it still names the control. Give the control a placeholder or a leading icon. Suited to short, familiar forms.",
     "The label's for: written only when the label has none, and changed only while it still holds the value the field wrote, so it follows the current control; a for the author wrote is never touched, wherever it points. A control the field gave an aria-labelledby loses it when the field names another.",
     "A field waits once per connection for each element that is not defined yet, so an element whose upgrade failed does not keep it looking again; it names the control that worked. `settled` does not wait for an element that is not defined yet.",
+    "Your words for a rule (the message part) change only what is said, not when: they show once the person has been told, and the help part, which is a live region and describes the control, holds them. Of several that match, the first in the document is shown; an empty one is passed over. Only their text is read. A message the page knows is more exact, so it wins: `error`, and the text of setCustomValidity(), are shown and not your words, except that a part with data-match=\"customError\" is shown for a setCustomValidity() text, before `error` too. A rule you wrote no words for keeps the browser's. Parts added, removed or changed while the message shows are followed. The bubble a browser shows at a failed submit, where the page lets it, keeps the control's own message.",
     "It never replaces an aria-label, aria-labelledby or aria-describedby the author wrote, nor an aria-invalid on a native control.",
     "Before the script runs, its label and help are drawn from their attributes, at the size the parts take; an error is drawn in the help's place.",
   ],

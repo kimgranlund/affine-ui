@@ -619,7 +619,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
       for (const x of partsOf(n, c)) {
         const part = attr(x, 'data-part'), decl = c.children.find((ch) => ch.part === part && part !== '');
         if (!decl) err('unknown-part', x, `data-part="${part}" is not a part of ${n.tag}${c.children.some((ch) => ch.part) ? ` (its parts: ${c.children.filter((ch) => ch.part).map((ch) => ch.part).join(', ')})` : ''}`);
-        else if (seen.has(part)) err('part-twice', x, `${n.tag} has two data-part="${part}"`);
+        else if (seen.has(part) && !decl.repeats) err('part-twice', x, `${n.tag} has two data-part="${part}"`);
         seen.set(part, x);
         if (created(x) && decl?.by !== 'element') err('created-part', x, `${n.tag} created data-part="${part}", which its manifest does not declare by "element"`);
       }
