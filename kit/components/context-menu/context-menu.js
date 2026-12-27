@@ -66,7 +66,8 @@ export class UIContextMenu extends UIElement {
 
   /** @param {HTMLElement} menu @param {number} id */
   #taking(menu, id) {
-    // Captured by the menu, the release is on it, not outside it: no light dismiss. A pointer the browser does not hold refuses.
+    // Captured by the menu, the release is on it, not outside it: no light dismiss. The suite's pointer needs this; a held CDP touch in Chromium stayed open without it too.
+    // A pointer the browser does not hold refuses.
     try { menu.setPointerCapture(id); } catch {}
     this.#taken?.abort();
     const taken = this.#taken = new AbortController(), on = { capture: true, signal: taken.signal };
