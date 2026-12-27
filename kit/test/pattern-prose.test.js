@@ -1,6 +1,6 @@
 // Tests of the prose pattern (kit/patterns/prose), the chat plan's step 9 (L-355).
 // A test loads its own CSS: kit/test/index.html links components only. The container is always wider than the content where a rule's width matters.
-import { color, drive, eq, test, mount, ringCuts, ringOf } from './harness.js';
+import { color, drive, eq, test, mount, pageSheets, ringCuts, ringOf } from './harness.js';
 
 for (const href of ['../patterns/code/code.css', '../patterns/table/table.css', '../patterns/prose/prose.css']) {
   await new Promise((resolve, reject) => {
@@ -186,4 +186,28 @@ await test('pattern-prose: a public property set on an ancestor reaches it', asy
   await mount(`<div class="scope" style="font-size:14px;--pattern-prose-gap:30px;--pattern-prose-list-indent:50px"><div id="w" style="width:900px">${doc()}</div></div>`);
   near(R('h3').top - R('p1').bottom, T('--levels-section-gap'), 'the section gap is its own');
   near(R('ul').top - R('p2').bottom, 30, 'gap'); near(R('l1').left - R('pr').left, 50, 'indent');
+});
+
+// Every length with no token file is what the tokens make it at 16px (kit/patterns/CONTEXT.md, 6), in a heading of each rank too: an em there is the heading's own.
+await test('pattern-prose: with no token file, at 16px, a heading of each rank has the sizes, the gaps and the code it has with them', async () => {
+  const ranks = [1, 2, 3, 4, 5, 6];
+  const h = (n) => `<h${n}>H <code>c</code></h${n}>`;
+  const body = `<div class="prose"><p>a</p>${ranks.map(h).join('')}<blockquote><p>a</p>${ranks.map(h).join('')}</blockquote><ul><li><p>a</p>${ranks.map(h).join('')}</li></ul></div>`;
+  const read = async (sheets) => {
+    const frame = await mount('<iframe style="width:800px;height:600px"></iframe>');
+    await new Promise((resolve) => { frame.addEventListener('load', resolve, { once: true }); frame.srcdoc = `<!doctype html><html style="font-size:16px">${sheets}<body class="scope" style="font-size:16px">${body}`; });
+    const css = (el, ...props) => props.map((p) => Math.round(parseFloat(frame.contentWindow.getComputedStyle(el)[p]) * 1000) / 1000);
+    return [...frame.contentDocument.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((el) => [el.parentElement.localName, el.localName, ...css(el, 'fontSize', 'lineHeight', 'marginTop'), ...css(el.firstElementChild, 'fontSize', 'paddingLeft', 'borderTopLeftRadius')]);
+  };
+  const own = `<link rel="stylesheet" href="${new URL('../patterns/prose/prose.css', import.meta.url).href}">`;
+  const bare = await read(own), full = await read(pageSheets());
+  eq(bare.length, 18, 'every heading is read');
+  eq(full[0].slice(2, 4), [22, 30], 'with the tokens: rank 1 is 22px on a line of 30');
+  eq(bare, full, 'with no token file');
+});
+
+await test('pattern-prose: a centred column is centred, and a paragraph after an item\'s text is an item gap under it', async () => {
+  await mount(markup(14, '<div id="pr" class="prose"><table class="table"><thead><tr><th scope="col">a</th><th id="ch" data-align="center" scope="col">b</th></tr></thead><tbody><tr><td id="c0">1</td><td id="c1" data-align="center">2</td></tr></tbody></table><ul><li><p id="i1">a</p><p id="i2">b</p></li></ul></div>'));
+  eq(['c0', 'ch', 'c1'].map((id) => getComputedStyle($(id)).textAlign === 'center'), [false, true, true], 'only the marked cells');
+  near(R('i2').top - R('i1').bottom, T('--control-margin'), 'the paragraph');
 });

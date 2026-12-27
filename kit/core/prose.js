@@ -295,13 +295,13 @@ function safeHref(raw) {
 }
 /** `<scheme:address>` or `<a@b.c>`; a `<` ends the reading, so many of them cost no more than their length. */
 const ANGLE = /<(?:([a-z][a-z0-9+.-]{1,31}:[^\s<>]+)|([\w.+-]+@[\w-]+(?:\.[\w-]+)+))>/iy;
-/** A bare address to its end: white space, `<` or a square bracket (so a link's text or destination is never swallowed). */
-const BARE = /https?:\/\/[\p{L}\p{N}][^\s<[\]]*/iuy;
-/** The length of a bare address without what a sentence puts after it: marks, and a `)` the address did not open. @param {string} s */
+/** A bare address to its end: white space, `<`, a backtick or a square bracket (so code, and a link's text or destination, is never swallowed). */
+const BARE = /https?:\/\/[\p{L}\p{N}][^\s<[\]`]*/iuy;
+/** The length of a bare address without what a sentence puts after it: marks, an entity (`&lt;`), a backslash, and a `)` the address did not open. @param {string} s */
 function bareEnd(s) {
   let open = 0, n = s.length;
   for (const c of s) if (c === '(') open++; else if (c === ')') open--;
-  for (; n > 0; n--) { const c = s[n - 1]; if (c === ')' && open < 0) open++; else if (!'?!.,:;*_~\'"`'.includes(c)) break; }
+  for (; n > 0; n--) { const c = s[n - 1]; if (c === ')' && open < 0) open++; else if (c === ';') { let k = n - 1; while (k > 0 && n - k < 34 && /[a-z0-9]/i.test(s[k - 1])) k--; if (k < n - 1 && s[k - 1] === '&') n = k; } else if (!'?!.,:*_~\'"\\'.includes(c)) break; }
   return n;
 }
 /** @param {string} s @param {number} i @param {number} lim */
@@ -463,7 +463,7 @@ function parseInline(text) {
       // Read only at the start of a word, and once: past an address that is refused, so a long one costs its length and no more.
       const cb = before(text, p);
       BARE.lastIndex = p;
-      const e = cb !== -1 && /[\p{L}\p{N}_]/u.test(String.fromCodePoint(cb)) ? null : BARE.exec(text);
+      const e = cb !== -1 && /[\p{L}\p{N}]/u.test(String.fromCodePoint(cb)) ? null : BARE.exec(text);
       if (!e) { i = p + m[0].length; continue; }
       const end = p + bareEnd(e[0]), dest = text.slice(p, end);
       i = addAddress(p, end, dest, dest) ? end : p + e[0].length;
@@ -474,7 +474,7 @@ function parseInline(text) {
       const cb = before(text, p), ca = after(text, e);
       const wb = isSpace(cb), wa = isSpace(ca), pb = isPunct(cb), pa = isPunct(ca);
       const left = !wa && (!pa || wb || pb), right = !wb && (!pb || wa || pa);
-      const open = ch === '*' ? left : left && (!right || pb), close = ch === '*' ? right : right && (!left || pa);
+      const open = ch === '_' ? left && (!right || pb) : left, close = ch === '_' ? right && (!left || pa) : right;
       if (!open && !close) { i = e; continue; }
       flush(p);
       const node = addText(text.slice(p, e));
@@ -598,7 +598,9 @@ function blockNode(b, ctx) {
             li.appendChild(mark);
             text = text.slice(task[0].length);
           }
-          inline(li, text); kids = kids.slice(1);
+          // text followed by a block that a gap alone sets apart is a paragraph of its own (a task's mark is that first element already)
+          const loose = !task && ['p', 'h', 'hr'].includes(kids[1]?.t), first = loose ? li.appendChild(el('p')) : li;
+          inline(first, text); kids = kids.slice(1);
         }
         for (const k of kids) li.appendChild(blockNode(k, ctx));
         e.appendChild(li);

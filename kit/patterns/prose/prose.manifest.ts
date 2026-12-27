@@ -45,7 +45,7 @@ export default definePattern({
     { name: "--pattern-prose-heading-weight", default: "600", note: "The weight of the type roles' headings." },
     { name: "--pattern-prose-strong-weight", default: "600" },
     { name: "--pattern-prose-list-indent", default: "var(--control-slot, 1.5em)", note: "A list's text starts one slot in, S: the room an icon takes in a row, so a bullet or number takes the room an icon would. It is not the text edge, 2M (D112), which at 10px text is 2px and cannot hold a marker. A pick, not confirmed. A nested list is indented once more." },
-    { name: "--pattern-prose-item-gap", default: "var(--control-margin, 0.4375em)", note: "Between list items, and between the blocks inside one." },
+    { name: "--pattern-prose-item-gap", default: "var(--control-margin, 0.4375em)", note: "Between list items, and between the blocks inside one; an item's text that a paragraph, a heading or a rule follows is a p." },
     { name: "--pattern-prose-quote-padding", default: "calc(var(--control-text-edge, 0.875em) - var(--control-border, 1px))", note: "A quote's text starts at the text edge, 2M (D112): its rule and this." },
     { name: "--pattern-prose-border-width", default: "var(--control-border, 1px)", note: "A quote's rule and a horizontal rule." },
     { name: "--pattern-prose-border-color", default: "var(--color-line, gainsboro)" },
