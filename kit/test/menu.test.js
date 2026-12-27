@@ -838,6 +838,24 @@ await test('ui-menu align="end": its inline end is its trigger\'s, ltr and rtl, 
     eq(Math.abs(end(m) - end($('t'))) > 1, true, `${dir}: start again while open`);
     m.open = false;
     if (dir === 'rtl') {
+      // Flush at the right edge, then start again while open: the mark is read again, or it would jump to the left edge.
+      await mount(ending(dir, 'top:60px;right:4px'));
+      m = await up();
+      eq(m.matches(':state(flush)'), true, 'rtl at the right edge: ending at the trigger\'s left would cross it, flush');
+      m.align = 'start'; await frames();
+      near(r(m).right, r($('t')).right, 'rtl: start at start');
+      eq(m.matches(':state(flush)'), false, 'rtl: no longer flush');
+      m.open = false;
+      // Flush by its own rule, with no fallback in use: a submenu is placed from where it is (WebKit places it from the base place otherwise).
+      await mount(ending(dir, 'top:60px;right:4px').replace('>Paste</ui-menu-item>', '>Paste<ui-menu id="sub"><ui-menu-item>As plain text</ui-menu-item></ui-menu></ui-menu-item>'));
+      m = await up();
+      const item = $('sub').parentElement;
+      item.focus();
+      await press('ArrowLeft');
+      await settle($('t').parentElement); await frames();
+      const gap = parseFloat(getComputedStyle(m).paddingRight) + parseFloat(getComputedStyle(m).borderRightWidth);
+      near(r($('sub')).right, r(item).left - gap, 'the submenu stands beside its item');
+      m.open = false;
       await mount(ending(dir, `top:${Math.round(vh / 2) - 20}px;right:4px`));
       $('m').insertAdjacentHTML('beforeend', '<ui-menu-item>More</ui-menu-item>'.repeat(60));
       m = await up();

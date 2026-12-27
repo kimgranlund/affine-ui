@@ -506,6 +506,10 @@ await test('ui-popover align="end": against the anchor, capped where it fits nei
       p = await opened();
       eq([p.matches(':state(capped)'), p.matches(':state(capped-flush)')], [true, true], 'rtl capped at the right edge: flush');
       near(r(p).right, document.documentElement.clientWidth, 'rtl: flush with the right edge');
+      // Start again while open: the room is read again, or the flush mark would put it at the left edge.
+      p.align = 'start'; await calm(p); await frames();
+      near(r(p).right, r($('t')).right, 'rtl: start at start');
+      eq(p.matches(':state(capped-flush)'), false, 'rtl: no longer flush');
     }
     // Moved while open: the end stays with the trigger's.
     await mount(ended(dir, 'top:100px;left:400px'));
