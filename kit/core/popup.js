@@ -69,7 +69,7 @@
  *     closes it once the trigger has left it); pressShuts (a press of the trigger, a pointer's or a key's click, drops a pending open, hides it and keeps it
  *     shut: under the pointer until the pointer is seen outside the trigger and enters it again, and for the focus it had or got by the press until focus has left
  *     and come back. That focus then holds nothing open either. A pointer that a modal dialog or another cover takes off the trigger and gives back in the same place has not left, nor has the
- *     focus of a window that lost its own). hide(left) is told whether the pointer or the focus left it (true), not a press or a trigger that is gone.
+ *     focus of a window that lost its own; a touch shuts nothing). After a mouse's or a pen's press, focus that comes back by a script or a dialog opens nothing either, until a key moves it there or the pointer enters again. hide(left) is told whether the pointer or the focus left it (true), not a press or a trigger that is gone.
  *   - The pointer resting on the trigger for delay() starts a timer, and show() runs when it ends if the pointer is still
  *     over, the trigger and popup are connected, and no open modal dialog (topModal) lacks the popup. Focus on the trigger
  *     shows it at once, unless skipFocus() says no or a pointer press on the trigger gave it (pressedIn, change.js: it waits
@@ -368,6 +368,14 @@ export function hoverIntent(popup, trigger, { delay, isOpen, show, hide, popupHo
   /** Shut by a press (pressShuts): for the pointer, while this listens for it outside the trigger; for the focus the press had or gave. @type {AbortController | null} */
   let pressed = null;
   let focusShut = false;
+  /** Whether the trigger's last press was a finger's: pressShuts leaves a touch alone, since a tap is the only hover a touch screen has. */
+  let touched = false;
+  /** Shut by a mouse's or a pen's press: focus that comes back to the trigger opens nothing (a dialog the press opened gives it back), until a key moves the focus there or the pointer enters again. While it lasts
+   *  this listens for the keys. @type {AbortController | null} */
+  let byPointer = null;
+  /** Whether a key that moves the focus is down: any but Escape, Enter and Space, which close and press things. */
+  let moving = false;
+  const forget = () => { byPointer?.abort(); byPointer = null; moving = false; };
   const holds = () => { const a = doc.activeElement; return !focusShut && !!a && (trigger.contains(a) || (popupHoldsFocus && popup.contains(a))); };
   const later = () => {
     cancel();
@@ -395,12 +403,22 @@ export function hoverIntent(popup, trigger, { delay, isOpen, show, hide, popupHo
     /** The pointer is outside the trigger's box: it has left, so its next entry opens again. @param {PointerEvent} e */
     const seen = (e) => {
       const b = trigger.getBoundingClientRect();
-      if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) { pressed?.abort(); pressed = null; }
+      if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) { pressed?.abort(); pressed = null; } else return;
+      if (!inZone(popup, trigger, e.clientX, e.clientY)) over = false; // a cover over the trigger took its leave while the pointer was still in the box
     };
     /** @param {Event} e A key's click with the pointer elsewhere leaves nothing for the pointer to leave. */
     const shut = (e) => {
+      if (e.type === 'pointerdown') touched = /** @type {PointerEvent} */ (e).pointerType === 'touch';
+      // A key's click, and a script's, has detail 0: no finger made it, whatever pressed last.
+      if (touched && (e.type === 'pointerdown' || /** @type {MouseEvent} */ (e).detail > 0)) return;
       cancel();
       focusShut = trigger.contains(doc.activeElement);
+      if (e.type === 'pointerdown' && !byPointer) {
+        byPointer = new AbortController();
+        const keys = { capture: true, signal: byPointer.signal };
+        doc.addEventListener('keydown', (k) => { moving = !['Escape', 'Enter', ' '].includes(k.key); }, keys);
+        doc.addEventListener('keyup', () => { moving = false; }, keys);
+      } else if (e.type === 'click' && /** @type {MouseEvent} */ (e).detail === 0) forget(); // a key's press since: the focus is where the person works
       if (!pressed && (e.type === 'pointerdown' || trigger.matches(':hover'))) {
         pressed = new AbortController();
         const away = { capture: true, signal: pressed.signal };
@@ -418,12 +436,13 @@ export function hoverIntent(popup, trigger, { delay, isOpen, show, hide, popupHo
       if (!(to instanceof Node && trigger.contains(to)) && !trigger.contains(doc.activeElement)) focusShut = false;
     }, on);
   }
-  trigger.addEventListener('pointerenter', () => { over = true; if (!pressed) later(); }, on);
+  trigger.addEventListener('pointerenter', (e) => { over = true; if (!pressed || e.pointerType === 'touch') { forget(); later(); } }, on);
   trigger.addEventListener('pointerleave', leave, on);
   popup.addEventListener('pointerenter', () => { over = true; }, on);
   popup.addEventListener('pointerleave', leave, on);
   trigger.addEventListener('focusin', () => {
-    if (pressShuts && pressedIn(trigger)) focusShut = true;
+    if (pressShuts && !touched && pressedIn(trigger)) focusShut = true;
+    if (byPointer) { if (moving) forget(); else focusShut = true; }
     if (focusShut || skipFocus?.() || pressedIn(trigger)) return;
     cancel();
     show();
@@ -449,6 +468,6 @@ export function hoverIntent(popup, trigger, { delay, isOpen, show, hide, popupHo
       return () => away.abort();
     },
     reset() { cancel(); over = false; },
-    stop() { off.abort(); following?.abort(); pressed?.abort(); cancel(); },
+    stop() { off.abort(); following?.abort(); pressed?.abort(); forget(); cancel(); },
   };
 }

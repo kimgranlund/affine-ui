@@ -507,24 +507,32 @@ await test('ui-tooltip: Enter and Space on its trigger close it and it stays clo
   eq(shape(p), OPEN, 'focus left and came back: open');
 });
 
-await test('ui-tooltip: a modal dialog its trigger opens and Escape closes, the pointer still where it pressed: the resting pointer does not open it again; the focus the dialog gives back does', async () => {
-  await mount(pair('<dialog id="d" style="position:fixed;inset:0;margin:0;width:100%;height:100%">Over all of it<button id="in">Close</button></dialog>'));
-  const p = $('pa'), a = $('a'), at = over(a); await away();
-  a.addEventListener('click', () => { a.blur(); $('d').showModal(); }); // blurred, so the dialog gives no focus back: focus that comes back opens it
-  await drive([{ click: at }]);
-  eq($('d').open, true, 'the dialog covers the trigger');
-  await wait(50); $('d').close(); await move(at[0] + 1, at[1]); await rest(p); await wait(50);
-  eq(shape(p), SHUT, 'the pointer never left the trigger\'s box');
-  await away(); await move(...at); await rest(p);
-  eq(shape(p), OPEN, 'left and back: open'); await away();
-  // Not blurred first: the dialog hands the focus back to the trigger, which is focus that left and came back.
-  await mount(pair('<dialog id="d" style="position:fixed;inset:0;margin:0;width:100%;height:100%">Over all of it<button id="in">Close</button></dialog>'));
-  const q = $('pa'), b = $('a'), to = over(b); q.delay = 5000; await away();
-  b.addEventListener('click', () => $('d').showModal());
-  await drive([{ click: to }]); await calm(q);
-  eq([$('d').open, shape(q)], [true, SHUT], 'pressed, the dialog open: shut');
-  $('d').close(); await calm(q);
-  eq([document.activeElement === b, shape(q)], [true, OPEN], 'the focus given back: open, with no delay'); await away();
+const OVER_ALL = '<dialog id="d" style="position:fixed;inset:0;margin:0;width:100%;height:100%"><form method="dialog"><button id="in" style="position:fixed;top:400px;left:400px">Close</button></form></dialog>';
+for (const how of ['its button', 'Escape']) for (const rests of how === 'Escape' ? [false, true] : [false]) await test(`ui-tooltip: a dialog a click on its trigger opened, closed by ${how}, gives the focus back and the tooltip stays shut, the pointer ${rests ? 'still where it pressed' : 'elsewhere'}; a key that moves the focus there opens it, and so does the pointer`, async () => {
+  await mount(pair(OVER_ALL)); const p = $('pa'), a = $('a'), d = $('d'), at = over(a); await away();
+  a.addEventListener('click', () => { a.focus(); d.showModal(); }); // focused here: WebKit gives a button none on a click, and the dialog gives back what had it
+  const round = async () => {
+    await drive([{ click: at }]); await calm(p); eq([d.open, shape(p)], [true, SHUT], 'pressed, the dialog open');
+    if (!rests) await away();
+    await press('Tab'); // a key that moves the focus inside the dialog is none that brings it back
+    if (how === 'Escape') await press('Escape'); else await drive([{ click: over($('in')) }]);
+    await until(() => !d.open); await rest(p); eq([d.open, document.activeElement === a, shape(p)], [false, true, SHUT], 'closed: the focus is back, the tooltip shut');
+  };
+  await round();
+  if (rests) await move(at[0] + 1, at[1]), await rest(p), eq(shape(p), SHUT, 'the resting pointer moves a little: shut');
+  await away(); await press('Tab'); await press('Shift+Tab'); await calm(p);
+  eq([document.activeElement === a, shape(p)], [true, OPEN], 'Tab away and back: open');
+  document.activeElement.blur(); await calm(p); eq(shape(p), SHUT, 'left');
+  await round(); await away(); await move(...at); await rest(p); eq(shape(p), OPEN, 'the pointer over it again: open');
+  document.activeElement.blur(); await away(); await calm(p); eq(shape(p), SHUT, 'left again'); a.focus(); await calm(p);
+  eq(shape(p), OPEN, 'after that a script\'s focus opens it, as ever'); a.blur(); await away();
+});
+await test('ui-tooltip: a dialog Enter on its trigger opened gives the focus back and the tooltip opens; focus given by a script to another trigger opens that one, whatever was pressed', async () => {
+  await mount(pair(OVER_ALL)); const p = $('pa'), a = $('a'), d = $('d'); await away(); a.addEventListener('click', () => d.showModal());
+  $('b0').focus(); await press('Tab'); eq([document.activeElement === a, shape(p)], [true, OPEN], 'Tab');
+  await press('Enter'); await calm(p); eq([d.open, shape(p)], [true, SHUT], 'Enter'); await press('Escape'); await until(() => !d.open); await calm(p);
+  eq([document.activeElement === a, shape(p)], [true, OPEN], 'given back: open'); a.blur(); await calm(p);
+  await drive([{ click: over(a) }]); await away(); d.close(); a.blur(); $('b').focus(); await calm($('pb')); eq(shape($('pb')), OPEN, 'another trigger'); $('b').blur();
 });
 
 await test('ui-tooltip: from one trigger to the next within 300 ms the next opens with no delay, in both directions; later, or back on the same one, it waits', async () => {
