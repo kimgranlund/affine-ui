@@ -211,7 +211,8 @@ function negativeMarginProblems(files) {
   return problems;
 }
 
-/** What is wrong with a layer stylesheet's shape: a rule outside `@layer kit`, a selector that does not start at `start`, a px above 2 (any case). Comments are stripped first. */
+/** What is wrong with a layer stylesheet's shape: a rule outside `@layer kit`, a selector that does not start at `start`, a px above 2 (any case). Comments are stripped first.
+ *  One selector may start at the root: `:root:has(<start>:modal)`, the page behind an open modal, whose overflow only the root holds. */
 function sheetShapeProblems(file, raw, start) {
   const text = stripComments(raw), problems = [];
   let depth = 0, prelude = '';
@@ -222,7 +223,7 @@ function sheetShapeProblems(file, raw, start) {
     else prelude += ch;
   }
   if (prelude.trim()) problems.push(`${file}: \`${squash(prelude).slice(0, 40)}\` is outside @layer kit`);
-  const startsHere = (sel) => sel.startsWith(start) && !/^[\w-]/.test(sel.slice(start.length));
+  const startsHere = (sel) => sel === `:root:has(${start}:modal)` || sel.startsWith(start) && !/^[\w-]/.test(sel.slice(start.length));
   for (const r of cssRules(text)) {
     if (/^(from|to|[\d.]+%)(\s*,\s*(from|to|[\d.]+%))*$/i.test(r.selector)) continue; // a keyframe
     const parts = []; let d = 0, s = 0;

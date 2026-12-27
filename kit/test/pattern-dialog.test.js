@@ -443,3 +443,35 @@ await test('openDialog: a click that opens a dialog whose first control is a req
   d.close();
   await within(p);
 });
+
+// The page behind an open modal does not scroll (Kim, 2026-12-27: close the gaps to Radix). The suite's engines draw overlay scrollbars, which take no room, so what a classic one leaves is read as the
+// computed gutter; its width was measured once in a Chromium started with classic bars (785px before, while open and after, in a window of 800).
+for (const kind of ['dialog', 'drawer']) await test(`pattern ${kind}: while it is open as a modal the page behind it does not scroll and keeps its place, its own content still scrolls, and closed the page scrolls again; not modal, the page scrolls on`, async () => {
+  await mount(`<div class="scope" style="font-size:14px"><div style="height:4000px" id="tall"></div><dialog class="${kind}" id="d" aria-label="Long"><div id="in" tabindex="0" style="height:120px;overflow:auto"><div style="height:900px">Long</div></div></dialog></div>`);
+  const root = document.documentElement, d = $('d'), at = () => Math.round(scrollY), lock = () => { const s = getComputedStyle(root); return [s.overflowY, s.scrollbarGutter]; };
+  try {
+    scrollTo(0, 300);
+    eq([at(), lock()], [300, ['visible', 'auto']], 'scrolled, before it opens');
+    d.focus(); let p = openDialog(d, { modal: false }); await settled();
+    eq([d.open, lock()], [true, ['visible', 'auto']], 'not modal: the page is not locked');
+    d.close(); await within(p); scrollTo(0, 300);
+    p = openDialog(d); await settled();
+    const width = $('tall').getBoundingClientRect().width;
+    eq([d.matches(':modal'), lock(), at()], [true, ['hidden', 'stable'], 300], 'modal: locked, its place kept, the bar\'s room kept');
+    d.setAttribute('tabindex', '-1'); d.focus();
+    await press('PageDown', 'End'); await until(() => at() !== 300, 400);
+    eq(at(), 300, 'keys on the dialog do not scroll the page');
+    $('in').focus(); await press('End');
+    eq([await until(() => $('in').scrollTop > 0), at()], [true, 300], 'its own content scrolls, the page does not');
+    d.close(); await within(p);
+    eq([lock(), at(), $('tall').getBoundingClientRect().width], [['visible', 'auto'], 300, width], 'closed: the page where it was, free, and no narrower or wider');
+  } finally { if (d.open) d.close(); scrollTo(0, 0); }
+});
+
+await test('pattern dialog: with two modals open the page stays locked until the last one closes; a modal of the page\'s own class locks nothing', async () => {
+  await mount('<dialog class="dialog" id="a" aria-label="A">A</dialog><dialog class="drawer" id="b" aria-label="B">B</dialog><dialog id="own" aria-label="Own">Own</dialog>');
+  const locked = () => getComputedStyle(document.documentElement).overflowY === 'hidden';
+  $('own').showModal(); eq(locked(), false, 'a dialog without the class'); $('own').close();
+  $('a').showModal(); $('b').showModal(); eq(locked(), true, 'both');
+  $('a').close(); eq(locked(), true, 'the first closed'); $('b').close(); eq(locked(), false, 'both closed');
+});
