@@ -20,6 +20,7 @@ export default definePattern({
   tokens: [],
   colors: [],
   properties: [
+    { name: "--pattern-scroller-scrollbar-width", default: "auto", note: "The box's scrollbar, a keyword of scrollbar-width: thin for a narrow one where the platform has one. The browser draws it, in the colours of the color-scheme in force. Not none: a mouse then has nothing to drag." },
     { name: "--pattern-scroller-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)", note: "The ring of the box while it has keyboard focus." },
     { name: "--pattern-scroller-focus-offset", default: "0px" },
   ],

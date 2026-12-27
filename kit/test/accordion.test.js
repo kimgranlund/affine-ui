@@ -124,3 +124,20 @@ await test('ui-accordion: hidden, it draws nothing', async () => {
   el.hidden = true;
   eq([el.getBoundingClientRect().height, getComputedStyle(el).display], [0, 'none'], 'hidden: display none');
 });
+
+await test('ui-accordion: Down, Up, Home and End move the focus between its own enabled, drawn summaries, stop at the ends, open nothing and scroll nothing; each summary stays a Tab stop', async () => {
+  const el = await mount('<div><ui-accordion id="acc">' + member('One') + member('Two').replace('<ui-disclosure>', '<ui-disclosure disabled>') + member('Three', true, `<input id="in" aria-label="In"><ui-accordion>${member('Inner A')}${member('Inner B')}</ui-accordion>`) + member('Four').replace('<ui-disclosure>', '<ui-disclosure hidden>')
+    + '<ui-disclosure><button data-part="summary">Five</button><div data-part="panel">Five</div></ui-disclosure></ui-accordion><div style="height:3000px"></div></div>');
+  const acc = el.querySelector('#acc'), m = members(acc), s = m.map(summaryOf), log = hear(acc), at = () => { const t = document.activeElement; return t?.matches('[data-part="summary"]') ? t.textContent : t?.id; };
+  scrollTo(0, 0); s[0].focus();
+  const walk = []; for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'End', 'Home']) { await press(key); walk.push(at()); }
+  eq(walk, ['Three', 'Five', 'Five', 'Three', 'One', 'One', 'Five', 'One'], 'past the disabled and the hidden, stopping at the ends');
+  eq([opens(acc), log, scrollY], [[false, false, true, false, false], [], 0], 'nothing opened, no event, no scroll');
+  eq([0, 2, 4].map((i) => s[i].tabIndex), [0, 0, 0], 'Tab stops');
+  await press('Shift+ArrowDown'); eq(at(), 'One', 'a modifier: not its key');
+  const inner = members(m[2].querySelector('ui-accordion')).map(summaryOf);
+  inner[0].focus(); await press('ArrowDown'); eq(at(), 'Inner B', 'the accordion in a panel moves its own'); await press('ArrowDown'); eq(at(), 'Inner B', 'and stops at its end, not going on to the outer one\'s'); await press('Home'); eq(at(), 'Inner A', 'its own first');
+  el.querySelector('#in').focus(); await press('ArrowDown', 'End'); eq(at(), 'in', 'a key in a panel is the panel\'s');
+  s[2].addEventListener('keydown', (e) => e.preventDefault(), { once: true }); s[2].focus(); await press('ArrowDown'); eq(at(), 'Three', 'a key the page took');
+  scrollTo(0, 0);
+});

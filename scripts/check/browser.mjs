@@ -264,7 +264,7 @@ const HEADLESS_EXCEPTIONS = {
 const REACH_BOUND_MS = 20000 * SUITE_SCALE;
 /** What a reach case sets on a name, chosen by the name's suffix, first match wins. A radius takes 7px, not 3px: the nested radius is 3px at every size, so 3px would change nothing. */
 // A step's sentinel is 13px, not 3px: a popup's width rounds up to whole steps, and 3px (or 7px) shares a multiple with the 30px default near a popover's width (240, 210), so content just under one (Inter at 14px) laid out the same under both (L-410).
-const sentinel = (n) => (/-radius$/.test(n) ? '7px' : /-corner-shape$/.test(n) ? 'bevel' : /-focus-ring$/.test(n) ? '3px dotted rgb(1, 2, 3)' : /-(bg|fg|color|fill)$/.test(n) ? 'rgb(1, 2, 3)' : /-opacity$/.test(n) ? '0.5' : /-font-weight$/.test(n) ? '900' : /-font-style$/.test(n) ? 'italic' : /-text-transform$/.test(n) ? 'lowercase' : /-duration$/.test(n) ? '0.5s' : /-easing$/.test(n) ? 'linear' : /-font$/.test(n) ? 'serif' : /-shadow$/.test(n) ? '0px 0px 0px 3px rgb(1, 2, 3)' : /-filter$/.test(n) ? 'blur(3px)' : /-step$/.test(n) ? '13px' : /-rim$/.test(n) ? 'linear-gradient(rgb(1, 2, 3), rgb(1, 2, 3)) border-box,' : '3px');
+const sentinel = (n) => (/-radius$/.test(n) ? '7px' : /-corner-shape$/.test(n) ? 'bevel' : /-scrollbar-width$/.test(n) ? 'thin' : /-focus-ring$/.test(n) ? '3px dotted rgb(1, 2, 3)' : /-(bg|fg|color|fill)$/.test(n) ? 'rgb(1, 2, 3)' : /-opacity$/.test(n) ? '0.5' : /-font-weight$/.test(n) ? '900' : /-font-style$/.test(n) ? 'italic' : /-text-transform$/.test(n) ? 'lowercase' : /-duration$/.test(n) ? '0.5s' : /-easing$/.test(n) ? 'linear' : /-font$/.test(n) ? 'serif' : /-shadow$/.test(n) ? '0px 0px 0px 3px rgb(1, 2, 3)' : /-filter$/.test(n) ? 'blur(3px)' : /-step$/.test(n) ? '13px' : /-rim$/.test(n) ? 'linear-gradient(rgb(1, 2, 3), rgb(1, 2, 3)) border-box,' : '3px');
 /** Closes a browser in at most 10s. A close that does not return is left behind: the check ends with process.exit, and Playwright ends the browsers it launched then. */
 /** The routes every context of the check shares: Google Fonts' stylesheet is answered empty and noted (tokens/fonts.css), its font files refused, and the icon CDN answered with one glyph, so the check stays off the network. */
 const routeOffline = async (context, fontsAsked, iconAsked) => {
@@ -1357,7 +1357,7 @@ if (!process.argv.includes('--static')) {
         box.parentElement.appendChild(probe);
         const want = probe.getBoundingClientRect().height;
         probe.remove();
-        return { name: box.id || box.getAttribute('name') || box.getAttribute('aria-label') || box.localName, role: box.internals?.role ?? null, options: box.querySelectorAll(':scope > [data-part="list"] > ui-option').length, native: box.querySelectorAll('select').length, named, height: box.getBoundingClientRect().height, want };
+        return { name: box.id || box.getAttribute('name') || box.getAttribute('aria-label') || box.localName, role: box.internals?.role ?? null, options: box.querySelectorAll(':scope > [data-part="list"] ui-option').length, native: box.querySelectorAll('select').length, named, height: box.getBoundingClientRect().height, want };
       });
       const undefinedTags = [...new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => /^(ui|block|shell)-/.test(t) && !customElements.get(t)))];
       return { defined: !!customElements.get('ui-field'), undefinedTags, tags: new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => t.startsWith('ui-'))).size, selects };
@@ -2111,6 +2111,10 @@ if (!process.argv.includes('--static')) {
                   const t = now();
                   // A corner shape (L-091) draws nothing in an engine without corner-shape: it counts as reached there, since no style could show it.
                   if (!CSS.supports('corner-shape', 'bevel')) for (const p of c.names) if (/-corner-shape$/.test(p.name)) found[mode].add(p.name);
+                  // Playwright's Firefox hides every scrollbar by a sheet of its own (scrollbar-width: none, over any author's), so no style can show the property there: counted as reached. Chromium and WebKit read it.
+                  const bar = host.appendChild(document.createElement('i')); bar.style.setProperty('scrollbar-width', 'thin', 'important');
+                  if (getComputedStyle(bar).scrollbarWidth === 'none') for (const p of c.names) if (/-scrollbar-width$/.test(p.name)) found[mode].add(p.name);
+                  bar.remove();
                   const left = c.names.filter((p) => !out[mode][p.name]);
                   const set = (list) => list.forEach((p) => el.style.setProperty(p.name, p.value));
                   const unset = (list) => list.forEach((p) => el.style.removeProperty(p.name));

@@ -211,7 +211,7 @@
           </ui-field-group>
           <ui-field-group heading="Target" layout="inline">
             <ui-field label="Environment"><ui-select name="environment" value="production"><div data-part="list"><ui-option value="production">Production</ui-option><ui-option value="staging">Staging</ui-option><ui-option value="development">Development</ui-option></div></ui-select></ui-field>
-            <ui-field label="Region"><ui-select name="region" value="eu-north-1"><div data-part="list"><ui-option value="eu-north-1">eu-north-1</ui-option><ui-option value="eu-west-1">eu-west-1</ui-option><ui-option value="us-east-1">us-east-1</ui-option><ui-option value="ap-southeast-1">ap-southeast-1, Asia Pacific (Singapore), the region every new workspace in the area defaults to</ui-option></div></ui-select></ui-field>
+            <ui-field label="Region"><ui-select name="region" value="eu-north-1"><div data-part="list"><div role="group"><div data-part="label">Europe</div><ui-option value="eu-north-1">eu-north-1</ui-option><ui-option value="eu-west-1">eu-west-1</ui-option></div><div role="group"><div data-part="label">Elsewhere</div><ui-option value="us-east-1">us-east-1</ui-option><ui-option value="ap-southeast-1">ap-southeast-1, Asia Pacific (Singapore), the region every new workspace in the area defaults to</ui-option></div></div></ui-select></ui-field>
             <ui-field label="Replicas"><ui-number min="1" max="12" name="replicas" value="3"></ui-number></ui-field>
           </ui-field-group>
           <ui-field-group heading="Notify" layout="inline">
@@ -240,6 +240,7 @@
           <ui-field-group heading="Sign in" layout="hidden">
             <ui-field label="Username"><ui-input name="username" placeholder="Username"></ui-input></ui-field>
             <ui-field label="Password"><input class="password" type="password" name="password" placeholder="Password" autocomplete="off"></ui-field>
+            <ui-field><div class="bar"><ui-button id="show-password" variant="quiet" aria-pressed="false">Show password</ui-button></div></ui-field>
           </ui-field-group>
           <ui-field-group layout="hidden">
             <ui-field><div class="bar"><ui-button variant="primary" type="submit">Continue</ui-button><ui-button type="reset">Back</ui-button></div></ui-field>

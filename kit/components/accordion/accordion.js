@@ -2,8 +2,12 @@
 /**
  * <ui-accordion> <ui-disclosure>…</ui-disclosure> <ui-disclosure>…</ui-disclosure> </ui-accordion>
  * A sibling of the disclosure views (docs/loops/parity/plan.md, F3): a group of ui-disclosure, the APG Accordion pattern.
- * Each member keeps its own summary, keys, `open` and change path (../disclosure/disclosure.js); the accordion has no key of
- * its own and no value an agent changes (`static agent` stays null).
+ * Each member keeps its own summary, keys, `open` and change path (../disclosure/disclosure.js); the accordion has no value an agent
+ * changes (`static agent` stays null).
+ *
+ * Keys, with the focus on a member's summary and no modifier: Down and Up move it to the next and the previous summary, Home and End to the first and the last (the APG's optional keys). They stop at the
+ * ends, as block-nav-menu's do, and pass over a disabled member and one that is not drawn. Every summary stays a Tab stop, since the panels between them hold content Tab must reach. A key pressed in a panel, on
+ * a control in a summary, or in an accordion inside a panel is not the accordion's.
  *
  * Members: the ui-disclosure children of the element, direct children only, so a disclosure inside a member's panel is that
  * member's content and never a member.
@@ -14,6 +18,7 @@
  * At connect, when `multiple` turns off and when members are added, the first open member stays open and the others close.
  */
 import { UIElement } from '../../core/element.js';
+import { disabledOf, drawnOnPage } from '../../core/roving.js';
 
 export class UIAccordion extends UIElement {
   static props = { multiple: Boolean };
@@ -31,6 +36,23 @@ export class UIAccordion extends UIElement {
   #one() { this.#closeOthers(this.members.find((m) => m.hasAttribute('open')) ?? null); }
 
   connected() {
+    this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const step = { ArrowDown: 1, ArrowUp: -1, Home: -Infinity, End: Infinity }[event.key];
+      if (!step) return;
+      /** @type {HTMLElement[]} */
+      const summaries = [];
+      for (const m of this.members) {
+        const s = /** @type {HTMLElement | null} */ (m.querySelector(':scope > [data-part="summary"], :scope > :is(h1, h2, h3, h4, h5, h6) > [data-part="summary"]'));
+        if (s && (s === event.target || (!disabledOf(m) && drawnOnPage(s)))) summaries.push(s);
+      }
+      const at = summaries.indexOf(/** @type {HTMLElement} */ (event.target));
+      if (at < 0) return;
+      // Also at an end, where the focus stays: the page must not scroll under a key that moves the focus elsewhere.
+      event.preventDefault();
+      const to = summaries[Math.max(0, Math.min(summaries.length - 1, at + step))];
+      if (to !== event.target) to.focus();
+    });
     // Tracks `multiple` only: #one reads the members' `open` attribute, no signal, so a later opening never re-runs this and
     // closes it, and members parsed with the accordion, not yet upgraded when it connects, count too.
     this.effect(() => { this.multiple; this.#one(); });

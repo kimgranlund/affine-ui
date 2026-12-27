@@ -49,3 +49,12 @@ await test('pattern scroller: a Tab stop with the focus ring, scrolled by Right;
 });
 
 stage.replaceChildren();
+
+await test('pattern scroller: --pattern-scroller-scrollbar-width is its scrollbar\'s width, auto by default, and a thin one leaves the table whole', async () => {
+  await mount(markup(14, 12)); const s = $('s'), bar = () => getComputedStyle(s).scrollbarWidth;
+  // Playwright's Firefox hides every scrollbar by its own sheet, and reads none whatever is set.
+  const i = $('w').appendChild(document.createElement('i')); i.style.scrollbarWidth = 'thin'; const hides = getComputedStyle(i).scrollbarWidth === 'none'; i.remove();
+  eq(bar(), hides ? 'none' : 'auto', 'default');
+  $('w').style.setProperty('--pattern-scroller-scrollbar-width', 'thin');
+  eq([bar(), s.scrollHeight <= s.clientHeight + 1, s.scrollWidth > s.clientWidth], [hides ? 'none' : 'thin', true, true], 'thin');
+});
