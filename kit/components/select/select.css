@@ -105,6 +105,8 @@
     font-size: var(--_select-list-label-font-size); line-height: var(--_select-list-label-line-height); font-weight: var(--_select-list-label-font-weight); letter-spacing: var(--_select-list-label-tracking); text-transform: var(--_select-list-label-text-transform); color: var(--_select-list-label-fg); }
   ui-select[flush] > [data-part="list"] [role="group"] > [data-part="label"] { padding-inline-start: var(--_select-list-label-flush-start); }
   ui-select > [data-part="list"] [role="group"] > [data-part="label"][hidden] { display: none !important; }
+  /* A group with no option drawn (data-empty, written by the script: a class may hide them) is not drawn, its label with it. */
+  ui-select > [data-part="list"] [role="group"][data-empty] { display: none; }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-select > [data-part="list"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
   /* What sits on it keeps its line; on the page a surface has none (D245). */

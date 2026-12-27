@@ -59,9 +59,9 @@ import { anchorPopup, showPopup, stepWidth, relayToggle } from '../../core/popup
 import { sidePopup } from './side.js';
 import { dismissable } from '../../core/dismiss.js';
 import { disabledOf } from '../../core/roving.js';
-import { reveal } from '../../core/fit.js';
 import { CARET_UP_DOWN } from '../icon/marks.js';
-import { SelectContext, groupNamer, optionLabel } from '../option/context.js';
+import { reveal } from '../../core/fit.js';
+import { SelectContext, groupNamer, labelOver, markGroups, optionLabel } from '../option/context.js';
 
 /** What a ui-option reads from the select it sits in: SelectContext and its SelectApi live in ../option/context.js, shared with ui-listbox. */
 export { SelectContext };
@@ -444,8 +444,14 @@ export class UISelect extends UIFormElement {
     if (active) this.#pick(active, event); else this.#open.value = false;
   }
 
-  /** Scrolls the list, and only the list, by the least that shows `option` with the list's padding kept clear (core/fit.js reveal). @param {HTMLElement} option */
-  #reveal(option) { const list = this.list; if (list) reveal(option, { box: list, axis: 'y', clear: 'padding' }); }
+  /** Scrolls the list, and only the list, by the least that shows `option` with the list's padding kept clear, and the label over it first (labelOver, ../option/context.js). @param {HTMLElement} option */
+  #reveal(option) {
+    const list = this.list, how = /** @type {const} */ ({ axis: 'y', clear: 'padding' });
+    if (!list) return;
+    const label = labelOver(option);
+    if (label) reveal(label, { box: list, ...how });
+    reveal(option, { box: list, ...how });
+  }
 
   /** Makes `option` the active one and shows it. @param {HTMLElement | undefined} option */
   #moveTo(option) {
@@ -572,6 +578,10 @@ export class UISelect extends UIFormElement {
     const nameGroups = groupNamer(this);
     nameGroups();
     this.observe(this, { childList: true, subtree: true }, nameGroups);
+    // A group left with no option drawn is not drawn either, its label with it, whatever hid them: read again as the list opens, for a rule no mutation tells of.
+    markGroups(this);
+    this.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] },
+      (records) => { if (records.some((r) => r.type === 'childList' || (r.target instanceof Element && r.target.closest('[role="group"]')))) markGroups(this); });
     // The select's own name, which the list copies: a ui-field writes aria-labelledby after the select has connected.
     this.observe(this, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] }, () => this.#nameList());
 
@@ -584,6 +594,7 @@ export class UISelect extends UIFormElement {
         // A key that opened the list has already named its active option; any other way in starts on the chosen one.
         let chosen = this.#active.peek();
         if (!chosen) { const picked = this.selected; chosen = picked && !this.#off(picked) ? picked : null; this.#active.value = chosen; }
+        markGroups(this);
         const release = anchorPopup(list, this);
         this.hold(showPopup(list).catch(() => {}));
         if (!list.matches(':popover-open')) { release(); this.#open.value = false; return; }

@@ -680,3 +680,31 @@ await test('ui-combobox: the filter reads the options, never a label, and a grou
   await drive([{ type: 'europe' }]); await soon();
   eq(isOpen(s), false, 'a label\'s own text matches nothing');
 });
+
+for (const tag of ['select', 'combobox']) {
+  await test(`ui-${tag}: a group with no option drawn is not drawn, its label with it, whether the options are hidden by their attribute, a class, or a rule on what holds them; one shown again brings it back`, async () => {
+    await mount(`<style>.gone { display: none !important }</style>${groupedBox(tag)}`); const s = byId('s'), drawn = () => ['l1', 'l2'].map((id) => byId(id).checkVisibility());
+    await open(s); eq(drawn(), [true, true], 'both');
+    const both = (f) => ['ams', 'ber'].forEach((id) => f(byId(id)));
+    both((o) => { o.hidden = true; }); await soon(); eq(drawn(), [false, true], 'by the attribute');
+    byId('ber').hidden = false; await soon(); eq(drawn(), [true, true], 'one back'); byId('ams').hidden = false;
+    both((o) => o.classList.add('gone')); await soon(); eq(drawn(), [false, true], 'by a class');
+    byId('ber').classList.remove('gone'); await soon(); eq(drawn(), [true, true], 'one back'); byId('ber').className = 'gone';
+    s.open = false; await soon(); both((o) => o.classList.remove('gone')); const box = document.createElement('div'); byId('l1').after(box); box.append(byId('ams'), byId('ber')); await soon();
+    const rule = document.createElement('style'); rule.textContent = '#g1 > div:not([data-part]) { display: none }'; stage.append(rule);
+    await open(s); eq(drawn(), [false, true], 'by a page rule no mutation tells of, read as the list opens');
+  });
+  await test(`ui-${tag}: Home, and each move to a group's first option, brings the group's label into view above it; a list too short for both shows the option`, async () => {
+    const many = ['Alpha', 'Beta', 'Gamma'].map((g, n) => `<div role="group"><div data-part="label" id="n${n}">${g}</div>${Array.from({ length: 8 }, (_, i) => `<ui-option id="o${n}-${i}" value="${g}${i}">${g} ${i}</ui-option>`).join('')}</div>`).join('');
+    await mount(`<div style="padding-top:20px">${groupedBox(tag, '', many)}</div>`); const s = byId('s'), list = listOf(s);
+    const inside = (id) => { const l = list.getBoundingClientRect(), b = byId(id).getBoundingClientRect(); return b.top >= l.top - 0.5 && b.bottom <= l.bottom + 0.5; };
+    (tag === 'select' ? s : s.querySelector('[data-part="text"]')).focus(); await press('Alt+ArrowDown'); await soon(); await press('ArrowDown');
+    const go = async (key, id) => { for (let n = 0; n < 30 && activeId(s) !== id; n++) await press(key); return [activeId(s), inside(id)]; };
+    eq(await go('ArrowDown', 'o2-7'), ['o2-7', true], 'the last'); eq(inside('n0'), false, 'the first label scrolled away');
+    eq([await go('ArrowUp', 'o1-0'), inside('n1')], [['o1-0', true], true], 'Up to the first of the middle group: its label too');
+    if (tag === 'select') { await press('Home'); eq([activeId(s), inside('o0-0')], ['o0-0', true], 'Home'); } else eq(await go('ArrowUp', 'o0-0'), ['o0-0', true], 'Up to the first');
+    eq([inside('n0'), list.scrollTop], [true, 0], 'its label, and the list at its top');
+    await go('ArrowDown', 'o1-3'); list.style.setProperty('max-height', `${byId('o1-0').offsetHeight + 12}px`, 'important'); await soon();
+    eq(await go('ArrowUp', 'o1-0'), ['o1-0', true], 'no room for both: the option');
+  });
+}

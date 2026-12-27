@@ -161,7 +161,7 @@
   ui-combobox[flush] > [data-part="list"] [role="group"] > [data-part="label"] { padding-inline-start: var(--_combobox-list-label-flush-start); }
   ui-combobox > [data-part="list"] [role="group"] > [data-part="label"][hidden] { display: none !important; }
   /* A group with no option the filter keeps: its label goes with it. */
-  ui-combobox > [data-part="list"] [role="group"]:not(:has(ui-option:not([hidden]))) { display: none; }
+  ui-combobox > [data-part="list"] [role="group"]:is([data-empty], :not(:has(ui-option:not([hidden])))) { display: none; }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-combobox > [data-part="list"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
   /* What sits on it keeps its line; on the page a surface has none (D245). */

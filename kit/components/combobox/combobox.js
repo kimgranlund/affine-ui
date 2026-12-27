@@ -73,7 +73,7 @@ import { sidePopup } from '../select/side.js';
 import { dismissable } from '../../core/dismiss.js';
 import { disabledOf } from '../../core/roving.js';
 import { reveal } from '../../core/fit.js';
-import { SelectContext, groupNamer, optionLabel } from '../option/context.js';
+import { SelectContext, groupNamer, labelOver, markGroups, optionLabel } from '../option/context.js';
 import { CARET_UP_DOWN, X } from '../icon/marks.js';
 
 let serial = 0;
@@ -264,8 +264,14 @@ export class UICombobox extends UITextElement {
     this.#reveal(option);
   }
 
-  /** Scrolls the list, and only the list, by the least that shows `option` with the list's padding kept clear (core/fit.js reveal). @param {HTMLElement} option */
-  #reveal(option) { const list = this.list; if (list && this.#showing(list)) reveal(option, { box: list, axis: 'y', clear: 'padding' }); }
+  /** Scrolls the list, and only the list, by the least that shows `option` with the list's padding kept clear, and the label over it first (labelOver, ../option/context.js). @param {HTMLElement} option */
+  #reveal(option) {
+    const list = this.list, how = /** @type {const} */ ({ axis: 'y', clear: 'padding' });
+    if (!list || !this.#showing(list)) return;
+    const label = labelOver(option);
+    if (label) reveal(label, { box: list, ...how });
+    reveal(option, { box: list, ...how });
+  }
 
   /** Chooses an option: the list closes, then its value is proposed as the text (not when readonly). @param {HTMLElement} option @param {Event} [event] */
   #choose(option, event) {
@@ -452,6 +458,10 @@ export class UICombobox extends UITextElement {
     const nameGroups = groupNamer(this);
     nameGroups();
     this.observe(this, { childList: true, subtree: true }, nameGroups);
+    // A group left with no option drawn is not drawn either, its label with it, whatever hid them: read again as the list opens, for a rule no mutation tells of.
+    markGroups(this);
+    this.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] },
+      (records) => { if (records.some((r) => r.type === 'childList' || (r.target instanceof Element && r.target.closest('[role="group"]')))) markGroups(this); });
     this.observe(part, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] }, () => { const list = this.list; if (list) this.#nameList(list); this.#nameList(chevron); });
 
     // Open: the list in the top layer, placed against the box by script, and one layer of the document's stack (Escape, a press outside, focus leaving).
@@ -463,6 +473,7 @@ export class UICombobox extends UITextElement {
         const list = this.list;
         if (!list) { this.#open.value = false; return; }
         this.#nameList(list);
+        markGroups(this);
         if (embedded) {
           const active = this.#active.peek();
           if (active) this.#reveal(active);
