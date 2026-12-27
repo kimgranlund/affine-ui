@@ -427,6 +427,22 @@ await test('ui-context-menu: a finger\'s long press in something editable is the
   await press('Escape');
 });
 
+await test('ui-context-menu: a finger\'s long press on an input with no text in it, and on a part of an editor marked not editable, opens the menu', async () => {
+  const w = await mount(ctx(14, 'margin:40px;width:320px'));
+  $('t').innerHTML = '<input id="f-check" type="checkbox"><input id="f-button" type="button" value="Go"><input id="f-range" type="range"><div contenteditable="true">abc <b id="f-island" contenteditable="false">chip</b></div>';
+  await settle(w);
+  for (const id of ['f-check', 'f-button', 'f-range', 'f-island']) {
+    const el = $(id);
+    finger(el, 'pointerdown', mid(el));
+    await hold();
+    await settle(w);
+    eq(shown($('m')), true, `${id}: opened`);
+    finger(el, 'pointerup', mid(el));
+    await press('Escape');
+    await settle(w);
+  }
+});
+
 await test('ui-context-menu: where the pointer is a finger, text in the target is not selectable and a field in it is', async () => {
   await withFields();
   const sheet = [...document.styleSheets].find((k) => k.href?.endsWith('context-menu.css'));

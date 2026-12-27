@@ -36,6 +36,10 @@ const HOLD_AFTER = 700;
 const HOLD_SLOP = 10;
 /** What a finger's long press belongs to the platform in (paste, a selection): what is typed or picked into, and the controls that hold one. */
 const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditable="false" i]), ui-input, ui-textarea, ui-number, ui-combobox, ui-date-picker, ui-otp';
+/** Inputs with nothing to select or paste into, where a long press is the menu's. */
+const PRESSED = ['checkbox', 'radio', 'button', 'submit', 'reset', 'image', 'range', 'color', 'file'].map((t) => `input[type="${t}" i]`).join(', ');
+/** Whether the platform owns a finger's long press here: the nearest of a field and a part marked not editable (an island in an editor) says. @param {Element} at */
+const editable = (at) => { const near = at.closest(`${EDITABLE}, [contenteditable="false" i]`); return !!near?.matches(EDITABLE) && !near.matches(PRESSED); };
 
 export class UIContextMenu extends UIElement {
   static props = { disabled: Boolean };
@@ -150,7 +154,7 @@ export class UIContextMenu extends UIElement {
       const target = this.#on(event);
       if (!target || event.pointerType === 'mouse' || !event.isPrimary || event.button !== 0 || !this.menu || this.disabled) return;
       // A finger in something editable is the platform's: no timer, and selection starts as it does anywhere. A pen there is as a mouse, and its long press opens.
-      if (event.pointerType === 'touch' && /** @type {Element} */ (event.target).closest(EDITABLE)) return;
+      if (event.pointerType === 'touch' && editable(/** @type {Element} */ (event.target))) return;
       // A context menu nested inside the target takes its own press.
       for (let e = /** @type {any} */ (event.target); e && e !== this; e = e.parentElement) if (e.localName === 'ui-context-menu' && !e.disabled && e.target?.contains(event.target)) return;
       this.#hold(target, event);
