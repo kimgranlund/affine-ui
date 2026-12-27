@@ -1,6 +1,6 @@
 // check.mjs's section "code": run(S) is called by scripts/check.mjs in the order the sections print.
 // What a tool can say of the source without running it, so no browser test has to: the types of the kit and Compose (scripts/types.mjs) and the unused names and common mistakes (`.oxlintrc.json`).
-// Each half is run once more on a planted fault, and held to the files it must read, or a config that reads less would pass. A tool that is not installed is a FAIL naming the fix, never a pass.
+// Each half is run once more on a planted fault, the types held to the files they must read and the lint to a file of each kind in each folder, or a config that reads less would pass. A tool that is not installed is a FAIL naming the fix, never a pass.
 import { spawnSync } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -42,10 +42,10 @@ section('code');
   const js = async (/** @type {string} */ dir) => (await readdir(at(dir), { recursive: true })).map((f) => `${dir}/${f}`).filter((f) => /\.m?js$/.test(f) && !/\/(test|dist)\//.test(f) && f !== 'compose/api.js');
   const read = new Set(ran ? typedFiles() : []), unread = [];
   // The first line of code decides: a header under a `// @ts-nocheck`, or over one, reads nothing.
-  const typed = (/** @type {string} */ text) => /^(#![^\n]*\n)?\/\/ @ts-check\b/.test(text) && !/^\s*(\/\/|\/\*)\s*@ts-nocheck\b/m.test(text);
+  const typed = (/** @type {string} */ text) => /^(#![^\n]*\n)?\/\/ @ts-check\b/.test(text) && !/^\s*(\/\/+|\/\*)\s*@ts-nocheck\b/m.test(text);
   for (const f of [...await js('kit'), ...await js('compose')]) if (!Object.hasOwn(UNTYPED, f) && !(read.has(f) && typed(await readFile(at(f), 'utf8')))) unread.push(f);
   check(ran && !unread.length, 'code: the type check reads every source file of the kit and Compose, each starting with // @ts-check, but those UNTYPED names', ran ? `${unread.join(', ')}: give it the header, no @ts-nocheck, and a place in the include of jsconfig.json or compose/jsconfig.json (UNTYPED in scripts/check/code.mjs holds the exceptions and their reasons)` : INSTALL);
-  check(typed('// @ts-check\nlet a;') && typed('#!/usr/bin/env node\n// @ts-check\n') && !typed('// @ts-check\n// @ts-nocheck\n') && !typed('let a;\n// @ts-check'), 'code: a file with no // @ts-check at its head, or with a // @ts-nocheck, counts as unread, on fixtures', 'typed() in scripts/check/code.mjs');
+  check(typed('// @ts-check\nlet a;') && typed('#!/usr/bin/env node\n// @ts-check\n') && !typed('// @ts-check\n// @ts-nocheck\n') && !typed('// @ts-check\n/// @ts-nocheck\n') && !typed('let a;\n// @ts-check'), 'code: a file with no // @ts-check at its head, or with a // @ts-nocheck, counts as unread, on fixtures', 'typed() in scripts/check/code.mjs');
 }
 {
   const { ran, found } = lint(at('.'));
@@ -53,7 +53,7 @@ section('code');
   const dir = await realpath(await mkdtemp(join(tmpdir(), 'affine-lint-'))); // macOS's temp folder is behind a link, and an ignore pattern does not match through one
   try {
     // One faulty file in each place the config must read, under the repo's own config: an ignore pattern that grew shows as a place with no finding.
-    const places = ['kit/core', 'kit/components/a', 'kit/patterns/a', 'kit/blocks/a', 'kit/shells/a', 'kit/test', 'compose', 'compose/test', 'tokens', 'site', 'jig', 'demo', 'prototypes/a', 'scripts', 'scripts/check', 'packages/a'].map((p) => `${p}/fault.js`);
+    const places = ['kit/core', 'kit/components/a', 'kit/patterns/a', 'kit/blocks/a', 'kit/shells/a', 'kit/test', 'compose', 'compose/test', 'tokens', 'site', 'jig', 'demo', 'prototypes/a', 'scripts', 'scripts/build', 'scripts/check', 'packages/a'].flatMap((p) => ['js', 'mjs', 'ts'].map((e) => `${p}/fault.${e}`));
     await copyFile(at('.oxlintrc.json'), join(dir, '.oxlintrc.json'));
     for (const p of places) { await mkdir(dirname(join(dir, p)), { recursive: true }); await writeFile(join(dir, p), "import { a } from './a.js';\nexport const f = (x) => { const unused = 1; return x === NaN; };\n"); }
     const planted = lint(dir).found, count = (/** @type {string} */ p, /** @type {string} */ rule) => planted.filter((l) => relative('.', l).startsWith(`${p}:`) && l.includes(rule)).length;
