@@ -23,7 +23,7 @@
 // validate(markup, catalog, { fragment, upgraded }) → { errors, advice }, each { id, tag, at, message }.
 //   Errors (fail check): parse, unknown-tag (a ui-* tag the catalog lacks), unknown-attribute (on a kit element: not a prop and not one of GLOBAL, aria-* or data-*, nor `form` on
 //   one of kind form-control; every on* is one), enum-value, boolean-value ("" or the attribute's own name), number-value, missing-prop (a prop marked required),
-//   unknown-part, part-twice, accepts (interactive content a part does not accept: a direct child, or, in an interactive kit element, one held at any depth by elements that are
+//   unknown-part, part-twice (not for a part whose manifest says `repeats: true`), accepts (interactive content a part does not accept: a direct child, or, in an interactive kit element, one held at any depth by elements that are
 //   neither kit elements nor interactive), count, within, context (not reported where `within` already is), native-control (a native input, select, textarea or button inside a kit
 //   element that is not layout-only; not where `accepts` or `nested-interactive` already is), nested-interactive (interactive content in a native <a> or <button>, at any depth through
 //   elements that are not kit elements), created-part (upgraded mode only: a data-created element whose part its kit parent does not declare by "element"), pattern-not-loaded (a document, not a fragment,

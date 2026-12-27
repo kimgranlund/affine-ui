@@ -389,6 +389,8 @@ export function hoverIntent(popup, trigger, { delay, isOpen, show, hide, popupHo
     if (!holds()) hide(true);
   };
   const off = new AbortController(), on = { signal: off.signal };
+  /** The one follow() started. Each listener has one controller, never AbortSignal.any([...]): WebKit (27.2) forgets such a signal once garbage is collected, and its listener outlives the abort. @type {AbortController | null} */
+  let following = null;
   if (pressShuts) {
     /** The pointer is outside the trigger's box: it has left, so its next entry opens again. @param {PointerEvent} e */
     const seen = (e) => {
@@ -401,7 +403,7 @@ export function hoverIntent(popup, trigger, { delay, isOpen, show, hide, popupHo
       focusShut = trigger.contains(doc.activeElement);
       if (!pressed && (e.type === 'pointerdown' || trigger.matches(':hover'))) {
         pressed = new AbortController();
-        const away = { capture: true, signal: AbortSignal.any([pressed.signal, off.signal]) };
+        const away = { capture: true, signal: pressed.signal };
         doc.addEventListener('pointermove', seen, away);
         trigger.addEventListener('pointerleave', seen, away);
       }
@@ -435,7 +437,7 @@ export function hoverIntent(popup, trigger, { delay, isOpen, show, hide, popupHo
   }
   return {
     follow() {
-      const away = new AbortController(), capture = { capture: true, signal: AbortSignal.any([away.signal, off.signal]) };
+      const away = following = new AbortController(), capture = { capture: true, signal: away.signal };
       doc.addEventListener('pointermove', (e) => {
         if (!trigger.isConnected) { hide(false); return; }
         if (inZone(popup, trigger, e.clientX, e.clientY)) { over = true; return; }
@@ -447,6 +449,6 @@ export function hoverIntent(popup, trigger, { delay, isOpen, show, hide, popupHo
       return () => away.abort();
     },
     reset() { cancel(); over = false; },
-    stop() { off.abort(); cancel(); },
+    stop() { off.abort(); following?.abort(); pressed?.abort(); cancel(); },
   };
 }

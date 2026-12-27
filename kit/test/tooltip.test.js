@@ -507,7 +507,7 @@ await test('ui-tooltip: Enter and Space on its trigger close it and it stays clo
   eq(shape(p), OPEN, 'focus left and came back: open');
 });
 
-await test('ui-tooltip: a modal dialog its trigger opens and Escape closes, the pointer still where it pressed: the tooltip does not open again', async () => {
+await test('ui-tooltip: a modal dialog its trigger opens and Escape closes, the pointer still where it pressed: the resting pointer does not open it again; the focus the dialog gives back does', async () => {
   await mount(pair('<dialog id="d" style="position:fixed;inset:0;margin:0;width:100%;height:100%">Over all of it<button id="in">Close</button></dialog>'));
   const p = $('pa'), a = $('a'), at = over(a); await away();
   a.addEventListener('click', () => { a.blur(); $('d').showModal(); }); // blurred, so the dialog gives no focus back: focus that comes back opens it
@@ -517,6 +517,14 @@ await test('ui-tooltip: a modal dialog its trigger opens and Escape closes, the 
   eq(shape(p), SHUT, 'the pointer never left the trigger\'s box');
   await away(); await move(...at); await rest(p);
   eq(shape(p), OPEN, 'left and back: open'); await away();
+  // Not blurred first: the dialog hands the focus back to the trigger, which is focus that left and came back.
+  await mount(pair('<dialog id="d" style="position:fixed;inset:0;margin:0;width:100%;height:100%">Over all of it<button id="in">Close</button></dialog>'));
+  const q = $('pa'), b = $('a'), to = over(b); q.delay = 5000; await away();
+  b.addEventListener('click', () => $('d').showModal());
+  await drive([{ click: to }]); await calm(q);
+  eq([$('d').open, shape(q)], [true, SHUT], 'pressed, the dialog open: shut');
+  $('d').close(); await calm(q);
+  eq([document.activeElement === b, shape(q)], [true, OPEN], 'the focus given back: open, with no delay'); await away();
 });
 
 await test('ui-tooltip: from one trigger to the next within 300 ms the next opens with no delay, in both directions; later, or back on the same one, it waits', async () => {
@@ -539,6 +547,19 @@ await test('ui-tooltip: from one trigger to the next within 300 ms the next open
   eq(shape(pa), SHUT, 'back on the same one: it waits'); await away();
   await move(...B); await rest(pb); await away(); await wait(320); await move(...A); await wait(20); await calm(pa);
   eq(shape(pa), SHUT, 'after more than 300 ms: it waits'); await away();
+});
+
+await test('ui-tooltip: tooltips removed while open leave nothing on the document: after thirty of them, and a garbage collection, the next still opens with no delay', async () => {
+  // WebKit: a listener whose signal is AbortSignal.any([...]) outlives its abort once garbage is collected, and each one left here told the document's record that a trigger is gone.
+  for (let n = 0; n < 30; n++) { await mount(pair()); await away(); $('a').focus(); await calm($('pa')); }
+  for (let k = 0; k < 40; k++) { const junk = []; for (let i = 0; i < 40000; i++) junk.push({ i, a: [i] }); await wait(5); }
+  await mount(pair()); const pa = $('pa'), pb = $('pb'); pa.delay = 40; pb.delay = 5000; await away(); document.activeElement?.blur();
+  let left = 0, gap = Infinity; $('a').addEventListener('pointerleave', () => { left = performance.now(); }); $('b').addEventListener('pointerenter', () => { gap = performance.now() - left; });
+  for (let n = 0; n < 8 && gap >= 280; n++) { // a loaded machine's moves may land too far apart: tried again, as above
+    await away(); await wait(320); await move(...over($('a'))); await rest(pa); eq(shape(pa), OPEN, 'the first');
+    await away(); await move(...over($('b'))); await wait(20); await calm(pb);
+  }
+  eq([gap < 280, shape(pb)], [true, OPEN], 'the next, over a gap'); await away();
 });
 
 await test('ui-tooltip: one closed by a press, Escape, a script or its removal does not spare the next its delay; one held open by the focus does', async () => {
