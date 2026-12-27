@@ -26,7 +26,7 @@ export default defineComponent({
   use: "Commands on a thing a person points at (a canvas, a row, a file) that would crowd the page as buttons, offered beside the same commands elsewhere: a context menu is hidden until asked for.",
   status: "experimental",
   props: [
-    { name: "disabled", type: "boolean", default: false, note: "The browser's own menu comes back: a right click and Shift+F10 on the target are left alone, an open menu closes, and the tabindex the element wrote on the target goes (an author's stays). For a target that is locked, or a mode in which the page's commands do not apply.", purpose: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "The browser's own menu comes back: a right click and Shift+F10 on the target are left alone, an open menu closes, and the tabindex the element wrote on the target goes, once focus has left it (an author's stays). For a target that is locked, or a mode in which the page's commands do not apply.", purpose: "state" },
   ],
   children: [
     { part: "target", by: "author", what: "The element a right click or Shift+F10 opens the menu on, marked data-part=\"target\". It gets tabindex 0 unless the author wrote a tabindex, or the element is disabled. It takes focus, so give it a role and a name (`role=\"group\" aria-label=\"Canvas\"`).", count: "one" },
