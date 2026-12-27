@@ -38,6 +38,7 @@ What is built is in the registries (`AGENTS.md`, "To find what exists"), its rel
 - **Tier multipliers** (Content ×1.5, Brand ×2) were judged on three small examples, not on real pages.
 - **The agent bridge on the demo** (`kit/test/agent-demo.test.js`): one modal dialog is read correctly; two not nested in each other are not ordered by top layer, and `subscribe` still reports changes on an unreachable control (`docs/loops/agent-demo/result.md`).
 - **The manifests' guidance.** The value notes and `use` sentences were written by builders; no check can prove them.
+- **The Radix parts on real devices (D251).** iOS Safari, Android, a pen and an OS set to classic scrollbars were not driven: a toast's swipe and a context menu's long press ran by real touch in Chromium alone, a pen through its DevTools protocol, classic bars by a flag.
 - **The jig's home line** accepts the fallback `tokens/` for a constant's home.
 
 ## Open decisions (the register: ask the user; do not pick)
@@ -67,6 +68,7 @@ Confirmed by the user on 2026-11-22 and no longer open: control radius is F − 
 
 ## Known gaps
 
+- **From the Radix comparison (2026-12-27):** a `ui-otp` of 8 slots in 500px moves to 450.3px when its script loads. A page that writes the root's or body's `overflow` while a modal is open can scroll again in Firefox and WebKit. On touch, a tap elsewhere shuts no tooltip, so two can stay open. WebKit forgets an `AbortSignal.any()` signal once it is collected; the kit does not use one, and the bug is not filed.
 - **Left in archived entries (2026-12-24), as they were recorded and not measured again but the first:** `block-jig` and `shell-app-sidebar` have no `examples`, which their type requires. The date picker reads a fresh text equal to its own date and joining text as an edit (L-322). A growing dock covers the transcript's last turn while the list says following, and Firefox at 390px sometimes undoes one wheel notch mid-stream (the chat layers' review). In prose, a new `highlight` function rebuilds every block and a table's label holds raw marks (the review of L-363). Nothing resolves `registries.*.file` through `exports` (L-436). Each entry is in `docs/loops/state-archive/result.md`.
 - **Touched tests and the nightly check (L-520, D237, 2026-12-19):** a pull request runs `node scripts/touched.mjs`, not a batch. The nightly full check is the project's scheduled task "Nightly full check of affine-ui main", 07:23 UTC daily, a fresh cloud session on main running `stack.mjs batch --no-tag` (it comments on the issue "Nightly check red" when red, closes it when green); a red night is the first work of the next day. The pass-count floor, `greenCounts.linux` in the queue, rises only when a batch is committed (a release). Main's history keeps PR 39's merged-back copies (no force push); the lane gate now holds a repeat.
 
@@ -227,6 +229,7 @@ Confirmed by the user on 2026-11-22 and no longer open: control radius is F − 
 
 ### Done since 2026-12-10
 
+- **The Radix comparison (2026-12-27, Kim's "build the toolbar component", "close other gaps to radix ui", "Build all 15"; D249 to D251):** PR 141 the toolbar, PR 142 the twelve plain gaps, then the fifteen with a choice, each part reviewed by a second model and its faults fixed. For 0.53.0. The picks not confirmed are in D250 and D251.
 - **Older picks still marked "not confirmed" when their records moved (2026-12-24):** L-013, L-019, L-039, L-041, L-348, L-350, L-355, L-360 and L-363, each with its picks in `docs/loops/state-archive/result.md`; the layers L-100 to L-127 and L-217 to L-260 hold theirs in their own `result.md`, unless a decision says so. A later answer may cover some: look in `docs/decisions.md` before asking.
 - **Borderless surfaces under Flat (2026-12-24, Kim's "Build B", D245),** released in 0.52.0: a card, an alert, an item and the sidebar have a transparent border on the page and a line on another surface, through `--color-surface-line`. An `empty` keeps its dashed line and a person's turn its line (Kim, "Keep both").
 - **Chat formatting, types and faster tests (2026-12-26, Kim's "Build both", then "Tighten the types"; D247, D248),** released in 0.52.0: PR 134, 135 and 136, each commit the record. Before them PR 133: a tooltip or hover card no longer closes itself on a leave from a pointer that was never over it.
