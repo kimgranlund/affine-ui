@@ -31,4 +31,10 @@
   ui-tab:state(selected) { background: var(--_tab-selected-bg); color: var(--_tab-selected-fg); }
   ui-tab:focus-visible { outline: var(--_tab-focus-ring); outline-offset: var(--_tab-focus-offset); }
   ui-tab:state(disabled) { opacity: var(--_tab-disabled-opacity); cursor: default; }
+  /* Forced colours drop a ground, so the selected tab has a line along its top and its bottom, in the text's colour. */
+  @media (forced-colors: active) {
+    ui-tab:state(selected) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; box-shadow: inset 0 2px 0 currentcolor, inset 0 -2px 0 currentcolor; }
+    ui-tab:state(selected):focus-visible { outline-color: currentcolor; }
+    ui-tab:state(selected) :is(span.badge, kbd.kbd) { forced-color-adjust: auto; }
+  }
 }

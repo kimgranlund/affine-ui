@@ -65,4 +65,6 @@
   }
   ui-checkbox:not(:state(disabled), :has(:is(a[href], area[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])):active)):active > [data-part="mark"] { background: var(--_checkbox-press-mark-bg); }
   ui-checkbox:is(:state(checked), :state(indeterminate)):not(:state(disabled), :has(:is(a[href], area[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])):active)):active > [data-part="mark"] { background: var(--_checkbox-checked-press-mark-bg); border-color: var(--_checkbox-checked-press-mark-border-color); }
+  /* Forced colours show a transparent ink as the text's colour, so the tick of an unchecked mark would be drawn: there it is not drawn at all. */
+  @media (forced-colors: active) { ui-checkbox:not(:state(checked), :state(indeterminate)) > [data-part="mark"] > svg { visibility: hidden; } }
 }

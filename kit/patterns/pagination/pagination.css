@@ -31,4 +31,9 @@
   nav.pagination li > :is(a, button):focus-visible { outline: var(--_pattern-pagination-focus-ring); outline-offset: var(--_pattern-pagination-focus-offset); }
   nav.pagination li > [aria-current="page"] { border-color: var(--_pattern-pagination-current-border-color); background: var(--_pattern-pagination-current-bg); }
   nav.pagination li > [aria-disabled="true"], nav.pagination li > span { color: var(--_pattern-pagination-disabled-fg); cursor: default; }
+  /* Forced colours drop a ground and draw every transparent border, so the current page has a line along its top and its bottom, in the text's colour. */
+  @media (forced-colors: active) {
+    nav.pagination li > [aria-current="page"] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 2px 0 currentcolor, inset 0 -2px 0 currentcolor; }
+    nav.pagination li > [aria-current="page"]:focus-visible { outline-color: currentcolor; }
+  }
 }

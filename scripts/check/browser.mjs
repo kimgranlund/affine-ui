@@ -958,6 +958,111 @@ if (!process.argv.includes('--static')) {
       } else say('note', `${name}: forced colours cannot be emulated here, so the spinner's forced-colours ring is not tested`, console);
       await page.emulateMedia({ forcedColors: null }).catch(() => {});
     }
+    // A state a page tells by a ground or an ink alone is lost under forced colours, where the browser replaces both: each pair below (off, on) is one element in one place, its state flipped, and the two
+    // pictures must differ (the clip's text must not, so a wrong label cannot pass it). The fixture sets two inputs that would tell a state by shape (a selected row's weight, a calendar day's corner), so only
+    // the forced-colours rules can. Chromium and Firefox force the palette; Playwright's WebKit matches the query and forces none, so most pairs differ there by the author's own colours.
+    const forcedTags = ['checkbox', 'button', 'toggle-group', 'tab', 'tabs', 'option', 'listbox', 'select', 'combobox', 'menu', 'menu-item', 'menubar', 'calendar', 'upload'];
+    if (!partial || [...forcedTags, 'pattern-pagination', 'block-index'].some((n) => only.has(n))) {
+      const cb = (a = '') => `<ui-checkbox ${a}>Wifi</ui-checkbox>`;
+      const btn = (v, on, a = '') => `<ui-button ${v ? `variant="${v}"` : ''} aria-pressed="${on}" ${a}>Bold</ui-button>`;
+      const tg = (v) => `<ui-toggle-group aria-label="s" ${v ? `value="${v}"` : ''}><ui-button value="a">One</ui-button><ui-button value="b">Two</ui-button></ui-toggle-group>`;
+      const tabs = (v) => `<ui-tabs aria-label="t" value="${v}"><div data-part="list"><ui-tab value="a">General</ui-tab><ui-tab value="b">Billing</ui-tab></div><ui-tab-panel value="a">A</ui-tab-panel><ui-tab-panel value="b">B</ui-tab-panel></ui-tabs>`;
+      const opts = '<ui-option value="a">Apple</ui-option><ui-option value="b">Berry</ui-option><ui-option value="c">Cherry</ui-option>';
+      const lb = (a = '') => `<ui-listbox aria-label="l" ${a}>${opts}</ui-listbox>`;
+      const sel = (a = '') => `<ui-select aria-label="s" ${a}><div data-part="list">${opts}</div></ui-select>`;
+      const combo = `<ui-combobox aria-label="s"><div data-part="list">${opts}</div></ui-combobox>`;
+      const menu = (a = '') => `<ui-button id="mb">Menu</ui-button><ui-menu for="mb"><ui-menu-item value="a" ${a}>Grid</ui-menu-item><ui-menu-item value="b">Rulers<ui-menu><ui-menu-item>Inner</ui-menu-item></ui-menu></ui-menu-item></ui-menu>`;
+      const bar = '<ui-menubar aria-label="e"><ui-menu-item id="f">File</ui-menu-item><ui-menu for="f"><ui-menu-item>New</ui-menu-item></ui-menu></ui-menubar>';
+      const cal = (v, a = '') => `<ui-calendar aria-label="c" value="${v}" ${a}></ui-calendar>`;
+      const day = 'ui-calendar [data-part="day"]:not([aria-hidden]) >> nth=9';
+      const pages = (c) => `<nav class="pagination" aria-label="p"><ul><li><a href="#1">1</a></li><li><a href="#2" ${c}>2</a></li></ul></nav>`;
+      const rows = (a) => `<block-index><table data-part="table" class="index"><tbody><tr ${a}><td><a href="#a">Row</a></td><td>Two</td></tr></tbody></table></block-index>`;
+      const focus = (s, ...keys) => async (p) => { await p.focus(s); for (const k of keys) await p.keyboard.press(k); };
+      const opened = (...keys) => async (p) => { await p.click('#mb'); for (const k of keys) await p.keyboard.press(k); await p.mouse.move(399, 399); };
+      const onDay = (n, attr) => async (p) => p.evaluate(({ n, attr }) => document.querySelectorAll('ui-calendar [data-part="day"]')[n].setAttribute(attr, attr === 'aria-hidden' ? 'true' : ''), { n, attr });
+      const dragOver = async (p) => p.evaluate(() => { const d = new DataTransfer(); d.items.add(new File(['x'], 'x.png', { type: 'image/png' })); document.querySelector('ui-upload').dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: d })); });
+      const lbList = { clip: 'ui-listbox' }, list = { clip: '[data-part="list"]' }, popup = { clip: 'ui-menu >> nth=0' };
+      // [names that run it, label, off, on, { offAct, act, clip }]
+      const PAIRS = [
+        ['checkbox', 'checkbox checked', cb(), cb('checked')], ['checkbox', 'checkbox mixed', cb(), cb('indeterminate')], ['checkbox', 'checkbox disabled checked', cb('disabled'), cb('checked disabled')],
+        ...['', 'primary', 'quiet', 'text'].map((v) => ['button', `button ${v || 'default'} pressed`, btn(v, false), btn(v, true)]),
+        ['button', 'button sm pressed', btn('', false, 'size="sm"'), btn('', true, 'size="sm"')], ['button', 'button disabled pressed', btn('', false, 'disabled'), btn('', true, 'disabled')],
+        ['toggle-group', 'toggle group value', tg(''), tg('b')],
+        ['tab tabs', 'tab selected', tabs('a'), tabs('b'), list],
+        ['listbox option', 'listbox selected', lb(), lb('value="b"')], ['listbox option', 'listbox flush selected', lb('flush'), lb('flush value="b"')], ['listbox option', 'listbox multiple selected', lb('multiple'), lb('multiple value="b"')],
+        // Distinctness, not a loss (the old CSS passes these): plain, active, selected and both stay four looks, flush too.
+        ...['', 'flush'].flatMap((f) => [
+          ['listbox option', `listbox ${f} active against selected`, lb(f), lb(`${f} value="a"`), { offAct: focus('ui-listbox'), ...lbList }],
+          ['listbox option', `listbox ${f} selected against selected and active`, lb(`${f} value="a"`), lb(`${f} value="a"`), { act: focus('ui-listbox'), ...lbList }],
+          ['listbox option', `listbox ${f} active against selected and active`, lb(f), lb(`${f} value="a"`), { offAct: focus('ui-listbox'), act: focus('ui-listbox'), ...lbList }],
+        ]),
+        ['select option', 'select active option', sel(), sel(), { offAct: focus('ui-select', 'Enter'), act: focus('ui-select', 'Enter', 'ArrowDown'), ...list }],
+        ['combobox option', 'combobox active option', combo, combo, { offAct: focus('[data-part="text"]', 'ArrowDown'), act: focus('[data-part="text"]', 'ArrowDown', 'ArrowDown'), ...list }],
+        ['menu menu-item', 'menu active item', menu(), menu(), { offAct: opened(), act: opened('ArrowDown'), ...popup }],
+        ['menu menu-item', 'menu item with its submenu open', menu(), menu(), { offAct: opened(), act: opened('ArrowDown', 'ArrowRight'), ...popup }],
+        ['menubar menu-item', 'menubar active item', bar, bar, { act: focus('#f'), clip: '#f' }],
+        ['calendar', 'calendar chosen day', cal('2026-12-20'), cal('2026-12-10'), { clip: day }],
+        ['calendar', 'calendar today', cal('2026-12-20'), cal('2026-12-20'), { act: onDay(10, 'data-today'), clip: 'ui-calendar [data-part="day"] >> nth=10' }],
+        ['calendar', 'calendar range middle', cal('2026-12-20/2026-12-22', 'range'), cal('2026-12-08/2026-12-12', 'range'), { clip: day }],
+        ['calendar', 'calendar range end against middle', cal('2026-12-08/2026-12-12', 'range'), cal('2026-12-08/2026-12-10', 'range'), { clip: day }],
+        ['calendar', 'calendar day of another month', cal('2026-12-20'), cal('2026-12-20'), { act: onDay(9, 'aria-hidden'), clip: 'ui-calendar [data-part="day"] >> nth=9' }],
+        ['pattern-pagination', 'pagination current page', pages(''), pages('aria-current="page"')],
+        ['block-index', 'block-index previewed row', rows(''), rows('data-previewed'), { clip: 'tr' }],
+        ['upload', 'upload with files dragged over it', '<ui-upload aria-label="u"></ui-upload>', '<ui-upload aria-label="u"></ui-upload>', { act: dragOver }],
+      ].filter(([ids]) => !partial || ids.split(' ').some((n) => only.has(n)));
+      const fp = await context.newPage();
+      const line = `${name}: under forced colours each state told by a ground or an ink elsewhere is still told (${PAIRS.length} pairs, off and on, painted)` + (name === 'webkit' ? ' (Playwright\'s WebKit forces no colour: there this line holds only that the rules leave each pair apart)' : '');
+      try {
+        const url = `${base}/__forced-states.html`;
+        const css = ['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css', ...['button', 'toggle-group', 'toggle', 'checkbox', 'tab', 'tab-panel', 'tabs', 'option', 'listbox', 'text-field/text-field', 'select', 'combobox', 'popover', 'menu', 'menu-item', 'menubar', 'calendar', 'upload']
+          .map((c) => `kit/components/${c.includes('/') ? c : `${c}/${c}`}.css`), 'kit/patterns/pagination/pagination.css', 'kit/patterns/index/index.css', 'kit/blocks/index/index.css'];
+        const tags = ['ui-button', 'ui-toggle-group', 'ui-checkbox', 'ui-tab', 'ui-tab-panel', 'ui-tabs', 'ui-option', 'ui-listbox', 'ui-select', 'ui-combobox', 'ui-menu', 'ui-menu-item', 'ui-menubar', 'ui-calendar', 'ui-upload'];
+        await fp.route(url, (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8">' + css.map((c) => `<link rel="stylesheet" href="${base}/${c}">`).join('')
+          + '<style>body { margin: 0; padding: 8px; background: Canvas; } #c { width: 300px; min-height: 40px; } ui-option { --option-selected-font-weight: 400; } ui-calendar { --calendar-radius: 0px; }</style><div id="c" class="scope" style="font-size:14px"></div>'
+          + `<script type="module">${tags.map((t) => `import '${base}/${defineOf[t]}';`).join(' ')}</script>` }));
+        await fp.setViewportSize({ width: 400, height: 500 });
+        await fp.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' }).catch(() => {});
+        await fp.goto(url, { waitUntil: 'load' });
+        await fp.waitForFunction((tags) => tags.every((t) => customElements.get(t)), tags);
+        if (await fp.evaluate(() => matchMedia('(forced-colors: active)').matches)) {
+          const take = async (markup, act, clip = '#c') => {
+            await fp.evaluate(async (m) => { const c = document.getElementById('c'); c.innerHTML = m; for (const e of c.querySelectorAll('*')) if (e.localName.startsWith('ui-')) await e.settled; }, markup);
+            if (act) await act(fp);
+            await fp.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+            const at = fp.locator(clip).first();
+            return { png: await at.screenshot({ animations: 'disabled', timeout: 5000 }), text: await at.textContent() };
+          };
+          const same = [];
+          for (const [, label, off, on, o = {}] of PAIRS) {
+            try {
+              const a = await take(off, o.offAct, o.clip), b = await take(on, o.act, o.clip);
+              if (a.text !== b.text) same.push(`${label}: its text is "${a.text}" off and "${b.text}" on, so the fixture compares two things`);
+              else if (a.png.equals(b.png)) same.push(`${label}: off and on are one picture`);
+            } catch (e) { same.push(`${label}: threw ${first(e)}`); }
+          }
+          check(!same.length, line, `${same.join('; ')}. The component's own stylesheet needs a rule inside @media (forced-colors: active): a line or a ring in currentcolor with forced-color-adjust: none, then preserve-parent-color, for a state told by a ground, and visibility: hidden for a mark hidden by colour`);
+          const twice = [await take(btn('', true), null), await take(btn('', true), null)];
+          check(twice[0].png.equals(twice[1].png), `${name}: the forced-colours pictures of one element drawn twice are the same, so a difference is the state's, on fixtures`, 'two pictures of one pressed button differ: the comparison would pass any pair');
+          if (!partial || only.has('checkbox')) {
+            // The unchecked mark is empty: every pixel inside its border is one colour (a checked one, beside it, is not, so the reading can see a tick).
+            const colours = async (markup) => {
+              await take(markup, null);
+              const png = (await fp.locator('ui-checkbox > [data-part="mark"]').screenshot()).toString('base64');
+              return fp.evaluate(async (png) => {
+                const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+                const cx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d'); cx.drawImage(bmp, 0, 0);
+                const q = Math.ceil(bmp.width / 4), d = cx.getImageData(q, q, bmp.width - 2 * q, bmp.height - 2 * q).data, seen = new Set();
+                for (let i = 0; i < d.length; i += 4) seen.add(`${d[i]},${d[i + 1]},${d[i + 2]}`);
+                return seen.size;
+              }, png);
+            };
+            const empty = await colours(cb()), ticked = await colours(cb('checked'));
+            check(empty === 1 && ticked > 1, `${name}: under forced colours an unchecked ui-checkbox's mark is empty, and a checked one's is not`, `inside its border the unchecked mark has ${empty} colours (want 1), the checked one ${ticked} (want more): kit/components/checkbox/checkbox.css must hide the unchecked glyph with visibility: hidden under forced colours`);
+          }
+        } else say('note', `${name}: forced colours cannot be emulated here, so the states under them are not tested`, console);
+      } catch (e) { check(false, line, `threw ${first(e)}`); }
+      finally { await fp.close().catch(() => {}); }
+    }
     if (named({ key: 'pattern-separator', layer: 'patterns' })) {
       // A rule drawn by its ground vanishes where forced colours replace grounds, and a computed style cannot say so in every engine: read from a screenshot. Chromium and Firefox force the palette; Playwright's WebKit matches the query and forces none.
       const sp = await context.newPage();
