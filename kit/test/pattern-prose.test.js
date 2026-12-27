@@ -186,12 +186,12 @@ await test('pattern-prose: a public property set on an ancestor reaches it', asy
   await mount(`<div class="scope" style="font-size:14px;--pattern-prose-gap:30px;--pattern-prose-list-indent:50px"><div id="w" style="width:900px">${doc()}</div></div>`);
   near(R('h3').top - R('p1').bottom, T('--levels-section-gap'), 'the section gap is its own');
   near(R('ul').top - R('p2').bottom, 30, 'gap'); near(R('l1').left - R('pr').left, 50, 'indent');
-  const ranks = [1, 2, 3, 4, 5, 6].map((n) => `<h${n}>H <code>c</code></h${n}>`).join('');
+  const ranks = [1, 2, 3, 4, 5, 6].map((n) => `<h${n}>H <code>c</code></h${n}><h${Math.min(6, n + 2)} data-heading="${n}">H</h${Math.min(6, n + 2)}>`).join('');
   await mount(`<div class="scope" style="font-size:14px;--pattern-prose-gap:30px;--pattern-prose-item-gap:20px"><div id="pr" class="prose"><blockquote><p>a</p>${ranks}</blockquote><ul><li><p>a</p>${ranks}</li></ul></div></div>`);
-  eq(['blockquote', 'li'].map((p) => [...$('pr').querySelectorAll(`${p} > :is(h1, h2, h3, h4, h5, h6)`)].map((h) => getComputedStyle(h).marginTop)), [Array(6).fill('30px'), Array(6).fill('20px')], 'the gap in a quote and in an item reaches a heading of every rank');
+  eq(['blockquote', 'li'].map((p) => [...$('pr').querySelectorAll(`${p} > :is(h1, h2, h3, h4, h5, h6)`)].map((h) => getComputedStyle(h).marginTop)), [Array(12).fill('30px'), Array(12).fill('20px')], 'the gap in a quote and in an item reaches a heading of every rank, by its element and by data-heading');
 });
 
-// Every length with no token file is what the tokens make it at 16px (kit/patterns/CONTEXT.md, 6), in a heading too, where an em is the heading's own. Not held: the gap and the code of a heading in a quote or an item, one property for every rank (D247).
+// Every length with no token file is what the tokens make it at 16px (kit/patterns/CONTEXT.md, 6), in a heading too, where an em is the heading's own. Not held: for ranks 1, 2, 3 and 6 the gap in a quote or an item, and the code anywhere (D247).
 await test('pattern-prose: with no token file, at 16px, the headings have the sizes, the lines and the section gaps they have with them', async () => {
   const ranks = [1, 2, 3, 4, 5, 6];
   const h = (n) => `<h${n}>H <code>c</code></h${n}>`;
@@ -206,7 +206,7 @@ await test('pattern-prose: with no token file, at 16px, the headings have the si
   const bare = await read(own), full = await read(pageSheets());
   eq(bare.length, 18, 'every heading is read');
   eq(full[0].slice(2, 4), [22, 30], 'with the tokens: rank 1 is 22px on a line of 30');
-  const held = (rows) => rows.map((r) => r.slice(0, r[0] === 'div' ? 5 : 4));
+  const held = (rows) => rows.map((r) => (/[45]/.test(r[1]) ? r : r.slice(0, r[0] === 'div' ? 5 : 4)));
   eq(held(bare), held(full), 'with no token file');
 });
 

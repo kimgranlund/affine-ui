@@ -4,8 +4,8 @@
    Only a top margin is set, on every block but the first, so the first child's top and the last child's bottom are the container's and the prose sits flush in a turn's body. The prose sets no width: the turn does.
    A heading's look is its rank, 1 to 6: its element's number, or `data-heading` where a renderer moved the element down the page's outline (D247). A step is the title role less the body: 1 to 3 are the body
    plus three, two and one steps, 4 and 5 the body's size (5 muted), 6 the label's, muted; so a heading stays close to the text at every size.
-   The sizes of 1, 2, 3 and 6 differ from the body's, so the em fallbacks of their section gaps and lines are divided by the size over 16 (kit/patterns/CONTEXT.md, 6). The gap, the item gap and the code size are one property for every rank, so that a page's own value reaches them all;
-   with no token file, a heading of those ranks in a quote or an item, and its code, takes their fallbacks at its own size (D247).
+   The sizes of 1, 2, 3 and 6 differ from the body's, so the em fallbacks of their section gaps and lines are divided by the size over 16 (kit/patterns/CONTEXT.md, 6). The gap and the item gap are one property for every rank, so a page's own value reaches them all; the code size is one for ranks 4 to 6 and --pattern-prose-heading-code-size for 1 to 3.
+   With no token file, a heading of rank 1, 2, 3 or 6 takes these fallbacks at its own size: its gap in a quote or an item, and its code anywhere (D247).
    Source of this pattern's look. Contract: prose.manifest.ts. A page links this file after the CSS of the components inside it (figure.code, table.table); see kit/patterns/CONTEXT.md. */
 
 @layer kit {
