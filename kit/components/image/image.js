@@ -38,9 +38,8 @@ export class UIImage extends UIElement {
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
     this.#alt.value = this.getAttribute('alt');
-    const url = computed(() => mediaUrl(self.src));
+    const url = computed(() => mediaUrl(this.src));
     const img = () => /** @type {HTMLImageElement} */ (this.ensurePart('image'));
     this.effect(() => {
       const u = url.value, el = img();
@@ -49,7 +48,7 @@ export class UIImage extends UIElement {
     });
     this.effect(() => { const el = img(), hide = url.value === null; if (el.hidden !== hide) el.hidden = hide; });
     this.effect(() => {
-      void self.alt;
+      void this.alt;
       const a = this.#alt.value, el = img();
       if (a === null) { if (el.hasAttribute('alt')) el.removeAttribute('alt'); }
       else if (el.getAttribute('alt') !== a) el.setAttribute('alt', a);

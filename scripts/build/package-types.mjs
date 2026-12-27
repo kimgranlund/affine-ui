@@ -131,7 +131,7 @@ ${entries.map((e) => `    ${JSON.stringify(e.tag)}: ${elementTypeName(e.tag)};`)
 `;
 }
 /** Property names HTMLElement (and Element, Node, GlobalEventHandlers) already have, which a manifest prop may share (title, hidden, lang, dir, id, popover, inert, …): such an interface omits them from HTMLElement first. */
-const DOM_MEMBERS = new Set(['title', 'hidden', 'lang', 'dir', 'id', 'popover', 'inert', 'draggable', 'spellcheck', 'translate', 'autofocus', 'tabIndex', 'accessKey', 'contentEditable', 'inputMode', 'enterKeyHint', 'autocapitalize', 'slot', 'role', 'part', 'style', 'children', 'ariaLabel']);
+export const DOM_MEMBERS = new Set(['title', 'hidden', 'lang', 'dir', 'id', 'popover', 'inert', 'draggable', 'spellcheck', 'translate', 'autofocus', 'tabIndex', 'accessKey', 'contentEditable', 'inputMode', 'enterKeyHint', 'autocapitalize', 'slot', 'role', 'part', 'style', 'children', 'ariaLabel']);
 /**
  * react.d.ts: React 19's `JSX.IntrinsicElements` for each tag, by augmenting 'react'. Each is React's props for an HTML element (aria-*, data-*, class, style, children, handlers) with the tag's attributes over them, each as the attribute is written in
  * markup (`propAttribute`): an enum its values, a boolean a boolean, a number a number or its text. It needs @types/react 19 (an optional peer); with none installed the file is not read.

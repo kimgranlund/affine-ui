@@ -51,16 +51,15 @@ export class UIDisclosure extends UIElement {
 
   /** An action: proposes `open`, reason `imperative`. @param {boolean} open @returns {boolean} True if it changed. */
   setOpen(open) {
-    return !(/** @type {any} */ (this)).disabled && this.proposeChange('open', !!open, { reason: 'imperative' });
+    return !this.disabled && this.proposeChange('open', !!open, { reason: 'imperative' });
   }
 
   /** An action: proposes the other state, reason `imperative`. @returns {boolean} True if it changed. */
-  toggle() { return this.setOpen(!(/** @type {any} */ (this)).open); }
+  toggle() { return this.setOpen(!this.open); }
 
   connected() {
-    const self = /** @type {any} */ (this);
     const summary = this.summary, panel = this.panel;
-    this.effect(() => { this.state('open', self.open); this.state('disabled', self.disabled); });
+    this.effect(() => { this.state('open', this.open); this.state('disabled', this.disabled); });
     if (!summary || !panel) return;
     const caret = /** @type {HTMLElement} */ (this.ensurePart('caret'));
     if (!caret.firstChild) caret.innerHTML = `<svg viewBox="0 0 256 256"><path d="${CARET_DOWN}"></path></svg>`;
@@ -77,20 +76,20 @@ export class UIDisclosure extends UIElement {
     const native = summary.localName === 'button';
     if (!native) {
       if (!summary.hasAttribute('role')) summary.setAttribute('role', 'button');
-      this.effect(() => tabStop(summary, self.disabled));
-      this.use(() => press(summary, { disabled: () => self.disabled }));
+      this.effect(() => tabStop(summary, this.disabled));
+      this.use(() => press(summary, { disabled: () => this.disabled }));
     }
     let wroteDisabled = false;
     this.effect(() => {
-      if (self.disabled) { if (summary.getAttribute('aria-disabled') !== 'true') { summary.setAttribute('aria-disabled', 'true'); wroteDisabled = true; } }
+      if (this.disabled) { if (summary.getAttribute('aria-disabled') !== 'true') { summary.setAttribute('aria-disabled', 'true'); wroteDisabled = true; } }
       else if (wroteDisabled) { summary.removeAttribute('aria-disabled'); wroteDisabled = false; }
     });
-    this.effect(() => { if (panel.hidden !== !self.open) panel.hidden = !self.open; });
+    this.effect(() => { if (panel.hidden !== !this.open) panel.hidden = !this.open; });
     this.use(() => disclosure(summary, {
       target: panel,
-      open: () => self.open,
-      toggle: (event) => { this.proposeChange('open', !self.open, { reason: 'press', event }); },
-      disabled: () => self.disabled,
+      open: () => this.open,
+      toggle: (event) => { this.proposeChange('open', !this.open, { reason: 'press', event }); },
+      disabled: () => this.disabled,
     }));
   }
 }

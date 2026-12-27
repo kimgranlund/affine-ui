@@ -67,7 +67,6 @@ export class UIRadioGroup extends UIFormElement {
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
     this.provide(RadioContext, {
       value: this.prop('value'),
       disabled: this.computed(() => this.isDisabled),
@@ -83,7 +82,7 @@ export class UIRadioGroup extends UIFormElement {
       items: () => this.#all(),
       orientation: 'both', wrap: true, page: 0, ends: false,
       disabled: (/** @type {HTMLElement} */ r) => disabledOf(r) || this.isDisabled,
-      active: { get: () => this.#radios().find((r) => /** @type {any} */ (r).value === self.value) ?? null },
+      active: { get: () => this.#radios().find((r) => /** @type {any} */ (r).value === this.value) ?? null },
       // The click a native radio group dispatches on the radio an arrow selects: the radio's click listener proposes it.
       onMove: (/** @type {HTMLElement} */ next, /** @type {KeyboardEvent} */ e) => {
         this.#navigating = e;

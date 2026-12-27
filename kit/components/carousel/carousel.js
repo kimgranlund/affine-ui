@@ -115,7 +115,7 @@ export class UICarousel extends UIElement {
 
   /** An action: selects the drawn slide with this value, reason `imperative`. @param {string} value @returns {boolean} True if the value changed. */
   select(value) {
-    if (/** @type {any} */ (this).disabled || !this.#drawn().some((s) => this.#valueOf(s) === String(value))) return false;
+    if (this.disabled || !this.#drawn().some((s) => this.#valueOf(s) === String(value))) return false;
     return this.proposeChange('value', String(value), { reason: 'imperative' });
   }
 
@@ -184,12 +184,10 @@ export class UICarousel extends UIElement {
     }
     this.#rest = part.scrollLeft;
     if (!near || near === now) return;
-    const self = /** @type {any} */ (this);
-    if (self.disabled || !this.proposeChange('value', this.#valueOf(near), { reason: 'drag', ...(event ? { event } : {}) })) this.#go(this.#selected());
+    if (this.disabled || !this.proposeChange('value', this.#valueOf(near), { reason: 'drag', ...(event ? { event } : {}) })) this.#go(this.#selected());
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
     const first = { done: false };
 
     this.effect(() => { this.internals.ariaRoleDescription = this.phrase('carouselRole'); });
@@ -228,7 +226,7 @@ export class UICarousel extends UIElement {
     this.observe(this, { childList: true }, () => { if (this.slidesPart !== part) attach(); });
 
     const selected = this.computed(() => this.#selected());
-    const off = this.computed(() => !!self.disabled);
+    const off = this.computed(() => !!this.disabled);
     this.effect(() => { this.state('disabled', off.value); });
 
     // The slides part: live, not a tab stop of its own.

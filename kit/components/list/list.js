@@ -36,8 +36,7 @@ export class UIList extends UIElement {
   };
 
   connected() {
-    const self = /** @type {any} */ (this);
-    const horizontal = () => self.orientation === 'horizontal';
+    const horizontal = () => this.orientation === 'horizontal';
     const rtl = () => horizontal() && getComputedStyle(this).direction === 'rtl';
     /** The scroll along the axis, from the start, and how far it can go. */
     const whereOf = (/** @type {Element} */ b) => {
@@ -47,7 +46,7 @@ export class UIList extends UIElement {
     const where = () => whereOf(this);
     /** The box a following list follows: itself, or, when its own box cannot overflow, the nearest scrolling ancestor, else the page's. */
     const pick = () => {
-      if (!self.follow || horizontal() || where().max > 0 || getComputedStyle(this).maxBlockSize !== 'none') return /** @type {Element} */ (this);
+      if (!this.follow || horizontal() || where().max > 0 || getComputedStyle(this).maxBlockSize !== 'none') return /** @type {Element} */ (this);
       for (let p = this.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
         if (/^(auto|scroll|overlay)$/.test(getComputedStyle(p).overflowY)) return p;
       }
@@ -96,13 +95,13 @@ export class UIList extends UIElement {
     };
     this.use(fit, {
       observe: () => [...this.children],
-      when: () => { void self.orientation; void self.follow; return scrolled.value; },
+      when: () => { void this.orientation; void this.follow; return scrolled.value; },
       neutral: () => {
         if (!this.checkVisibility()) return;
         look();
-        if (self.follow && pinned && !inside()) { const { at, max } = whereOf(box); if (at < max - 0.5) toEnd(); }
+        if (this.follow && pinned && !inside()) { const { at, max } = whereOf(box); if (at < max - 0.5) toEnd(); }
       },
-      read: () => { look(); const { at, max } = where(); return { over: max > 0, start: at <= 0.5, end: at >= max - 0.5, following: !!self.follow && pinned && !inside() }; },
+      read: () => { look(); const { at, max } = where(); return { over: max > 0, start: at <= 0.5, end: at >= max - 0.5, following: !!this.follow && pinned && !inside() }; },
       write: settle,
     });
     this.use(() => () => {

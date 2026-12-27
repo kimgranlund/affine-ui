@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { at } from '../fs.mjs';
-import { typeErrors, typedFiles } from '../types.mjs';
+import { classErrors, typeErrors, typedFiles } from '../types.mjs';
 import { shardsOf, unevenSplit } from './suite-costs.mjs';
 import { section, check } from './shared.mjs';
 
@@ -40,6 +40,8 @@ section('code');
     check(planted.length === 2 && planted[0].includes('fault.js(4,') && planted[1].includes('fault.js(5,'), 'code: the type check refuses a prop of the wrong type and a prop the manifest lacks, and takes the right one, on a fixture', ran ? shown(planted) || 'nothing found' : INSTALL);
   } finally { await rm(dir, { recursive: true, force: true }); }
   const js = async (/** @type {string} */ dir) => (await readdir(at(dir), { recursive: true })).map((f) => `${dir}/${f}`).filter((f) => /\.m?js$/.test(f) && !/\/(test|dist)\//.test(f) && f !== 'compose/api.js');
+  const own = classErrors("class X {\n  held = 1;\n  set wide(v) {}\n  go() {\n    this.open = true; this.held++; this.wide = 2; this.hidden = true;\n    if (this.nope === 1 || (() => this.nope) || this.#mine) return;\n    this.opne = true; // this.said = 1\n    this.count ??= 1;\n    return /** @type {any} */ (this).open;\n  }\n}\n", ['open']);
+  check(own.length === 3 && own[0].startsWith('7: this.opne') && own[1].startsWith('8: this.count') && own[2].startsWith('9: this is cast'), 'code: a class that writes a property nothing declares, or casts itself to any, is an error, on a fixture', own.join('; '));
   const read = new Set(ran ? typedFiles() : []), unread = [];
   // The first line of code decides: a header under a `// @ts-nocheck`, or over one, reads nothing.
   const typed = (/** @type {string} */ text) => /^(#![^\n]*\n)?\/\/ @ts-check\b/.test(text) && !/^\s*(\/\/+|\/\*)\s*@ts-nocheck\b/m.test(text);

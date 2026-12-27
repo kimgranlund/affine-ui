@@ -70,7 +70,7 @@ export class UINumber extends UITextElement {
   };
 
   /** Holds a number inside min and max. @param {number} n */
-  clamp(n) { const self = /** @type {any} */ (this); return Math.min(self.max, Math.max(self.min, round(n))); }
+  clamp(n) { return Math.min(this.max, Math.max(this.min, round(n))); }
 
   /** The separators of the language in force when the locale asks for locale numbers (ui-locale numbers, D130), else null: the text is the value. */
   #signs() {
@@ -99,19 +99,19 @@ export class UINumber extends UITextElement {
     return CANONICAL.test(read) ? lead + read + trail : text;
   }
 
-  formValue() { return /** @type {any} */ (this).value.trim(); }
+  formValue() { return this.value.trim(); }
 
   /** @returns {import('../../core/form.js').Problem | null} */
   problem() {
     const found = super.problem();
     if (found) return found;
-    const self = /** @type {any} */ (this), text = self.value.trim();
+    const text = this.value.trim();
     const anchor = /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="text"]')) ?? undefined;
-    if (text === '') return self.required ? { flags: { valueMissing: true }, message: this.phrase('fillIn'), anchor } : null;
+    if (text === '') return this.required ? { flags: { valueMissing: true }, message: this.phrase('fillIn'), anchor } : null;
     const n = Number(text);
     if (!Number.isFinite(n)) return { flags: { badInput: true }, message: this.phrase('numberBad'), anchor };
-    if (n < self.min) return { flags: { rangeUnderflow: true }, message: this.phrase('numberUnder', { min: this.textFor(String(self.min)) }), anchor };
-    if (n > self.max) return { flags: { rangeOverflow: true }, message: this.phrase('numberOver', { max: this.textFor(String(self.max)) }), anchor };
+    if (n < this.min) return { flags: { rangeUnderflow: true }, message: this.phrase('numberUnder', { min: this.textFor(String(this.min)) }), anchor };
+    if (n > this.max) return { flags: { rangeOverflow: true }, message: this.phrase('numberOver', { max: this.textFor(String(this.max)) }), anchor };
     return null;
   }
 
@@ -121,10 +121,9 @@ export class UINumber extends UITextElement {
    * @param {1 | -1} direction @param {number} [factor] @param {Event} [event] @returns {boolean} True if the value changed.
    */
   stepBy(direction, factor = 1, event) {
-    const self = /** @type {any} */ (this);
     if (!this.editable) return false;
-    const from = Number(self.value);
-    const value = this.clamp((Number.isFinite(from) ? from : 0) + direction * self.step * factor);
+    const from = Number(this.value);
+    const value = this.clamp((Number.isFinite(from) ? from : 0) + direction * this.step * factor);
     if (!this.emit('step', { direction, value })) return false;
     // A step that changes nothing (at a limit) is no edit: it fires neither input nor change, and a typed edit before it still commits at blur.
     // Written as a page write is: a step is no user edit for minlength, so it never makes the box too short and clears what typing made.
@@ -138,24 +137,24 @@ export class UINumber extends UITextElement {
   decrement() { return this.stepBy(-1); }
 
   connected() {
-    const self = /** @type {any} */ (this), part = this.textPart;
+    const part = this.textPart;
     this.effect(() => {
-      const text = self.unit;
+      const text = this.unit;
       const unit = text ? this.ensurePart('unit') : /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="unit"]'));
       if (text && unit) { unit.textContent = text; unit.hidden = false; }
       else if (unit?.hasAttribute('data-created')) /** @type {HTMLElement} */ (unit).hidden = true;
     });
     this.effect(() => {
-      const text = String(self.value).trim();
+      const text = String(this.value).trim();
       put(part, 'aria-valuenow', text === '' || !Number.isFinite(Number(text)) ? null : text);
     });
     // What is shown, when it is not the value: a screen reader says "2,5" where aria-valuenow keeps 2.5.
     this.effect(() => {
-      const text = String(self.value).trim(), shown = text !== '' && Number.isFinite(Number(text)) ? this.textFor(text) : text;
+      const text = String(this.value).trim(), shown = text !== '' && Number.isFinite(Number(text)) ? this.textFor(text) : text;
       put(part, 'aria-valuetext', shown !== text ? shown : null);
     });
-    this.effect(() => { put(part, 'aria-valuemin', finite(self.min)); });
-    this.effect(() => { put(part, 'aria-valuemax', finite(self.max)); });
+    this.effect(() => { put(part, 'aria-valuemin', finite(this.min)); });
+    this.effect(() => { put(part, 'aria-valuemax', finite(this.max)); });
     // The keyboard hint is decimal unless the author wrote their own on the element, which the base copies.
     const hint = () => { if (!this.hasAttribute('inputmode')) put(part, 'inputmode', 'decimal'); };
     this.effect(hint);

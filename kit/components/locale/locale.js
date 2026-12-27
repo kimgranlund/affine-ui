@@ -63,10 +63,9 @@ export class UILocale extends UIElement {
 
   connected() {
     this.#stop = new AbortController();
-    const self = /** @type {any} */ (this);
     // "inherit" provides nothing, so the locale above shows through; the table and the four formats are one value.
     const provided = computed(() => {
-      const { hourCycle, weekStart, numbers, dates } = self;
+      const { hourCycle, weekStart, numbers, dates } = this;
       return { phrases: this.#table.value.phrases, ...(hourCycle !== 'inherit' ? { hourCycle } : {}), ...(weekStart !== 'inherit' ? { weekStart: Number(weekStart) } : {}), ...(numbers !== 'inherit' ? { numbers } : {}), ...(dates !== 'inherit' ? { dates } : {}) };
     });
     provideLocale(this, provided, this.#stop.signal);

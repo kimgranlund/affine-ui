@@ -71,8 +71,10 @@ export class UIUpload extends UIFormElement {
   };
 
   /** @returns {readonly File[]} */
+  // @ts-expect-error The one form control whose value is not a string: the base's `value` cannot say both.
   get value() { return this.prop('value').value; }
   /** A property write: an array or a FileList of File, or null or '' for none. It fires nothing. @param {unknown} list */
+  // @ts-expect-error As above.
   set value(list) { this._write('value', toFiles(list)); }
 
   /** @returns {HTMLInputElement | null} */
@@ -81,23 +83,21 @@ export class UIUpload extends UIFormElement {
   #part(name) { return this.querySelector(`:scope > [data-part="${name}"]`); }
 
   formValue() {
-    const self = /** @type {any} */ (this), files = this.value;
-    if (!self.name || !files.length) return null;
+    const files = this.value;
+    if (!this.name || !files.length) return null;
     const data = new FormData();
-    for (const f of files) data.append(self.name, f);
+    for (const f of files) data.append(this.name, f);
     return data;
   }
 
   problem() {
-    const self = /** @type {any} */ (this);
-    if (!self.required || this.value.length) return null;
-    return { flags: { valueMissing: true }, message: this.phrase(self.multiple ? 'filesMissing' : 'fileMissing'), anchor: this.#part('button') ?? undefined };
+    if (!this.required || this.value.length) return null;
+    return { flags: { valueMissing: true }, message: this.phrase(this.multiple ? 'filesMissing' : 'fileMissing'), anchor: this.#part('button') ?? undefined };
   }
 
   /** @param {string | File | FormData | null} state */
   restore(state) {
-    const self = /** @type {any} */ (this);
-    this.value = state instanceof FormData ? /** @type {File[]} */ (state.getAll(self.name)) : state instanceof File ? [state] : null;
+    this.value = state instanceof FormData ? /** @type {File[]} */ (state.getAll(this.name)) : state instanceof File ? [state] : null;
   }
 
   /** An action: empties the list, reason `imperative`. @returns {boolean} False if it was disabled, already empty or refused. */
@@ -118,10 +118,9 @@ export class UIUpload extends UIFormElement {
 
   /** Proposes the files a pick or a drop brought, as `accept` and `multiple` keep them. @param {File[]} files @param {Event} event */
   #choose(files, event) {
-    const self = /** @type {any} */ (this);
     if (this.isDisabled) return false;
-    let kept = files.filter((f) => accepts(self.accept, f));
-    if (!self.multiple) kept = kept.slice(0, 1);
+    let kept = files.filter((f) => accepts(this.accept, f));
+    if (!this.multiple) kept = kept.slice(0, 1);
     if (!kept.length) return false;
     return this.proposeChange('value', Object.freeze(kept), { reason: 'input-change', event });
   }
@@ -144,7 +143,6 @@ export class UIUpload extends UIFormElement {
   #buttonWord = null;
 
   connected() {
-    const self = /** @type {any} */ (this);
     const button = /** @type {HTMLElement} */ (this.ensurePart('button'));
     const list = /** @type {HTMLElement} */ (this.ensurePart('list'));
     const count = /** @type {HTMLElement} */ (this.ensurePart('count'));
@@ -167,7 +165,7 @@ export class UIUpload extends UIFormElement {
     // The created button's words follow `multiple` and the locale, rewritten only while they are still the kit's last write (a page's own text stays); an author's part is theirs.
     this.effect(() => {
       if (!button.hasAttribute('data-created')) return;
-      const words = this.phrase(self.multiple ? 'chooseFiles' : 'chooseFile');
+      const words = this.phrase(this.multiple ? 'chooseFiles' : 'chooseFile');
       if (button.textContent === '' || button.textContent === this.#buttonWord) { if (button.textContent !== words) button.textContent = words; this.#buttonWord = words; }
     });
     this.effect(() => {
@@ -176,10 +174,10 @@ export class UIUpload extends UIFormElement {
       if (plain(clear)) tabStop(clear, off);
       if (input.disabled !== off) input.disabled = off;
     });
-    this.effect(() => { if (input.accept !== self.accept) input.accept = self.accept; });
+    this.effect(() => { if (input.accept !== this.accept) input.accept = this.accept; });
     // The hint, drawn in the list part while it is empty (its CSS), so it gives way to the names and ends in an ellipsis as they do.
-    this.effect(() => { if (list.getAttribute('data-placeholder') !== self.placeholder) list.setAttribute('data-placeholder', self.placeholder); });
-    this.effect(() => { if (input.multiple !== !!self.multiple) input.multiple = !!self.multiple; });
+    this.effect(() => { if (list.getAttribute('data-placeholder') !== this.placeholder) list.setAttribute('data-placeholder', this.placeholder); });
+    this.effect(() => { if (input.multiple !== !!this.multiple) input.multiple = !!this.multiple; });
     // How many, while there are two or more: the names may be cut, so the count says what the row cannot show. Plural by the locale.
     this.effect(() => {
       const n = this.value.length, words = n > 1 ? this.phrase('fileCount', { count: n }) : '';

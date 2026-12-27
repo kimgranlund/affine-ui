@@ -93,15 +93,14 @@ export class UIListbox extends UIFormElement {
   #kept() {
     const chosen = this.#chosen.value;
     if (chosen) return chosen;
-    const self = /** @type {any} */ (this);
-    return self.defaultValue !== '' || this.hasAttribute('value') ? [self.defaultValue] : [];
+    return this.defaultValue !== '' || this.hasAttribute('value') ? [this.defaultValue] : [];
   }
 
   /** The values of the selected options, in option order, each once; in single mode at most one. Reactive. @returns {readonly string[]} */
   get values() {
     const kept = this.#kept(), out = [];
     for (const o of this.options) { const v = this.#valueOf(o); if (kept.includes(v) && !out.includes(v)) out.push(v); }
-    return Object.freeze(/** @type {any} */ (this).multiple ? out : out.slice(0, 1));
+    return Object.freeze(this.multiple ? out : out.slice(0, 1));
   }
   set values(list) {
     this.#store([...(list ?? [])].map(String));
@@ -130,31 +129,30 @@ export class UIListbox extends UIFormElement {
 
   /** @returns {string | FormData | null} */
   formValue() {
-    const self = /** @type {any} */ (this), values = this.values;
+    const values = this.values;
     if (!values.length) return null;
-    if (!self.multiple) return values[0];
+    if (!this.multiple) return values[0];
     const data = new FormData();
-    if (self.name) for (const v of values) data.append(self.name, v);
+    if (this.name) for (const v of values) data.append(this.name, v);
     return data;
   }
 
   problem() {
     // As in ui-select, an empty value is missing in single mode, the selected option whose value is '' included.
-    const self = /** @type {any} */ (this);
-    return self.required && (self.multiple ? !this.values.length : this.value === '') ? { flags: { valueMissing: true }, message: this.phrase('selectItem') } : null;
+    return this.required && (this.multiple ? !this.values.length : this.value === '') ? { flags: { valueMissing: true }, message: this.phrase('selectItem') } : null;
   }
 
   /** @param {string | File | FormData | null} state */
   restore(state) {
     if (typeof state === 'string') this.value = state;
-    else if (state instanceof FormData) this.values = /** @type {string[]} */ (state.getAll(/** @type {any} */ (this).name).filter((v) => typeof v === 'string'));
+    else if (state instanceof FormData) this.values = /** @type {string[]} */ (state.getAll(this.name).filter((v) => typeof v === 'string'));
   }
 
   /** Proposes a new selection, put in option order: key `value` in single mode, `values` with multiple. @param {string[]} list @param {string} reason @param {Event} [event] */
   #propose(list, reason, event) {
     if (this.isDisabled) return false;
     const order = this.options.map((o) => this.#valueOf(o)).filter((v, i, all) => all.indexOf(v) === i && list.includes(v));
-    if (!/** @type {any} */ (this).multiple) {
+    if (!this.multiple) {
       const next = order[0];
       // The value it would read is the one it reads ('' for none, and an option whose value is ''): the write still makes the
       // selection, as a ui-select's pick of the same option does, and nothing is proposed.
@@ -202,7 +200,7 @@ export class UIListbox extends UIFormElement {
     this.#active.value = option;
     this.#reveal(option);
     const v = this.#valueOf(option), now = this.values;
-    if (!/** @type {any} */ (this).multiple) { this.#propose([v], 'item-press', event); return; }
+    if (!this.multiple) { this.#propose([v], 'item-press', event); return; }
     this.#propose(now.includes(v) ? now.filter((x) => x !== v) : [...now, v], 'item-press', event);
   }
 
@@ -211,8 +209,7 @@ export class UIListbox extends UIFormElement {
     const from = this.#active.peek();
     this.#active.value = to;
     this.#reveal(to);
-    const self = /** @type {any} */ (this);
-    if (!self.multiple) { this.#propose([this.#valueOf(to)], 'list-navigation', event); return; }
+    if (!this.multiple) { this.#propose([this.#valueOf(to)], 'list-navigation', event); return; }
     if (!extend || !event.shiftKey) return;
     const all = this.options, a = from ? all.indexOf(from) : all.indexOf(to), b = all.indexOf(to);
     const range = all.slice(Math.min(a, b), Math.max(a, b) + 1).filter((o) => !this.#off(o)).map((o) => this.#valueOf(o));
@@ -223,7 +220,6 @@ export class UIListbox extends UIFormElement {
   #reveal(option) { reveal(option, { box: this, axis: 'y', clear: 'padding' }); }
 
   connected() {
-    const self = /** @type {any} */ (this);
     const chosen = this.computed(() => new Set(this.values));
     const shown = this.computed(() => (this.#focused.value && !this.isDisabled ? this.#active.value : null));
     this.provide(SelectContext, {
@@ -236,8 +232,8 @@ export class UIListbox extends UIFormElement {
     });
 
     this.effect(() => tabStop(this, this.isDisabled));
-    this.effect(() => { this.internals.ariaMultiSelectable = self.multiple ? 'true' : null; });
-    this.effect(() => { this.internals.ariaRequired = self.required ? 'true' : null; });
+    this.effect(() => { this.internals.ariaMultiSelectable = this.multiple ? 'true' : null; });
+    this.effect(() => { this.internals.ariaRequired = this.required ? 'true' : null; });
     this.effect(() => this.publish());
     this.effect(() => { const a = shown.value; put(this, 'aria-activedescendant', a?.id ? a.id : null); });
     // An active option that left, was hidden or became disabled is dropped.
@@ -329,7 +325,7 @@ export class UIListbox extends UIFormElement {
         if (active) this.#pick(active, event);
         return;
       }
-      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && key.toLowerCase() === 'a' && self.multiple) {
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && key.toLowerCase() === 'a' && this.multiple) {
         event.preventDefault();
         if (this.isDisabled) return;
         this.#propose([...this.values, ...this.options.filter((o) => !this.#off(o)).map((o) => this.#valueOf(o))], 'list-navigation', event);

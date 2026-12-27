@@ -292,7 +292,7 @@ export class UITextElement extends UIFormElement {
   valueFor(text) { return text; }
 
   /** True while the user may type: not disabled, not readonly. */
-  get editable() { return !this.isDisabled && !(/** @type {any} */ (this).readonly); }
+  get editable() { return !this.isDisabled && !this.readonly; }
 
   /** Moves focus to the part, with the caret at the end. @param {FocusOptions} [options] */
   focus(options) {
@@ -323,15 +323,14 @@ export class UITextElement extends UIFormElement {
 
   /** @returns {import('../../core/form.js').Problem | null} */
   problem() {
-    const self = /** @type {any} */ (this);
-    const value = self.value;
+    const value = this.value;
     const anchor = /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="text"]')) ?? undefined;
-    if (self.required && value === '') return { flags: { valueMissing: true }, message: this.phrase('fillIn'), anchor };
-    if (this.#edited && value.length > 0 && value.length < self.minlength) {
-      return { flags: { tooShort: true }, message: this.phrase('tooShort', { min: self.minlength, count: value.length }), anchor };
+    if (this.required && value === '') return { flags: { valueMissing: true }, message: this.phrase('fillIn'), anchor };
+    if (this.#edited && value.length > 0 && value.length < this.minlength) {
+      return { flags: { tooShort: true }, message: this.phrase('tooShort', { min: this.minlength, count: value.length }), anchor };
     }
-    if (value.length > self.maxlength) {
-      return { flags: { tooLong: true }, message: this.phrase('tooLong', { max: self.maxlength, count: value.length }), anchor };
+    if (value.length > this.maxlength) {
+      return { flags: { tooLong: true }, message: this.phrase('tooLong', { max: this.maxlength, count: value.length }), anchor };
     }
     return null;
   }
@@ -342,7 +341,7 @@ export class UITextElement extends UIFormElement {
       // A native input drops line breaks from a value written to it; a textarea keeps them, as "\n".
       if (typeof value === 'string' && /[\r\n]/.test(value)) {
         const fixed = this.#multiline ? value.replace(/\r\n|\r/g, '\n') : value.replace(/[\r\n]+/g, '');
-        if (fixed !== value) { /** @type {any} */ (this).value = fixed; return; }
+        if (fixed !== value) { this.value = fixed; return; }
       }
       if (!this.#syncing) this.#dirty = true;
       if (this.#composing && !this.#byUser) this.#scripted = true;
@@ -354,18 +353,18 @@ export class UITextElement extends UIFormElement {
       }
     } else if (name === 'defaultValue' && !this.#dirty) {
       this.#syncing = true;
-      try { /** @type {any} */ (this).value = value; } finally { this.#syncing = false; }
+      try { this.value = /** @type {string} */ (value); } finally { this.#syncing = false; }
     }
     super.changed(name, value, before);
   }
 
   formResetCallback() {
     this.#syncing = true;
-    try { /** @type {any} */ (this).value = /** @type {any} */ (this).defaultValue; } finally { this.#syncing = false; }
+    try { this.value = this.defaultValue; } finally { this.#syncing = false; }
     this.#dirty = false;
     this.#edited = false;
     this.#userEdited = false;
-    this.#atFocus = /** @type {any} */ (this).value;
+    this.#atFocus = this.value;
     super.formResetCallback();
   }
 
@@ -373,7 +372,7 @@ export class UITextElement extends UIFormElement {
   #sync() {
     const part = this.textPart;
     if (this.#composing) return;
-    const value = /** @type {any} */ (this).value;
+    const value = this.value;
     // A single-line part must hold its value as one text node and nothing else: a line break or an element that reached it (a drop, execCommand, a script) goes.
     // A part whose text already gives the value is left as it is (the identity seam: its text is the value), so what the user typed stays while it means the same.
     const shown = part.textContent ?? '';
@@ -394,7 +393,7 @@ export class UITextElement extends UIFormElement {
    */
   #reshow(live) {
     if (this.#multiline || this.#composing || this.textFor === UITextElement.prototype.textFor) return;
-    const part = this.textPart, value = /** @type {any} */ (this).value;
+    const part = this.textPart, value = this.value;
     if (live && document.activeElement === part) { this.#stale = true; return; }
     const text = part.textContent ?? '', shown = this.textFor(value);
     const wait = this.#stale;
@@ -407,7 +406,7 @@ export class UITextElement extends UIFormElement {
     if (!this.#userEdited) return;
     this.#userEdited = false;
     this.touch();
-    const value = /** @type {any} */ (this).value;
+    const value = this.value;
     if (value === this.#atFocus) return;
     this.#atFocus = value;
     this.announce('change');
@@ -422,14 +421,13 @@ export class UITextElement extends UIFormElement {
    * @returns {boolean} True if it changed.
    */
   proposeText(value, { reason, event, input, cancelable, touch = false, announce = 'commit', edit = true }) {
-    const self = /** @type {any} */ (this);
     return this.proposeChange('value', value, {
       reason, event, input, cancelable, announce,
       write: (next) => {
-        if (!edit) { self.value = next; this.#sync(); this.publish(); if (touch) this.touch(); return; }
+        if (!edit) { this.value = next; this.#sync(); this.publish(); if (touch) this.touch(); return; }
         this.#edited = true;
         this.#byUser = true;
-        try { self.value = next; } finally { this.#byUser = false; }
+        try { this.value = next; } finally { this.#byUser = false; }
         this.#sync();
         this.publish();
         if (touch) this.touch();
@@ -523,7 +521,6 @@ export class UITextElement extends UIFormElement {
 
   setup() {
     super.setup();
-    const self = /** @type {any} */ (this);
     const part = this.textPart;
     const roleOf = /** @type {typeof UITextElement} */ (this.constructor).parts.text?.attrs?.role;
     if (!part.hasAttribute('role') && roleOf) part.setAttribute('role', roleOf);
@@ -534,14 +531,14 @@ export class UITextElement extends UIFormElement {
     this.effect(() => { setAttr(part, 'contenteditable', this.editable ? 'plaintext-only' : 'false'); });
     this.effect(() => tabStop(part, this.isDisabled));
     this.effect(() => { setAttr(part, 'aria-disabled', this.isDisabled ? 'true' : null); });
-    this.effect(() => { setAttr(part, 'aria-readonly', self.readonly ? 'true' : null); });
-    this.effect(() => { setAttr(part, 'aria-required', self.required ? 'true' : null); });
+    this.effect(() => { setAttr(part, 'aria-readonly', this.readonly ? 'true' : null); });
+    this.effect(() => { setAttr(part, 'aria-required', this.required ? 'true' : null); });
     this.effect(() => { setAttr(part, 'aria-invalid', this.drawsInvalid ? 'true' : null); });
-    this.effect(() => { setAttr(part, 'data-placeholder', self.placeholder || null); });
-    this.effect(() => { setAttr(part, 'aria-placeholder', part.getAttribute('role') === 'textbox' && self.placeholder ? self.placeholder : null); });
-    this.effect(() => { this.state('empty', self.value === ''); });
+    this.effect(() => { setAttr(part, 'data-placeholder', this.placeholder || null); });
+    this.effect(() => { setAttr(part, 'aria-placeholder', part.getAttribute('role') === 'textbox' && this.placeholder ? this.placeholder : null); });
+    this.effect(() => { this.state('empty', this.value === ''); });
     // Untracked: the seam may read the locale, and a change of it is #reshow's to apply (not while focused).
-    this.effect(() => { void self.value; untracked(() => this.#sync()); });
+    this.effect(() => { void this.value; untracked(() => this.#sync()); });
     // A seam that follows the locale (ui-number's numbers, ui-date-picker's clock) shows the value again when the locale changes.
     if (this.textFor !== UITextElement.prototype.textFor) this.effect(() => { void this.locale.value; untracked(() => this.#reshow(true)); });
 
@@ -582,9 +579,9 @@ export class UITextElement extends UIFormElement {
       mark();
     }
 
-    this.listen(part, 'focusin', () => { this.#atFocus = self.value; this.#userEdited = false; });
+    this.listen(part, 'focusin', () => { this.#atFocus = this.value; this.#userEdited = false; });
     // A change from the element itself is a commit, whoever fired it (a step in ui-number): blur adds none. A nested control's bubbles past.
-    this.listen(this, 'change', (/** @type {Event} */ event) => { if (event.target === this) { this.#atFocus = self.value; this.#userEdited = false; } });
+    this.listen(this, 'change', (/** @type {Event} */ event) => { if (event.target === this) { this.#atFocus = this.value; this.#userEdited = false; } });
     this.listen(part, 'focusout', () => { this.#commit(); this.#reshow(false); if (!this.#multiline) part.scrollLeft = 0; });
     this.listen(this, 'click', (/** @type {Event} */ event) => { if (event.target === this) this.focus(); });
     // A press on a single-line box itself (its empty ends, D86), or on an icon or a text affix written in it, puts the caret as a native
@@ -622,7 +619,7 @@ export class UITextElement extends UIFormElement {
       }
       const init = { inputType: event.inputType, data: event.data, isComposing: event.isComposing };
       const next = this.valueFor(this.#read());
-      if (next === self.value) {
+      if (next === this.value) {
         // No new value (Firefox's last input after compositionend, or the rest of a multi-line paste): re-announced, with no beforechange.
         // Not after a refusal in this task: the browser's remaining inputs of that edit have nothing left to announce.
         if (this.#refused) { this.#sync(); return; }
@@ -649,11 +646,11 @@ export class UITextElement extends UIFormElement {
       if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') {
         // Enter reaches here only if the page left the keydown alone: a cancelled keydown makes no beforeinput.
         if (!this.#multiline) { if (event.isComposing) return; event.preventDefault(); this.#enter(); return; }
-        if (self.maxlength - (this.#read().length - selectedLength(part)) < 1) event.preventDefault();
+        if (this.maxlength - (this.#read().length - selectedLength(part)) < 1) event.preventDefault();
         return;
       }
       if (event.isComposing || event.inputType === 'insertCompositionText' || event.inputType !== 'insertText' || !event.data) return;
-      const room = self.maxlength - (this.#read().length - selectedLength(part));
+      const room = this.maxlength - (this.#read().length - selectedLength(part));
       if (event.data.length > room) { event.preventDefault(); this.#insert(room, event.data); }
     });
 
@@ -675,7 +672,7 @@ export class UITextElement extends UIFormElement {
       if (!this.editable) return;
       const plain = event.clipboardData?.getData('text/plain') ?? '';
       const text = this.#multiline ? plain.replace(/\r\n|\r/g, '\n') : plain.replace(/\r\n|[\r\n]/g, ' ');
-      this.#insert(self.maxlength - (this.#read().length - selectedLength(part)), text);
+      this.#insert(this.maxlength - (this.#read().length - selectedLength(part)), text);
     });
 
     this.listen(part, 'compositionstart', () => { this.#composing = true; this.#scripted = false; });
@@ -688,10 +685,10 @@ export class UITextElement extends UIFormElement {
       this.#composing = false;
       const scripted = this.#scripted;
       this.#scripted = false;
-      let next = scripted ? self.value : this.#read();
-      if (next.length > self.maxlength) next = next.slice(0, self.maxlength);
+      let next = scripted ? this.value : this.#read();
+      if (next.length > this.maxlength) next = next.slice(0, this.maxlength);
       if (!scripted) next = this.valueFor(next);
-      if (next !== self.value) this.proposeText(next, { reason: 'input-change', event, cancelable: false, announce: 'none' });
+      if (next !== this.value) this.proposeText(next, { reason: 'input-change', event, cancelable: false, announce: 'none' });
       this.#sync();
     });
   }

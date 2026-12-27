@@ -261,9 +261,8 @@ export class UIElement extends HTMLElement {
   constructor() {
     super();
     const meta = metaOf(this.constructor);
-    const self = /** @type {any} */ (this);
     for (const name of Object.keys(meta.props)) {
-      if (Object.hasOwn(this, name)) { this.#early[name] = self[name]; delete self[name]; }
+      if (Object.hasOwn(this, name)) { this.#early[name] = this[name]; delete this[name]; }
     }
   }
 
@@ -344,11 +343,10 @@ export class UIElement extends HTMLElement {
     if (this.#scope) return;
     const ctor = /** @type {typeof UIElement} */ (this.constructor);
     metaOf(ctor);
-    const self = /** @type {any} */ (this);
     void this.internals;
     const owner = (this.#scope = scope(this.localName));
     this.#abort = new AbortController();
-    for (const name of Object.keys(this.#early)) self[name] = this.#early[name];
+    for (const name of Object.keys(this.#early)) this[name] = this.#early[name];
     this.#early = {};
     owner.run(() => untracked(() => { this.setup(); this.connected(); }));
     if (this.render !== UIElement.prototype.render) {
@@ -488,10 +486,9 @@ export class UIElement extends HTMLElement {
    * @returns {boolean} True if the value was written; false if it was unchanged or refused.
    */
   proposeChange(key, value, { reason, event, announce = 'commit', input, cancelable = true, write }) {
-    const self = /** @type {any} */ (this);
     const p = metaOf(this.constructor).props[key];
     const next = p ? coerce(p, value) : value;
-    const previous = self[key];
+    const previous = this[key];
     if (Object.is(previous, next)) return false;
     const source = resolveSource(reason, event);
     const detail = Object.freeze({ key, value: next, previous, reason, source, event });
@@ -501,9 +498,9 @@ export class UIElement extends HTMLElement {
       this.dispatchEvent(proposal);
       if (proposal.defaultPrevented) return false;
       // A listener's own proposal was written during the dispatch: it stands, announced, and this one ends here.
-      if ((this.#written.get(key) ?? 0) !== count) return Object.is(self[key], next);
+      if ((this.#written.get(key) ?? 0) !== count) return Object.is(this[key], next);
       this.#written.set(key, count + 1);
-      if (write) write(next); else self[key] = next;
+      if (write) write(next); else this[key] = next;
       if (announce !== 'none') this.announce(announce, input);
       return true;
     });

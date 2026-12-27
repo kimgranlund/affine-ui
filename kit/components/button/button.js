@@ -54,17 +54,16 @@ export class UIButton extends UIFormElement {
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
     this.use(press, { disabled: () => this.isDisabled });
     this.effect(() => tabStop(this, this.isDisabled));
     // The part exists while the type is submit. When the type changes it stops being a submit button.
     this.effect(() => {
-      const submits = self.type === 'submit';
+      const submits = this.type === 'submit';
       const part = submits ? /** @type {HTMLButtonElement} */ (this.ensurePart('submit')) : this.#submit;
       if (!part) return;
       part.type = submits ? 'submit' : 'button';
-      part.name = self.name;
-      part.value = self.value;
+      part.name = this.name;
+      part.value = this.value;
       part.disabled = this.isDisabled;
       this.#own();
     });
@@ -117,13 +116,13 @@ export class UIButton extends UIFormElement {
     this.listen(this, 'click', (/** @type {Event} */ event) => {
       // A click on the part is the platform submitting already: Enter in a text field clicks the default button.
       if (event.target === this.#submit || this.isDisabled || !this.form) return;
-      if (self.type === 'submit') {
+      if (this.type === 'submit') {
         this.#own();
         const part = this.#submit;
         // The part is the submitter when the form owns it; otherwise the form is submitted with no submitter rather than throwing.
         HTMLFormElement.prototype.requestSubmit.call(this.form, part && part.form === this.form ? part : undefined);
       }
-      else if (self.type === 'reset') HTMLFormElement.prototype.reset.call(this.form);
+      else if (this.type === 'reset') HTMLFormElement.prototype.reset.call(this.form);
     });
   }
 }

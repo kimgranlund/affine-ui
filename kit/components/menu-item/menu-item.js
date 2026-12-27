@@ -52,7 +52,7 @@ export class UIMenuItem extends UIElement {
   /** The ui-menu this item holds, if any. @returns {HTMLElement | null} */
   get submenu() { return /** @type {HTMLElement | null} */ (this.querySelector(':scope > ui-menu')); }
   /** Whether it is a checkbox or a radio item. */
-  get checkable() { const t = /** @type {any} */ (this).type; return t === 'checkbox' || t === 'radio'; }
+  get checkable() { const t = this.type; return t === 'checkbox' || t === 'radio'; }
 
   /** Its own text: the text of everything but the parts and the submenu. */
   get label() {
@@ -64,12 +64,11 @@ export class UIMenuItem extends UIElement {
 
   /** @param {boolean} next @param {{ reason: 'item-press' | 'imperative', event?: Event }} how */
   #propose(next, how) {
-    const self = /** @type {any} */ (this);
-    if (self.disabled || !this.checkable || this.submenu) return false;
-    if (self.type === 'radio' && !next) return false;
+    if (this.disabled || !this.checkable || this.submenu) return false;
+    if (this.type === 'radio' && !next) return false;
     return this.proposeChange('checked', next, { ...how, write: (value) => {
-      if (self.type === 'radio' && value) for (const sib of this.parentElement?.children ?? []) if (sib !== this && sib.localName === 'ui-menu-item' && /** @type {any} */ (sib).type === 'radio') /** @type {any} */ (sib).checked = false;
-      self.checked = value;
+      if (this.type === 'radio' && value) for (const sib of this.parentElement?.children ?? []) if (sib !== this && sib.localName === 'ui-menu-item' && /** @type {any} */ (sib).type === 'radio') /** @type {any} */ (sib).checked = false;
+      this.checked = value;
     } });
   }
 
@@ -81,23 +80,22 @@ export class UIMenuItem extends UIElement {
 
   /** An action: clicks the item. @returns {boolean} False if it is disabled, or its click changed nothing or was refused. */
   press() {
-    if (/** @type {any} */ (this).disabled) return false;
+    if (this.disabled) return false;
     this.#pressed = true;
     this.click();
     return this.#pressed;
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
     const mark = /** @type {HTMLElement} */ (this.ensurePart('mark'));
     if (!mark.firstElementChild) mark.innerHTML = '<svg viewBox="0 0 256 256"><path></path></svg>';
     this.effect(() => {
-      const type = self.type, checkable = type !== 'item';
+      const type = this.type, checkable = type !== 'item';
       this.internals.role = ROLES[/** @type {'item'} */ (type)] ?? 'menuitem';
-      this.internals.ariaChecked = checkable ? String(!!self.checked) : null;
-      this.internals.ariaDisabled = self.disabled ? 'true' : null;
-      this.state('checked', checkable && self.checked);
-      this.state('disabled', self.disabled);
+      this.internals.ariaChecked = checkable ? String(!!this.checked) : null;
+      this.internals.ariaDisabled = this.disabled ? 'true' : null;
+      this.state('checked', checkable && this.checked);
+      this.state('disabled', this.disabled);
       // The tick; a radio item draws its dot in CSS (menu-item.css), sized by --menu-item-dot-size, as ui-radio does.
       const path = mark.querySelector('path');
       if (path && path.getAttribute('d') !== CHECK) path.setAttribute('d', CHECK);
@@ -144,16 +142,16 @@ export class UIMenuItem extends UIElement {
     // A disabled item is silent: nobody else hears its click, not the page and not its menu (which would close). The capture phase
     // reaches it before a listener of the page on the item. A click that bubbles up from its submenu is not its own.
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
-      if (self.disabled && event.target instanceof Element && event.target.closest('ui-menu-item, ui-menu') === this) { event.stopImmediatePropagation(); event.preventDefault(); }
+      if (this.disabled && event.target instanceof Element && event.target.closest('ui-menu-item, ui-menu') === this) { event.stopImmediatePropagation(); event.preventDefault(); }
     }, { capture: true });
     // Its own click, not one that bubbles up from its submenu.
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
       if (!(event.target instanceof Element) || event.target.closest('ui-menu-item, ui-menu') !== this) return;
       if (this.submenu) return;
-      if (self.type === 'checkbox') this.#pressed = this.#propose(!self.checked, { reason: 'item-press', event });
-      else if (self.type === 'radio') this.#pressed = !self.checked && this.#propose(true, { reason: 'item-press', event });
+      if (this.type === 'checkbox') this.#pressed = this.#propose(!this.checked, { reason: 'item-press', event });
+      else if (this.type === 'radio') this.#pressed = !this.checked && this.#propose(true, { reason: 'item-press', event });
     });
     // A press on a disabled item keeps focus where it is.
-    this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => { if (self.disabled && event.target instanceof Element && event.target.closest('ui-menu-item, ui-menu') === this) event.preventDefault(); });
+    this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => { if (this.disabled && event.target instanceof Element && event.target.closest('ui-menu-item, ui-menu') === this) event.preventDefault(); });
   }
 }

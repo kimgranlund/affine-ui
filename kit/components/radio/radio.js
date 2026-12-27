@@ -24,18 +24,17 @@ export class UIRadio extends UIElement {
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
     this.state('sized', this.hasAttribute('size'));
     const group = this.consume(RadioContext);
     this.ensurePart('mark');
-    this.use(press, { disabled: () => self.disabled || !!group.value?.disabled.value, enter: false });
+    this.use(press, { disabled: () => this.disabled || !!group.value?.disabled.value, enter: false });
     this.effect(() => {
-      const checked = !!group.value && group.value.value.value === self.value;
+      const checked = !!group.value && group.value.value.value === this.value;
       this.internals.ariaChecked = String(checked);
       this.state('checked', checked);
-      this.state('disabled', self.disabled || !!group.value?.disabled.value);
+      this.state('disabled', this.disabled || !!group.value?.disabled.value);
     });
     // A click, and Space through press(): the one place a user picks it. The arrow keys are the group's.
-    this.listen(this, 'click', (/** @type {Event} */ event) => { if (!self.disabled) group.value?.select(self.value, { reason: 'item-press', event }); });
+    this.listen(this, 'click', (/** @type {Event} */ event) => { if (!this.disabled) group.value?.select(this.value, { reason: 'item-press', event }); });
   }
 }

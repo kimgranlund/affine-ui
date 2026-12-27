@@ -167,8 +167,8 @@ export class UIIcon extends UIElement {
     });
     this.effect(() => {
       sourceChanged.value;
-      const self = /** @type {any} */ (this), name = self.name;
-      const weight = WEIGHTS[/** @type {keyof typeof WEIGHTS} */ (self.size)] ?? WEIGHTS.md, all = registry.value;
+      const name = this.name;
+      const weight = WEIGHTS[/** @type {keyof typeof WEIGHTS} */ (this.size)] ?? WEIGHTS.md, all = registry.value;
       const d = all[weight]?.[name] ?? all[ANY]?.[name];
       let glyph = this.querySelector(':scope > svg[data-part="glyph"]');
       if (!d) { glyph?.remove(); if (name) load(name, weight); return; }

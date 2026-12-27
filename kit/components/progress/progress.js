@@ -28,13 +28,13 @@ export class UIProgress extends UIElement {
 
   /** The range's end: max above 0 and finite, else 100. */
   get #max() {
-    const max = /** @type {any} */ (this).max;
+    const max = this.max;
     return Number.isFinite(max) && max > 0 ? max : 100;
   }
 
   /** The value held inside 0 and max, or null while indeterminate. @returns {number | null} */
   get #now() {
-    const v = parse(String(/** @type {any} */ (this).value ?? ''));
+    const v = parse(String(this.value ?? ''));
     return Number.isFinite(v) ? Math.min(this.#max, Math.max(0, v)) : null;
   }
 

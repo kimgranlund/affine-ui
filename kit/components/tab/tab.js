@@ -22,12 +22,11 @@ export class UITab extends UIElement {
   static props = { value: String, disabled: Boolean };
 
   connected() {
-    const self = /** @type {any} */ (this);
     const tabs = this.consume(TabsContext);
     const selected = this.computed(() => !!tabs.value && tabs.value.selected.value === this);
     this.effect(() => { attr(this, 'aria-selected', tabs.value ? String(selected.value) : null); });
     this.effect(() => { this.state('selected', selected.value); });
-    const off = this.computed(() => !!self.disabled || !!tabs.value?.disabled.value);
+    const off = this.computed(() => !!this.disabled || !!tabs.value?.disabled.value);
     this.effect(() => { attr(this, 'aria-disabled', off.value ? 'true' : null); });
     this.effect(() => { this.state('disabled', off.value); });
     this.use(press, { disabled: () => off.value });

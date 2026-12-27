@@ -124,11 +124,10 @@ export class UIField extends UIElement {
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
     // Inline, by its own layout or a group's: only then is the field measured. Each group around it is heard, whichever sets the layout.
     const groups = signal(0);
     for (let g = this.parentElement?.closest('ui-field-group'); g; g = g.parentElement?.closest('ui-field-group')) this.observe(g, { attributes: true, attributeFilter: ['layout'] }, undefined, { count: groups, shared: true });
-    const inline = this.computed(() => { groups.value; return self.layout === 'inline' || (self.layout === 'auto' && !!this.closest('ui-field-group[layout="inline"]')); });
+    const inline = this.computed(() => { groups.value; return this.layout === 'inline' || (this.layout === 'auto' && !!this.closest('ui-field-group[layout="inline"]')); });
     this.effect(() => {
       if (!inline.value) { this.state('narrow', false); return; }
       return fit(this, { neutral: () => this.state('narrow', false), read: () => this.#narrow(), write: (narrow) => this.state('narrow', narrow), mutations: { attributes: true, attributeFilter: ['style', 'class'] } });
@@ -152,18 +151,18 @@ export class UIField extends UIElement {
         if (el.localName.includes('-') && !waited.has(el)) { waited.add(el); watch(el.localName, this.#ref); }
       }
       const control = this.control;
-      const text = self.label;
+      const text = this.label;
       const label = text ? this.ensurePart('label') : /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="label"]'));
       if (text && label) { if (label.textContent !== text) label.textContent = text; label.hidden = false; }
       else if (label?.hasAttribute('data-created')) /** @type {HTMLElement} */ (label).hidden = true;
 
-      const error = this.#error(control) || self.error;
-      this.#mark(self.error ? control : null);
-      const said = error || self.help;
+      const error = this.#error(control) || this.error;
+      this.#mark(this.error ? control : null);
+      const said = error || this.help;
       const help = said ? this.ensurePart('help') : /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="help"]'));
       if (help) {
         if (!help.hasAttribute('data-created') && !this.#said.has(help)) this.#said.set(help, help.textContent ?? '');
-        const own = help.hasAttribute('data-created') ? self.help : this.#said.get(help) ?? '';
+        const own = help.hasAttribute('data-created') ? this.help : this.#said.get(help) ?? '';
         const next = error || own;
         if (help.textContent !== next) help.textContent = next;
         help.hidden = !next;

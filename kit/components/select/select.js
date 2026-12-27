@@ -151,9 +151,9 @@ export class UISelect extends UIFormElement {
   /** With `multiple`, the option a chosen value stands for: the first enabled one with it, else the first (a value the attribute or a write named that only a disabled option has). @param {HTMLElement[]} options @param {string} value */
   #standing(options, value) { return options.find((o) => this.#valueOf(o) === value && !this.#off(o)) ?? this.#byValue(options, value); }
   /** What nothing names: none with a placeholder, else the first enabled option, else none. @param {HTMLElement[]} options */
-  #fallback(options) { return /** @type {any} */ (this).placeholder ? null : options.find((o) => !this.#off(o)) ?? null; }
+  #fallback(options) { return this.placeholder ? null : options.find((o) => !this.#off(o)) ?? null; }
   /** A choice of `option`; of none, null with a placeholder, else WANT (there was no enabled option). @param {HTMLElement | null} option */
-  #wrap(option) { return option ? { option, value: this.#valueOf(option), text: !option.hasAttribute('value') } : /** @type {any} */ (this).placeholder ? null : WANT; }
+  #wrap(option) { return option ? { option, value: this.#valueOf(option), text: !option.hasAttribute('value') } : this.placeholder ? null : WANT; }
 
   /**
    * The chosen option now, from the choice as it stands: while the select has not had options, as it is first chosen (a value written
@@ -164,7 +164,7 @@ export class UISelect extends UIFormElement {
    */
   #resolve(options, choice) {
     if (choice === undefined) {
-      const wanted = this.#written.peek() ?? (this.hasAttribute('value') ? /** @type {any} */ (this).defaultValue : null);
+      const wanted = this.#written.peek() ?? (this.hasAttribute('value') ? this.defaultValue : null);
       return this.#wrap((wanted === null ? null : this.#byValue(options, wanted)) ?? this.#fallback(options));
     }
     if (choice === null) return null;
@@ -174,12 +174,12 @@ export class UISelect extends UIFormElement {
     return choice.text && !choice.option.hasAttribute('value') ? this.#wrap(choice.option) : this.#wrap(this.#fallback(options));
   }
 
-  get #multiple() { return !!(/** @type {any} */ (this).multiple); }
+  get #multiple() { return !!this.multiple; }
 
   /** The values of the chosen options, in option order, each once: with `multiple` any number, else the one chosen option's, or none. Reactive. Writing it fires no event. @returns {readonly string[]} */
   get values() {
     if (!this.#multiple) { const one = this.selected; return one ? Object.freeze([this.#valueOf(one)]) : NONE; }
-    const kept = this.#many.value ?? (this.hasAttribute('value') ? [/** @type {any} */ (this).defaultValue] : NONE);
+    const kept = this.#many.value ?? (this.hasAttribute('value') ? [this.defaultValue] : NONE);
     return kept.length ? this.#ordered(kept) : NONE;
   }
   set values(list) {
@@ -205,7 +205,7 @@ export class UISelect extends UIFormElement {
   /** @returns {string | File | FormData | null} */
   formValue() {
     if (!this.#multiple) return super.formValue();
-    const values = this.values, name = /** @type {any} */ (this).name;
+    const values = this.values, name = this.name;
     if (!values.length) return null;
     const data = new FormData();
     if (name) for (const v of values) data.append(name, v);
@@ -214,14 +214,14 @@ export class UISelect extends UIFormElement {
 
   problem() {
     if (!this.#multiple) return super.problem();
-    return /** @type {any} */ (this).required && !this.values.length ? { flags: { valueMissing: true }, message: this.phrase('selectItem') } : null;
+    return this.required && !this.values.length ? { flags: { valueMissing: true }, message: this.phrase('selectItem') } : null;
   }
 
   /** The value as a string (with `multiple`, the first of the values). Reactive. With options, it is the value of the chosen option, or '' when none is chosen. */
   get value() {
     if (this.#multiple) return this.values[0] ?? '';
     const options = this.options, choice = this.#choice.value;
-    if (!options.length) return this.#written.value ?? (this.hasAttribute('value') ? /** @type {any} */ (this).defaultValue : '');
+    if (!options.length) return this.#written.value ?? (this.hasAttribute('value') ? this.defaultValue : '');
     return this.#resolve(options, choice)?.value ?? '';
   }
   set value(value) {
@@ -316,7 +316,7 @@ export class UISelect extends UIFormElement {
   /** @param {string | File | FormData | null} state */
   restore(state) {
     if (typeof state === 'string') this.value = state;
-    else if (this.#multiple) this.values = state instanceof FormData ? /** @type {string[]} */ (state.getAll(/** @type {any} */ (this).name).filter((v) => typeof v === 'string')) : NONE;
+    else if (this.#multiple) this.values = state instanceof FormData ? /** @type {string[]} */ (state.getAll(this.name).filter((v) => typeof v === 'string')) : NONE;
   }
 
   formResetCallback() {
@@ -473,7 +473,6 @@ export class UISelect extends UIFormElement {
   connected() {
     this.#seen = true;
     this.use(() => relayToggle(this, () => this.list));
-    const self = /** @type {any} */ (this);
     const valuePart = /** @type {HTMLElement} */ (this.ensurePart('value'));
     const chevron = /** @type {HTMLElement} */ (this.ensurePart('chevron'));
     if (!chevron.firstChild) chevron.innerHTML = `<svg viewBox="0 0 256 256"><path d="${CARET_UP_DOWN}"></path></svg>`;
@@ -508,14 +507,14 @@ export class UISelect extends UIFormElement {
     this.effect(() => {
       const chosen = this.selected, options = this.options;
       // With `multiple`, the texts of the chosen options with a comma between.
-      const text = !chosen ? self.placeholder : this.#multiple ? this.values.map((v) => this.#labelOf(/** @type {HTMLElement} */ (this.#standing(options, v)))).join(', ') : this.#labelOf(chosen);
+      const text = !chosen ? this.placeholder : this.#multiple ? this.values.map((v) => this.#labelOf(/** @type {HTMLElement} */ (this.#standing(options, v)))).join(', ') : this.#labelOf(chosen);
       if (valuePart.textContent !== text) valuePart.textContent = text;
       this.state('placeholder', !chosen);
       // The chosen text is the combobox's value; the placeholder is not a value and is not announced as one.
       // While the list is open its own selected option is read as the value, so the box's copy is hidden then (else Chromium reads it twice).
       put(valuePart, 'aria-hidden', chosen && !this.#open.value ? null : 'true');
     });
-    this.effect(() => { this.internals.ariaRequired = self.required ? 'true' : null; });
+    this.effect(() => { this.internals.ariaRequired = this.required ? 'true' : null; });
     this.effect(() => this.publish());
 
     // The list's role, id and popover, and the combobox's pointers to it.

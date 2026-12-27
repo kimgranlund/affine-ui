@@ -93,7 +93,7 @@ export class UITabs extends UIElement {
   }
 
   /** @param {any} tab */
-  #off(tab) { return disabledOf(tab) || !!(/** @type {any} */ (this)).disabled; }
+  #off(tab) { return disabledOf(tab) || !!this.disabled; }
 
   /** The panels of this element, direct children. @returns {HTMLElement[]} */
   #panels() { this.#tick.value; return /** @type {HTMLElement[]} */ ([...this.querySelectorAll(':scope > ui-tab-panel')]); }
@@ -116,7 +116,7 @@ export class UITabs extends UIElement {
 
   /** An action: selects the drawn, enabled tab with this value, reason `imperative`. @param {string} value @returns {boolean} True if the value changed. */
   select(value) {
-    if (/** @type {any} */ (this).disabled || !this.#drawn().some((t) => valueOf(t) === String(value) && !this.#off(t))) return false;
+    if (this.disabled || !this.#drawn().some((t) => valueOf(t) === String(value) && !this.#off(t))) return false;
     return this.proposeChange('value', String(value), { reason: 'imperative' });
   }
 
@@ -128,7 +128,6 @@ export class UITabs extends UIElement {
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
 
     // The list is the tablist, named as the element is: aria-labelledby or aria-label copied, unless the author named the list.
     // The list may arrive after connect, or be replaced: the observer below runs `claim` at each change, which takes a list
@@ -166,8 +165,8 @@ export class UITabs extends UIElement {
       const s = selected.value;
       return s ? this.#panels().find((p) => valueOf(p) === valueOf(s)) ?? null : null;
     });
-    this.provide(TabsContext, { selected, shown, disabled: this.computed(() => !!self.disabled) });
-    this.effect(() => { this.state('disabled', !!self.disabled); });
+    this.provide(TabsContext, { selected, shown, disabled: this.computed(() => !!this.disabled) });
+    this.effect(() => { this.state('disabled', !!this.disabled); });
 
     // Each tab controls its panel, and each panel is labelled by its tab: ids are made where there are none.
     this.effect(() => {
