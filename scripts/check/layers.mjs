@@ -40,6 +40,7 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     'demo/y.js': "import '../kit/blocks/x/x.define.js';\n// import '../kit/shells/y/components/bar/bar.js';\n",
     'node_modules/pkg/CONTEXT.md': lines(61),
     '.claude/worktrees/other/kit/CONTEXT.md': lines(61),
+    '.worktrees/other/kit/CONTEXT.md': lines(61),
   };
   const base = { properties: [], tokens: [], colors: [], props: [], children: [], events: [], states: [], provides: [], consumes: [], a11y: { role: null, name: '', keys: [] }, example: '', notes: [], summary: '' };
   const button = list.find((c) => c.id === 'button'), card = list.find((c) => c.id === 'card');

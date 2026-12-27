@@ -48,7 +48,7 @@ section('entry files');
     const importMissed = importCases.filter(([, text, want]) => imports(text) !== want).map(([what]) => what);
     check(!importMissed.length, `entry files: the import line refuses a missing import and one hidden in a fence, a comment or an indent, and passes one after a closed fence or comment, a code span or a longer fence (${importCases.length} fixtures), on fixtures`, importMissed.join('; '));
     const row = '| `kit/` | k | `kit/INDEX.md` | `kit/CONTEXT.md` |';
-    const tree = { 'AGENTS.md': '', 'CLAUDE.md': '', 'kit/INDEX.md': '', 'kit/CONTEXT.md': '', 'kit/core/x.js': '', 'node_modules/p/CLAUDE.md': '', '.claude/worktrees/w/kit/CLAUDE.md': '' };
+    const tree = { 'AGENTS.md': '', 'CLAUDE.md': '', 'kit/INDEX.md': '', 'kit/CONTEXT.md': '', 'kit/core/x.js': '', 'node_modules/p/CLAUDE.md': '', '.claude/worktrees/w/kit/CLAUDE.md': '', '.worktrees/w/kit/CLAUDE.md': '' };
     const at2 = (extra, drop = []) => { const m = { ...tree, ...extra }; for (const d of drop) delete m[d]; return memoryFs(m); };
     const cases = [['the fixture as written', at2({}), row, null],
       ['a folder CLAUDE.md', at2({ 'kit/core/CLAUDE.md': '' }), row, 'kit/core/CLAUDE.md: only the root'],
