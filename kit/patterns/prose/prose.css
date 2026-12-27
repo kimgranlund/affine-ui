@@ -4,7 +4,8 @@
    Only a top margin is set, on every block but the first, so the first child's top and the last child's bottom are the container's and the prose sits flush in a turn's body. The prose sets no width: the turn does.
    A heading's look is its rank, 1 to 6: its element's number, or `data-heading` where a renderer moved the element down the page's outline (D247). A step is the title role less the body: 1 to 3 are the body
    plus three, two and one steps, 4 and 5 the body's size (5 muted), 6 the label's, muted; so a heading stays close to the text at every size.
-   The sizes of 1, 2, 3 and 6 differ from the body's, so each fallback that is a length in em is divided by its size over 16 (kit/patterns/CONTEXT.md, 6).
+   The sizes of 1, 2, 3 and 6 differ from the body's, so the em fallbacks of their section gaps and lines are divided by the size over 16 (kit/patterns/CONTEXT.md, 6). The gap, the item gap and the code size are one property for every rank, so that a page's own value reaches them all;
+   with no token file, a heading of those ranks in a quote or an item, and its code, takes their fallbacks at its own size (D247).
    Source of this pattern's look. Contract: prose.manifest.ts. A page links this file after the CSS of the components inside it (figure.code, table.table); see kit/patterns/CONTEXT.md. */
 
 @layer kit {
@@ -17,9 +18,6 @@
     --_pattern-prose-h2-section-gap: var(--pattern-prose-h2-section-gap, var(--levels-section-gap, calc(1.5em / 1.25)));
     --_pattern-prose-h3-section-gap: var(--pattern-prose-h3-section-gap, var(--levels-section-gap, calc(1.5em / 1.125)));
     --_pattern-prose-h6-section-gap: var(--pattern-prose-h6-section-gap, var(--levels-section-gap, calc(1.5em / 0.875)));
-    --_pattern-prose-h6-gap: var(--pattern-prose-h6-gap, var(--levels-group-gap, calc(1.1875em / 0.875)));
-    --_pattern-prose-h6-item-gap: var(--pattern-prose-h6-item-gap, var(--control-margin, calc(0.4375em / 0.875)));
-    --_pattern-prose-h6-code-size: var(--pattern-prose-h6-code-size, var(--type-label, 1em));
     --_pattern-prose-h1-size: var(--pattern-prose-h1-size, calc(3 * var(--type-title, 1.125em) - 2 * var(--type-body, 1em)));
     --_pattern-prose-h2-size: var(--pattern-prose-h2-size, calc(2 * var(--type-title, 1.125em) - var(--type-body, 1em)));
     --_pattern-prose-h3-size: var(--pattern-prose-h3-size, var(--type-title, 1.125em));
@@ -67,11 +65,9 @@
   div.prose > :is(h5:not([data-heading]), [data-heading="5"]):not(:first-child) { margin-block-start: var(--_pattern-prose-section-gap); }
   div.prose :is(h6:not([data-heading]), [data-heading="6"]) { font-size: var(--_pattern-prose-h6-size); line-height: var(--_pattern-prose-h6-line); color: var(--_pattern-prose-muted-fg); }
   div.prose > :is(h6:not([data-heading]), [data-heading="6"]):not(:first-child) { margin-block-start: var(--_pattern-prose-h6-section-gap); }
-  div.prose blockquote > :is(h6:not([data-heading]), [data-heading="6"]):not(:first-child) { margin-block-start: var(--_pattern-prose-h6-gap); }
   /* Lists: the text one slot in, a nested list one slot more; the bullet or number hangs in that room, outside the text. Items are one margin apart, and so is a list, a code block, a quote or a table from the text of its item (text is no element, so the block after it is still a first child); an item whose text is followed by a paragraph, a heading or a rule holds it in a p. */
   div.prose :is(ul, ol) { padding: 0; padding-inline-start: var(--_pattern-prose-list-indent); list-style-position: outside; }
   div.prose li + li, div.prose li > :not(:first-child), div.prose li > :is(ul, ol, figure, blockquote, [data-part="scroll"]) { margin-block-start: var(--_pattern-prose-item-gap); }
-  div.prose li > :is(h6:not([data-heading]), [data-heading="6"]):not(:first-child) { margin-block-start: var(--_pattern-prose-h6-item-gap); }
   /* A task item: its mark, a named icon, takes the marker's room, against the start of the text. */
   div.prose li[data-task] { position: relative; list-style-type: none; }
   div.prose li > [data-part="task"] { position: absolute; inset-inline-end: 100%; margin: 0; color: var(--_pattern-prose-muted-fg); }
@@ -84,7 +80,6 @@
     font-family: var(--_pattern-prose-code-font); font-size: var(--_pattern-prose-code-size); line-height: 0; }
   /* In a heading larger than the body, code is as much smaller than the heading as it is than the body. */
   div.prose :is(h1:not([data-heading]), h2:not([data-heading]), h3:not([data-heading]), [data-heading="1"], [data-heading="2"], [data-heading="3"]) code { font-size: var(--_pattern-prose-heading-code-size); }
-  div.prose :is(h6:not([data-heading]), [data-heading="6"]) code { font-size: var(--_pattern-prose-h6-code-size); }
   div.prose a { color: var(--_pattern-prose-link-fg); text-decoration-line: underline; }
   div.prose a:focus-visible { outline: var(--_pattern-prose-focus-ring); outline-offset: var(--_pattern-prose-focus-offset); }
   /* A figure.code keeps its own look and takes only the gap. A table's scroll part, at any depth, reaches its block's edge and scrolls sideways, a tab stop with its ring on its own edge; a word in a cell does not wrap, so a wide table scrolls. */
