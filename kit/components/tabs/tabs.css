@@ -12,8 +12,6 @@
     --_tabs-list-border-width: var(--tabs-list-border-width, var(--control-border, 1px));
     --_tabs-list-border-color: var(--tabs-list-border-color, var(--color-line, gainsboro));
     --_tabs-list-ring-room: var(--tabs-list-ring-room, 2px);
-    --_tabs-mark-width: var(--tabs-mark-width, calc(2 * var(--control-border, 1px)));
-    --_tabs-mark-color: var(--tabs-mark-color, var(--color-ink, black));
   }
   ui-tabs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--_tabs-gap); min-width: 0; }
   /* Before the script: of its panels the first is drawn, the rest are not, where scripting is on (D91); a page without scripting shows them all. tab-panel.css says
@@ -24,12 +22,10 @@
     display: flex; gap: var(--_tabs-list-gap); min-width: 0; overflow-x: auto; overflow-y: hidden;
     padding: var(--_tabs-list-ring-room) var(--_tabs-list-ring-room) max(var(--_tabs-list-padding-block-end), var(--_tabs-list-ring-room)); scroll-padding-inline: var(--_tabs-list-ring-room); border-block-end: var(--_tabs-list-border-width) solid var(--_tabs-list-border-color); }
   /* Vertical: the list is a column at max-content at the inline start, the panel one gap past its line, which is on its inside edge; no sideways scroll and
-     nothing folds. The second row takes what the list is taller than the panel by. The selected tab is marked on its inside edge too. */
+     nothing folds. The second row takes what the list is taller than the panel by. The selected tab is marked by its tint, as in a row. */
   ui-tabs[orientation="vertical"] { grid-template-columns: max-content minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; row-gap: 0; }
   ui-tabs[orientation="vertical"] > [data-part="list"] { grid-column: 1; grid-row: 1 / span 2; flex-direction: column; overflow: visible;
     padding: var(--_tabs-list-ring-room); padding-inline-end: max(var(--_tabs-list-padding-block-end), var(--_tabs-list-ring-room)); scroll-padding-block: var(--_tabs-list-ring-room);
     border-block-end: 0; border-inline-end: var(--_tabs-list-border-width) solid var(--_tabs-list-border-color); }
   ui-tabs[orientation="vertical"] > ui-tab-panel { grid-column: 2; }
-  ui-tabs[orientation="vertical"] > [data-part="list"] ui-tab:state(selected) { box-shadow: inset calc(-1 * var(--_tabs-mark-width)) 0 0 var(--_tabs-mark-color); }
-  ui-tabs[orientation="vertical"]:dir(rtl) > [data-part="list"] ui-tab:state(selected) { box-shadow: inset var(--_tabs-mark-width) 0 0 var(--_tabs-mark-color); }
 }

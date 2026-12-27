@@ -493,7 +493,7 @@ await test('ui-tabs manual: the keys move focus and leave the selection; Enter a
 
 const column = (f, attrs = '', dir = '') => `<div class="scope"${dir} style="font-size:${f}px;width:40em">${tabs(` value="general" orientation="vertical"${attrs}`)}</div>`;
 
-await test('ui-tabs vertical geometry at 10, 14 and 22px: a column at max-content before the panel, a line on its inside edge, the panel one margin past it; mirrored under rtl; the selected tab is marked on its inside edge', async () => {
+await test('ui-tabs vertical geometry at 10, 14 and 22px: a column at max-content before the panel, a line on its inside edge, the panel one margin past it; mirrored under rtl', async () => {
   for (const f of [10, 14, 22]) {
     for (const rtl of [false, true]) {
       const wrap = await mount(column(f, '', rtl ? ' dir="rtl"' : ''));
@@ -515,8 +515,6 @@ await test('ui-tabs vertical geometry at 10, 14 and 22px: a column at max-conten
       near(parseFloat(rtl ? s.borderLeftWidth : s.borderRightWidth), B, `${what}: the line is on the inside edge`);
       eq([s.borderBottomStyle, rtl ? s.borderRightStyle : s.borderLeftStyle], ['none', 'none'], `${what}: and no other`);
       near(rtl ? a.left - l.left : l.right - a.right, Math.max(M, room) + B, `${what}: one margin between the tabs and the line`);
-      eq(getComputedStyle(tabOf(el, 'general')).boxShadow.includes(`${(rtl ? 2 : -2) * B}px 0px 0px 0px inset`), true, `${what}: the selected tab's mark is on its inside edge (${getComputedStyle(tabOf(el, 'general')).boxShadow})`);
-      eq(getComputedStyle(tabOf(el, 'privacy')).boxShadow, 'none', `${what}: no mark on another`);
       eq([el.scrollWidth <= el.clientWidth, list.scrollHeight <= list.clientHeight], [true, true], `${what}: nothing overflows`);
     }
   }

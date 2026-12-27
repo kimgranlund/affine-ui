@@ -65,8 +65,6 @@ export default defineComponent({
     { name: "--tabs-list-border-width", default: "var(--control-border, 1px)", note: "The line under the list." },
     { name: "--tabs-list-border-color", default: "var(--color-line, gainsboro)" },
     { name: "--tabs-list-ring-room", default: "2px", note: "The list's padding at its start and sides, and the least at its end: the focus ring's width, so a tab's ring at no offset (D66) is whole inside the list, which scrolls sideways. A pick of L-038, not a derived length." },
-    { name: "--tabs-mark-width", default: "calc(2 * var(--control-border, 1px))", note: "With orientation vertical, the width of the selected tab's mark on its inside edge." },
-    { name: "--tabs-mark-color", default: "var(--color-ink, black)", note: "That mark's colour." },
   ],
   a11y: {
     role: "tablist (on the list part); the element itself has none and passes its name to the list",
@@ -118,7 +116,7 @@ export default defineComponent({
     { title: "A button in the list", markup: "<ui-tabs aria-label=\"Views\"><div data-part=\"list\"><ui-tab value=\"a\">A</ui-tab><ui-button>More</ui-button></div><ui-tab-panel value=\"a\"><p>A.</p></ui-tab-panel></ui-tabs>", breaks: "accepts", fix: "<ui-tabs aria-label=\"Views\"><div data-part=\"list\"><ui-tab value=\"a\">A</ui-tab></div><ui-tab-panel value=\"a\"><p>A.</p></ui-tab-panel></ui-tabs><ui-button>More</ui-button>" },
   ],
   behaviour: [
-    "With orientation vertical the list is a column at max-content at the inline start of the panel (the right under rtl), one --tabs-gap from it, with its line on its inside edge and the selected tab marked there too. It does not scroll or fold: it stays a column at every width, and the panel takes the rest. The column is as wide as its longest label and does not shrink, so on a narrow page with large text long labels make the page scroll sideways; keep them short.",
+    "With orientation vertical the list is a column at max-content at the inline start of the panel (the right under rtl), one --tabs-gap from it, with its line on its inside edge; the selected tab has its tint, as in a row. It does not scroll or fold: it stays a column at every width, and the panel takes the rest. The column is as wide as its longest label and does not shrink, so on a narrow page with large text long labels make the page scroll sideways; keep them short.",
     "Automatic activation, the default: a key that moves focus selects the tab it lands on. Enter and Space select a focused tab that is not selected (after a refused move, or a script's focus()), as a click does, reason `item-press`.",
     "Only drawn tabs are reached: a tab that is hidden, or inside a hidden element in the list, is never focused or selected, and its panel is not shown. A disabled tab is skipped by the keys and the actions, and a click on it neither focuses nor selects it.",
     "Tabs and panels added, removed, hidden, disabled or given another value after connect move the selection by the same rule when the element's settled resolves; the tab stop follows. When the selected tab is the one that went, another is selected and input then change fire, as for a pick; where the value named the tab that went it now names the new one, so that tab coming back does not take the selection again. A tab added, and a value that names no tab (it waits until one has it), move the selection silently.",
