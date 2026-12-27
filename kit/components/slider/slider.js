@@ -24,7 +24,11 @@
  *
  * With `range` there are two thumbs, a low end and a high end, and the value is both, low/high ("20/80"), as the date picker writes its two dates. The element is then a group with no tab stop, and
  * each thumb is a slider with its own (data-part="low", made for it, before "thumb"), named by a phrase; focus sent to the element (a label, a script) goes to the low one. An end that is not written is
- * the end of the range, and two ends out of order are put in order. A press moves the nearer thumb and takes focus to it; neither passes the other, by pointer or by key. --pl is the low end's share.
+ * the end of the range, and two ends out of order are put in order. `gap` is the least distance between them, in units of the value, snapped up to whole steps and held at the range when that is
+ * shorter: a key, a press, a drag and an action stop that far from the other end, and a value written, restored or given closer reads with its high end moved up, or, where there is no room, its low end down. A press moves the nearer thumb and takes focus to it; neither passes the other, by pointer or by key. --pl is the low end's share.
+ *
+ * `origin`: the value the fill runs from, to the thumb, on either side of it (a balance around 0); held inside min and max, and min while it is unset (-Infinity). With no room between
+ * it and the thumb's break there is no fill. Ignored with `range`. Its share is on --pl too, the fill's start in both.
  *
  * Its value changes only through the change path (UIElement.proposeChange, ../../core/element.js), key `value`, passed the snapped value:
  *   a key                         beforechange with reason `step-key`, then input and change;
@@ -58,12 +62,14 @@ export class UISlider extends UIFormElement {
     step: { type: Number, default: 1 },
     size: { type: String, values: ['sm', 'md', 'lg'], default: 'md' },
     range: Boolean,
+    gap: { type: Number, default: 0 },
+    origin: { type: Number, default: -Infinity },
     orientation: { type: String, values: ['horizontal', 'vertical'], default: 'horizontal' },
   };
   static phrases = { lowEnd: 'Minimum', highEnd: 'Maximum' };
   static resets = [];
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). A drag is reported once, at its change. */
-  static agent = Object.freeze({ component: 'slider', key: 'value', state: Object.freeze(['min', 'max', 'step', 'range', 'orientation']), actions: Object.freeze(['setValue', 'increment', 'decrement']), commits: Object.freeze(['value']) });
+  static agent = Object.freeze({ component: 'slider', key: 'value', state: Object.freeze(['min', 'max', 'step', 'range', 'gap', 'origin', 'orientation']), actions: Object.freeze(['setValue', 'increment', 'decrement']), commits: Object.freeze(['value']) });
   static parts = {
     low: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { role: 'slider' } },
     track: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } },
@@ -89,21 +95,31 @@ export class UISlider extends UIFormElement {
     return Math.min(max, Math.max(min, snapped));
   }
 
-  /** The two ends a text means, snapped and in order; an end that is no number is the range's own. @param {string} text @returns {[number, number]} */
+  /** The least distance between the two ends, in whole steps: `gap` snapped up, at most from min to the last step. */
+  get #gap() {
+    const { min, max, step } = this.#range;
+    return this.gap > 0 ? Math.min(Math.ceil(clean(this.gap / step)) * step, this.#snap(max) - min) : 0;
+  }
+
+  /** The two ends a text means, snapped, in order and a gap apart; an end that is no number is the range's own. @param {string} text @returns {[number, number]} */
   #pair(text) {
     const { min, max } = this.#range, [a, b] = text.split('/').map((t) => parse(t.trim()));
     const lo = this.#snap(Number.isFinite(a) ? a : min), hi = this.#snap(Number.isFinite(b) ? b : max);
-    return lo <= hi ? [lo, hi] : [hi, lo];
+    const [low, high] = lo <= hi ? [lo, hi] : [hi, lo], gap = this.#gap;
+    if (high - low >= gap) return [low, high];
+    // Too close: the high end moves up, and where the last step is too near, the low end down.
+    const up = this.#snap(low + gap);
+    return [Math.min(low, this.#snap(up - gap)), up];
   }
 
   /** The ends shown: the two of a range, or the range's start and the value. @returns {[number, number]} */
   #ends() { return this.range ? this.#pair(this.value) : [this.#range.min, Number(this.value)]; }
 
-  /** The value with one end moved to a number, held at the other end; without `range`, the number. @param {number} number @param {boolean} low */
+  /** The value with one end moved to a number, held a gap from the other end; without `range`, the number. @param {number} number @param {boolean} low */
   #moved(number, low) {
     if (!this.range) return String(this.#snap(number));
     const [lo, hi] = this.#ends(), n = this.#snap(number);
-    return low ? `${Math.min(n, hi)}/${hi}` : `${lo}/${Math.max(n, lo)}`;
+    return low ? `${Math.min(n, this.#snap(hi - this.#gap))}/${hi}` : `${lo}/${Math.max(n, this.#snap(lo + this.#gap))}`;
   }
 
   /** The value as a string: what was written, else the value attribute, else the middle; snapped. */
@@ -199,14 +215,14 @@ export class UISlider extends UIFormElement {
       const share = (/** @type {number} */ n) => String(max > min ? (n - min) / (max - min) : 0);
       const put = (/** @type {string} */ name, /** @type {string} */ to) => { if (this.style.getPropertyValue(name) !== to) this.style.setProperty(name, to); };
       put('--pn', share(hi));
-      if (two) put('--pl', share(lo)); else this.style.removeProperty('--pl');
+      if (two) put('--pl', share(lo)); else if (this.origin === -Infinity) this.style.removeProperty('--pl'); else put('--pl', share(Math.min(max, Math.max(min, this.origin))));
       this.internals.ariaValueNow = two ? null : this.value;
       this.internals.ariaValueMin = two ? null : String(min);
       this.internals.ariaValueMax = two ? null : String(max);
       if (!two) return;
       const low = lowThumb();
-      if (low) set(low, { 'aria-valuenow': String(lo), 'aria-valuemin': String(min), 'aria-valuemax': String(hi) });
-      set(thumb, { 'aria-valuenow': String(hi), 'aria-valuemin': String(lo), 'aria-valuemax': String(max) });
+      if (low) set(low, { 'aria-valuenow': String(lo), 'aria-valuemin': String(min), 'aria-valuemax': String(this.#snap(hi - this.#gap)) });
+      set(thumb, { 'aria-valuenow': String(hi), 'aria-valuemin': String(this.#snap(lo + this.#gap)), 'aria-valuemax': String(max) });
     });
     this.effect(() => {
       const way = upright() ? 'vertical' : null, two = this.range, low = two ? lowThumb() : null;
