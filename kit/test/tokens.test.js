@@ -230,3 +230,17 @@ await test('tokens: tokenValues gives every length the browser computes, at 10, 
   }
   eq([bad, read > 700], [[], true], `${read} lengths read`);
 });
+
+await test('tokens: .visually-hidden is in the accessibility tree and not drawn, and a skip link with it shows while it, or something in it, has focus', async () => {
+  await mount('<div><a id="skip" class="visually-hidden" href="#main">Skip to the content</a><p id="box" class="visually-hidden">Press <button id="in">Save</button></p>'
+    + '<table style="position:relative"><caption id="cap" class="visually-hidden">Orders this week</caption><tbody><tr><td>12</td></tr></tbody></table><button id="out">Next</button><a id="plain" href="#main">Skip to the content</a></div>');
+  const el = (id) => /** @type {HTMLElement} */ (stage.querySelector('#' + id)), size = (id) => { const b = el(id).getBoundingClientRect(); return [b.width, b.height]; };
+  const hidden = (id) => { const s = getComputedStyle(el(id)); return [size(id), s.position, s.clipPath, s.visibility]; };
+  for (const id of ['skip', 'box', 'cap']) eq(hidden(id), [[1, 1], 'absolute', 'inset(50%)', 'visible'], `${id}: one clipped pixel out of the flow, and still read`);
+  el('skip').focus();
+  eq([document.activeElement?.id, getComputedStyle(el('skip')).position, getComputedStyle(el('skip')).clipPath, size('skip')], ['skip', 'static', 'none', size('plain')], 'focused: drawn as the same link without the class');
+  el('in').focus();
+  eq([hidden('skip')[0], getComputedStyle(el('box')).position, size('in')[0] > 1], [[1, 1], 'static', true], 'focus on: the link is hidden again, and the box holding the focus shows');
+  el('out').focus();
+  eq(hidden('box')[0], [1, 1], 'and is hidden when focus leaves it');
+});
