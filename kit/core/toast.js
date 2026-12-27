@@ -23,16 +23,18 @@
  *     Escape with focus in the toast ('dismiss'; the key is cancelled, so an open modal dialog stays open); a swipe by touch or
  *     pen towards the inline end ('swipe'); the end of `timeout` milliseconds ('timeout'). With no timeout it stays until a
  *     person answers it. The time stands still while the pointer is over the toast, a finger or pen holds it, focus is in it
- *     or the window is not focused, and runs on with what was left only when none of these holds.
+ *     or the window is not focused, and runs on with what was left only when none of these holds. In a frame the window
+ *     holds nothing until this module has seen it have focus: a frame never focused may have none coming.
  *   - A swipe: past SWIPE_SLOP px towards the inline end (left under :dir(rtl)), and more across than down, the toast follows
- *     (inline `translate`); let go past SWIPE_DISMISS px it resolves, short of it it goes back. A mouse does not swipe. The
- *     click that ends a swipe begun on a button is not the button's. The stylesheet's `touch-action` leaves vertical pans to
- *     the browser.
+ *     (inline `translate`); let go past SWIPE_DISMISS px it resolves, short of it it goes back. A mouse does not swipe. A
+ *     finger is held by the element it went down on, so a short drag on a button presses it where the browser sends a click;
+ *     a pen is captured by the toast, and the click its drag ends with is not the button's. The stylesheet's `touch-action`
+ *     leaves vertical pans to the browser.
  *   - The hotkey: `data-hotkey="F8"` on the section names a KeyboardEvent.key that, with no modifier and while it holds a
  *     toast, moves focus to the first toast's first button; the element that had focus is the one given back. No attribute,
  *     no key.
- *   - When the removed toast held focus, focus goes back to the element that had it before it entered the region, if that is
- *     still in the document; else to the next toast's first button; else it is left on body.
+ *   - When the removed toast held focus, focus goes back to the element that had it before it entered the region, if that
+ *     still takes it; else to the next toast's first button; else it is left on body.
  *   - The region: it is given popover="manual" and is shown while it holds a toast, hidden when the last one goes, so it is in
  *     the top layer over the page. Outside an open modal <dialog> everything is inert, so while one is open the region is moved
  *     to the end of the topmost (the one that holds focus, else the last), and shown again over it; it goes back to where the
@@ -46,7 +48,8 @@
  *   - It holds a timer per toast with a timeout, a window `blur` and `focus` listener per toast, a `keydown` listener on the
  *     document per region while it holds a toast, a `close` listener per dialog it was moved into, and one focusin listener on the
  *     document and one MutationObserver for a modal that opens per region while it holds a toast, and one MutationObserver while
- *     the region is in a dialog; no frame.
+ *     the region is in a dialog; no frame. Importing it in a browser adds one `focus` and one `blur` listener to the window,
+ *     for the page's life: whether the window has had focus.
  */
 import { announce } from './live.js';
 import { phraseAt } from './locale.js';
