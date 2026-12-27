@@ -694,7 +694,7 @@ for (const tag of ['select', 'combobox']) {
     const rule = document.createElement('style'); rule.textContent = '#g1 > div:not([data-part]) { display: none }'; stage.append(rule);
     await open(s); eq(drawn(), [false, true], 'by a page rule no mutation tells of, read as the list opens');
   });
-  await test(`ui-${tag}: Home, and each move to a group's first option, brings the group's label into view above it; a list too short for both shows the option`, async () => {
+  await test(`ui-${tag}: Home, and each move to a group's first option, brings the group's label into view above it; a move to another option in view leaves the list where it is, the label out of view; a list too short for both shows the option`, async () => {
     const many = ['Alpha', 'Beta', 'Gamma'].map((g, n) => `<div role="group"><div data-part="label" id="n${n}">${g}</div>${Array.from({ length: 8 }, (_, i) => `<ui-option id="o${n}-${i}" value="${g}${i}">${g} ${i}</ui-option>`).join('')}</div>`).join('');
     await mount(`<div style="padding-top:20px">${groupedBox(tag, '', many)}</div>`); const s = byId('s'), list = listOf(s);
     const inside = (id) => { const l = list.getBoundingClientRect(), b = byId(id).getBoundingClientRect(); return b.top >= l.top - 0.5 && b.bottom <= l.bottom + 0.5; };
@@ -704,7 +704,10 @@ for (const tag of ['select', 'combobox']) {
     eq([await go('ArrowUp', 'o1-0'), inside('n1')], [['o1-0', true], true], 'Up to the first of the middle group: its label too');
     if (tag === 'select') { await press('Home'); eq([activeId(s), inside('o0-0')], ['o0-0', true], 'Home'); } else eq(await go('ArrowUp', 'o0-0'), ['o0-0', true], 'Up to the first');
     eq([inside('n0'), list.scrollTop], [true, 0], 'its label, and the list at its top');
-    await go('ArrowDown', 'o1-3'); list.style.setProperty('max-height', `${byId('o1-0').offsetHeight + 12}px`, 'important'); await soon();
+    await go('ArrowDown', 'o1-3'); list.scrollTop += byId('o1-1').getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientTop - parseFloat(getComputedStyle(list).paddingTop); await soon();
+    const at = list.scrollTop; eq([inside('n1'), inside('o1-2'), inside('o1-3')], [false, true, true], 'the label just above the list\'s top, the options in view');
+    await press('ArrowUp'); await soon(); eq([activeId(s), list.scrollTop, inside('n1')], ['o1-2', at, false], 'not the group\'s first: the list stays');
+    list.style.setProperty('max-height', `${byId('o1-0').offsetHeight + 12}px`, 'important'); await soon();
     eq(await go('ArrowUp', 'o1-0'), ['o1-0', true], 'no room for both: the option');
   });
 }
