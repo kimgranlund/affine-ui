@@ -62,4 +62,16 @@
   ui-popover:dir(rtl):not([side="start"], [side="end"]):state(capped) { position-try-fallbacks: none; inset: auto; top: anchor(bottom); bottom: 0; right: anchor(right); margin: var(--_popover-offset) 0 0 0; height: auto; max-height: none; }
   ui-popover:dir(rtl):not([side="start"], [side="end"]):state(capped-above) { top: 0; bottom: anchor(top); margin: 0 0 var(--_popover-offset) 0; }
   ui-popover:dir(rtl):not([side="start"], [side="end"]):state(capped-flush) { right: auto; left: 0; }
+  /* align="end" (below and above): its inline end at the trigger's (its anchor's). Left to right an area that spans left; right to left one inset from the trigger's
+     left edge, with flushes towards the viewport's right edge, five tries as the start list has. Start and end sides take no alignment. The capped places keep it. */
+  ui-popover:dir(ltr)[align="end"]:not([side="start"], [side="end"]) { position-area: bottom span-left; }
+  ui-popover:dir(ltr)[align="end"][side="above"] { position-area: top span-left; }
+  ui-popover:dir(rtl)[align="end"]:not([side="start"], [side="end"]) { right: auto; left: anchor(left);
+    position-try-fallbacks: flip-block, --ui-popover-flush-end, --ui-popover-flush-end flip-block, --ui-popover-slide, --ui-popover-slide-flush-end; }
+  @position-try --ui-popover-flush-end { left: auto; right: 0; }
+  @position-try --ui-popover-slide-flush-end { top: auto; bottom: 0; left: auto; right: 0; }
+  ui-popover:dir(ltr)[align="end"]:not([side="start"], [side="end"]):state(capped) { position-area: bottom span-left; }
+  ui-popover:dir(ltr)[align="end"]:not([side="start"], [side="end"]):state(capped-above) { position-area: top span-left; }
+  ui-popover:dir(rtl)[align="end"]:not([side="start"], [side="end"]):state(capped) { position-try-fallbacks: none; right: auto; left: anchor(left); }
+  ui-popover:dir(rtl)[align="end"]:not([side="start"], [side="end"]):state(capped-flush) { left: auto; right: 0; }
 }

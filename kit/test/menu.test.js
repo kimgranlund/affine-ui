@@ -808,3 +808,41 @@ await test('ui-menu: a group\'s label is no item: Down from the trigger lands on
   eq(['o', 's', 'a', 'b', 'i', 'z'].includes(document.activeElement.id), true, 'the pointer over a label focuses no label');
   eq(document.activeElement === $('l1'), false, 'the label never takes focus');
 });
+
+// align="end": the menu's inline end at its trigger's.
+const ending = (dir, at, label = 'Duplicate this item') => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-button id="t" style="position:fixed;${at}">Edit</ui-button><ui-menu id="m" for="t" align="end"><ui-menu-item value="a">${label}</ui-menu-item><ui-menu-item value="b">Paste</ui-menu-item></ui-menu></div>`;
+const up = async () => { const m = $('m'); m.open = true; await settle($('t').parentElement); await frames(); return m; };
+
+await test('ui-menu align="end": its inline end is its trigger\'s, ltr and rtl, below and flipped above; where that would leave the viewport it stays inside, off its trigger', async () => {
+  const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  for (const dir of ['ltr', 'rtl']) {
+    const end = (el) => (dir === 'rtl' ? r(el).left : r(el).right);
+    for (const [at, what] of [['top:60px;left:400px', 'below'], ['bottom:12px;left:400px', 'above']]) {
+      await mount(ending(dir, at));
+      const m = await up(), t = $('t');
+      eq(r(m).width > r(t).width + 20, true, `${dir} ${what}: wider than its trigger`);
+      near(end(m), end(t), `${dir} ${what}: end at end`);
+      eq(what === 'below' ? r(m).top > r(t).bottom : r(m).bottom < r(t).top, true, `${dir}: ${what} it`);
+      m.open = false;
+    }
+    for (const at of [dir === 'rtl' ? 'top:60px;right:4px' : 'top:60px;left:4px', dir === 'rtl' ? 'bottom:8px;right:4px' : 'bottom:8px;left:4px']) {
+      await mount(ending(dir, at));
+      const m = await up(), b = r(m), t = r($('t'));
+      eq([b.left >= -0.05, b.right <= vw + 0.05, b.top >= -0.05, b.bottom <= vh + 0.05, b.bottom <= t.top + 0.05 || b.top >= t.bottom - 0.05], [true, true, true, true, true], `${dir} at ${at}: inside, off the trigger (${b.left}, ${b.right})`);
+      m.open = false;
+    }
+    await mount(ending(dir, dir === 'rtl' ? 'top:60px;left:4px' : 'top:60px;right:4px'));
+    let m = await up();
+    near(end(m), end($('t')), `${dir}: at the end edge`);
+    m.align = 'start'; await frames();
+    eq(Math.abs(end(m) - end($('t'))) > 1, true, `${dir}: start again while open`);
+    m.open = false;
+    // Capped: more rows than either side holds.
+    await mount(ending(dir, `top:${Math.round(vh / 2) - 20}px;left:400px`));
+    $('m').insertAdjacentHTML('beforeend', '<ui-menu-item>More</ui-menu-item>'.repeat(60));
+    m = await up();
+    eq([m.matches(':state(capped)'), m.matches(':state(flush)')], [true, false], `${dir}: capped, not flush`);
+    near(end(m), end($('t')), `${dir} capped: end at end`);
+    m.open = false;
+  }
+});

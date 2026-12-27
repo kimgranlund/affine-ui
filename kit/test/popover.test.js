@@ -453,3 +453,55 @@ await test('ui-popover anchor: right to left it is placed at the mirror of left 
     near(r($('p'))[edge], r($('row'))[edge], `${dir}: the row's ${edge} edge`);
   }
 });
+
+// align="end": the popup's inline end at its trigger's (its anchor's).
+const ended = (dir, at, extra = '', w = 260) => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-button id="t" style="position:fixed;${at}">Share</ui-button><ui-popover id="p" for="t" align="end" aria-label="Share"${extra}><p style="margin:0;width:${w}px">Anyone with the link</p></ui-popover></div>`;
+const opened = async () => { const p = $('p'); p.open = true; await calm(p); await frames(); return p; };
+
+await test('ui-popover align="end": its inline end is its trigger\'s, below and above, ltr and rtl; flipped above near the bottom; at the edge its end would leave, it stays in the viewport', async () => {
+  const vw = document.documentElement.clientWidth;
+  for (const dir of ['ltr', 'rtl']) {
+    const end = (el) => (dir === 'rtl' ? r(el).left : r(el).right);
+    for (const [at, extra, what] of [['top:60px;left:400px', '', 'below'], ['top:300px;left:400px', ' side="above"', 'above'], ['bottom:20px;left:400px', '', 'near the bottom']]) {
+      await mount(ended(dir, at, extra));
+      const p = await opened(), t = $('t');
+      eq(r(p).width > r(t).width + 50, true, `${dir} ${what}: a popup wider than its trigger`);
+      near(end(p), end(t), `${dir} ${what}: end at end`);
+      if (what === 'below') eq(r(p).top > r(t).bottom, true, `${dir}: under it`);
+      else eq(r(p).bottom < r(t).top, true, `${dir} ${what}: over it`);
+    }
+    // At the inline start corner the popup, ending at the trigger, would run off: it stays in.
+    for (const at of [dir === 'rtl' ? 'top:60px;right:4px' : 'top:60px;left:4px', dir === 'rtl' ? 'bottom:8px;right:4px' : 'bottom:8px;left:4px']) {
+      await mount(ended(dir, at));
+      const p = await opened(), b = r(p), t = r($('t'));
+      eq([b.left >= -0.05, b.right <= vw + 0.05, b.top >= -0.05, b.bottom <= document.documentElement.clientHeight + 0.05], [true, true, true, true], `${dir} at ${at}: inside the viewport (${b.left}, ${b.right})`);
+      eq(b.bottom <= t.top + 0.05 || b.top >= t.bottom - 0.05, true, `${dir} at ${at}: not over the trigger`);
+    }
+    await mount(ended(dir, dir === 'rtl' ? 'top:60px;left:4px' : 'top:60px;right:4px'));
+    near(end(await opened()), end($('t')), `${dir}: at the end edge, end at end`);
+  }
+});
+
+await test('ui-popover align="end": against the anchor, capped where it fits neither way, and followed when align changes while open; side start and end ignore it', async () => {
+  const h = document.documentElement.clientHeight;
+  for (const dir of ['ltr', 'rtl']) {
+    const end = (el) => (dir === 'rtl' ? r(el).left : r(el).right);
+    await mount(`<div class="scope" dir="${dir}" style="font-size:14px"><div id="row" style="position:fixed;top:100px;left:300px;width:400px;height:40px;display:flex"><ui-button id="t">Edit</ui-button></div><ui-popover id="p" for="t" anchor="row" align="end" aria-label="Edit"><p style="margin:0;width:200px">Item</p></ui-popover></div>`);
+    let p = await opened();
+    near(end(p), end($('row')), `${dir} anchor: end at the anchor's end`);
+    p.align = 'start'; await calm(p); await frames();
+    near(dir === 'rtl' ? r(p).right : r(p).left, dir === 'rtl' ? r($('row')).right : r($('row')).left, `${dir}: start again while open`);
+    p.align = 'end'; await calm(p); await frames();
+    near(end(p), end($('row')), `${dir}: and end`);
+    await mount(ended(dir, `top:${Math.round(h / 2) - 20}px;left:400px`));
+    $('p').firstElementChild.style.height = `${h}px`;
+    p = await opened();
+    eq(p.matches(':state(capped)'), true, `${dir}: capped`);
+    near(end(p), end($('t')), `${dir} capped: end at end`);
+    eq(p.matches(':state(capped-flush)'), false, `${dir} capped: not flush`);
+    await mount(ended(dir, 'top:200px;left:400px', ' side="end"'));
+    const beside = await opened();
+    near(r(beside).top, r($('t')).top, `${dir} side end: tops level, as without align`);
+    eq(dir === 'rtl' ? r(beside).right < r($('t')).left : r(beside).left > r($('t')).right, true, `${dir} side end: beside it`);
+  }
+});

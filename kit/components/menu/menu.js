@@ -7,6 +7,7 @@
  * at the end of that item (mirrored under :dir(rtl): from the trigger's right edge, a submenu to the left; under rtl the place its
  * fallbacks reach is read at the open, and again while it is open (D239), and marked :state(flush), :state(above) or :state(capped), which menu.css makes its own rule; left to right, a menu that
  * fits neither below nor above is marked capped, and above where it has more room, L-516). It holds ui-menu-item elements, hr separators and div role=group, and nothing in it is moved or copied.
+ * `align="end"`: under its trigger the end edges line up, not the start edges (menu.css); a submenu and a menu at a point have no alignment.
  * A group may start with a label, a child marked data-part="label" (D166): set as a kicker, not an item (no focus, not in roving or typeahead), and it names its group
  * (aria-labelledby, written here unless the author named the group with aria-label or aria-labelledby, and taken back when the label leaves).
  *
@@ -69,6 +70,7 @@ export class UIMenu extends UIElement {
     flush: Boolean,
     open: { type: Boolean, attribute: false },
     side: { type: String, values: ['below', 'end'], default: 'below' },
+    align: { type: String, values: ['start', 'end'], default: 'start' },
   };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js): `open` is state, not a change key, so there is no `key`. */
   static agent = Object.freeze({ component: 'menu', state: Object.freeze(['open']), actions: Object.freeze(['setOpen', 'close']), items: 'items' });
@@ -264,6 +266,8 @@ export class UIMenu extends UIElement {
         };
       });
     });
+    // `align` changed while it is open: its marks are read against the edge it keeps now.
+    this.effect(() => { this.align; untracked(() => { const t = this.#trigger.peek(); if (t && !this.#point && this.matches(':popover-open') && !this.matches(':state(end)')) this.#pin(t); }); });
     // The browser hides it (light dismiss, a parent menu closing, another auto popover): `open` follows.
     this.use(() => onToggle(this, (open) => { if (!open && this.#open.peek()) this.#open.value = false; }));
     this.effect(() => { this.state('open', this.#open.value); const item = this.parentItem; if (item && 'state' in item) /** @type {any} */ (item).state('expanded', this.#open.value); });
@@ -368,7 +372,9 @@ export class UIMenu extends UIElement {
     const seen = a.bottom > 0 && a.top < h; // a trigger scrolled out of view has no side to take
     const capped = seen && ((!above && !below) || m.top < -0.5 || m.bottom > h + 0.5);
     // Capped, flush is also read from its width: where no try fit, its base place runs past the left edge (L-519).
-    if (rtl) this.state('flush', Math.abs(m.right - a.right) > 0.5 || (capped && m.width > a.right + 0.5));
+    // With align="end" the edge it keeps is the left one, and it is flush with the right.
+    const end = this.align === 'end', w = document.documentElement.clientWidth;
+    if (rtl) this.state('flush', end ? Math.abs(m.left - a.left) > 0.5 || (capped && m.width > w - a.left + 0.5) : Math.abs(m.right - a.right) > 0.5 || (capped && m.width > a.right + 0.5));
     this.state('capped', capped);
     this.state('above', capped ? a.top > h - a.bottom : rtl && above && !below);
   }

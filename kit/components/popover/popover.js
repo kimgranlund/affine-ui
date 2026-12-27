@@ -22,6 +22,7 @@
  * from that one, and its width is its content's alone. The trigger keeps the rest: the click, aria-expanded, the focus given back; a press on the anchor
  * that is not on the trigger is a press outside. An id that names nothing, or something inside the popover, falls back to the trigger. It is looked up as
  * the trigger is (below).
+ * `align`: below or above, which edge it shares with what it is placed against: the start edges (the default), or with `end` the end edges (popover.css).
  * The trigger is looked up by id in the element's root when `for` changes, at connection, and once more when the document finishes
  * parsing, so a trigger written after its popover is found then. Changing a trigger's id later is not followed, nor is a trigger added or replaced by script after connection: set `for` again.
  */
@@ -48,6 +49,7 @@ export class UIPopover extends UIElement {
     anchor: String,
     open: { type: Boolean, attribute: false },
     side: { type: String, default: 'below', values: /** @type {const} */ (['below', 'above', 'start', 'end']) },
+    align: { type: String, default: 'start', values: /** @type {const} */ (['start', 'end']) },
   };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). `open` is state, not a change key. */
   static agent = Object.freeze({ component: 'popover', state: Object.freeze(['open']), actions: Object.freeze(['close']) });
@@ -112,8 +114,8 @@ export class UIPopover extends UIElement {
         this.hold(hidePopup(this).catch(() => {}));
       }
     });
-    // `for`, `anchor` or `side` changed while it is open: its room is read against what it is placed by, and at the side, it has now.
-    this.effect(() => { this.#parsed.value; this.for; this.anchor; this.side; if (this.matches(':popover-open')) this.#room(); });
+    // `for`, `anchor`, `side` or `align` changed while it is open: its room is read against what it is placed by, and at the side, it has now.
+    this.effect(() => { this.#parsed.value; this.for; this.anchor; this.side; this.align; if (this.matches(':popover-open')) this.#room(); });
     // The live state, not event.newState: a toggle is a task, and the state may have moved on since it was queued.
     this.use(() => onToggle(this, () => {
       const open = this.matches(':popover-open');
