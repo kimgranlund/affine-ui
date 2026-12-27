@@ -35,8 +35,8 @@
     max-width: var(--_popover-max-width); max-height: var(--_popover-max-height); overflow: auto;
     padding: var(--_popover-padding); border: var(--_popover-border-width) solid; border-color: var(--_popover-border-color);
     border-radius: var(--_popover-radius); background: var(--_popover-rim,) var(--_popover-bg); color: var(--_popover-fg); box-shadow: var(--_popover-shadow); backdrop-filter: var(--_popover-filter); }
-  /* Below or above, at least as wide as its trigger (D59); beside it, its width is its content's steps alone. */
-  ui-popover:not([side="start"], [side="end"]) { min-width: anchor-size(width); }
+  /* Below or above, at least as wide as its trigger (D59); beside it, or placed against another element (a whole table row), its width is its content's steps alone. */
+  ui-popover:not([side="start"], [side="end"], [anchor]:not([anchor=""])) { min-width: anchor-size(width); }
   ui-popover:dir(ltr) { position-area: bottom span-right; position-try-fallbacks: flip-block; }
   ui-popover:dir(ltr)[side="above"] { position-area: top span-right; margin-top: 0; margin-bottom: var(--_popover-offset); }
   /* start and end are the inline sides: left and right in ltr, right and left in rtl. */
