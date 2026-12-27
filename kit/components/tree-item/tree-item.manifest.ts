@@ -90,6 +90,6 @@ export default defineComponent({
     "In Chromium's accessibility tree an open parent's name is its own label, without its child items' text (a reviewer's probe, once); Firefox's and WebKit's trees were not read, and no test reads it.",
     "A label wider than its row stays on one line and is cut with an ellipsis; the whole label is still its text and its name.",
     "Before the script runs, a group is drawn by the `expanded` attribute, and the toggle's room is kept.",
-    "Under forced colours a disabled row's letters are drawn at the disabled opacity (--tree-item-disabled-opacity, 0.45) of the text's colour, its caret and icons too; the items under it are not dimmed by it.",
+    "Under forced colours a disabled row's letters are drawn at the disabled opacity (--tree-item-disabled-opacity, 0.45) of the text's colour, its caret, icons and any other part of the row too, and a selected disabled row has no tint; the items under it are not dimmed by it.",
   ],
 });

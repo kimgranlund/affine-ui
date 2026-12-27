@@ -64,6 +64,7 @@
   @media (forced-colors: active) {
     ui-tree-item:state(disabled) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; -webkit-text-fill-color: color-mix(in srgb, currentcolor calc(var(--_tree-item-disabled-opacity) * 100%), transparent); }
     ui-tree-item:state(disabled) > [data-part="group"] { forced-color-adjust: auto; -webkit-text-fill-color: currentcolor; }
-    ui-tree-item:state(disabled) > :is([data-part="toggle"], ui-icon) { forced-color-adjust: auto; -webkit-text-fill-color: currentcolor; opacity: var(--_tree-item-disabled-opacity); }
+    ui-tree-item:state(disabled)::before { background: none; }
+    ui-tree-item:state(disabled) > :not([data-part="group"]) { forced-color-adjust: auto; -webkit-text-fill-color: currentcolor; opacity: var(--_tree-item-disabled-opacity); }
   }
 }

@@ -1046,7 +1046,8 @@ if (!process.argv.includes('--static')) {
       const PAIRS = [
         ...FIELDS.flatMap(([id, markup, at, s]) => [
           [id, `${id} invalid`, markup, markup, { act: marked(s), ...ringed }],
-          [id, `${id} invalid against focused`, markup, markup, { offAct: focus(at), act: marked(s), ...ringed, min: 200 }],
+          // Listbox, upload and otp draw focus on another box (the active row, the button, the active slot), so this pair could not fail there.
+          ...(['listbox', 'upload', 'otp'].includes(id) ? [] : [[id, `${id} invalid against focused`, markup, markup, { offAct: focus(at), act: marked(s), ...ringed, min: 200 }]]),
           [id, `${id} invalid and focused against focused`, markup, markup, { offAct: focus(at), act: both(at, s), ...ringed }],
         ]),
         ['otp', 'otp active slot against an invalid one', code, code, { offAct: inCell(''), act: marked('ui-otp'), clip: 'ui-otp [data-part="cell"] >> nth=0' }],
@@ -1104,7 +1105,7 @@ if (!process.argv.includes('--static')) {
       try {
         const url = `${base}/__forced-states.html`;
         const css = ['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css', ...['button', 'toggle-group', 'toggle', 'checkbox', 'tab', 'tab-panel', 'tabs', 'option', 'listbox', 'text-field/text-field', 'select', 'combobox', 'popover', 'menu', 'menu-item', 'menubar', 'calendar', 'upload', 'otp', 'input', 'textarea', 'number', 'date-picker', 'tree', 'tree-item']
-          .map((c) => `kit/components/${c.includes('/') ? c : `${c}/${c}`}.css`), 'kit/patterns/pagination/pagination.css', 'kit/patterns/index/index.css', 'kit/blocks/index/index.css', 'kit/patterns/nav-item/nav-item.css', 'kit/blocks/nav-menu/nav-menu.css', 'kit/patterns/password/password.css'];
+          .map((c) => `kit/components/${c.includes('/') ? c : `${c}/${c}`}.css`), 'kit/patterns/pagination/pagination.css', 'kit/patterns/index/index.css', 'kit/blocks/index/index.css', 'kit/patterns/nav-item/nav-item.css', 'kit/blocks/nav-menu/nav-menu.css', 'kit/patterns/password/password.css', 'kit/patterns/badge/badge.css'];
         const tags = ['ui-input', 'ui-textarea', 'ui-number', 'ui-date-picker', 'ui-tree', 'ui-tree-item', 'ui-otp', 'block-nav-menu', 'ui-button', 'ui-toggle-group', 'ui-checkbox', 'ui-tab', 'ui-tab-panel', 'ui-tabs', 'ui-option', 'ui-listbox', 'ui-select', 'ui-combobox', 'ui-menu', 'ui-menu-item', 'ui-menubar', 'ui-calendar', 'ui-upload'];
         await fp.route(url, (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8">' + css.map((c) => `<link rel="stylesheet" href="${base}/${c}">`).join('')
           + '<style>body { margin: 0; padding: 8px; background: Canvas; } #c { width: 300px; min-height: 40px; } ui-option { --option-selected-font-weight: 400; } a.nav-item { --pattern-nav-item-current-font-weight: 400; } block-nav-menu { --block-nav-menu-current-font-weight: 400; } ui-option { --option-disabled-fg: var(--color-ink); } ui-menu-item { --menu-item-disabled-fg: var(--color-ink); } ui-tree-item { --tree-item-disabled-fg: var(--color-ink); } nav.pagination { --pattern-pagination-disabled-fg: var(--color-ink); } ui-calendar { --calendar-radius: 0px; }</style><div id="c" class="scope" style="font-size:14px"></div>'
@@ -1151,6 +1152,15 @@ if (!process.argv.includes('--static')) {
             await same('a tree item under a disabled one', tree(false, '', true), tree(true, '', true), 'ui-tree-item >> nth=1');
             await same('an enabled tree item under a disabled one', tree(false), tree(true), 'ui-tree-item >> nth=1');
             check(!once.length, `${name}: under forced colours a disabled part in a disabled whole is dimmed once${caveat}`, `${once.join(' and ')} is drawn dimmer than the whole: kit/components/listbox/listbox.css dims its disabled option only when the list is not, and kit/components/tree-item/tree-item.css draws the letters of a disabled row's group whole again`);
+          }
+          {
+            // A marked part is left unforced: none of the page's colours may show through it, so a page pinned light and one pinned dark are one picture. Only Chromium computes a pinned scheme under forced colours, so only there can the line fail by colour.
+            const pinned = [], themed = async (theme, ...a) => { await fp.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme); return take(...a); };
+            const hinted = (m) => m.replace(' value="abc"', ' placeholder="Name"').replace(' value="2"', ' placeholder="Count"').replace(' value="2026-12-10"', ' placeholder="Day"');
+            const LOOKS = [...FIELDS.map(([id, markup, , s]) => [id, hinted(markup), marked(s)]), ['tree tree-item', '<ui-tree aria-label="t" value="a"><ui-tree-item value="a" disabled>Leaf <span class="badge">New</span></ui-tree-item></ui-tree>', null]];
+            for (const [ids, markup, act] of LOOKS) if (!partial || ids.split(' ').some((n) => only.has(n))) { const x = await themed('light', markup, act), y = await themed(name === 'webkit' ? 'light' : 'dark', markup, act); if (!x.png.equals(y.png)) pinned.push(ids); }
+            await fp.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+            check(!pinned.length, `${name}: under forced colours a marked part shows no colour of the page's (a page pinned light and one pinned dark are one picture)${name === 'webkit' ? ' (Playwright\'s WebKit forces no colour: there each is drawn twice pinned light)' : ''}`, `${pinned.join(', ')}: a part drawn with forced-color-adjust: none keeps an author colour; give it color: inherit, background: none or forced-color-adjust: auto inside @media (forced-colors: active)`);
           }
           if (!partial || only.has('otp')) {
             // The text part lies over the slots: a plate painted behind its text cuts their borders and the active one's ring, so a filled code is the same picture with the part hidden.
