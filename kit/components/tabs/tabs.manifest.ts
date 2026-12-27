@@ -57,7 +57,7 @@ export default defineComponent({
   provides: ["TabsContext"],
   consumes: [],
   tokens: ["--control-border", "--control-gutter", "--control-margin"],
-  colors: ["--color-line", "--color-ink"],
+  colors: ["--color-line"],
   properties: [
     { name: "--tabs-gap", default: "var(--control-margin, 0.4375em)", note: "Between the list and the shown panel." },
     { name: "--tabs-list-gap", default: "var(--control-gutter, 0.4375em)", note: "Between two tabs." },
