@@ -1157,10 +1157,15 @@ if (!process.argv.includes('--static')) {
             // A marked part is left unforced: none of the page's colours may show through it, so a page pinned light and one pinned dark are one picture. Only Chromium computes a pinned scheme under forced colours, so only there can the line fail by colour.
             const pinned = [], themed = async (theme, ...a) => { await fp.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme); return take(...a); };
             const hinted = (m) => m.replace(' value="abc"', ' placeholder="Name"').replace(' value="2"', ' placeholder="Count"').replace(' value="2026-12-10"', ' placeholder="Day"');
-            const LOOKS = [...FIELDS.map(([id, markup, , s]) => [id, hinted(markup), marked(s)]), ['tree tree-item', '<ui-tree aria-label="t" value="a"><ui-tree-item value="a" disabled>Leaf <span class="badge">New</span></ui-tree-item></ui-tree>', null]];
+            const LOOKS = [...FIELDS.map(([id, markup, , s]) => [id, hinted(markup), marked(s)]), ['tree tree-item', '<ui-tree aria-label="t" value="a"><ui-tree-item value="a" disabled>Leaf <span class="badge">New</span></ui-tree-item></ui-tree>', null],
+              // The parts a field draws in a colour of its own: an affix, a unit's key, a placeholder.
+              ['input', '<ui-input aria-label="f" value="v"><span>https://</span><kbd>K</kbd></ui-input>', marked('ui-input')],
+              ['select', `<ui-select aria-label="s" placeholder="Pick one"><div data-part="list"><ui-option value="a">Apple</ui-option></div></ui-select>`, marked('ui-select')],
+              ['combobox', '<ui-combobox aria-label="s" placeholder="Pick"><div data-part="list"><ui-option value="a">Apple</ui-option></div></ui-combobox>', marked('ui-combobox')],
+              ['upload', '<ui-upload aria-label="u" placeholder="PNG or JPEG"><span>Images</span></ui-upload>', marked('ui-upload')]];
             for (const [ids, markup, act] of LOOKS) if (!partial || ids.split(' ').some((n) => only.has(n))) { const x = await themed('light', markup, act), y = await themed(name === 'webkit' ? 'light' : 'dark', markup, act); if (!x.png.equals(y.png)) pinned.push(ids); }
             await fp.evaluate(() => document.documentElement.removeAttribute('data-theme'));
-            check(!pinned.length, `${name}: under forced colours a marked part shows no colour of the page's (a page pinned light and one pinned dark are one picture)${name === 'webkit' ? ' (Playwright\'s WebKit forces no colour: there each is drawn twice pinned light)' : ''}`, `${pinned.join(', ')}: a part drawn with forced-color-adjust: none keeps an author colour; give it color: inherit, background: none or forced-color-adjust: auto inside @media (forced-colors: active)`);
+            check(!pinned.length, `${name}: under forced colours a marked part shows no colour of the page's (a page pinned light and one pinned dark are one picture)${name === 'webkit' ? ' (Playwright\'s WebKit forces no colour: there each is drawn twice pinned light)' : ''}`, `${[...new Set(pinned)].join(', ')}: a part drawn with forced-color-adjust: none keeps an author colour; give it color: inherit, background: none or forced-color-adjust: auto inside @media (forced-colors: active)`);
           }
           if (!partial || only.has('otp')) {
             // The text part lies over the slots: a plate painted behind its text cuts their borders and the active one's ring, so a filled code is the same picture with the part hidden.
