@@ -352,3 +352,193 @@ await test('pattern-toast: actionHint is announced after the message as a senten
   for (const actionHint of ['', '  ', 3]) eq(await toast('Draft deleted', { action: 'Undo', actionHint: /** @type {any} */ (actionHint) }).catch((e) => e.constructor.name), 'TypeError', `actionHint ${JSON.stringify(actionHint)}`);
   eq(toasts().length, 0, 'a refused one adds no toast');
 });
+
+/** A window that loses and regains focus, as the browser says it: the events on window itself. */
+const away = () => window.dispatchEvent(new FocusEvent('blur'));
+const back = () => window.dispatchEvent(new FocusEvent('focus'));
+
+await test('pattern-toast: the time stands still while the window is not focused, and runs on when it is again', async () => {
+  await mount(page());
+  await drive([{ move: [5, 5] }]);
+  const one = toast('Held', { timeout: 120 });
+  await frames();
+  away();
+  await wait(300);
+  eq(await state(one), 'pending', 'window blurred: still there past its time');
+  back();
+  await wait(250);
+  eq(await state(one), 'timeout', 'window focused again: it ran out');
+});
+
+await test('pattern-toast: the reasons to stand still combine: one ending does not run a timer another still holds', async () => {
+  await mount(page());
+  await drive([{ move: [5, 5] }]);
+  const one = toast('Held', { timeout: 150, action: 'Undo' });
+  await frames();
+  away();
+  await drive([{ move: mid(part(toasts()[0], 'content')) }]);
+  back();
+  await wait(300);
+  eq(await state(one), 'pending', 'the window is back, the pointer still over it');
+  away();
+  await drive([{ move: [5, 5] }]);
+  await wait(300);
+  eq(await state(one), 'pending', 'the pointer is gone, the window still away');
+  part(toasts()[0], 'action').focus();
+  back();
+  await wait(300);
+  eq(await state(one), 'pending', 'the window is back, focus is in it');
+  $('b').focus();
+  await wait(300);
+  eq(await state(one), 'timeout', 'no reason left: it ran out');
+});
+
+await test('pattern-toast: one made while the window is not focused does not run until it is', async () => {
+  await mount(page());
+  await drive([{ move: [5, 5] }]);
+  document.hasFocus = () => false;
+  let one;
+  try { one = toast('Unseen', { timeout: 100 }); } finally { delete document.hasFocus; }
+  await wait(300);
+  eq(await state(one), 'pending', 'made away: still there past its time');
+  back();
+  await wait(250);
+  eq(await state(one), 'timeout', 'focused: it ran out');
+});
+
+await test('pattern-toast: the data-hotkey key moves focus to the first toast\'s first button; Escape gives the place back; without the attribute no key is taken', async () => {
+  await mount(page());
+  const seen = [];
+  const hear = (e) => { if (e.key === 'F8') seen.push(e.defaultPrevented); };
+  window.addEventListener('keydown', hear);
+  try {
+    $('b').focus();
+    const one = toast('First', { action: 'Undo' }), two = toast('Second', { action: 'Retry' });
+    await frames();
+    await press('F8');
+    eq([document.activeElement?.id, seen.splice(0)], ['b', [false]], 'no data-hotkey: not moved, not prevented');
+    region().dataset.hotkey = 'F8';
+    await press('Shift+F8');
+    eq([document.activeElement?.id, seen.splice(0)], ['b', [false]], 'with a modifier it is another key');
+    await press('F8');
+    eq([document.activeElement === part(toasts()[0], 'action'), seen.splice(0)], [true, [true]], 'the first toast\'s first button, the key prevented');
+    await press('Escape');
+    eq([await state(one), document.activeElement?.id], ['dismiss', 'b'], 'Escape: dismissed, focus back where it was');
+    await press('F8');
+    eq(document.activeElement === part(toasts()[0], 'action'), true, 'again, to the toast that is left');
+    await press('Enter');
+    eq([await state(two), document.activeElement?.id], ['action', 'b'], 'the toast answered: focus back where it was');
+  } finally { window.removeEventListener('keydown', hear); }
+});
+
+await test('pattern-toast: from no focused element the hotkey\'s Escape leaves focus on none, not on what held it an earlier time', async () => {
+  await mount(page());
+  region().dataset.hotkey = 'F8';
+  const one = toast('First'), two = toast('Second');
+  await frames();
+  $('b').focus();
+  await press('F8');
+  await press('Escape');
+  eq(await state(one), 'dismiss', 'the first gone');
+  document.activeElement.blur();
+  await press('F8');
+  eq(document.activeElement === part(toasts()[0], 'dismiss'), true, 'in the toast');
+  await press('Escape');
+  eq([await state(two), document.activeElement === document.body], ['dismiss', true], 'focus on nothing, as before');
+});
+
+/** A finger or a pen, by script: the drive has a mouse only. */
+const finger = (el, type, x, y, more = {}) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerType: 'touch', pointerId: 71, isPrimary: true, button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' || type === 'pointercancel' ? 0 : 1, clientX: x, clientY: y, ...more }));
+const moved = (t) => parseFloat(getComputedStyle(t).translate) || 0;
+/** Down on `el`, along the offsets, and up (or cancelled). Returns the toast's offset before the release. */
+const swipe = (el, steps, { end = 'pointerup', ...more } = {}) => {
+  const [x, y] = mid(el), t = el.closest('[data-part="toast"]');
+  finger(el, 'pointerdown', x, y, more);
+  for (const [dx, dy] of steps) finger(el, 'pointermove', x + dx, y + dy, more);
+  const at = moved(t);
+  const [dx, dy] = steps.at(-1) ?? [0, 0];
+  finger(el, end, x + dx, y + dy, more);
+  return at;
+};
+
+await test('pattern-toast: a swipe towards the inline end by touch or pen follows the finger and dismisses it, resolving to swipe', async () => {
+  for (const pointerType of ['touch', 'pen']) {
+    await mount(page());
+    const one = toast('Saved');
+    await frames();
+    const at = swipe(part(toasts()[0], 'content'), [[20, 2], [90, 3]], { pointerType });
+    eq([at, await state(one), toasts().length], [90, 'swipe', 0], `${pointerType}: it went with the finger, and past the distance it is gone`);
+  }
+});
+
+await test('pattern-toast: let go early, a swipe goes back; a mouse, a swipe the other way and a vertical drag move nothing; a cancelled one goes back', async () => {
+  await mount(page());
+  const one = toast('Saved');
+  await frames();
+  const t = toasts()[0], c = part(t, 'content');
+  const short = swipe(c, [[30, 0]]);
+  await wait(250); // it eases back
+  eq([short, moved(t), await state(one)], [30, 0, 'pending'], 'short of the distance: it followed, then went back');
+  eq([swipe(c, [[90, 0]], { pointerType: 'mouse' }), await state(one)], [0, 'pending'], 'a mouse does not swipe');
+  eq([swipe(c, [[-90, 0]]), await state(one)], [0, 'pending'], 'towards the inline start: nothing');
+  eq([swipe(c, [[5, 40], [90, 60]]), await state(one)], [0, 'pending'], 'a drag that began down the page is a scroll');
+  const cancelled = swipe(c, [[90, 0]], { end: 'pointercancel' });
+  await wait(250);
+  eq([cancelled, moved(t), await state(one)], [90, 0, 'pending'], 'cancelled by the browser: back');
+  part(t, 'dismiss').click();
+  eq(await one, 'dismiss', 'dismissed');
+});
+
+await test('pattern-toast: under rtl the swipe that dismisses is leftwards', async () => {
+  await mount(`<div dir="rtl">${page()}</div>`);
+  const one = toast('Saved');
+  await frames();
+  const c = part(toasts()[0], 'content');
+  eq([swipe(c, [[90, 0]]), await state(one)], [0, 'pending'], 'rightwards: the inline start, nothing');
+  eq([swipe(c, [[-90, 0]]), await state(one)], [-90, 'swipe'], 'leftwards: it followed and went');
+});
+
+await test('pattern-toast: a press on a button still clicks it; the click that ends a swipe begun on one does not', async () => {
+  await mount(page());
+  const one = toast('Saved', { action: 'Undo' });
+  await frames();
+  const act = part(toasts()[0], 'action');
+  swipe(act, [[30, 0]]);
+  act.click();
+  eq(await state(one), 'pending', 'the click after a swipe is not the button\'s');
+  await wait(30);
+  swipe(act, [[3, 1]]);
+  act.click();
+  eq(await state(one), 'action', 'a press that barely moved is a press');
+});
+
+await test('pattern-toast: the time stands still while a finger holds it', async () => {
+  await mount(page());
+  await drive([{ move: [5, 5] }]);
+  const one = toast('Held', { timeout: 120 });
+  await frames();
+  const c = part(toasts()[0], 'content'), [x, y] = mid(c);
+  finger(c, 'pointerdown', x, y);
+  await wait(300);
+  eq(await state(one), 'pending', 'held: still there');
+  finger(c, 'pointerup', x, y);
+  await wait(250);
+  eq(await state(one), 'timeout', 'let go: it ran out');
+});
+
+await test('pattern-toast: a toast leaves vertical scrolling to the browser, and its way back is animated only where motion is not reduced', async () => {
+  await mount(page());
+  const one = toast('Saved');
+  await frames();
+  const t = toasts()[0], s = getComputedStyle(t);
+  eq([s.touchAction, s.transitionProperty], ['pan-y pinch-zoom', 'translate'], 'the browser keeps vertical pans; translate eases back');
+  const [x, y] = mid(part(t, 'content'));
+  finger(part(t, 'content'), 'pointerdown', x, y);
+  finger(part(t, 'content'), 'pointermove', x + 30, y);
+  eq(getComputedStyle(t).transitionDuration, '0s', 'no easing while it follows the finger');
+  finger(part(t, 'content'), 'pointercancel', x + 30, y);
+  const sheet = [...document.styleSheets].find((k) => k.href?.endsWith('toast.css'));
+  eq([...sheet.cssRules[0].cssRules].some((r) => r.media?.mediaText.includes('prefers-reduced-motion') && /transition:\s*none/.test(r.cssText)), true, 'under reduced motion it has no transition');
+  part(t, 'dismiss').click();
+  await one;
+});
