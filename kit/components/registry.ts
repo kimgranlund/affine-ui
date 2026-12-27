@@ -44,6 +44,7 @@ import carouselManifest from './carousel/carousel.manifest.ts';
 import listboxManifest from './listbox/listbox.manifest.ts';
 import comboboxManifest from './combobox/combobox.manifest.ts';
 import toggleGroupManifest from './toggle-group/toggle-group.manifest.ts';
+import toolbarManifest from './toolbar/toolbar.manifest.ts';
 import calendarManifest from './calendar/calendar.manifest.ts';
 import otpManifest from './otp/otp.manifest.ts';
 import datePickerManifest from './date-picker/date-picker.manifest.ts';
@@ -125,6 +126,7 @@ export const components = [
   listboxManifest,
   comboboxManifest,
   toggleGroupManifest,
+  toolbarManifest,
   calendarManifest,
   otpManifest,
   datePickerManifest,

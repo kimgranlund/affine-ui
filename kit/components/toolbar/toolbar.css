@@ -1,0 +1,10 @@
+/* <ui-toolbar>: the author's controls in one row, one row gap apart, with no box of its own; it wraps where the row is too narrow.
+   Source of this component's look. Contract: toolbar.manifest.ts. A page links this file, after its controls' files; see kit/CONTEXT.md. */
+@layer kit {
+  /* tokens */
+  ui-toolbar {
+    --_toolbar-gap: var(--toolbar-gap, var(--control-row-gap, 0.875em));
+  }
+  ui-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_toolbar-gap); min-width: 0; }
+  ui-toolbar[hidden] { display: none !important; }
+}

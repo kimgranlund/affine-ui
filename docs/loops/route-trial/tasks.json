@@ -209,6 +209,33 @@
       ]
     },
     {
+      "id": "controls-in-a-row-1",
+      "as": "consumer",
+      "task": "Several controls stand side by side. What are they together? One control in parts: an input and the button that sends it, a quantity and its unit. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-join",
+        "kit/components/join/join.manifest.ts"
+      ]
+    },
+    {
+      "id": "controls-in-a-row-2",
+      "as": "consumer",
+      "task": "Several controls stand side by side. What are they together? Three or more commands or settings for one thing, such as an editor's formatting or a table's actions. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-toolbar",
+        "kit/components/toolbar/toolbar.manifest.ts"
+      ]
+    },
+    {
+      "id": "controls-in-a-row-3",
+      "as": "consumer",
+      "task": "Several controls stand side by side. What are they together? One choice, or several on and off, among a few that act at once, and nothing else. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-toggle-group",
+        "kit/components/toggle-group/toggle-group.manifest.ts"
+      ]
+    },
+    {
       "id": "sections-1",
       "as": "consumer",
       "task": "Content is split into sections the person opens or switches between. How many, and how are they read? One section they may open or skip: details under a summary line, an optional part of a form. Which element do I write?",

@@ -28,6 +28,10 @@
  *                                  while root keeps its size, a root with no box of its own to observe (display: contents, an inline element, a zero-size box), or an ancestor's visibility or inert changing, is seen only at the next re-run (below).
  *                                  A move does not test this: give items() only drawn items.
  *     disabled?: (item) => boolean an item to skip. No move ever lands on one. If every item is disabled, no item has tabindex 0.
+ *     dir?: Element                what the arrows' direction is read from, in place of the item's container: a toolbar's row runs one way, whatever `dir` a group in it has.
+ *     release = false              focus mode: an item that leaves items(), or that root lets go of when the behaviour is cleaned up, gets its own Tab stop back (0 for a kit control,
+ *                                  no tabindex for a native one) instead of -1, unless another roving has taken it since. For a root whose items() holds every item it owns,
+ *                                  the undrawn ones named in `disabled`; without it an item merely hidden would become a second stop. It also takes over a kit control's own mark, so the control writes no tabindex of its own meanwhile.
  *     onMove?: (item, event) => void  after each move: in focus mode after item.focus() is called, in active mode after set.
  *   A move happens on a keydown with no Alt, Ctrl or Meta that no one prevented, whose target is an item (focus mode) or
  *   root (active mode). The key is then prevented, even when there is nowhere to go. From an item that is disabled, or from
@@ -36,7 +40,7 @@
  *   In focus mode the tab stop is a binding: an effect that reads get() and disabled() (signals they read re-run it) and a
  *   MutationObserver on root (children, and the `disabled`, `aria-disabled`, `hidden`, `inert`, `style` and `class` attributes), so it follows items
  *   added, removed and hidden by a script. It writes a tabindex only when it differs, and exactly one item of items() is the
- *   stop after any such change: an item that leaves items() (still in root) is reset to -1. A hide by a stylesheet rule or a
+ *   stop after any such change: an item that leaves items() (still in root) is reset to -1, or released (above). A hide by a stylesheet rule or a
  *   media query changes no attribute, so it is seen only at the next re-run (a key, a focus or any of the above). Its first
  *   write on an item sets data-tabindex="roving" (tabStop() in components/shared.js writes "kit" or "author"), the mark by which ui-grid knows a kit control's tabindex.
  *
@@ -50,6 +54,8 @@
  *   itemsOf(root, selector, own?) → HTMLElement[]   the elements below root that match `selector`, that root owns (with `own`, a selector for
  *                                  the container: the element's nearest `own` ancestor is root, so a nested container's items are not
  *                                  taken) and that are drawn. What a container hands roving as `items`.
+ *   toolbarOf(el) → Element | null           the ui-toolbar whose arrow keys move to `el`: the nearest one around it, with no kit element, popup, native button or link between
+ *                                  that owns what it holds. A ui-toggle-group, ui-join, ui-stack and ui-tier only hold. A ui-toggle-group with one mounts no roving of its own.
  *   disabledOf(el) → boolean                 an item's own disabled: its property, else its attribute (an item not upgraded yet has no
  *                                  property, and its upgrade fires nothing a container observes). A group's own disabled and a fieldset's stay the caller's.
  *
@@ -95,6 +101,18 @@ export const drawnOnPage = (el) => el.isConnected && !el.closest('[hidden]') && 
 /** @param {Element} root @param {string} selector @param {string} [own] @returns {HTMLElement[]} */
 export const itemsOf = (root, selector, own) => /** @type {HTMLElement[]} */ ([...root.querySelectorAll(selector)].filter((el) => (!own || el.closest(own) === root) && drawnIn(root, el)));
 
+/** The kit elements that only hold a toolbar's controls. */
+const HOLDS = new Set(['ui-toggle-group', 'ui-join', 'ui-stack', 'ui-tier']);
+
+/** @param {Element} el @returns {Element | null} */
+export function toolbarOf(el) {
+  for (let e = el.parentElement; e; e = e.parentElement) {
+    if (e.localName === 'ui-toolbar') return e;
+    if (/^(ui|block|shell)-/.test(e.localName) ? !HOLDS.has(e.localName) : e.matches('[popover], dialog, button, a[href]')) return null;
+  }
+  return null;
+}
+
 /** @param {Element} el @returns {boolean} */
 export const disabledOf = (el) => { const own = /** @type {any} */ (el).disabled; return typeof own === 'boolean' ? own : el.hasAttribute('disabled'); };
 
@@ -112,15 +130,26 @@ const setTab = (el, n) => {
   if (el.tabIndex !== n || !el.hasAttribute('tabindex')) el.tabIndex = n;
 };
 
+/** The binding that wrote an item's tabindex last: only that one may give it back. @type {WeakMap<Element, object>} */
+const owners = new WeakMap();
+
+/** An item given back: a kit control's own tabStop() writes its tabindex again, a native element has none. @param {HTMLElement} el */
+const release = (el) => {
+  const off = /** @type {any} */ (el).isDisabled;
+  if (typeof off === 'boolean') { if (el.dataset.tabindex === 'roving') el.dataset.tabindex = 'kit'; el.tabIndex = off ? -1 : 0; }
+  else { delete el.dataset.tabindex; el.removeAttribute('tabindex'); }
+};
+
 /**
  * The tab-stop binding both behaviours share: one effect, re-run by the signals `stop` reads and by mutations of root.
  * With `drawn`, also by a resize of root when the stop it holds cannot take focus: root gains a box when a closed dialog, details or
  * popup around it opens, which changes nothing under root. The test is one item's and root's while the stop can take focus. A drawn root in which no item can (inside [inert], every item
  * visibility: hidden) re-walks its items at each resize: about 1 ms per 2,000 items, measured.
- * @param {HTMLElement} root @param {() => HTMLElement[]} all @param {() => HTMLElement | null} stop @param {(el: Element) => boolean} [parts] @param {boolean} [drawn] @param {boolean} [still] @returns {() => void}
+ * @param {HTMLElement} root @param {() => HTMLElement[]} all @param {() => HTMLElement | null} stop @param {(el: Element) => boolean} [parts] @param {boolean} [drawn] @param {boolean} [still] @param {boolean} [gives] Whether an item that leaves is released. @returns {() => void}
  */
-function tabStops(root, all, stop, parts, drawn = false, still = false) {
-  const tick = signal(0);
+function tabStops(root, all, stop, parts, drawn = false, still = false, gives = false) {
+  const tick = signal(0), me = {};
+  const give = (/** @type {HTMLElement} */ el) => { if (owners.get(el) === me) { owners.delete(el); release(el); } };
   const observer = new MutationObserver((records) => {
     if (records.some((r) => !parts || r.type !== 'attributes' || (r.attributeName !== 'style' && r.attributeName !== 'class') || parts(/** @type {Element} */ (r.target)))) tick.value++;
   });
@@ -135,14 +164,18 @@ function tabStops(root, all, stop, parts, drawn = false, still = false) {
     // With `still`, a re-run that finds the same items and the same stop writes nothing: a container around (an outer ui-grid that keeps
     // a nested grid's row at -1) and this binding would otherwise undo each other's write for ever.
     if (still && s === held && now.size === written.size && els.every((el) => written.has(el))) return;
-    for (const el of written) if (!now.has(el) && root.contains(el)) setTab(el, -1);
-    for (const el of els) setTab(el, el === s ? 0 : -1);
+    for (const el of written) if (!now.has(el)) { if (gives) give(el); else if (root.contains(el)) setTab(el, -1); }
+    for (const el of els) {
+      owners.set(el, me);
+      if (gives && el.dataset.tabindex === 'kit') el.dataset.tabindex = 'roving';
+      setTab(el, el === s ? 0 : -1);
+    }
     written = now;
     held = s;
   });
   const resize = drawn ? new ResizeObserver(() => { if (held && !focusable(held) && root.checkVisibility()) tick.value++; }) : null;
   resize?.observe(root);
-  return () => { observer.disconnect(); resize?.disconnect(); dispose(); };
+  return () => { observer.disconnect(); resize?.disconnect(); dispose(); if (gives) for (const el of written) give(el); };
 }
 
 /**
@@ -156,6 +189,8 @@ function tabStops(root, all, stop, parts, drawn = false, still = false) {
  * @property {'focus' | 'active'} [mode]
  * @property {Active} [active]
  * @property {(item: HTMLElement) => boolean} [disabled]
+ * @property {Element} [dir]
+ * @property {boolean} [release]
  * @property {(item: HTMLElement, event: KeyboardEvent) => void} [onMove]
  */
 
@@ -187,7 +222,7 @@ export function roving(root, options) {
     let from;
     if (mode === 'focus') { if (!items().includes(target)) return; from = target; }
     else { if (target !== root) return; from = current(); }
-    const flip = rtl(mode === 'focus' ? target.parentElement ?? target : root) ? -1 : 1;
+    const flip = rtl(options.dir ?? (mode === 'focus' ? target.parentElement ?? target : root)) ? -1 : 1;
     const v = orientation !== 'horizontal', h = orientation !== 'vertical';
     /** @type {HTMLElement | null | undefined} */
     let to;
@@ -215,7 +250,7 @@ export function roving(root, options) {
       const s = current(), on = enabled(), can = on.filter(focusable);
       if (!can.length) return s && on.includes(s) ? s : on[0] ?? null;
       return s && can.includes(s) ? s : can[0];
-    }, undefined, true);
+    }, undefined, true, false, options.release);
   }
   return () => { abort.abort(); stops(); };
 }

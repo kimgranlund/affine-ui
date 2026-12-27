@@ -78,7 +78,7 @@ const nameOfState = (s) => (typeof s === 'string' ? s : s?.name);
 // ---- conformance (docs/loops/parity/plan.md, L1 and L2): a11y.apgPattern, tabStops and keymap on the schema, and the drive of a state; the browser part runs the rows ----
 const { FROZEN } = await import(at('kit/test/cases.js'));
 /** A role whose component takes focus and so must state its APG pattern, its tab stops and a keymap (outside FROZEN). */
-const INTERACTIVE_ROLES = new Set(['button', 'link', 'checkbox', 'switch', 'radio', 'radiogroup', 'combobox', 'listbox', 'slider', 'spinbutton', 'textbox', 'searchbox', 'tab', 'tablist', 'menu', 'menubar', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'tree', 'treeitem', 'grid', 'treegrid']);
+const INTERACTIVE_ROLES = new Set(['button', 'link', 'checkbox', 'switch', 'radio', 'radiogroup', 'combobox', 'listbox', 'slider', 'spinbutton', 'textbox', 'searchbox', 'tab', 'tablist', 'menu', 'menubar', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'toolbar', 'tree', 'treeitem', 'grid', 'treegrid']);
 const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/';
 /** Each row of `a.keymap` has the KeyRow shape of kit/manifest.ts and says a line of `a.keys`, word for word. Shared by the component schema and the layer schema. */
 function keymapRowProblems(a) {

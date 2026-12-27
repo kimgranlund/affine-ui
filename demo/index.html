@@ -47,6 +47,7 @@
 <link rel="stylesheet" href="../kit/components/listbox/listbox.css">
 <link rel="stylesheet" href="../kit/components/combobox/combobox.css">
 <link rel="stylesheet" href="../kit/components/toggle-group/toggle-group.css">
+<link rel="stylesheet" href="../kit/components/toolbar/toolbar.css">
 <link rel="stylesheet" href="../kit/components/calendar/calendar.css">
 <link rel="stylesheet" href="../kit/components/otp/otp.css">
 <link rel="stylesheet" href="../kit/components/date-picker/date-picker.css">
@@ -70,6 +71,7 @@
 <link rel="stylesheet" href="../kit/patterns/badge/badge.css">
 <link rel="stylesheet" href="../kit/patterns/chip/chip.css">
 <link rel="stylesheet" href="../kit/patterns/alert/alert.css">
+<link rel="stylesheet" href="../kit/patterns/separator/separator.css">
 <link rel="stylesheet" href="../kit/patterns/kbd/kbd.css">
 <link rel="stylesheet" href="../kit/patterns/video/video.css">
 <link rel="stylesheet" href="../kit/patterns/audio/audio.css">
@@ -534,6 +536,16 @@
         <div data-part="head"><p data-part="description">One tab stop, arrows move among the buttons. The first is one of many; the second is one of one.</p></div>
         <ui-toggle-group aria-label="Text style" multiple value="b"><ui-button value="b" aria-label="Bold"><ui-icon name="text-b"></ui-icon></ui-button><ui-button value="i" aria-label="Italic"><ui-icon name="text-italic"></ui-icon></ui-button><ui-button value="u" aria-label="Underline"><ui-icon name="text-underline"></ui-icon></ui-button></ui-toggle-group>
         <ui-toggle-group aria-label="View" value="list"><ui-button value="list">List</ui-button><ui-button value="board">Board</ui-button><ui-button value="timeline">Timeline</ui-button></ui-toggle-group>
+      </ui-card>
+      <ui-card heading="Toolbar">
+        <div data-part="head"><p data-part="description">The whole row is one tab stop: the arrows go from the pair of toggles to the select and the buttons.</p></div>
+        <ui-toolbar aria-label="Formatting">
+          <ui-toggle-group aria-label="Text style" multiple value="b"><ui-button value="b" aria-label="Bold"><ui-icon name="text-b"></ui-icon></ui-button><ui-button value="i" aria-label="Italic"><ui-icon name="text-italic"></ui-icon></ui-button></ui-toggle-group>
+          <hr class="separator" aria-orientation="vertical">
+          <ui-select aria-label="Paragraph style" value="body"><div data-part="list"><ui-option value="body">Body</ui-option><ui-option value="title">Title</ui-option></div></ui-select>
+          <ui-button>Comment</ui-button>
+          <ui-button disabled>Redo</ui-button>
+        </ui-toolbar>
       </ui-card>
       <ui-card heading="Tree">
         <div data-part="head"><p data-part="description">Right opens, Left closes or goes to the parent, Enter selects.</p></div>
