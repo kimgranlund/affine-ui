@@ -1,4 +1,4 @@
-/* <ui-context-menu>: a block around its target part and its ui-menu; it draws only the target's focus ring. The menu is ui-menu's, opened at a point.
+/* <ui-context-menu>: a block around its target part and its ui-menu; it draws only the target's focus ring, and holds off the system callout and, for a finger, selection on it. The menu is ui-menu's, opened at a point.
    Source of this component's look. Contract: context-menu.manifest.ts. A page links this file after menu.css and menu-item.css; see kit/CONTEXT.md. */
 
 @layer kit {
@@ -9,5 +9,8 @@
   }
   ui-context-menu { display: block; }
   ui-context-menu[hidden] { display: none !important; }
+  /* A long press opens the menu: no system callout over the target, and where the pointer is a finger nothing in it is selected by holding; disabled gives both back. */
+  ui-context-menu:not([disabled]) > [data-part="target"] { -webkit-touch-callout: none; }
+  @media (pointer: coarse) { ui-context-menu:not([disabled]) > [data-part="target"] { -webkit-user-select: none; user-select: none; } }
   ui-context-menu > [data-part="target"]:focus-visible { outline: var(--_context-menu-focus-ring); outline-offset: var(--_context-menu-focus-offset); }
 }
