@@ -7,6 +7,7 @@ const example = tabs();
 const at = (v: string) => `ui-tab[value=${v}]`;
 const picked = (v: string) => ({ [at(v)]: { "aria-selected": "true" }, [`ui-tab-panel[value=${v}]`]: { hidden: null } });
 
+const VERTICAL = "With orientation vertical, Down and Up move in place of Right and Left, wrapping, and Home and End go to the ends";
 const MANUAL = "With activation manual, Right, Left, Home and End move focus alone, and Tab goes on to the shown panel";
 
 /** <ui-tabs>. Authoring and consuming rules: ../../CONTEXT.md */
@@ -18,7 +19,7 @@ export default defineComponent({
   file: "tabs.js",
   css: "tabs.css",
   kinds: ["control"],
-  summary: "A row of ui-tab over the ui-tab-panel of the selected one, one tab stop: the WAI-ARIA tabs pattern, with automatic or manual activation.",
+  summary: "A row of ui-tab over the ui-tab-panel of the selected one, or a column beside it, one tab stop: the WAI-ARIA tabs pattern, with automatic or manual activation.",
   use: "Several views of one subject, one shown at a time, where a person switches between them often: the sections of a settings page, the formats of one result.",
   avoid: [
     { when: "The person compares the views side by side", instead: "ul.grid", why: "Tabs show one panel at a time, so two views are never in sight together." },
@@ -31,6 +32,10 @@ export default defineComponent({
     { name: "activation", type: "enum", default: "automatic", values: ["automatic", "manual"], note: "Whether the arrow keys, Home and End select the tab they reach, or only move focus to it.", purpose: "config", valueNotes: {
       automatic: "A move selects: the panel follows the keys. For panels that are already on the page.",
       manual: "A move only moves focus, and Enter, Space or a click selects: for a panel that is fetched or slow to draw, so that passing over a tab asks for nothing.",
+    } },
+    { name: "orientation", type: "enum", default: "horizontal", values: ["horizontal", "vertical"], note: "Where the list is and which arrow keys move in it. Vertical also writes aria-orientation on the list.", purpose: "config", valueNotes: {
+      horizontal: "A row over the panel, which scrolls sideways when the tabs do not fit: Right and Left move.",
+      vertical: "A column at the inline start, as wide as its longest tab, with the panel beside it: Down and Up move. For many or long tabs, a settings page; the column stays at every width, so keep the labels short on a narrow page.",
     } },
   ],
   children: [
@@ -52,7 +57,7 @@ export default defineComponent({
   provides: ["TabsContext"],
   consumes: [],
   tokens: ["--control-border", "--control-gutter", "--control-margin"],
-  colors: ["--color-line"],
+  colors: ["--color-line", "--color-ink"],
   properties: [
     { name: "--tabs-gap", default: "var(--control-margin, 0.4375em)", note: "Between the list and the shown panel." },
     { name: "--tabs-list-gap", default: "var(--control-gutter, 0.4375em)", note: "Between two tabs." },
@@ -60,6 +65,8 @@ export default defineComponent({
     { name: "--tabs-list-border-width", default: "var(--control-border, 1px)", note: "The line under the list." },
     { name: "--tabs-list-border-color", default: "var(--color-line, gainsboro)" },
     { name: "--tabs-list-ring-room", default: "2px", note: "The list's padding at its start and sides, and the least at its end: the focus ring's width, so a tab's ring at no offset (D66) is whole inside the list, which scrolls sideways. A pick of L-038, not a derived length." },
+    { name: "--tabs-mark-width", default: "calc(2 * var(--control-border, 1px))", note: "With orientation vertical, the width of the selected tab's mark on its inside edge." },
+    { name: "--tabs-mark-color", default: "var(--color-ink, black)", note: "That mark's colour." },
   ],
   a11y: {
     role: "tablist (on the list part); the element itself has none and passes its name to the list",
@@ -71,6 +78,7 @@ export default defineComponent({
       "Tab moves from the selected tab into its panel",
       "Enter and Space select a focused tab that is not selected",
       MANUAL,
+      VERTICAL,
     ],
     apgPattern: { name: "Tabs", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" },
     tabStops: 2,
@@ -91,6 +99,8 @@ export default defineComponent({
       { says: MANUAL, markup: tabs(' activation="manual"').replace('value="general"', 'value="billing"'), start: "tab", before: ["Home"], keys: ["Tab"], expect: { focus: "ui-tab-panel[value=billing]", changes: 0 } },
       { says: "Enter and Space select a focused tab that is not selected", markup: tabs(' activation="manual"'), start: "tab", before: ["ArrowRight"], keys: ["Enter"], expect: { focus: at('privacy'), attrs: picked('privacy'), changes: 1 } },
       { says: "Enter and Space select a focused tab that is not selected", markup: tabs(' activation="manual"'), start: "tab", before: ["End"], keys: ["Space"], expect: { focus: at('billing'), attrs: picked('billing'), changes: 1 } },
+      ...([["ArrowDown", 'privacy'], ["ArrowUp", 'billing'], ["End", 'billing']] as const).map(([key, to]) => ({ says: VERTICAL, markup: tabs(' orientation="vertical"'), start: "tab", keys: [key], expect: { focus: at(to), attrs: picked(to), changes: 1 } })),
+      { says: VERTICAL, markup: tabs(' orientation="vertical"'), start: "tab", before: ["End"], keys: ["Home"], expect: { focus: at('general'), attrs: picked('general'), changes: 1 } },
     ],
   },
   example,
@@ -98,6 +108,7 @@ export default defineComponent({
     { title: "A disabled tab", markup: tabs('', ' disabled') },
     { title: "The whole set disabled", markup: tabs(' disabled') },
     { title: "Each panel is fetched: the keys move, Enter or Space selects", markup: tabs(' activation="manual"') },
+    { title: "Beside the panel: a column of tabs", markup: tabs(' orientation="vertical"') },
   ],
   rules: [
     { id: "needs-name", text: "A set of tabs has no name of its own: give the element aria-label or aria-labelledby." },
@@ -107,6 +118,7 @@ export default defineComponent({
     { title: "A button in the list", markup: "<ui-tabs aria-label=\"Views\"><div data-part=\"list\"><ui-tab value=\"a\">A</ui-tab><ui-button>More</ui-button></div><ui-tab-panel value=\"a\"><p>A.</p></ui-tab-panel></ui-tabs>", breaks: "accepts", fix: "<ui-tabs aria-label=\"Views\"><div data-part=\"list\"><ui-tab value=\"a\">A</ui-tab></div><ui-tab-panel value=\"a\"><p>A.</p></ui-tab-panel></ui-tabs><ui-button>More</ui-button>" },
   ],
   behaviour: [
+    "With orientation vertical the list is a column at max-content at the inline start of the panel (the right under rtl), one --tabs-gap from it, with its line on its inside edge and the selected tab marked there too. It does not scroll or fold: it stays a column at every width, and the panel takes the rest.",
     "Automatic activation, the default: a key that moves focus selects the tab it lands on. Enter and Space select a focused tab that is not selected (after a refused move, or a script's focus()), as a click does, reason `item-press`.",
     "Only drawn tabs are reached: a tab that is hidden, or inside a hidden element in the list, is never focused or selected, and its panel is not shown. A disabled tab is skipped by the keys and the actions, and a click on it neither focuses nor selects it.",
     "Tabs and panels added, removed, hidden, disabled or given another value after connect move the selection by the same rule when the element's settled resolves; the tab stop follows. When the selected tab is the one that went, another is selected and input then change fire, as for a pick; where the value named the tab that went it now names the new one, so that tab coming back does not take the selection again. A tab added, and a value that names no tab (it waits until one has it), move the selection silently.",
