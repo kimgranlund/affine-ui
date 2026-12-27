@@ -9,6 +9,8 @@
  * the list part with the options in it and nothing is moved or copied: the element gives the list role listbox, an id
  * and popover="manual", shows it under the box while open, and puts it away again.
  *
+ * Options may be in groups, <div role="group"><div data-part="label">Europe</div><ui-option>…</ui-option></div>, as in ui-listbox: the label names its group (groupNamer, ../option/context.js) and is no option.
+ *
  * `value` is a property only, never written to the DOM: the value of one chosen option, or '' when none is chosen. The chosen option
  * changes only at these moments. When the select first has options (at connect, or when they arrive for a select that had none; options
  * added in one task are settled together): the first option whose value is the value attribute (`defaultValue`), else none with a
@@ -59,7 +61,7 @@ import { dismissable } from '../../core/dismiss.js';
 import { disabledOf } from '../../core/roving.js';
 import { reveal } from '../../core/fit.js';
 import { CARET_UP_DOWN } from '../icon/marks.js';
-import { SelectContext, optionLabel } from '../option/context.js';
+import { SelectContext, groupNamer, optionLabel } from '../option/context.js';
 
 /** What a ui-option reads from the select it sits in: SelectContext and its SelectApi live in ../option/context.js, shared with ui-listbox. */
 export { SelectContext };
@@ -566,6 +568,10 @@ export class UISelect extends UIFormElement {
       }
       this.#settle(added);
     }, { count: this.#tick });
+    // A group's label part names it (the listbox's, L-440).
+    const nameGroups = groupNamer(this);
+    nameGroups();
+    this.observe(this, { childList: true, subtree: true }, nameGroups);
     // The select's own name, which the list copies: a ui-field writes aria-labelledby after the select has connected.
     this.observe(this, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] }, () => this.#nameList());
 

@@ -45,9 +45,8 @@ import { typeahead } from '../../core/typeahead.js';
 import { reveal, fit, lengths } from '../../core/fit.js';
 import { heldIn } from '../../core/change.js';
 import { tabStop } from '../shared.js';
-import { SelectContext, optionLabel } from '../option/context.js';
+import { SelectContext, groupNamer, optionLabel } from '../option/context.js';
 
-let serial = 0;
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 /** @param {readonly string[]} a @param {readonly string[]} b */
@@ -245,18 +244,8 @@ export class UIListbox extends UIFormElement {
     this.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden', 'class', 'style'] }, undefined, { count: this.#tick });
 
     // A group's label names it (L-440, as ui-menu's D166), unless the author named the group; the name is taken back when the label leaves.
-    const named = new WeakMap();
-    const nameGroups = () => {
-      for (const group of this.querySelectorAll('[role="group"]')) {
-        if (group.closest('ui-listbox') !== this) continue;
-        const label = group.querySelector(':scope > [data-part="label"]'), ours = named.get(group);
-        if (label && !group.hasAttribute('aria-label') && (!group.hasAttribute('aria-labelledby') || ours)) {
-          if (!label.id) label.id = `ui-listbox-label-${++serial}`;
-          put(group, 'aria-labelledby', label.id); named.set(group, label.id);
-        } else if (ours && !label) { if (group.getAttribute('aria-labelledby') === ours) group.removeAttribute('aria-labelledby'); named.delete(group); }
-      }
-    };
-    this.effect(() => { nameGroups(); });
+    const nameGroups = groupNamer(this);
+    nameGroups();
     this.observe(this, { childList: true, subtree: true }, nameGroups);
 
     // Its width is its widest row's at the selected weight, selected or not, so a pick never widens it: read at width max-content, uncapped, with

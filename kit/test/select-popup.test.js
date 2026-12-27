@@ -1,6 +1,7 @@
 import '../components/popover/popover.define.js';
 import '../components/combobox/combobox.define.js';
-import { eq, test, mount, soon, drive, mid, listOf, press, stage, pageSheets, until } from './harness.js';
+import '../components/listbox/listbox.define.js';
+import { eq, test, mount, form, soon, drive, mid, listOf, press, stage, pageSheets, until } from './harness.js';
 import { settled } from '../core/signals.js';
 
 // L-383 (D174, code rubric K7): ui-select's list places and dismisses as every popup does (anchorPopup, dismissable). These tests hold what a person sees of the open list:
@@ -614,4 +615,68 @@ await test('ui-select and ui-combobox list: an open list follows a change of its
       }
     }
   }
+});
+
+// Groups in the list of a select and a combobox (Kim, 2026-12-27: close the gaps to Radix), as ui-listbox's (L-440): <div role="group"><div data-part="label">Europe</div><ui-option>…</ui-option></div>.
+const GROUPS = '<div role="group" id="g1"><div data-part="label" id="l1">Europe</div><ui-option id="ams" value="ams">Amsterdam</ui-option><ui-option id="ber" value="ber">Berlin</ui-option></div>'
+  + '<div role="group" id="g2" aria-label="Own name"><div data-part="label" id="l2">Asia</div><ui-option id="ear" value="ear">Earth</ui-option><ui-option id="tyo" value="tyo">Tokyo</ui-option></div>';
+const groupedBox = (tag, attrs = '', groups = GROUPS) => `<ui-${tag} id="s" name="city" aria-label="City" placeholder="City"${attrs}><div data-part="list">${groups}</div></ui-${tag}>`;
+const textStart = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getClientRects()[0].left; };
+const byId = (id) => document.getElementById(id);
+const activeId = (s) => s.querySelector('ui-option:state(active)')?.id ?? null;
+for (const tag of ['select', 'combobox']) {
+  for (const size of [10, 14, 22]) for (const flush of ['', ' flush']) await test(`ui-${tag}: a group's label is the listbox's kicker over its rows (${size}px${flush}): one label line tall, its text where the rows' text starts, the first row right after it, and the list as tall as all of them`, async () => {
+    await mount(`<div class="scope" id="w" style="font-size:${size}px;width:300px">${groupedBox(tag, flush)}<ui-listbox aria-label="Beside"${flush}>${GROUPS.replaceAll('id="', 'id="x')}</ui-listbox></div>`);
+    const s = byId('s'), w = byId('w'), l1 = byId('l1'), look = (el) => { const c = getComputedStyle(el); return [c.display, c.fontSize, c.lineHeight, c.fontWeight, c.letterSpacing, c.textTransform, c.color, c.height, c.whiteSpace]; };
+    await open(s);
+    eq(isOpen(s), true, 'open');
+    near(l1.getBoundingClientRect().height, len(w, 'var(--type-line-label)'), 'one label line tall');
+    near(parseFloat(getComputedStyle(l1).fontSize), len(w, 'var(--type-kicker)'), 'the kicker size');
+    near(textStart(l1), textStart(byId('ams')), 'its text over the rows\' text', 0.6);
+    near(byId('ams').getBoundingClientRect().top, l1.getBoundingClientRect().bottom, 'the first row right after it');
+    eq(look(l1), look(byId('xl1')), 'drawn as a listbox\'s');
+    const list = listOf(s), c = getComputedStyle(list), rows = [...list.querySelectorAll('ui-option, [data-part="label"]')].reduce((h, el) => h + el.getBoundingClientRect().height, 0);
+    near(list.getBoundingClientRect().height, rows + parseFloat(c.paddingTop) + parseFloat(c.paddingBottom) + parseFloat(c.borderTopWidth) + parseFloat(c.borderBottomWidth), 'the list holds four rows and two labels, whole');
+    eq(list.scrollWidth <= list.clientWidth, true, 'no sideways scroll');
+  });
+  await test(`ui-${tag}: a group is named by its label unless the author named it, and the name goes when the label leaves; the keys, a click on the label and items() pass over the labels`, async () => {
+    await form(groupedBox(tag)); const s = byId('s'); await s.settled;
+    const names = () => ['g1', 'g2'].map((id) => byId(id).getAttribute('aria-labelledby'));
+    eq([names(), byId('g2').getAttribute('aria-label')], [['l1', null], 'Own name'], 'named by its label; the author\'s name stays');
+    eq(s.items().map((i) => i.value), ['ams', 'ber', 'ear', 'tyo'], 'items() lists options only');
+    await open(s);
+    await drive([{ click: mid(byId('l1')) }]); await soon();
+    eq([s.value, isOpen(s)], ['', true], 'a click on a label picks nothing and leaves the list open');
+    s.open = false; await soon();
+    (tag === 'select' ? s : s.querySelector('[data-part="text"]')).focus();
+    await press('Alt+ArrowDown', 'ArrowDown'); const first = activeId(s); await press('ArrowDown', 'ArrowDown');
+    eq([first, activeId(s)], ['ams', 'ear'], 'Down passes the second label');
+    await press('Enter'); eq([s.value, new FormData(s.form).getAll('city')], ['ear', ['ear']], 'chosen, and submitted as without groups');
+    byId('l1').remove(); await s.settled; await soon();
+    eq(names(), [null, null], 'taken back when the label leaves');
+    const late = Object.assign(document.createElement('div'), { textContent: 'Again' }); late.dataset.part = 'label'; byId('g1').prepend(late); await s.settled; await soon();
+    eq([names()[0] === late.id, !!late.id], [true, true], 'given when one arrives, with an id');
+  });
+  await test(`ui-${tag} multiple: options of two groups are chosen together, the labels never`, async () => {
+    await form(groupedBox(tag, ' multiple')); const s = byId('s'); await open(s);
+    await drive([{ click: mid(byId('ber')) }]); await soon(); await drive([{ click: mid(byId('l2')) }]); await soon(); await drive([{ click: mid(byId('tyo')) }]); await soon();
+    eq([[...s.values], new FormData(s.form).getAll('city'), byId('g1').getAttribute('aria-labelledby')], [['ber', 'tyo'], ['ber', 'tyo'], 'l1'], 'both, and the group named');
+  });
+}
+await test('ui-select: typeahead reads the options, never a group\'s label: "e" finds Earth, not Europe\'s first', async () => {
+  await mount(groupedBox('select')); const s = byId('s'); await open(s); s.focus();
+  await press('e'); eq([activeId(s), byId('g1').getAttribute('aria-labelledby')], ['ear', 'l1'], 'Earth');
+});
+await test('ui-combobox: the filter reads the options, never a label, and a group it empties is not drawn, its label with it; the label is back when an option is', async () => {
+  await mount(groupedBox('combobox')); const s = byId('s'), drawn = () => ['l1', 'l2'].map((id) => byId(id).checkVisibility());
+  s.querySelector('[data-part="text"]').focus();
+  await drive([{ type: 'to' }]); await soon();
+  eq([isOpen(s), drawn(), activeId(s)], [true, [false, true], 'tyo'], '"to": Tokyo alone, under Asia');
+  eq(byId('g1').hidden, false, 'the group is not marked hidden: the author\'s attribute is theirs');
+  const list = listOf(s), c = getComputedStyle(list);
+  near(list.getBoundingClientRect().height, byId('l2').getBoundingClientRect().height + byId('tyo').getBoundingClientRect().height + 2 * (parseFloat(c.paddingTop) + parseFloat(c.borderTopWidth)), 'the emptied group takes no room');
+  await press('Backspace', 'Backspace'); await soon();
+  eq(drawn(), [true, true], 'emptied: both');
+  await drive([{ type: 'europe' }]); await soon();
+  eq(isOpen(s), false, 'a label\'s own text matches nothing');
 });

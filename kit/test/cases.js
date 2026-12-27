@@ -96,10 +96,12 @@ const EXTRA = {
   // As the slider's: at the 17px host the small ring's width is (17 - 8) / 3 = 3px, the sentinel itself.
   spinner: [{ name: 'extra · sm at 16px', root: 'ui-spinner', html: '<div class="scope" style="font-size:16px"><ui-spinner size="sm" aria-label="Checking"></ui-spinner></div>' }],
   // A list wider than its narrow box: its width is its content's in steps, not the box's (--select-list-step, --select-list-cap; D59).
-  select: [{ name: 'extra · a list wider than its box', state: 'open', html: '<ui-select aria-label="Region" style="width:4em"><div data-part="list"><ui-option value="emea">Europe, the Middle East and Africa</ui-option></div></ui-select>' },
+  select: [{ name: 'extra · flush, options in groups', state: 'open', html: '<ui-select aria-label="City" flush><div data-part="list"><div role="group"><div data-part="label">Europe</div><ui-option value="ams">Amsterdam</ui-option></div></div></ui-select>' },
+    { name: 'extra · a list wider than its box', state: 'open', html: '<ui-select aria-label="Region" style="width:4em"><div data-part="list"><ui-option value="emea">Europe, the Middle East and Africa</ui-option></div></ui-select>' },
     // A chosen row that is not the active one, for its ground: a disabled option is chosen and never active.
     { name: 'extra · multiple, a chosen row', state: 'open', html: '<ui-select aria-label="Days" value="mon" multiple><div data-part="list"><ui-option value="mon" disabled>Monday</ui-option><ui-option value="tue">Tuesday</ui-option></div></ui-select>' }],
-  combobox: [{ name: 'extra · a list wider than its box', state: 'open', html: '<ui-combobox aria-label="Region" style="width:4em"><div data-part="list"><ui-option>Europe, Middle East and Africa</ui-option></div></ui-combobox>' },
+  combobox: [{ name: 'extra · flush, options in groups', state: 'open', html: '<ui-combobox aria-label="City" flush><div data-part="list"><div role="group"><div data-part="label">Europe</div><ui-option>Amsterdam</ui-option></div></div></ui-combobox>' },
+    { name: 'extra · a list wider than its box', state: 'open', html: '<ui-combobox aria-label="Region" style="width:4em"><div data-part="list"><ui-option>Europe, Middle East and Africa</ui-option></div></ui-combobox>' },
     // The rest of the match, drawn after what is typed.
     { name: 'extra · complete, typed', state: 'open', drive: { keys: ['a', 'm'] }, html: '<ui-combobox aria-label="City" complete><div data-part="list"><ui-option>Amsterdam</ui-option><ui-option>Berlin</ui-option></div></ui-combobox>' },
     // Multiple (L-082): one value chosen, so a chip is drawn, and the list open on the next row, so the chosen one shows its own ground (it is not the active one).

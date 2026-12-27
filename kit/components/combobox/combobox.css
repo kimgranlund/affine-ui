@@ -49,6 +49,14 @@
     --_combobox-list-shadow: var(--combobox-list-shadow, var(--materials-relief-floating-shadow, none));
     --_combobox-list-filter: var(--combobox-list-filter, var(--materials-relief-floating-filter, none));
     --_combobox-list-rim: var(--combobox-list-rim, linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * calc(var(--_combobox-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_combobox-list-radius))))), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * calc(var(--_combobox-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_combobox-list-radius)))))) border-box border-area no-repeat,);
+    --_combobox-list-label-fg: var(--combobox-list-label-fg, var(--color-muted, dimgray));
+    --_combobox-list-label-font-size: var(--combobox-list-label-font-size, var(--type-kicker, 0.875em));
+    --_combobox-list-label-line-height: var(--combobox-list-label-line-height, var(--type-line-label, calc(22em / 14)));
+    --_combobox-list-label-font-weight: var(--combobox-list-label-font-weight, 500);
+    --_combobox-list-label-tracking: var(--combobox-list-label-tracking, 0.16em);
+    --_combobox-list-label-text-transform: var(--combobox-list-label-text-transform, uppercase);
+    --_combobox-list-label-start: var(--combobox-list-label-start, var(--control-margin, calc(0.4375em / 0.875)));
+    --_combobox-list-label-flush-start: var(--combobox-list-label-flush-start, calc(var(--control-text-edge, 1em) - var(--_combobox-border-width)));
     --_combobox-multiple-padding-block: var(--combobox-multiple-padding-block, var(--control-inset, 0.375em));
     --_combobox-multiple-row-gap: var(--combobox-multiple-row-gap, var(--control-gutter, 0.4375em));
     --_combobox-multiple-text-min-width: var(--combobox-multiple-text-min-width, calc(2 * var(--control-height, 2.375em)));
@@ -147,6 +155,13 @@
   ui-combobox[flush] > [data-part="list"] ui-option:not(:state(icon-start)) { padding-inline-start: var(--_combobox-list-flush-end-width); }
   ui-combobox[flush] > [data-part="list"] ui-option:not(:state(end)) { padding-inline-end: var(--_combobox-list-flush-end-width); }
   ui-combobox[flush] > [data-part="list"] ui-option > [data-part="end"] { padding-inline-end: var(--_combobox-list-flush-end-width); }
+  /* A group's label (the listbox's, L-440): a kicker one label line tall over its rows, its text where a plain row's starts, the first row right after it. */
+  ui-combobox > [data-part="list"] [role="group"] > [data-part="label"] { box-sizing: border-box; display: block; height: var(--_combobox-list-label-line-height); padding-inline: var(--_combobox-list-label-start) 0; overflow: clip; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--_combobox-list-label-font-size); line-height: var(--_combobox-list-label-line-height); font-weight: var(--_combobox-list-label-font-weight); letter-spacing: var(--_combobox-list-label-tracking); text-transform: var(--_combobox-list-label-text-transform); color: var(--_combobox-list-label-fg); }
+  ui-combobox[flush] > [data-part="list"] [role="group"] > [data-part="label"] { padding-inline-start: var(--_combobox-list-label-flush-start); }
+  ui-combobox > [data-part="list"] [role="group"] > [data-part="label"][hidden] { display: none !important; }
+  /* A group with no option the filter keeps: its label goes with it. */
+  ui-combobox > [data-part="list"] [role="group"]:not(:has(ui-option:not([hidden]))) { display: none; }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-combobox > [data-part="list"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
   /* What sits on it keeps its line; on the page a surface has none (D245). */
