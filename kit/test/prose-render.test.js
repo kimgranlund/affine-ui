@@ -107,6 +107,7 @@ const CORPUS = [
   ['a bare address in emphasis', '**https://e.com/a** *https://e.com*', `<p><strong>${BARE('https://e.com/a')}</strong> <em>${BARE('https://e.com')}</em></p>`],
   ['a bare address in underscores', '_https://e.com/a_b_', `<p><em>${BARE('https://e.com/a_b')}</em></p>`],
   ['a bare address before a hard break, an entity and code', 'https://e.com/a\\\nb https://e.com&lt; c https://e.com/a;; https://e.com/`c`', `<p>${BARE('https://e.com/a')}<br>b ${BARE('https://e.com')}&lt; c ${BARE('https://e.com/a')};; ${BARE('https://e.com/')}<code>c</code></p>`],
+  ['a bare address before a numeric entity', 'https://e.com/a&#60; b', `<p>${BARE('https://e.com/a')}&lt; b</p>`],
   ['a bare address in a link text is its text', '[https://e.com](https://e.com/b)', `<p><a href="https://e.com/b"${EXT}>https://e.com</a></p>`],
   ['a bare address inside a word, with no host, or in code is text', 'xhttp://a.b http:// https://. `http://a.b`', '<p>xhttp://a.b http:// https://. <code>http://a.b</code></p>'],
   ['a bare address of another scheme is text', 'javascript://a ftp://a.b www.a.b', '<p>javascript://a ftp://a.b www.a.b</p>'],
@@ -409,6 +410,15 @@ for (const [name, make] of PATHOLOGICAL) {
     if (t10 > 30 * Math.max(t1, 4) + 50 || t10 > 2500) throw new Error(`${t1.toFixed(1)}ms at 10,000 and ${t10.toFixed(1)}ms at 100,000`);
   });
 }
+// A quadratic term with a small constant hides under the linear one at 100,000 characters: these two took 14 and 27 s at 1 MB, and passed above.
+for (const [name, a, b] of [['struck text round stars', 'a~~b *c ', ' c* b~~a'], ['stars round underscores', 'a*b _c ', ' c_ b*a']]) {
+  await test(`prose-render: marks that match over marks that do not, ${name}: four times a large input takes within ten times the time`, async () => {
+    const make = (n) => { const k = Math.floor(n / (a.length + b.length)); return a.repeat(k) + 'x' + b.repeat(k); };
+    const run = (n) => { const source = make(n); return Math.min(time(() => renderProse(document.createElement('div'), source)), time(() => renderProse(document.createElement('div'), source))); };
+    const t1 = run(150000), t4 = run(600000);
+    if (t4 > 10 * Math.max(t1, 40)) throw new Error(`${t1.toFixed(1)}ms at 150,000 and ${t4.toFixed(1)}ms at 600,000`);
+  });
+}
 await test('prose-render: a table\'s cells are at most twice the characters of its source, however wide the header and many the short rows', async () => {
   for (const n of [1000, 4000]) { // the old renderer made 312 million cells at 100,000: the bomb is sized so the test fails there and does not hang
     const source = '|a'.repeat(Math.floor(n / 8)) + '\n' + '|-'.repeat(Math.floor(n / 8)) + '\n' + 'x\n'.repeat(Math.floor(n / 4));
@@ -416,6 +426,12 @@ await test('prose-render: a table\'s cells are at most twice the characters of i
     if (cells > 2 * source.length) throw new Error(`${cells} cells from ${source.length} characters`);
   }
   eq(ser(render('a | b\n--|--\n1')), TBL('a, b', '<th scope="col">a</th><th scope="col">b</th>', '<tr><td>1</td><td></td></tr>'), 'a short row of an ordinary table is still padded');
+});
+await test('prose-render: a mark in a link\'s text matches only inside it, and the link reads as its text alone', async () => {
+  for (const [before, text, after] of [['_*__ba[ b](u).***', '_***_***_', '*a '], ['*a__ b_', 'b_**_bb.a*_b_b*ab**a*a', '***']]) {
+    const at = render(`${before}[${text}](/u)${after}`).querySelector('a[href="/u"]');
+    eq(ser(at), ser(render(text).querySelector('p')), `[${text}] after ${before}`);
+  }
 });
 await test('prose-render: every character of a link\'s text reaches the page, however deep the text nests', async () => {
   const deep = '*a _a '.repeat(6) + 'x' + ' a_ a*'.repeat(6);

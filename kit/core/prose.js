@@ -301,7 +301,7 @@ const BARE = /https?:\/\/[\p{L}\p{N}][^\s<[\]`]*/iuy;
 function bareEnd(s) {
   let open = 0, n = s.length;
   for (const c of s) if (c === '(') open++; else if (c === ')') open--;
-  for (; n > 0; n--) { const c = s[n - 1]; if (c === ')' && open < 0) open++; else if (c === ';') { let k = n - 1; while (k > 0 && n - k < 34 && /[a-z0-9]/i.test(s[k - 1])) k--; if (k < n - 1 && s[k - 1] === '&') n = k; } else if (!'?!.,:*_~\'"\\'.includes(c)) break; }
+  for (; n > 0; n--) { const c = s[n - 1]; if (c === ')' && open < 0) open++; else if (c === ';') { let k = n - 1; while (k > 0 && n - k < 34 && /[a-z0-9#]/i.test(s[k - 1])) k--; if (k < n - 1 && s[k - 1] === '&') n = k; } else if (!'?!.,:*_~\'"\\'.includes(c)) break; }
   return n;
 }
 /** @param {string} s @param {number} i @param {number} lim */
@@ -383,9 +383,9 @@ function parseInline(text) {
     while (closer) {
       if (!closer.close) { closer = closer.next; continue; }
       const key = closer.c + (closer.open ? 1 : 0) + (closer.o % 3);
-      const stop = floor.get(key) ?? bottom;
+      const stop = floor.get(key) ?? -1; // a place, not a delimiter: one that is matched leaves the list, and a walk that looked for it would run to the bottom
       let opener = closer.prev, found = false;
-      while (opener && opener !== stop) {
+      while (opener && opener !== bottom && opener.at > stop) {
         if (opener.c === closer.c && opener.open && !((closer.open || opener.close) && closer.o % 3 !== 0 && (opener.o + closer.o) % 3 === 0)) { found = true; break; }
         opener = opener.prev;
       }
@@ -400,7 +400,7 @@ function parseInline(text) {
         if (closer.n === 0) { unlink(closer.node); const nx = closer.next; dRemove(closer); closer = nx; }
       } else {
         closer = closer.next;
-        floor.set(key, old.prev);
+        floor.set(key, old.prev === bottom ? -1 : old.prev.at);
         if (!old.open) dRemove(old);
       }
     }
@@ -478,7 +478,7 @@ function parseInline(text) {
       if (!open && !close) { i = e; continue; }
       flush(p);
       const node = addText(text.slice(p, e));
-      const d = { c: ch, n: e - p, o: e - p, open, close, node, prev: dTail, next: null };
+      const d = { c: ch, at: p, n: e - p, o: e - p, open, close, node, prev: dTail, next: null };
       dTail.next = d; dTail = d;
       i = from = e;
     } else if (ch === '[' || (ch === '!' && text[p + 1] === '[')) {
