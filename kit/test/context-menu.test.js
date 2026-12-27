@@ -367,8 +367,8 @@ await test('ui-context-menu: long press: disabled opens nothing, also when it is
   await settle(w);
   eq([shown(m), selects()], [false, true], 'disabled: a long press is the browser\'s');
   const sheet = [...document.styleSheets].find((k) => k.href?.endsWith('context-menu.css'));
-  const css = [...sheet.cssRules[0].cssRules].map((x) => x.cssText).join('\n');
-  eq([/pointer:\s*coarse/.test(css), /:not\(\[disabled\]\)[^{]*\{[^}]*user-select:\s*none/.test(css)], [true, true], 'where the pointer is a finger, the target is not selectable unless disabled');
+  const coarse = [...sheet.cssRules[0].cssRules].filter((x) => x.media?.mediaText.includes('coarse')).flatMap((x) => [...x.cssRules]);
+  eq(coarse.filter((x) => t.matches(x.selectorText)), [], 'disabled: no rule holds selection off the target');
 });
 
 await test('ui-context-menu: long press on a nested one opens the inner menu only', async () => {
@@ -379,4 +379,62 @@ await test('ui-context-menu: long press on a nested one opens the inner menu onl
   await settle(w);
   eq([shown($('im')), shown($('m')), log], [true, false, []], 'the inner one alone');
   finger(inner, 'pointerup', mid(inner));
+});
+
+/** A field of each kind the platform's long press belongs to, and plain text. */
+const FIELDS = '<span id="plain">Some text</span><input id="f-input" value="abc"><textarea id="f-area">abc</textarea><select id="f-select"><option>a</option></select><div id="f-edit" contenteditable="true"><b id="f-deep">abc</b></div><ui-input id="f-kit" aria-label="Name" value="abc"></ui-input>';
+const IN_FIELDS = ['f-input', 'f-area', 'f-select', 'f-deep', 'f-kit'];
+const withFields = async () => { const w = await mount(ctx(14, 'margin:40px;width:320px')); $('t').innerHTML = FIELDS; await settle(w); return w; };
+const selects = (el) => { const e = new Event('selectstart', { bubbles: true, cancelable: true }); el.dispatchEvent(e); return !e.defaultPrevented; };
+
+await test('ui-context-menu: a pen press leaves selection and the caret alone, in text and in a field; a finger\'s holds selection off in text', async () => {
+  const w = await withFields();
+  const m = $('m');
+  for (const id of ['plain', 'f-input', 'f-deep']) {
+    const el = $(id);
+    finger(el, 'pointerdown', mid(el), { pointerType: 'pen' });
+    eq(selects(el), true, `pen in ${id}: selection starts`);
+    finger(el, 'pointerup', mid(el), { pointerType: 'pen' });
+  }
+  const el = $('plain');
+  finger(el, 'pointerdown', mid(el));
+  eq(selects(el), false, 'a finger on text: none');
+  finger(el, 'pointerup', mid(el));
+  finger($('f-input'), 'pointerdown', mid($('f-input')), { pointerType: 'pen' });
+  await hold();
+  await settle(w);
+  eq(shown(m), true, 'a pen\'s long press in a field still opens');
+  finger($('f-input'), 'pointerup', mid($('f-input')), { pointerType: 'pen' });
+  await press('Escape');
+});
+
+await test('ui-context-menu: a finger\'s long press in something editable is the platform\'s: no menu, selection starts; a contextmenu there still opens it', async () => {
+  const w = await withFields();
+  const m = $('m');
+  for (const id of IN_FIELDS) {
+    const el = $(id);
+    finger(el, 'pointerdown', mid(el));
+    eq(selects(el), true, `${id}: selection starts`);
+    await hold();
+    await settle(w);
+    eq(shown(m), false, `${id}: nothing opened`);
+    finger(el, 'pointerup', mid(el));
+  }
+  const el = $('f-input');
+  eq(menuEvent(el, mid(el), 0), false, 'the platform\'s contextmenu is taken');
+  await settle(w);
+  eq(shown(m), true, 'and opens the menu');
+  await press('Escape');
+});
+
+await test('ui-context-menu: where the pointer is a finger, text in the target is not selectable and a field in it is', async () => {
+  await withFields();
+  const sheet = [...document.styleSheets].find((k) => k.href?.endsWith('context-menu.css'));
+  const coarse = [...sheet.cssRules[0].cssRules].filter((x) => x.media?.mediaText.includes('coarse')).flatMap((x) => [...x.cssRules]);
+  const said = (el) => coarse.filter((x) => el.matches(x.selectorText)).map((x) => x.style.userSelect || x.style.webkitUserSelect).at(-1) ?? 'unsaid';
+  eq([said($('t')), ...['f-input', 'f-area', 'f-select', 'f-edit', 'f-kit'].map((id) => said($(id)))], ['none', 'text', 'text', 'text', 'text', 'text'], 'the target none; each field text');
+  for (const author of ['<textarea id="t" data-part="target">abc</textarea>', '<div id="t" data-part="target" contenteditable="true">abc</div>']) {
+    await mount(`<ui-context-menu>${author}<ui-menu><ui-menu-item>Cut</ui-menu-item></ui-menu></ui-context-menu>`);
+    eq(said($('t')), 'unsaid', 'a target that is itself editable is left alone');
+  }
 });

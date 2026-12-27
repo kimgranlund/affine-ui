@@ -10,7 +10,12 @@
   ui-context-menu { display: block; }
   ui-context-menu[hidden] { display: none !important; }
   /* A long press opens the menu: no system callout over the target, and where the pointer is a finger nothing in it is selected by holding; disabled gives both back. */
-  ui-context-menu:not([disabled]) > [data-part="target"] { -webkit-touch-callout: none; }
-  @media (pointer: coarse) { ui-context-menu:not([disabled]) > [data-part="target"] { -webkit-user-select: none; user-select: none; } }
+  /* A finger's long press is the menu's on the target, but not in something editable in it, where paste and selection stay the platform's (context-menu.js, EDITABLE). */
+  ui-context-menu:not([disabled]) > [data-part="target"]:not(input, textarea, select, [contenteditable]:not([contenteditable="false" i])) { -webkit-touch-callout: none; }
+  ui-context-menu:not([disabled]) > [data-part="target"] :is(input, textarea, select, [contenteditable]:not([contenteditable="false" i]), ui-input, ui-textarea, ui-number, ui-combobox, ui-date-picker, ui-otp) { -webkit-touch-callout: default; }
+  @media (pointer: coarse) {
+    ui-context-menu:not([disabled]) > [data-part="target"]:not(input, textarea, select, [contenteditable]:not([contenteditable="false" i])) { -webkit-user-select: none; user-select: none; }
+    ui-context-menu:not([disabled]) > [data-part="target"] :is(input, textarea, select, [contenteditable]:not([contenteditable="false" i]), ui-input, ui-textarea, ui-number, ui-combobox, ui-date-picker, ui-otp) { -webkit-user-select: text; user-select: text; }
+  }
   ui-context-menu > [data-part="target"]:focus-visible { outline: var(--_context-menu-focus-ring); outline-offset: var(--_context-menu-focus-offset); }
 }

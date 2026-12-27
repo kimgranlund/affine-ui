@@ -15,7 +15,8 @@
  *     the browser makes from that key in the same task is ignored.
  *   - A long press: a touch or pen pointer resting on the target for HOLD_AFTER ms opens it at that point. It is called off by a move
  *     past HOLD_SLOP px, a scroll, a second pointer, the pointer lifting or being cancelled, a contextmenu (which opens it by its own
- *     path, so it opens once) and `disabled`. While the pointer is down no selection starts in the target. In a nested pair the
+ *     path, so it opens once) and `disabled`. A finger's press that starts in something editable (EDITABLE) is left to the platform. While a finger is
+ *     down no selection starts in the target; a pen selects and places its caret as a mouse does. In a nested pair the
  *     innermost enabled one takes the press.
  *   - A menu opened while the finger or pen is still down takes that pointer (setPointerCapture), so its release is not a press
  *     outside that would light-dismiss the menu, nor a release on what is underneath; the click and the mouse events that release
@@ -33,6 +34,8 @@ import { UIElement } from '../../core/element.js';
 const HOLD_AFTER = 700;
 /** How far it may drift and still be that press, in px: a resting finger is not still. An input. */
 const HOLD_SLOP = 10;
+/** What a finger's long press belongs to the platform in (paste, a selection): what is typed or picked into, and the controls that hold one. */
+const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditable="false" i]), ui-input, ui-textarea, ui-number, ui-combobox, ui-date-picker, ui-otp';
 
 export class UIContextMenu extends UIElement {
   static props = { disabled: Boolean };
@@ -48,7 +51,7 @@ export class UIContextMenu extends UIElement {
   /** The target an event is on. @param {Event} event */
   #on(event) { const t = this.target; return t && event.target instanceof Node && t.contains(event.target) ? t : null; }
 
-  /** The touch or pen pointer down on the target: its id, where it went down, the long press's timer and what stops listening for it. @type {{ id: number, x: number, y: number, timer: ReturnType<typeof setTimeout> | undefined, off: AbortController } | null} */
+  /** The touch or pen pointer down on the target: its id, where it went down, the long press's timer and what stops listening for it. @type {{ id: number, touch: boolean, x: number, y: number, timer: ReturnType<typeof setTimeout> | undefined, off: AbortController } | null} */
   #press = null;
   /** Set once the menu opened under a pointer still down, until the next press or key: what stops swallowing that release's events. @type {AbortController | null} */
   #taken = null;
@@ -86,7 +89,7 @@ export class UIContextMenu extends UIElement {
   #hold(target, event) {
     this.#lift();
     const { pointerId: id, clientX: x, clientY: y } = event, off = new AbortController(), on = { capture: true, signal: off.signal };
-    const press = this.#press = { id, x, y, off, timer: /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined) };
+    const press = this.#press = { id, touch: event.pointerType === 'touch', x, y, off, timer: /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined) };
     press.timer = setTimeout(() => { press.timer = undefined; this.#open(target, x, y); this.#take(); }, HOLD_AFTER);
     const gone = (/** @type {PointerEvent} */ e) => { if (e.pointerId === id) this.#lift(); };
     window.addEventListener('pointerup', gone, on);
@@ -146,11 +149,13 @@ export class UIContextMenu extends UIElement {
     this.listen(this, 'pointerdown', (/** @type {PointerEvent} */ event) => {
       const target = this.#on(event);
       if (!target || event.pointerType === 'mouse' || !event.isPrimary || event.button !== 0 || !this.menu || this.disabled) return;
+      // A finger in something editable is the platform's: no timer, and selection starts as it does anywhere. A pen there is as a mouse, and its long press opens.
+      if (event.pointerType === 'touch' && /** @type {Element} */ (event.target).closest(EDITABLE)) return;
       // A context menu nested inside the target takes its own press.
       for (let e = /** @type {any} */ (event.target); e && e !== this; e = e.parentElement) if (e.localName === 'ui-context-menu' && !e.disabled && e.target?.contains(event.target)) return;
       this.#hold(target, event);
     });
-    this.listen(this, 'selectstart', (/** @type {Event} */ event) => { if (this.#press && this.#on(event)) event.preventDefault(); });
+    this.listen(this, 'selectstart', (/** @type {Event} */ event) => { if (this.#press?.touch && this.#on(event)) event.preventDefault(); });
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       const target = this.target;
       if (!target || event.target !== target || event.defaultPrevented || !this.menu || this.disabled) return;
