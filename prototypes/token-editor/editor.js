@@ -4,6 +4,7 @@
 // What a design is, what it takes and the stylesheet it makes are tokens/design.js, which the command `affine-ui-theme` uses too.
 import { COLORS as COLOUR_NAMES, GREYS, IMPORT, MASTERS as SETS, SIZE as F, STEPS, designSystem, emptyDesign, isHex, readPair } from '../../tokens/design.js';
 import { hexOf } from '../../tokens/scale.js';
+import { startChat } from './chat.js';
 const ROOT = '../../';
 const $ = (id) => document.getElementById(id);
 const kit = $('kit');
@@ -121,6 +122,9 @@ const round = (n) => Math.round(n * 100) / 100;
 function buildSizes() {
   for (let i = 0; i < 3; i++) $('kit-probes').append(el('div', { class: 'scope' }, ...SIZES.map(([, token]) => el('div', { style: `width: var(${token})` }))));
   for (const [title] of SIZES) $('kit-sizes').append(el('div', {}, el('dt', {}, title), el('dd', {}, el('span', {}), el('span', { 'data-line': '' }))));
+  // WebKit applies no rule while any stylesheet is still loading, and buildKit's are when the page first measures: it measures again when the probes change size.
+  const again = new ResizeObserver(() => showSizes());
+  for (const probe of $('kit-probes').firstElementChild.children) again.observe(probe);
 }
 function showSizes() {
   const probes = [...$('kit-probes').children];
@@ -212,8 +216,8 @@ function takes(name, kind) {
   return /-shade$/.test(name) ? 'rgb(r g b), 0 to 255 each' : /easing$/.test(name) ? 'a CSS easing' : 'a CSS font-family list; no font is loaded for you, so end with a generic family';
 }
 
-/** The instructions another agent needs to write JSON that Apply takes: made from the page's own constants, limits and themes, so they cannot fall behind. */
-function agentBrief() {
+/** What a design may hold and how it works, for an agent or for the chat: made from the page's own constants, limits and themes, so it cannot fall behind. */
+function briefBody() {
   const master = (id) => { const m = MASTERS[id]; return `${m.min} to ${m.max} in steps of ${m.step}`; };
   const sets = (id) => Object.keys(MASTERS[id].set(1)).join(', ');
   const themeLine = (t) => {
@@ -227,17 +231,7 @@ function agentBrief() {
     });
     return `### ${d.querySelector('[data-part="summary"]').firstChild.textContent.trim()}\n${rows.join('\n')}`;
   });
-  return `# Write a design for the Affine UI token editor
-
-Turn the design I describe (a brand, a mood, a screenshot, another design system) into one JSON object that I will paste into the token editor. If I have not described one, ask me for it first.
-
-## What to return
-
-Return one JSON object, and after it at most three short sentences on what you chose or left out. It is flat: every key is one listed below, and every value is a string or a number. No comments, no nesting, no other keys. Leave out whatever stays at its default.
-
-The object replaces everything in the editor; it is not merged with what is there. A key or a value that does not fit is skipped and listed on the page; if I send you that list, return the whole object again, corrected.
-
-## Keys that are not constants
+  return `## Keys that are not constants
 
 - "F": the font size every length derives from, ${F.min}px to ${F.max}px. Default "${F.start}px".
 - "scheme": "light" or "dark". Leave it out to follow the reader's system.
@@ -289,7 +283,22 @@ ${groups.join('\n\n')}
 \`\`\`json
 ${JSON.stringify({ F: '16px', scheme: 'light', accent: '#0f766e', neutral: 'sage', spacing: 2, curvature: 0.5, '--control-margin-offset': '-3px' }, null, 2)}
 \`\`\`
+`;
+}
 
+/** The instructions another agent needs to write JSON that Apply takes. */
+function agentBrief() {
+  return `# Write a design for the Affine UI token editor
+
+Turn the design I describe (a brand, a mood, a screenshot, another design system) into one JSON object that I will paste into the token editor. If I have not described one, ask me for it first.
+
+## What to return
+
+Return one JSON object, and after it at most three short sentences on what you chose or left out. It is flat: every key is one listed below, and every value is a string or a number. No comments, no nesting, no other keys. Leave out whatever stays at its default.
+
+The object replaces everything in the editor; it is not merged with what is there. A key or a value that does not fit is skipped and listed on the page; if I send you that list, return the whole object again, corrected.
+
+${briefBody()}
 ## What the editor holds now
 
 Start from this if I ask for a change to it.
@@ -309,6 +318,37 @@ function say(message, tone, box = $('ed-msg')) {
   box.querySelector('[data-part="description"]').textContent = message;
   box.dataset.tone = tone;
   box.hidden = false;
+}
+
+async function copyBrief(box, field) {
+  field.value = agentBrief();
+  try { await navigator.clipboard.writeText(field.value); field.hidden = true; say('Instructions copied. Give them to an agent with the look you want, then paste its JSON under Controls and apply it.', 'success', box); }
+  catch { field.hidden = false; say('The clipboard was refused: select the instructions below and copy them by hand.', 'warning', box); }
+}
+
+/** The colors the kit draws the accent with, as [r, g, b], in each scheme: the system names no contrast, so it is measured. */
+function accentColours() {
+  const probe = el('div', {}), paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  $('kit-probes').append(probe);
+  const rgb = (token) => {
+    probe.style.color = `var(${token})`;
+    paint.fillStyle = getComputedStyle(probe).color;
+    paint.fillRect(0, 0, 1, 1);
+    return [...paint.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  };
+  const out = Object.fromEntries(['light', 'dark'].map((scheme) => {
+    probe.style.colorScheme = scheme;
+    return [scheme, { accent: rgb('--color-accent-9'), onAccent: rgb('--color-accent-contrast'), page: rgb('--color-mid') }];
+  }));
+  probe.remove();
+  return state.scheme ? { [state.scheme]: out[state.scheme] } : out;
+}
+
+/** The sizes that follow at this F, measured on the kit's own scope. */
+function chatSizes() {
+  const probe = $('kit-probes').firstElementChild;
+  const of = (token) => round(probe.children[SIZES.findIndex(([, t]) => t === token)].getBoundingClientRect().width);
+  return { F: state.F, S: of('--control-slot'), M: of('--control-margin'), H: of('--control-height'), corner: of('--radius-control') };
 }
 
 function el(tag, attrs = {}, ...children) {
@@ -551,12 +591,7 @@ $('ed-copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('ed-json').value); say('Copied.', 'success'); }
   catch { say('The clipboard was refused: select the text and copy it by hand.', 'warning'); }
 });
-$('ed-agent').addEventListener('click', async () => {
-  const brief = $('ed-brief');
-  brief.value = agentBrief();
-  try { await navigator.clipboard.writeText(brief.value); brief.hidden = true; say('Instructions copied. Give them to an agent with the look you want, then paste its JSON above and apply it.', 'success'); }
-  catch { brief.hidden = false; say('The clipboard was refused: select the instructions below and copy them by hand.', 'warning'); }
-});
+$('ed-agent').addEventListener('click', () => copyBrief($('ed-msg'), $('ed-brief')));
 $('ed-css').addEventListener('click', async () => {
   const name = String($('ed-name').value ?? '').trim(), out = $('ed-css-text'), box = $('ed-css-msg');
   const wrong = sys.nameFault(name);
@@ -572,4 +607,17 @@ kit.addEventListener('click', (e) => { if (e.target.closest?.('a[href^="#"]')) e
 kit.addEventListener('submit', (e) => { if (e.target.getAttribute('method') !== 'dialog') e.preventDefault(); });
 kit.addEventListener('close', (e) => { const d = e.target; if (d.parentElement?.dataset.part === 'specimen' && d.matches('dialog')) setTimeout(() => d.setAttribute('open', ''), 400); }, true);
 
+// the chat is the sidebar's second view; a phone then splits the screen between the kit and the chat
+$('ed-views').addEventListener('change', (e) => { if (e.target === $('ed-views')) document.querySelector('shell-app').dataset.view = $('ed-views').value; });
+
 drawKit(await kitFiles);
+startChat({
+  sys,
+  design: () => state,
+  /** Draws a design the chat changed: a row's typed fault goes with the value that replaces it. */
+  draw: (keys) => { for (const name of keys) if (fields.has(name)) fault(name, ''); cancelAnimationFrame(frame); applyAll(); },
+  brief: briefBody,
+  sizes: chatSizes,
+  colours: accentColours,
+  copyBrief,
+});
