@@ -1,6 +1,6 @@
 // Tests of the empty pattern (kit/patterns/empty). Lane L9, recipes-rest, of docs/loops/parity/plan.md.
 // A test loads its own CSS: kit/test/index.html links components only.
-import { eq, test, mount, stage } from './harness.js';
+import { eq, test, mount, stage, near, token } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/empty/empty.css', import.meta.url).href });
@@ -12,9 +12,7 @@ await new Promise((resolve, reject) => {
 const markup = (f, scheme = 'light', wrap = '') => `<div class="scope" style="font-size:${f}px;color-scheme:${scheme};${wrap}"><div id="a" class="empty"><div data-part="head"><h3 id="h" data-part="heading">No builds yet</h3>`
   + '<p id="d" data-part="description">Builds you start appear here.</p></div><div id="x" data-part="actions"><ui-button id="b1" variant="primary">Start a build</ui-button><ui-button id="b2">Import</ui-button></div></div></div>';
 const $ = (id) => document.getElementById(id);
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const colorIn = (at, value) => { const i = document.createElement('i'); i.style.color = value; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
   await test(`pattern empty at ${f}px: padding --levels-dialog-padding from the outer edge, the description under the heading, the actions --levels-surface-padding below and --control-row-gap apart, centred, radius --radius-surface`, async () => {

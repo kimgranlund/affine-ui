@@ -109,7 +109,7 @@ export function phraseIn(locale, lang, key, params, defaults) {
     if (typeof text !== 'string') return null;
     return text.replace(/\{(\w+)\}/g, (hole, name) => (Object.hasOwn(p, name) ? String(p[name]) : hole));
   };
-  const tables = Object.entries(locale.phrases).map(([tag, table]) => [tag.toLowerCase(), table]);
+  const tables = Object.entries(locale.phrases).map(([tag, table]) => /** @type {[string, Record<string, PhraseText>]} */ ([tag.toLowerCase(), table]));
   for (const tag of [...tags(lang), '*']) {
     for (const [name, table] of tables) {
       if (name !== tag || !Object.hasOwn(table, key)) continue;

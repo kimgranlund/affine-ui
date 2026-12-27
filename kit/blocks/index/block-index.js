@@ -100,6 +100,7 @@ export class BlockIndex extends UIElement {
   /** The announcement after a search (locale.js): the page's table for the nearest lang, else this English. */
   static phrases = { shownCount: '{count} shown', allShown: 'All shown' };
   static props = { delay: { type: Number, default: 150 } };
+  /** @type {Record<string, import('../../core/element.js').PartDefinition>} */
   static parts = {
     stage: { tag: 'div', at: 'end' },
     preview: { tag: 'div', in: 'stage', attrs: { class: 'preview', popover: 'manual' } },

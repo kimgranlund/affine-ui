@@ -1,6 +1,6 @@
 // Tests of the separator pattern (kit/patterns/separator). Lane L8, recipes-pages, of docs/loops/parity/plan.md.
 // A test loads its own CSS. Every expected length is a probe of its token, not a literal.
-import { stage, eq, test, mount } from './harness.js';
+import { stage, eq, test, mount, near, token } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/separator/separator.css', import.meta.url).href });
@@ -12,9 +12,7 @@ await new Promise((resolve, reject) => {
 const $ = (id) => document.getElementById(id);
 const markup = (f, extra = '') => `<div class="scope" id="w" style="font-size:${f}px;${extra}"><hr class="separator" id="h">`
   + '<div id="row" style="display:flex;align-items:center"><span style="display:block;height:60px">a</span><hr class="separator" id="v" aria-orientation="vertical"><span>b</span></div></div>';
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
   await test(`pattern separator at ${f}px: a --control-border thick rule across its parent, upright it is --control-border wide and as tall as its row`, async () => {

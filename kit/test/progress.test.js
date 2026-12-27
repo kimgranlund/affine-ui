@@ -3,11 +3,9 @@
 import '../components/progress/progress.define.js';
 import { provideLocale } from '../core/locale.js';
 import { signal, settled } from '../core/signals.js';
-import { eq, test, mount, stage, color } from './harness.js';
+import { eq, test, mount, stage, color, near, token } from './harness.js';
 
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const posX = (el) => { const v = getComputedStyle(el).backgroundPositionX; const px = [...v.matchAll(/(-?[\d.]+)px/g)].reduce((n, m) => n + Number(m[1]), 0); return /^-?[\d.]+%$/.test(v) ? 0 : px; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const fillOf = (el) => el.querySelector(':scope > [data-part="fill"]');
 const aria = (el) => [el.internals.ariaValueNow, el.internals.ariaValueMin, el.internals.ariaValueMax, el.internals.ariaValueText];
 

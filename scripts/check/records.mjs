@@ -3,9 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import { at, read, root } from '../fs.mjs';
-import { blocks } from '../build/registries.mjs';
-import { catalog } from '../build/catalog.mjs';
-import { build, pageHash, keepPages } from '../build/outputs.mjs'; // the generated files, not in git (D63)
+import { pageHash } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from '../board.mjs'; // the run board's rows and the register's ids
 import { section, check, same, diff, say } from './shared.mjs';
 import { claudeMarkdown, listDir } from './agents.mjs';
@@ -15,7 +13,6 @@ export default async function run(S) {
 // ---- records: one register of open questions, a status on every document, a kind for every published page (docs/registry.ts) ----
 section('records');
 {
-  const { createHash } = await import('node:crypto');
   const reg = (await import(at('docs/registry.ts'))).default;
   const onDisk = [...(await readdir(at('docs'))).filter((f) => f.endsWith('.md') || f.endsWith('.json')), 'loops/README.md', 'loops/board.synced.json'];
   const statusLine = (d) => d.status === 'maintained' ? 'Status: maintained.' : d.status === 'record' ? `Status: record of ${d.date}, waits for ${d.waitsFor}.` : `Status: superseded by ${d.by}.`;

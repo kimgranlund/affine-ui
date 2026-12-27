@@ -1,8 +1,8 @@
 import { settled } from '../core/signals.js';
-import { html, render } from '../core/html.js';
+import { html } from '../core/html.js';
 import { UIElement, define } from '../core/element.js';
 import { TierContext } from '../components/tier/tier.js';
-import { eq, test, mount, px, data } from './harness.js';
+import { eq, test, mount, px } from './harness.js';
 
 // ---- geometry: the components land on the system's numbers ----
 await test('geometry: at 14px a control is 30 tall with an 8px corner; an empty end of a button is half the height (text 15 from the edge), of an input two margins (text 10, D112), an icon end a square cell inside the border (glyph on 15, text at 29)', async () => {

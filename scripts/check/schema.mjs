@@ -1,21 +1,19 @@
 // check.mjs's section "schema": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { at, read } from '../fs.mjs';
-import { components, cssFiles, patterns, blocks, shells, index } from '../build/registries.mjs';
+import { cssFiles } from '../build/registries.mjs';
 import { stripJs } from '../strip.mjs';
 import { requiresProblems, hostsNamed } from './schema-rules.mjs'; // run-time needs (D217)
 import { toMarkup, viewProblems, MARKUP_FROM_STRING, phraseProblems, phraseKeyProblems, phraseLiveProblems } from './schema-rules.mjs'; // a block's view (L-244) phrases (L-228, D127); a page's script (L-251)
 import { pageScriptProblem } from '../build/site-data.mjs';
-import { catalog, catalogFrom } from '../build/catalog.mjs';
+import { catalogFrom } from '../build/catalog.mjs';
 import { catalogText } from '../build/catalog-text.mjs';
 import { GLOBAL_ATTRS, FORM_GLOBAL_ATTRS, propAttribute, catalogEntries } from '../build/package-schemas.mjs';
-import { build } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, RULES, ADVICE_RULES, BUILT_IN } from '../validate.mjs';
-import { fails, section, check, same, diff } from './shared.mjs';
+import { section, check, same, diff } from './shared.mjs';
 
 export default async function run(S) {
   const { cssRules, layerData, layerSheets, line1, list, stripComments } = S;

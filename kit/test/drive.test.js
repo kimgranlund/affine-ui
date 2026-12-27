@@ -1,4 +1,4 @@
-import { stage, eq, test, mount, drive, form, press, typed } from './harness.js';
+import { stage, eq, test, mount, drive } from './harness.js';
 
 await test('harness: trusted keys and pointer reach the page', async () => {
   const el = await mount('<div><span id="t" contenteditable="plaintext-only" tabindex="0"></span><div id="p" style="position:relative;width:100px;height:100px"></div></div>');

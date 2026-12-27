@@ -1,6 +1,6 @@
 // Tests of the nav row pattern (kit/patterns/nav-item), the chat plan's step 12 (L-345).
 // A test loads its own CSS: kit/test/index.html links components only. The sidebar's CSS comes too, for the rail.
-import { eq, test, mount } from './harness.js';
+import { eq, test, mount, token } from './harness.js';
 
 for (const href of ['../patterns/nav-item/nav-item.css', '../shells/app/components/sidebar/sidebar.css']) {
   await new Promise((resolve, reject) => {
@@ -17,7 +17,6 @@ const row = ({ current = false, label = 'Planning the launch', meta = '2h', icon
 const markup = (f, inner, { scheme = 'light', width = 240 } = {}) => `<div class="scope" style="font-size:${f}px;color-scheme:${scheme}"><div id="w" style="width:${width}px">${inner}</div></div>`;
 const rail = (f, inner) => `<div class="scope" style="font-size:${f}px"><shell-app-sidebar id="s" style="width:6em"><div data-part="body"><nav>${inner}</nav></div></shell-app-sidebar></div>`;
 const $ = (id) => document.getElementById(id);
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.01)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 // A text range ends on the engine's text advance, not on a box edge: WebKit lays glyphs out in 1/64px steps, so a range edge reads up to one layout unit (0.0137px measured) off the exact length.
 const LAYOUT_UNIT = 1 / 64;

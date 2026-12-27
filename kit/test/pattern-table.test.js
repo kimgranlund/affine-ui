@@ -1,6 +1,6 @@
 // Tests of the table pattern (kit/patterns/table). Lane L8, recipes-pages, of docs/loops/parity/plan.md.
 // A test loads its own CSS: kit/test/index.html links components only. Every expected length is a probe of its token, not a literal.
-import { stage, eq, test, mount, press } from './harness.js';
+import { stage, eq, test, mount, press, near, token } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/badge/badge.css', import.meta.url).href });
@@ -15,9 +15,7 @@ const markup = (f, extra = '') => `<button type="button" id="before">before</but
   + '<thead><tr><th id="hn" scope="col" aria-sort="ascending"><button type="button" id="bn">Name</button></th><th id="hs" scope="col" aria-sort="descending"><button type="button" id="bs">Status</button></th><th id="hp" scope="col">Plain</th><th id="hz" scope="col" aria-sort="none"><button type="button" id="bz">Idle</button></th><th id="hg" scope="col" data-grab>Grab</th><th id="hf" scope="col" data-figure>Default</th></tr></thead>'
   + '<tbody><tr><td id="c1">size</td><td id="c2"><span class="badge" id="b">New</span></td><td id="c3">x</td><td>q</td><td>r</td><td id="f1" data-figure>1,234.50</td></tr>'
   + '<tr><td>density</td><td>y</td><td>z</td><td>q</td><td>r</td><td id="f2" data-figure>1.5</td></tr></tbody></table></div>';
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const textRight = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right; };
 
 for (const f of [10, 14, 22]) {

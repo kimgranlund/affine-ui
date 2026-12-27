@@ -1,10 +1,9 @@
 // check.mjs's section "prototypes": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { readdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import { posix } from 'node:path';
 import { at, read } from '../fs.mjs';
-import { components, patterns, blocks, shells, index, PROTOTYPES } from '../build/registries.mjs'; // the prototypes folder's one name (D60)
-import { section, check, same } from './shared.mjs';
+import { PROTOTYPES } from '../build/registries.mjs'; // the prototypes folder's one name (D60)
+import { section, check } from './shared.mjs';
 import { stripCss, stripJs } from '../strip.mjs';
 
 export default async function run(S) {

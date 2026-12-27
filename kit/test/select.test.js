@@ -1,7 +1,7 @@
 import { signal, settled } from '../core/signals.js';
-import { html, render, repeat } from '../core/html.js';
+import { html, render } from '../core/html.js';
 import { icons } from './icons.js';
-import { stage, pageSheets, eq, test, mount, px, soon, drive, form, data, key, color, mid, listOf, press, selectKit, wait, until, shape, typed, task, mirrored, fastTypeahead, typeaheadExpired } from './harness.js';
+import { stage, pageSheets, eq, test, mount, px, soon, drive, form, data, color, mid, listOf, press, selectKit, wait, until, shape, task, mirrored, fastTypeahead, typeaheadExpired } from './harness.js';
 
 const frames2 = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
@@ -1016,7 +1016,7 @@ await test('ui-select: a kit template that writes the value attribute before its
 
 await test('ui-select: a touch scroll that starts on the box opens nothing, a tap opens it, a mouse opens on the press, a right press does not, and a release over an option picks it', async () => {
   const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><form id="f">${selectKit('s', 'S', [['a', 'A'], ['b', 'B'], ['c', 'C', 1], ['d', 'D']])}</form></div>`);
-  const f = row.querySelector('#f'), s = row.querySelector('#s'), [oa, ob, oc, od] = optionsOf(s);
+  const f = row.querySelector('#f'), s = row.querySelector('#s'), [, ob, oc, od] = optionsOf(s);
   const log = []; for (const type of ['input', 'change']) f.addEventListener(type, (e) => log.push(`${type}:${e.target.value}`));
   s.scrollIntoView(); await settled();
   await drive([{ move: [3, 3] }]);
@@ -1100,7 +1100,7 @@ await test('ui-select: a touch scroll that starts on the box opens nothing, a ta
 await test('ui-select: a pointer resting on the list does not take the active option from the keys, and a list that scrolls under it is not a move', async () => {
   const many = Array.from({ length: 20 }, (_, i) => [`v${i}`, `Option ${i}`]);
   const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><div style="height:1500px">${selectKit('s', 'S', many)}${selectKit('p', 'P', many)}</div></div>`);
-  const s = row.querySelector('#s'), [r0, , , r3] = optionsOf(s);
+  const s = row.querySelector('#s'), [, , , r3] = optionsOf(s);
   s.scrollIntoView(); await settled();
   await drive([{ move: [3, 3] }]);
   // A pointer parked where a row will appear, on a select that has seen no pointer event over an option: opened by a key and
@@ -1402,7 +1402,7 @@ await test('ui-select: options defined after the select are read as they will be
 
 await test('geometry: ui-select at 14px and 22px: a control\'s box, its ends cells (D85): text two margins in, the chevron and an icon in H-square cells inside the border, and the whole box opens the list', async () => {
   const opts = '<div data-part="list"><ui-option value="a">Alpha</ui-option><ui-option value="b">Beta</ui-option></div>';
-  const row = await mount(`<div class="scope" style="font-size:14px;width:400px"><ui-input id="n"></ui-input><ui-select id="s" aria-label="s">${opts}</ui-select><ui-select id="w" aria-label="w"><ui-icon name="house"></ui-icon>${opts}</ui-select><ui-field-group layout="inline"><ui-field label="One" id="a"><ui-select name="a">${opts}</ui-select></ui-field><ui-field label="Two" id="b"><ui-input name="b"></ui-input></ui-field></ui-field-group></div><div class="scope" style="font-size:22px;width:400px"><ui-select id="big" aria-label="big">${opts}</ui-select></div>`);
+  await mount(`<div class="scope" style="font-size:14px;width:400px"><ui-input id="n"></ui-input><ui-select id="s" aria-label="s">${opts}</ui-select><ui-select id="w" aria-label="w"><ui-icon name="house"></ui-icon>${opts}</ui-select><ui-field-group layout="inline"><ui-field label="One" id="a"><ui-select name="a">${opts}</ui-select></ui-field><ui-field label="Two" id="b"><ui-input name="b"></ui-input></ui-field></ui-field-group></div><div class="scope" style="font-size:22px;width:400px"><ui-select id="big" aria-label="big">${opts}</ui-select></div>`);
   stage.scrollIntoView();
   await settled(); await new Promise((r) => requestAnimationFrame(r));
   const r2 = (v) => Math.round(v * 100) / 100;

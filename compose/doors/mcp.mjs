@@ -28,7 +28,7 @@ export function createMcp({ call, version }) {
     if (m === null || typeof m !== 'object' || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return { jsonrpc: '2.0', id: m?.id ?? null, error: { code: -32600, message: 'not a JSON-RPC 2.0 request' } };
     if (m.id === undefined) return null; // a notification: initialized, cancelled; nothing here runs long enough to cancel
     const reply = (/** @type {object} */ result) => ({ jsonrpc: '2.0', id: m.id, result });
-    const fail = (/** @type {number} */ code, /** @type {string} */ message, /** @type {object} [data] */ data) => ({ jsonrpc: '2.0', id: m.id, error: { code, message, ...(data ? { data } : {}) } });
+    const fail = (/** @type {number} */ code, /** @type {string} */ message, /** @type {object | undefined} */ data = undefined) => ({ jsonrpc: '2.0', id: m.id, error: { code, message, ...(data ? { data } : {}) } });
     const asked = m.params?._meta?.[VERSION_KEY], modern = asked !== undefined;
     if (modern && !MODERN.includes(asked)) return fail(-32022, 'Unsupported protocol version', { supported: [...MODERN, ...LEGACY], requested: asked });
     const done = (/** @type {object} */ result) => reply(modern || m.method === 'server/discover' ? { resultType: 'complete', ...result } : result);

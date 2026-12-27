@@ -2,10 +2,8 @@
 // Every expected length is a probe of its token, not a literal. Keys are trusted, through drive.
 import '../components/list/list.define.js';
 import '../components/button/button.define.js';
-import { eq, test, mount, press, until, wait } from './harness.js';
+import { eq, test, mount, press, until, wait, near, token } from './harness.js';
 
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const st = (el, name) => el.matches(`:state(${name})`);
 const states = (el) => ['overflow', 'at-start', 'at-end'].map((n) => st(el, n));
 const frames = async () => { for (let n = 0; n < 2; n++) await new Promise((r) => requestAnimationFrame(r)); await wait(20); };
@@ -221,6 +219,13 @@ const follower = async (attrs = 'follow', inner = rows(10, 'div', 'height:40px')
   await el.settled;
   return el;
 };
+/** Following lists side by side, one per case (`style` its scope's), so a sweep watches the frames all of them need once, not once a case. */
+const followers = async (cases, inner) => {
+  const root = await mount(`<div>${cases.map((c) => `<div class="scope" style="${c.style}"><ui-list follow style="--list-max-size:100px">${inner}</ui-list></div>`).join('')}</div>`);
+  const all = cases.map((c, i) => ({ ...c, el: root.children[i].firstElementChild }));
+  for (const { el } of all) await el.settled;
+  return all;
+};
 const task = () => new Promise((r) => setTimeout(r, 0));
 
 await test('ui-list: a vertical list does not cap its children at the measure (only a horizontal one does)', async () => {
@@ -352,35 +357,30 @@ await test('ui-list follow: hidden while 20 children arrive, then shown: at the 
 
 await test('ui-list follow: under an ancestor transform and zoom 0.75 and 1.5 it stays at the end and never flips, frame by frame', async () => {
   const cases = [['transform:scale(0.5)', 'scale .5'], ['transform:rotate(7deg) scale(1.3)', 'rotate'], ['zoom:0.75', 'zoom .75'], ['zoom:1.5', 'zoom 1.5']];
-  for (const [css, name] of cases) {
-    for (const f of [10, 14, 22]) {
-      const el = await follower('follow', rows(10, 'div', 'height:40px'), `font-size:${f}px;width:300px;${css}`);
-      const seen = [];
-      const probe = () => seen.push([st(el, 'following'), atEnd(el)]);
-      for (let i = 0; i < 12; i++) {
-        append(el, 1 + (i % 3), 20 + f);
-        for (let k = 0; k < 3; k++) { await new Promise((r) => requestAnimationFrame(r)); probe(); }
-      }
-      await el.settled;
-      probe();
-      const bad = seen.filter(([s, e]) => !s || !e);
-      if (bad.length) throw new Error(`${name} at ${f}px: ${bad.length} of ${seen.length} frames not following at the end (scrollTop ${el.scrollTop} of ${el.scrollHeight - el.clientHeight})`);
-    }
+  const all = await followers(cases.flatMap(([css, name]) => [10, 14, 22].map((f) => ({ f, name, style: `font-size:${f}px;width:300px;${css}`, seen: [] }))), rows(10, 'div', 'height:40px'));
+  const probe = () => { for (const { el, seen } of all) seen.push([st(el, 'following'), atEnd(el)]); };
+  for (let i = 0; i < 12; i++) {
+    for (const { el, f } of all) append(el, 1 + (i % 3), 20 + f);
+    for (let k = 0; k < 3; k++) { await new Promise((r) => requestAnimationFrame(r)); probe(); }
+  }
+  for (const { el } of all) await el.settled;
+  probe();
+  for (const { el, name, f, seen } of all) {
+    const bad = seen.filter(([s, e]) => !s || !e);
+    if (bad.length) throw new Error(`${name} at ${f}px: ${bad.length} of ${seen.length} frames not following at the end (scrollTop ${el.scrollTop} of ${el.scrollHeight - el.clientHeight})`);
   }
 });
 
 await test('ui-list follow: a sweep of sizes and zooms holds steady with no flip, frame by frame (WebKit rounds scroll metrics under zoom)', async () => {
-  for (const zoom of [0.5, 0.75, 0.8, 1, 1.25, 1.5, 2]) {
-    for (const f of [10, 11, 13, 14, 17, 22, 24]) {
-      const el = await follower('follow', rows(8, 'div', 'height:3em'), `font-size:${f}px;width:300px;zoom:${zoom}`);
-      let flips = 0, last = null;
-      for (let i = 0; i < 8; i++) {
-        append(el, 1, f * 3);
-        for (let k = 0; k < 2; k++) { await new Promise((r) => requestAnimationFrame(r)); const s = st(el, 'following'); if (last !== null && s !== last) flips++; last = s; if (!s || !atEnd(el)) throw new Error(`zoom ${zoom} at ${f}px: not following at the end (frame ${i}.${k}, scrollTop ${el.scrollTop} of ${el.scrollHeight - el.clientHeight})`); }
-      }
-      eq(flips, 0, `zoom ${zoom} at ${f}px: the state never flips`);
+  const all = await followers([0.5, 0.75, 0.8, 1, 1.25, 1.5, 2].flatMap((zoom) => [10, 11, 13, 14, 17, 22, 24].map((f) => ({ zoom, f, style: `font-size:${f}px;width:300px;zoom:${zoom}` }))), rows(8, 'div', 'height:3em'));
+  for (let i = 0; i < 8; i++) {
+    for (const { el, f } of all) append(el, 1, f * 3);
+    for (let k = 0; k < 2; k++) {
+      await new Promise((r) => requestAnimationFrame(r));
+      for (const { el, zoom, f } of all) if (!st(el, 'following') || !atEnd(el)) throw new Error(`zoom ${zoom} at ${f}px: not following at the end (frame ${i}.${k}, scrollTop ${el.scrollTop} of ${el.scrollHeight - el.clientHeight})`);
     }
   }
+  eq(all.length, 49, 'every zoom at every size');
 });
 
 // ---- follow in the nearest scrolling box (L-341, D164): a list that does not scroll itself follows its ancestor, the page by default ----

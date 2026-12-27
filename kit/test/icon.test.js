@@ -1,7 +1,6 @@
-import { settled } from '../core/signals.js';
 import { setIconSource, registerIcons, PHOSPHOR, WEIGHTS, iconsBeside } from '../components/icon/icon.js';
 import { icons } from './icons.js';
-import { eq, test, mount, soon, data, wait, until, raceTimer } from './harness.js';
+import { eq, test, mount, soon, wait, until, raceTimer } from './harness.js';
 
 await test('ui-icon: an unregistered name is loaded once from the icon source, a registered one asks nothing, and a failed one draws nothing', async () => {
   const asked = [], pending = [], real = window.fetch;

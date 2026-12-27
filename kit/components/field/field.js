@@ -153,14 +153,14 @@ export class UIField extends UIElement {
       }
       const control = this.control;
       const text = self.label;
-      const label = text ? this.ensurePart('label') : this.querySelector(':scope > [data-part="label"]');
+      const label = text ? this.ensurePart('label') : /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="label"]'));
       if (text && label) { if (label.textContent !== text) label.textContent = text; label.hidden = false; }
       else if (label?.hasAttribute('data-created')) /** @type {HTMLElement} */ (label).hidden = true;
 
       const error = this.#error(control) || self.error;
       this.#mark(self.error ? control : null);
       const said = error || self.help;
-      const help = said ? this.ensurePart('help') : this.querySelector(':scope > [data-part="help"]');
+      const help = said ? this.ensurePart('help') : /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="help"]'));
       if (help) {
         if (!help.hasAttribute('data-created') && !this.#said.has(help)) this.#said.set(help, help.textContent ?? '');
         const own = help.hasAttribute('data-created') ? self.help : this.#said.get(help) ?? '';

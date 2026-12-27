@@ -1,5 +1,4 @@
 import { signal, settled } from '../core/signals.js';
-import { html } from '../core/html.js';
 import { UIElement, define } from '../core/element.js';
 import { stage, eq, test, mount, form, data, selectKit, raceTimer, task } from './harness.js';
 

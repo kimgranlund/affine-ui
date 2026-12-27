@@ -11,10 +11,9 @@ import '../components/menu-item/menu-item.define.js';
 import '../components/calendar/calendar.define.js';
 import '../components/date-picker/date-picker.define.js';
 import { followRoom } from '../core/popup.js';
-import { eq, test, mount, until, pageSheets } from './harness.js';
+import { eq, test, mount, until, pageSheets, frames } from './harness.js';
 
 const r = (el) => el.getBoundingClientRect();
-const frames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.05)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 /** Each family: its markup around a trigger `t` (content `tall` px high, or rows enough for it), and how it opens; returns the popup. */

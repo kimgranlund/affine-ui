@@ -1,5 +1,5 @@
 import { settled } from '../core/signals.js';
-import { eq, test, mount, drive, form, data, key, color, textOf, press, typed } from './harness.js';
+import { eq, test, mount, drive, form, data, color, textOf } from './harness.js';
 
 await test('ui-number: the element is the form control and the text part its spinbutton; arrows step and clamp, a host can take a step over, and it validates', async () => {
   const f = await form('<ui-number id="n" min="0" max="4" step="0.5" unit="×F" name="slope" value="2" aria-label="Slope (×F)"></ui-number><ui-button type="submit">Go</ui-button>');

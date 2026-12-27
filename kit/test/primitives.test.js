@@ -18,12 +18,11 @@ import { UIElement, define } from '../core/element.js';
 import { effect, signal } from '../core/signals.js';
 import { reveal } from '../core/fit.js';
 import { topModal, behindModal } from '../core/modal.js';
-import { eq, test, mount, drive, press, stage, wait, task } from './harness.js';
+import { eq, test, mount, drive, press, stage, wait, task, frames } from './harness.js';
 
 document.head.append(Object.assign(document.createElement('style'), { textContent: '.gone { display: none } .ghost { visibility: hidden }' }));
 
 const $ = (id) => document.getElementById(id);
-const frames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
 const settle = async (root) => { await Promise.all([...root.querySelectorAll('*')].map((e) => e.settled)); await task(); await task(); };
 const valueOf = (el) => el?.getAttribute('value') ?? null;
 

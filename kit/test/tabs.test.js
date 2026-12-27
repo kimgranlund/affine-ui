@@ -4,7 +4,7 @@ import '../components/tabs/tabs.define.js';
 import '../components/tab/tab.define.js';
 import '../components/tab-panel/tab-panel.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, drive, mid, press, stage, wait, ringCuts } from './harness.js';
+import { eq, test, mount, drive, mid, press, stage, wait, ringCuts, near, token } from './harness.js';
 
 const abs = (path) => new URL(path, import.meta.url).href;
 
@@ -25,8 +25,6 @@ const shape = (el) => {
 };
 const at = (v, focus = v) => ({ value: v, selected: [v], shown: [v], stop: [v], focus });
 const proposals = (el) => { const log = []; el.addEventListener(BEFORECHANGE, (e) => { if (e.target === el) log.push([e.detail.value, e.detail.reason]); }); return log; };
-const token = (at_, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at_.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 await test('ui-tabs geometry at 10, 14 and 22px: tabs a gutter apart, a line one margin under them, the panel one margin below', async () => {
   for (const f of [10, 14, 22]) {

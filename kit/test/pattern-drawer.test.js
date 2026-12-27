@@ -2,7 +2,7 @@
 // A test loads its own CSS: kit/test/index.html links components only.
 import { openDialog } from '../core/dialog.js';
 import { settled } from '../core/signals.js';
-import { eq, test, mount, drive, mid, press, task } from './harness.js';
+import { eq, test, mount, drive, mid, press, task, near, token } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/drawer/drawer.css', import.meta.url).href });
@@ -15,9 +15,7 @@ const markup = (f, { scheme = 'light', wrap = '', body = '<div id="b" style="wid
   + `<dialog class="drawer" id="d" aria-labelledby="h"><div data-part="head"><h2 data-part="heading" id="h">Filters</h2><p data-part="description" id="s">Narrow the list.</p></div>${body}`
   + '<form method="dialog" data-part="actions"><ui-button type="submit" value="cancel" id="no">Cancel</ui-button><ui-button type="submit" variant="primary" value="ok" id="ok">Apply</ui-button></form></dialog></div>';
 const $ = (id) => document.getElementById(id);
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const colorIn = (at, value) => { const i = document.createElement('i'); i.style.color = value; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const within = (p, what = 'openDialog') => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`${what} did not settle in 2 s`)), 2000))]);
 const view = () => document.documentElement;
 

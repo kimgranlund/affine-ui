@@ -5,11 +5,11 @@ import { tmpdir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { at, read, root } from '../fs.mjs';
-import { components, manifestFolders, cssFiles, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault, index } from '../build/registries.mjs';
+import { components, manifestFolders, cssFiles, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from '../build/registries.mjs';
 import { esbuild } from '../build/bundles.mjs';
-import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, astroLine, siteFormLine, engineGapsOk, CHROMIUM_ONLY, WEBKIT_ABSENT, countsOf, withCounts, endText, ranProblems, passCounts, fewerThan, endsPassed, exitDrained } from '../gate.mjs'; // what this check's output means to stack.mjs
+import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, astroLine, siteFormLine, engineGapsOk, CHROMIUM_ONLY, WEBKIT_ABSENT, countsOf, withCounts, endText, ranProblems, passCounts, fewerThan, endsPassed } from '../gate.mjs'; // what this check's output means to stack.mjs
 import { stripJs } from '../strip.mjs';
-import { fails, section, check, same, diff, checkSources } from './shared.mjs';
+import { section, check, same, diff, checkSources } from './shared.mjs';
 import { worktreeProblems } from '../stack-worktree-fixtures.mjs';
 import { suiteStop, suiteFixtures, machineScale } from './suite-bound.mjs'; // when the kit suite part has hung (L-397, D196)
 

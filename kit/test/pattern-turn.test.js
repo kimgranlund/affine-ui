@@ -1,7 +1,7 @@
 // Tests of the turn pattern (kit/patterns/turn), the chat plan's step 6 (L-353).
 // A test loads its own CSS: kit/test/index.html links components only. The container is always wider than the measure where a rule's width matters.
 import '../components/avatar/avatar.define.js';
-import { eq, test, mount } from './harness.js';
+import { eq, test, mount, token } from './harness.js';
 
 for (const href of ['../components/avatar/avatar.css', '../patterns/turn/turn.css']) {
   await new Promise((resolve, reject) => {
@@ -19,7 +19,6 @@ const actions = '<div id="x" data-part="actions"><button id="b1" type="button" a
 const turn = ({ from = 'agent', text = TEXT, av = from === 'agent', act = false, attrs = '' } = {}) => `<article id="t" class="turn" data-from="${from}" aria-label="x" ${attrs}>${av ? avatar : ''}<div id="d" data-part="body"><span id="s">${text}</span></div>${act ? actions : ''}</article>`;
 const markup = (f, inner, { width = 1200, dir = 'ltr' } = {}) => `<div class="scope" dir="${dir}" style="font-size:${f}px"><div id="w" style="width:${width}px">${inner}</div></div>`;
 const $ = (id) => document.getElementById(id);
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.01)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 // A text range ends on the engine's text advance, not on a box edge: WebKit lays glyphs out in 1/64px steps, so a range edge reads up to one layout unit (0.0137px measured) off the exact length.
 const LAYOUT_UNIT = 1 / 64;

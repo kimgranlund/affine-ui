@@ -10,7 +10,7 @@ import '../components/select/select.define.js';
 import '../components/option/option.define.js';
 import '../components/popover/popover.define.js';
 import { openDialog } from '../core/dialog.js';
-import { eq, test, mount, drive, press, wait, until, pageSheets, stage } from './harness.js';
+import { eq, test, mount, drive, press, wait, until, pageSheets, stage, near, token, frames } from './harness.js';
 import { settled } from '../core/signals.js';
 import { signal } from '../core/signals.js';
 import { UIElement, define } from '../core/element.js';
@@ -44,12 +44,9 @@ const cardOf = (pv) => pv.querySelector(':scope > [data-part="card"]') ?? pv;
 const open = (f) => [f.bi.matches(':state(previewing)'), f.pv.matches(':popover-open') || onStage(f.pv), f.bi.previewRow?.id ?? null, cardOf(f.pv).textContent.trim()];
 const CLOSED = [false, false, null, ''];
 const shown = (f, n) => [true, true, `bi-r-${n}`, `The ${n}, live.`];
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const v = i.getBoundingClientRect().width; i.remove(); return v; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const box = (el) => el.getBoundingClientRect();
 const mid = (el) => { const b = box(el); return [Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2)]; };
 const away = () => [document.documentElement.clientWidth - 4, document.documentElement.clientHeight - 4];
-const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 await test('block-index: rows are one Tab stop: Tab from before goes to the search, then the first row, then past the block; Shift+Tab comes back to the row last focused', async () => {
   const f = await fixture();
@@ -409,7 +406,6 @@ await test('block-index: a press on a row opens its preview at once, the link\'s
 const STAGED = (n) => `<p style="margin:0">The ${n}, live.</p><ui-switch id="bi-sw-${n}" aria-label="${n} on"></ui-switch>`;
 const shownLive = (n) => [true, true, `bi-r-${n}`, `The ${n}, live.`];
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const centre = (b) => [b.left + b.width / 2, b.top + b.height / 2];
 
 await test('block-index on a stage (1000px at 14px: the rest past a sidebar holds 9H): hover shows the row\'s preview in the stage at its top start, not tied to its row; the row is filled; leaving keeps it; grounds; no shadow', async () => {
   const f = await fixture({ delay: 60 }, STAGED, 1000);

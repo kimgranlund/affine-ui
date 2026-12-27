@@ -25,6 +25,7 @@ import { UIElement } from './element.js';
 
 export class UIFormElement extends UIElement {
   static formAssociated = true;
+  /** @type {Record<string, import('./element.js').PropDeclaration>} */
   static props = {
     name: String,
     value: String,
@@ -34,6 +35,7 @@ export class UIFormElement extends UIElement {
   /** @type {string[]} The props a form reset puts back to what they held at the first connect. */
   static resets = ['value'];
   /** The one message of the base: a required field with nothing in it (locale.js; a subclass adds its own). */
+  /** @type {Record<string, import('./locale.js').PhraseDeclaration>} */
   static phrases = { fillIn: 'Please fill in this field.' };
 
   #disabledByForm = signal(false);

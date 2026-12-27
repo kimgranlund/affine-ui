@@ -3,13 +3,12 @@
 import { UIElement, define } from '../core/element.js';
 import { signal } from '../core/signals.js';
 import { fit, lengths } from '../core/fit.js';
-import { eq, test, mount } from './harness.js';
+import { eq, test, mount, near } from './harness.js';
 
 const raf = requestAnimationFrame.bind(window);
 /** One frame's delivery of the observers and then the next frame's callbacks, as the plan's "one frame plus settled". */
 const frame = () => new Promise((r) => raf(() => raf(r)));
 const frames = async (n = 3) => { for (let i = 0; i < n; i++) await frame(); };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 /** Each fixture's options by the element's id: set before the markup is mounted. */
 const configs = new Map();
@@ -183,7 +182,7 @@ await test('fit: settled covers the mount and a pending fit; a host removed with
 
 await test('fit: a write that changes the host\'s own subtree is read at most twice, and is no trigger; a page write during an async neutral refits', async () => {
   let reads = 0;
-  const c = config('w', { read: (el) => { if (++reads > 40) throw new Error('a loop'); return el.textContent.length; }, write: (el) => { el.append('x'); } });
+  config('w', { read: (el) => { if (++reads > 40) throw new Error('a loop'); return el.textContent.length; }, write: (el) => { el.append('x'); } });
   const root = await mount(`<div class="scope" style="font-size:14px"><t-fit id="w" style="display:block">Text</t-fit></div>`);
   const el = root.querySelector('t-fit');
   await frames(); await el.settled;

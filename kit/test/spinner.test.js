@@ -1,10 +1,8 @@
 // Tests of ui-spinner (kit/components/spinner), the last display of the parity goal (docs/loops/parity/plan.md, F6; docs/loops/parity-rest/).
 // Every expected length is a probe of its token, not a literal. The ring is the element's ::before, read through getComputedStyle.
 import '../components/spinner/spinner.define.js';
-import { eq, test, mount, stage, color } from './harness.js';
+import { eq, test, mount, stage, color, near, token } from './harness.js';
 
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const ring = (el) => getComputedStyle(el, '::before');
 /** The ring's thickness: the length its radial mask cuts from the full radius (the first px length in the mask's first stop). */
 const cut = (st) => { const m = /([\d.]+)px/.exec(st.maskImage || st.webkitMaskImage || ''); return m ? parseFloat(m[1]) : NaN; };

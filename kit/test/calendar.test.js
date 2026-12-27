@@ -6,7 +6,7 @@ import { UIElement, define } from '../core/element.js';
 import { provideLocale } from '../core/locale.js';
 import { signal } from '../core/signals.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, drive, mid, wait, form } from './harness.js';
+import { eq, test, mount, drive, mid, wait, form, near } from './harness.js';
 
 const cal = (attrs = ' value="2026-11-18"') => `<ui-calendar aria-label="Departure"${attrs}></ui-calendar>`;
 const wrap = (attrs, lang = 'en', dir = 'ltr') => `<div lang="${lang}" dir="${dir}">${cal(attrs)}</div>`;
@@ -17,7 +17,6 @@ const here = () => document.activeElement?.getAttribute?.('data-date') ?? docume
 const keys = async (...list) => { await drive(list.map((press) => ({ press }))); await wait(0); };
 const stops = (el) => [...el.querySelectorAll('[tabindex]')].filter((n) => n.tabIndex >= 0).map((n) => n.getAttribute('data-date') ?? n.getAttribute('data-part'));
 const chosen = (el) => real(el).filter((c) => c.getAttribute('aria-selected') === 'true').map((c) => c.dataset.date);
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const log = (el) => { const out = []; el.addEventListener(BEFORECHANGE, (e) => out.push(['before', e.detail.value, e.detail.reason])); el.addEventListener('change', () => out.push(['change', el.value])); return out; };
 
 await test('ui-calendar: geometry at 10, 14 and 22px: each day, header and month control is H square; the grid is seven columns of H and seven rows of H', async () => {

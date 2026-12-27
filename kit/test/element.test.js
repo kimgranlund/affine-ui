@@ -1,8 +1,8 @@
 import { settled, signal } from '../core/signals.js';
 import { createContext } from '../core/context.js';
-import { html, render } from '../core/html.js';
+import { html } from '../core/html.js';
 import { UIElement, define } from '../core/element.js';
-import { stage, eq, test, mount, data, soon } from './harness.js';
+import { stage, eq, test, mount, soon } from './harness.js';
 
 await test('UIElement: props are signals with attributes; defaults are not written; enums and numbers parse', async () => {
   const el = await mount('<t-counter count="2" tone="nope" open></t-counter>');

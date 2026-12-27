@@ -115,7 +115,7 @@ export class UITreegrid extends UIGrid {
     return r && t.info.get(r)?.parent ? r : null;
   }
 
-  /** Proposes a parent open or closed; true if `expanded` changed. @param {HTMLTableRowElement} row @param {boolean} open @param {string} reason @param {Event} [event] */
+  /** Proposes a parent open or closed; true if `expanded` changed. @param {HTMLTableRowElement} row @param {boolean} open @param {import('../../core/change.js').ChangeReason} reason @param {Event} [event] */
   #set(row, open, reason, event) {
     const t = this.#tree(), keys = this.#open(), k = keyOf(row);
     if (!k) return false;

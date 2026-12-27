@@ -1,6 +1,6 @@
 // Tests of the chip pattern (kit/patterns/chip), the chat plan's step 11 (L-348).
 // A test loads its own CSS: kit/test/index.html links components only. The container is always wider than the chip where a rule's width matters.
-import { eq, test, mount } from './harness.js';
+import { eq, test, mount, token } from './harness.js';
 
 for (const href of ['../patterns/chip/chip.css']) {
   await new Promise((resolve, reject) => {
@@ -18,7 +18,6 @@ const chip = ({ media = 'icon', name = 'report.pdf', meta = '2 MB', remove = tru
   + `${remove ? '<button id="r" type="button" data-part="remove" aria-label="Remove report.pdf"><ui-icon id="x" name="x"></ui-icon></button>' : ''}</span>`;
 const markup = (f, inner, { width = 360, dir = 'ltr' } = {}) => `<div class="scope" dir="${dir}" style="font-size:${f}px"><div id="w" style="width:${width}px">${inner}</div></div>`;
 const $ = (id) => document.getElementById(id);
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.01)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 // A text range ends on the engine's text advance, not on a box edge: WebKit lays glyphs out in 1/64px steps, so a range edge reads up to one layout unit (0.0137px measured) off the exact length.
 const LAYOUT_UNIT = 1 / 64;

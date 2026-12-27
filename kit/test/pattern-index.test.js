@@ -1,5 +1,5 @@
 // Tests of the index pattern (kit/patterns/index). Lane L4 of the pages plan. A test loads its own CSS; every expected length is a probe of its token, not a literal.
-import { stage, eq, test, mount, drive } from './harness.js';
+import { stage, eq, test, mount, drive, near, token } from './harness.js';
 import { settled } from '../core/signals.js';
 
 const load = (path) => new Promise((resolve, reject) => {
@@ -17,9 +17,7 @@ const markup = (f, extra = '', { body = '' } = {}) => `<div class="scope" id="w"
   + row(1, '<td id="c1">button</td><td id="c2">plain</td><td id="c3" data-figure>12</td>')
   + row(2, '<td id="c4"><span class="tag" id="tag">ui-button</span></td><td id="c5"><span class="status" id="st" data-status="experimental">experimental</span></td><td id="c6" data-figure><span class="count" id="ct">128</span></td>')
   + row(3, '<th scope="row" id="rh">select</th><td>x</td><td id="c9" data-figure>9.5</td>') + body + '</tbody></table></div>';
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const h = (id) => $(id).getBoundingClientRect().height;
 const css = (id, pseudo) => getComputedStyle($(id), pseudo);
 

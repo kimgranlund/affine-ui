@@ -14,7 +14,7 @@ customElements.define('x-in', class extends HTMLElement {
   connectedCallback() { const s = this.querySelector('span'); const up = () => this.i.setValidity(s.textContent ? {} : { valueMissing: true }, 'Fill this in', s); up(); s.addEventListener('input', up); }
 });
 <\/script>`;
-import { siteData, sitePages, siteHtml, siteAssets } from './build/site-data.mjs';
+import { sitePages, siteHtml } from './build/site-data.mjs';
 import { catalogFrom } from './build/catalog.mjs';
 import { elements, patternItems, PROTOTYPES } from './build/registries.mjs';
 import { ICONS_REGISTERED } from './build/pages.mjs';
@@ -1533,7 +1533,7 @@ export const barWalk = async ({ paths, tabCount }) => {
     const tabs = ul ? [...ul.querySelectorAll(':scope > li:not([data-site="menu"]) > a[href]')] : [], inMenu = panel ? [...panel.querySelectorAll(':scope > li > a[href]')] : [];
     if (!bar || !mark || !nav || !ver || !ul) { out.push({ path, bad: ['the bar, its wordmark, tabs or version is missing'] }); continue; }
     if (!menu || !summary || !panel) { out.push({ path, bad: ['the bar has no menu button (li[data-site="menu"] > ui-disclosure with a summary and a panel) to fold its tabs behind'] }); continue; }
-    const H = parseFloat(getComputedStyle(document.documentElement).fontSize), one = (a, b) => Math.abs(a - b) <= TOL;
+    const one = (a, b) => Math.abs(a - b) <= TOL;
     const box = (e) => e.getBoundingClientRect();
     if (tabs.length !== tabCount || inMenu.length !== tabCount) say(`the bar holds ${tabs.length} tabs and its menu ${inMenu.length}, not ${tabCount} each`);
     if (bar.scrollWidth > bar.clientWidth + 1 || nav.scrollWidth > nav.clientWidth + 1 || document.documentElement.scrollWidth > win) say(`something scrolls sideways: the bar ${bar.scrollWidth}/${bar.clientWidth}, the tabs ${nav.scrollWidth}/${nav.clientWidth}, the page ${document.documentElement.scrollWidth}/${win}`);
@@ -1656,7 +1656,6 @@ export const hierarchyWalk = async ({ paths, extent, colour }) => {
     const edge = tok('--color-edge'), line = tok('--color-line'), track = tok('--color-track');
     if (new Set([edge, line, track]).size !== 3) say('the edge, line and track roles are not three colours');
     if (parts[1]) {
-      const cs = getComputedStyle(parts[1]);
       const pcs = getComputedStyle(parts[1], '::before');
       if (pcs.borderTopColor !== edge || parseFloat(pcs.borderTopWidth) <= 0) say(`a part's rule is ${pcs.borderTopColor} ${pcs.borderTopWidth}, the edge role is ${edge}`);
       const r = parts[1].getBoundingClientRect(), ins = px('var(--page-inset)'), ruleL = r.left + parseFloat(pcs.left), ruleR = r.right - parseFloat(pcs.right);
@@ -2681,7 +2680,6 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
 
   await line('the Copy button', async () => {
     const o = await fresh('#/components/tabs'); const bad = [];
-    const asked = await o.page.evaluate(() => (window.__asked ?? 0));
     const stub = (mode) => o.page.evaluate((m) => { window.__got = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__got.push(t); return m === 'refuse' ? Promise.reject(new DOMException('no', 'NotAllowedError')) : Promise.resolve(); } } }); }, mode);
     const live = () => o.page.evaluate(() => document.querySelector('[data-kit-live="polite"]')?.textContent ?? '');
     const press = async () => { await o.page.click('#page [data-part="copy"]'); await settle(o.page); await o.page.waitForTimeout(100); };

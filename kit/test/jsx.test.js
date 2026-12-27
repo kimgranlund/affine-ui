@@ -1,5 +1,5 @@
 import { signal, settled } from '../core/signals.js';
-import { stage, eq, test, mount, data, key } from './harness.js';
+import { stage, eq, test } from './harness.js';
 
 // ---- jsx (for blocks and pages; written as h() calls, since the suite has no compile step) ----
 const { h, Fragment, For, mount: mountJsx } = await import('../core/jsx.js');

@@ -2,7 +2,7 @@
 // own tests (./grid.test.js) cover what the treegrid inherits; these cover levels and expansion. Keys and clicks are trusted, through
 // drive(). The beforechange rows are ./beforechange/treegrid.js, run by beforechange.test.js.
 import '../components/treegrid/treegrid.define.js';
-import { stage, eq, test, mount, drive } from './harness.js';
+import { stage, eq, test, mount, drive, near, token } from './harness.js';
 import { settled } from '../core/signals.js';
 import { createAgent } from '../core/agent.js';
 
@@ -227,9 +227,6 @@ await test('ui-treegrid: rows added and removed after connect take their place i
   eq(at(), 'readme-0', 'Down reaches added rows and passes folded ones');
 });
 
-/** A length, read from a probe of the tokens. */
-const token = (on, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; on.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const textLeft = (id) => { const r = document.createRange(); r.selectNodeContents($(`#${id}-0`).lastChild); return r.getBoundingClientRect().left; };
 await test('ui-treegrid: geometry at 10, 14 and 22px: the caret box a slot wide, then a gutter, and one slot and a gutter per level', async () => {
   for (const f of [10, 14, 22]) {

@@ -2,7 +2,7 @@
 import '../components/input/input.define.js';
 import '../components/field/field.define.js';
 import { settled } from '../core/signals.js';
-import { eq, test, mount, drive, color, soon } from './harness.js';
+import { eq, test, mount, drive, color, soon, near } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/password/password.css', import.meta.url).href });
@@ -14,7 +14,6 @@ await new Promise((resolve, reject) => {
 const $ = (id) => document.getElementById(id);
 const markup = (f, extra = '') => `<div class="scope" id="w" style="width:300px;font-size:${f}px;${extra}"><ui-input id="k" aria-label="Name"></ui-input><input class="password" type="password" id="p" aria-label="Password"></div>`;
 const look = (el) => { const s = getComputedStyle(el); return [s.borderTopWidth, s.borderTopColor, s.borderTopLeftRadius, s.backgroundColor, s.boxShadow, s.color, s.fontSize, s.fontFamily, s.fontWeight, s.opacity]; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const still = async () => { await settled(); await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))); };
 
 await test('pattern password: geometry at 10, 14 and 22px is a ui-input\'s: its box, its corners, its ground and where its text starts', async () => {

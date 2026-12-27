@@ -414,7 +414,7 @@ export class UISelect extends UIFormElement {
     let by = this.getAttribute('aria-labelledby')?.trim() || null;
     const text = by ? null : this.getAttribute('aria-label')?.trim() || null;
     if (!by && !text) {
-      const label = this.labels?.[0];
+      const label = /** @type {HTMLElement | undefined} */ (this.labels?.[0]);
       if (label) { if (!label.id) label.id = `ui-select-label-${++serial}`; by = label.id; }
     }
     put(list, 'aria-labelledby', by);

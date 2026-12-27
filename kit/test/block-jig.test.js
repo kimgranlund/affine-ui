@@ -651,7 +651,7 @@ await test('the picker\'s sentence is the picked theme\'s, and a block that star
 });
 
 await test('the block always accepts its own export: with a themes part that is empty, invalid, removed or whole', async () => {
-  const { frame, win, doc } = await framed(1600);
+  const { frame, doc } = await framed(1600);
   try {
     const whole = doc.querySelector('[data-part="themes"]').textContent;
     for (const [what, text] of [['empty', ''], ['an empty list', '[]'], ['not JSON', 'not json'], ['removed', null], ['whole', whole]]) {

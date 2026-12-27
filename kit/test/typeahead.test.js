@@ -114,7 +114,7 @@ await test('typeahead: every printable key it reads is prevented, a matched key 
 });
 
 await test('typeahead: modifiers, a prevented key and an editable target are left alone', async () => {
-  const { matches, root, items } = await setup();
+  const { matches } = await setup();
   await keys('Control+b');
   eq([matches, lastPrevented], [[], false], 'Ctrl+b');
   await keys('Alt+b');

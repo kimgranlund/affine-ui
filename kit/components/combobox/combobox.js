@@ -148,9 +148,10 @@ export class UICombobox extends UITextElement {
     return data;
   }
 
+  /** @returns {import('../../core/form.js').Problem | null} */
   problem() {
     if (!this.#multiple) return super.problem();
-    const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
+    const anchor = /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="text"]')) ?? undefined;
     return /** @type {any} */ (this).required && !this.values.length ? { flags: { valueMissing: true }, message: this.phrase('selectItem'), anchor } : null;
   }
 

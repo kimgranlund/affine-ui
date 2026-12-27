@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { empty, digest, Refusal, setPath } from '../document.js';
+import { digest, Refusal, setPath } from '../document.js';
 import { OPS, apply, applyAll, registryHash, schemaFaults } from '../ops.js';
 import { print, resolve } from '../print.js';
 import { findings, added } from '../gate.js';

@@ -7,15 +7,14 @@ import { join, posix, dirname, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { colorSource, colorScales } from '../build/colour.mjs';
 import { at, read, root } from '../fs.mjs';
-import { components, patterns, blocks, shells, index } from '../build/registries.mjs';
+import { components } from '../build/registries.mjs';
 import { esbuild } from '../build/bundles.mjs';
-import { catalog } from '../build/catalog.mjs';
 import { THEMES, themeFromChangeSet, themeInputs } from '../build/themes.mjs';
 import { dtcgFiles, dtcgDocument, dtcgTokens, DTCG_KEY, DTCG_EXCLUDES, DTCG_F } from '../build/dtcg.mjs';
 import { dtcgProblems } from './dtcg-rules.mjs';
 import { declaredProps, tokenGroups } from '../build/tokens.mjs';
 import { guideOf } from '../token-schema.mjs';
-import { SCALE_FILES, THEME_BIN, THEME_FILES, packageSources, packagePlan, packageGenerated, agentKeys, PAGE_EXAMPLE } from '../build/packages.mjs';
+import { SCALE_FILES, THEME_BIN, THEME_FILES, packageSources, packagePlan, packageGenerated, PAGE_EXAMPLE } from '../build/packages.mjs';
 import { toCdnText, fromCdnText, CDN_BASE } from '../build/readme.mjs';
 import { entryPointProblems, expectedAdvice, adviceKey } from './readme-rules.mjs';
 /** index.json's bound (D217): a prompt's size; 64 KB until each item took its load. */
@@ -23,13 +22,13 @@ const INDEX_BOUND = 80 * 1024;
 import { themeFromSet, themeCss, themeAttributes } from '../theme.mjs';
 import { packageLanding, packageName, withSpecifiers, runtimeSpecifier, PACKAGES, COPIED_PACKAGES, PACKAGES_DIR } from '../build/package-paths.mjs';
 import { iconWeights, sourceVersion, assetFile, pathData, sourceLicence, copyrightLine, licenceText, LICENCE_INTRO, SOURCE_PACKAGE, moduleText } from '../build/icons.mjs';
-import { buildPackages, build, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
-import { packageEntries, packageSchemas, loaderTable, kitRegistry, INDEX_START, pageTitle, entrySchema, schemaInstance, SCHEMA_IDS, propAttribute, catalogEntries } from '../build/package-schemas.mjs';
+import { buildPackages } from '../build/outputs.mjs'; // the generated files, not in git (D63)
+import { packageEntries, packageSchemas, loaderTable, INDEX_START, pageTitle, entrySchema, schemaInstance, SCHEMA_IDS, propAttribute, catalogEntries } from '../build/package-schemas.mjs';
 import { jsonSchemaProblems, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry, allowScriptsProblems, PACK_BUFFER, byPackage, publishWorkflowProblems, iconFileProblem, iconImportProblems } from './package-rules.mjs';
 import { elementTypes } from '../build/package-types.mjs';
 import { packagedProse } from '../build/catalog-text.mjs'; // the packaged catalog.md's prose (L-252)
 import { validate, parse } from '../validate.mjs';
-import { fails, section, check, same } from './shared.mjs';
+import { section, check } from './shared.mjs';
 
 export default async function run(S) {
   const { diskFs, groups, layerData, linkPages, linkProblems, negativeMarginProblems } = S;

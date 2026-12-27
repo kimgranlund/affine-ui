@@ -3,7 +3,7 @@
 // A hand scroll is a script's scrollBy on the slides part: a scroll event carries no trusted mark, so it is the same thing to the element.
 import '../components/carousel/carousel.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, drive, mid, press, stage, wait, until, raceTimer } from './harness.js';
+import { eq, test, mount, drive, mid, press, wait, until, raceTimer, near, token } from './harness.js';
 import { nameOf } from './conformance.js';
 import { signal } from '../core/signals.js';
 import { UIElement, define } from '../core/element.js';
@@ -28,8 +28,6 @@ const shape = (el) => ({
 });
 const at = (v, i) => ({ value: v, picked: [v], live: [v], seen: v, stop: ['prev', 'next', `pick:${i}`].sort((a, b) => ['prev', 'pick:0', 'pick:1', 'pick:2', 'next'].indexOf(a) - ['prev', 'pick:0', 'pick:1', 'pick:2', 'next'].indexOf(b)) });
 const log = (el) => { const l = []; for (const t of [BEFORECHANGE, 'input', 'change']) el.addEventListener(t, (e) => { if (e.target === el) l.push(t === BEFORECHANGE ? [t, e.detail.value, e.detail.reason] : [t]); }); return l; };
-const token = (at_, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at_.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 /** A hand scroll to a slide: the slides part moves by script, at once, and the settle is awaited (the scrollend event, or the quiet after it in an engine without one). */
 const hand = async (el, v) => {
   await wait(60);

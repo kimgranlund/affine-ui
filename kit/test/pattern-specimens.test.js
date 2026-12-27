@@ -1,5 +1,5 @@
 // Tests of the specimens pattern (kit/patterns/specimens). Lane L4 of the pages plan. A test loads its own CSS; every expected length is a probe of its token, not a literal.
-import { stage, eq, test, mount } from './harness.js';
+import { stage, eq, test, mount, near, token } from './harness.js';
 import { settled } from '../core/signals.js';
 import { fitSpecimens } from '../core/specimens.js';
 
@@ -13,9 +13,7 @@ await new Promise((resolve, reject) => {
 const $ = (id) => document.getElementById(id);
 const spec = (n, inner, caption = true) => `<figure data-part="specimen" id="s${n}">${caption ? `<figcaption id="k${n}">${14 * n}px</figcaption>` : ''}<div class="scope" id="x${n}" style="font-size:12px">${inner}</div></figure>`;
 const markup = (f, width, { extra = '', inner = ['<span id="i1">One</span>', '<span id="i2">Two</span>', '<span id="i3">Three</span>'], caption = true } = {}) => `<div class="scope" id="w" style="font-size:${f}px;${extra}"><div class="specimens" id="g" style="width:${width}">${inner.map((x, i) => spec(i + 1, x, caption)).join('')}</div></div>`;
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const box = (id) => $(id).getBoundingClientRect();
 const css = (id) => getComputedStyle($(id));
 const rule = (id) => getComputedStyle($(id), '::before');

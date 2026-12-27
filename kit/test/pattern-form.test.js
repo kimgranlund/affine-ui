@@ -1,6 +1,6 @@
 // Tests of the form pattern (kit/patterns/form). Lane L9, recipes-rest, of docs/loops/parity/plan.md.
 // A test loads its own CSS: kit/test/index.html links components only.
-import { eq, test, mount } from './harness.js';
+import { eq, test, mount, near, token } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/form/form.css', import.meta.url).href });
@@ -13,9 +13,7 @@ const markup = (f, scheme = 'light', wrap = '') => `<div class="scope" style="fo
   + '<ui-field id="f1" label="Email"><ui-input name="email" type="email"></ui-input></ui-field><ui-field id="f2" label="Name"><ui-input name="name"></ui-input></ui-field>'
   + '<p id="e" data-part="error" role="alert">Fix the email.</p><div id="x" data-part="actions"><ui-button id="b1" type="submit" variant="primary">Save</ui-button><ui-button id="b2" type="button">Cancel</ui-button></div></form></div>';
 const $ = (id) => document.getElementById(id);
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const colorIn = (at, value) => { const i = document.createElement('i'); i.style.color = value; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
   await test(`pattern form at ${f}px: fields, the error and the actions --levels-group-gap apart in one column, the actions --control-row-gap apart`, async () => {

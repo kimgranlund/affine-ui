@@ -6,10 +6,9 @@ import '../components/date-picker/date-picker.define.js';
 import '../components/field/field.define.js';
 import '../components/icon/icon.define.js';
 import '../components/number/number.define.js';
-import { settled } from '../core/signals.js';
 import { define } from '../core/element.js';
 import { UIFormElement } from '../core/form.js';
-import { stage, eq, test, mount, soon, form, data, color, wait, raceTimer } from './harness.js';
+import { stage, eq, test, mount, soon, form, data, color, raceTimer } from './harness.js';
 
 await test('ui-field: names and describes its control, and shows the control\'s error in place of the help text', async () => {
   const f = await form('<ui-field label="Work email" help="Used to sign in."><ui-input name="email" type="email" required></ui-input></ui-field><ui-field label="Terms" id="terms"><ui-checkbox name="ok" required>I agree</ui-checkbox></ui-field>');
@@ -234,7 +233,7 @@ await test('ui-field: settled does not wait for an element that is never defined
 // L-092, D86, D111: an input's empty start is 2M - B, so its text starts 2M in; the field's label and help start there too, at every size.
 await test('ui-field: the label and the help start where the input\'s text starts, 2M in, at 10, 14 and 22px', async () => {
   for (const F of [10, 14, 22]) {
-    const H = 4 * F - 26, E = 2 * (F - 9);
+    const E = 2 * (F - 9);
     const root = await mount(`<div class="scope" style="font-size:${F}px;width:400px"><ui-field label="Website" help="We check that the site is reachable."><ui-input value="example.com"></ui-input></ui-field></div>`);
     await soon();
     const field = root.firstElementChild, input = field.querySelector('ui-input'), text = input.querySelector('[data-part="text"]');
@@ -246,7 +245,7 @@ await test('ui-field: the label and the help start where the input\'s text start
 // L-093, D86: a textarea's empty end is 2M - B too (D112), so its text lines up with the field's label and help (2, 10 and 26px at 10, 14 and 22px).
 await test('ui-field: the label and the help start where a textarea\'s text starts, 2M in, at 10, 14 and 22px', async () => {
   for (const F of [10, 14, 22]) {
-    const H = 4 * F - 26, E = 2 * (F - 9);
+    const E = 2 * (F - 9);
     for (const mono of ['', ' mono']) {
       const root = await mount(`<div class="scope" style="font-size:${F}px;width:400px"><ui-field label="Notes" help="Plain text, no markup."><ui-textarea${mono} value="Some text"></ui-textarea></ui-field></div>`);
       await soon();
@@ -268,7 +267,7 @@ await test('ui-field: a text control\'s text, a field\'s label and its help star
     'date-picker': '<ui-date-picker value="2026-12-06"></ui-date-picker>',
   };
   for (const F of [10, 14, 22]) {
-    const H = 4 * F - 26, E = 2 * (F - 9);
+    const E = 2 * (F - 9);
     for (const dir of ['ltr', 'rtl']) {
       for (const [tag, control] of Object.entries(shapes)) {
         const root = await mount(`<div class="scope" dir="${dir}" style="font-size:${F}px;width:400px"><ui-field label="Website" help="We check that the site is reachable.">${control}</ui-field></div>`);

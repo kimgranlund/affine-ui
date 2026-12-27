@@ -64,7 +64,6 @@ stop.addEventListener('click', () => endStream('stopped'));
 $('stream').addEventListener('click', stream);
 
 // ---- strip: conversation state, dark, material and width ----
-const holders = [...feed.children];
 function setState(s) {
   feed.querySelectorAll('.placeholder').forEach((n) => n.remove());
   $('offline').hidden = s !== 'offline';

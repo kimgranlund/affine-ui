@@ -3,10 +3,8 @@
 // PointerEvents (drive has no touch step), as the slider's tests send it.
 import '../components/splitter/splitter.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, stage, drive, press, until, ringCuts } from './harness.js';
+import { eq, test, mount, stage, drive, press, until, ringCuts, near, token } from './harness.js';
 
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const part = (el, name) => el.querySelector(`:scope > [data-part="${name}"]`);
 const panes = '<div data-part="start">Navigation</div><div data-part="end">Content</div>';
 const now = (el) => part(el, 'handle').getAttribute('aria-valuenow');

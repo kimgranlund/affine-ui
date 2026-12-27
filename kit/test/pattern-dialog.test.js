@@ -3,7 +3,7 @@
 import { openDialog } from '../core/dialog.js';
 import '../components/hover-card/hover-card.define.js';
 import { settled } from '../core/signals.js';
-import { stage, eq, test, mount, drive, mid, listOf, press, selectKit, until, task, color } from './harness.js';
+import { stage, eq, test, mount, drive, mid, listOf, press, selectKit, until, task, color, near, token } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/dialog/dialog.css', import.meta.url).href });
@@ -16,9 +16,6 @@ const markup = (f, body = '<p id="b">The file and its history go.</p>') => `<div
   + `<dialog class="dialog" id="d" aria-labelledby="h"><div data-part="head"><h2 data-part="heading" id="h">Delete the file?</h2><p data-part="description" id="s">It cannot be undone.</p></div>${body}`
   + '<form method="dialog" data-part="actions"><ui-button type="submit" value="cancel" id="no">Cancel</ui-button><ui-button type="submit" variant="primary" value="ok" id="ok">Delete</ui-button></form></dialog></div>';
 const $ = (id) => document.getElementById(id);
-/** A token's length in px where `at` is: a probe of it as a width. */
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 /** Whether a promise has settled after a task, and to what. */
 /** A promise's value, or a throw after 2 s: a broken helper fails its test instead of hanging the suite. */
 const within = (p, what = 'openDialog') => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`${what} did not settle in 2 s`)), 2000))]);

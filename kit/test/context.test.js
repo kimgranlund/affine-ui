@@ -1,5 +1,5 @@
 import { settled } from '../core/signals.js';
-import { html, render } from '../core/html.js';
+import { html } from '../core/html.js';
 import { createContext } from '../core/context.js';
 import { UIElement, define } from '../core/element.js';
 import { stage, eq, test } from './harness.js';

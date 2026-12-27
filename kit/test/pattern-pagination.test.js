@@ -1,6 +1,6 @@
 // Tests of the pagination pattern (kit/patterns/pagination). Lane L9, recipes-rest, of docs/loops/parity/plan.md.
 // A test loads its own CSS: kit/test/index.html links components only.
-import { eq, test, mount } from './harness.js';
+import { eq, test, mount, near, token } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/pagination/pagination.css', import.meta.url).href });
@@ -13,9 +13,7 @@ const markup = (f, scheme = 'light', wrap = '') => `<div class="scope" style="fo
   + '<li><a id="prev" href="#p1" aria-label="Previous page" aria-disabled="true">&lt;</a></li><li><a id="p1" href="#p1" aria-current="page">1</a></li><li><a id="p2" href="#p2">2</a></li>'
   + '<li><span id="gap" aria-hidden="true">...</span></li><li><button id="p98" type="button">98</button></li><li><a id="next" href="#p2" aria-label="Next page">&gt;</a></li></ul></nav></div>';
 const $ = (id) => document.getElementById(id);
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const colorIn = (at, value) => { const i = document.createElement('i'); i.style.color = value; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
   await test(`pattern pagination at ${f}px: each item --control-height tall and at least as wide, --control-text-edge from its edge to its text, radius --radius-control, items --control-gutter apart`, async () => {

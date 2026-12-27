@@ -9,7 +9,6 @@ import '../../kit/components/option/option.define.js';
 import '../../kit/components/listbox/listbox.define.js';
 
 const SIZES = [10, 14, 22];
-const sel = (v) => `<ui-select aria-label="Plan" value="${v}"><div data-part="list"><ui-option value="free">Free</ui-option><ui-option value="team">Team</ui-option></div></ui-select>`;
 const ROWS = [
   { name: 'Button, text only, default', markup: `<ui-button data-m="default">Save</ui-button>` },
   { name: 'Button, text only, primary', markup: `<ui-button variant="primary" data-m="primary">Save</ui-button>` },

@@ -3,15 +3,13 @@
 import '../components/disclosure/disclosure.define.js';
 import '../components/accordion/accordion.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, drive, mid, press } from './harness.js';
+import { eq, test, mount, drive, mid, press, near, token } from './harness.js';
 
 const member = (t, open = false, inner = '') => `<ui-disclosure${open ? ' open' : ''}><h3><span data-part="summary">${t}</span></h3><div data-part="panel"><p>${t} text.</p>${inner}</div></ui-disclosure>`;
 const three = (attrs = '', opens = [true, false, false]) => `<ui-accordion${attrs}>${['One', 'Two', 'Three'].map((t, i) => member(t, opens[i])).join('')}</ui-accordion>`;
 const members = (el) => [...el.querySelectorAll(':scope > ui-disclosure')];
 const opens = (el) => members(el).map((m) => m.open);
 const summaryOf = (m) => m.querySelector('[data-part="summary"]');
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 /** Every beforechange, input and change heard on each member, as [index, type]. */
 const hear = (el) => { const log = []; members(el).forEach((m, i) => { for (const t of [BEFORECHANGE, 'input', 'change']) m.addEventListener(t, (e) => { if (e.target === m) log.push([i, t]); }); }); return log; };
 

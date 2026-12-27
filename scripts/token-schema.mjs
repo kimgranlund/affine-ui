@@ -370,7 +370,7 @@ export function vocabularyProblems(doc, lines) {
     for (const k of ['broader', 'narrower', 'related']) for (const id of c[k] ?? []) if (!ids.includes(id)) out.push(`${c.id}: ${k} names ${id}, which is no concept`);
     for (const l of [c.prefLabel, ...(c.altLabel ?? [])].filter(Boolean)) { const n = norm(l); if (accepted.has(n) && accepted.get(n) !== c.id) out.push(`the label "${l}" is accepted by ${accepted.get(n)} and ${c.id}`); accepted.set(n, c.id); }
     for (const e of c.evidence ?? []) {
-      const [, path, line] = /^([^:\s]+)(?::(\d+))?$/.exec(e) ?? [];
+      const [, path] = /^([^:\s]+)(?::(\d+))?$/.exec(e) ?? [];
       if (!path) { out.push(`${c.id}: evidence "${e}" is not a path or path:line`); continue; }
       const text = lines(path);
       if (text === null) out.push(`${c.id}: evidence ${path} does not exist`);

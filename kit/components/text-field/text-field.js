@@ -233,6 +233,7 @@ const selectedLength = (part) => {
 };
 
 export class UITextElement extends UIFormElement {
+  /** @type {Record<string, import('../../core/element.js').PropDeclaration>} */
   static props = {
     value: { type: String, attribute: false },
     defaultValue: { type: String, attribute: 'value' },
@@ -242,8 +243,10 @@ export class UITextElement extends UIFormElement {
     minlength: { type: Number, default: 0 },
   };
   static resets = [];
-  static parts = { text: { tag: 'span', at: /** @type {const} */ ('end') } };
+  /** @type {Record<string, import('../../core/element.js').PartDefinition>} */
+  static parts = { text: { tag: 'span', at: 'end' } };
   /** The length messages (locale.js); the English is the browser's own wording. */
+  /** @type {Record<string, import('../../core/locale.js').PhraseDeclaration>} */
   static phrases = {
     tooShort: 'Please lengthen this text to {min} characters or more (you are currently using {count} characters).',
     tooLong: 'Please shorten this text to {max} characters or less (you are currently using {count} characters).',
@@ -318,10 +321,11 @@ export class UITextElement extends UIFormElement {
   /** What the part holds as a value: its text, on one line, or several lines with each break one "\n". */
   #read() { return this.#multiline ? readLines(this.textPart) : (this.textPart.textContent ?? '').replace(/[\r\n]/g, ''); }
 
+  /** @returns {import('../../core/form.js').Problem | null} */
   problem() {
     const self = /** @type {any} */ (this);
     const value = self.value;
-    const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
+    const anchor = /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="text"]')) ?? undefined;
     if (self.required && value === '') return { flags: { valueMissing: true }, message: this.phrase('fillIn'), anchor };
     if (this.#edited && value.length > 0 && value.length < self.minlength) {
       return { flags: { tooShort: true }, message: this.phrase('tooShort', { min: self.minlength, count: value.length }), anchor };
@@ -485,7 +489,7 @@ export class UITextElement extends UIFormElement {
     }
     if (own || (!this.#named && (part.hasAttribute('aria-labelledby') || part.hasAttribute('aria-label')))) return;
     // Not internals.labels: WebKit keeps the list it had when the control's id is renamed. A label's own `control` is right in all three.
-    const labels = [...this.getRootNode().querySelectorAll('label')].filter((l) => /** @type {HTMLLabelElement} */ (l).control === this);
+    const labels = [.../** @type {Document | ShadowRoot | Element} */ (this.getRootNode()).querySelectorAll('label')].filter((l) => /** @type {HTMLLabelElement} */ (l).control === this);
     for (const l of labels) if (!l.id) l.id = `ui-label-${++labelCount}`;
     setAttr(part, 'aria-labelledby', labels.length ? labels.map((l) => l.id).join(' ') : null);
     this.#named = labels.length > 0;

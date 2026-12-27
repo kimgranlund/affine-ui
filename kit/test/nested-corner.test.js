@@ -14,7 +14,7 @@ import '../components/combobox/combobox.define.js';
 import '../components/tree/tree.define.js';
 import '../components/tree-item/tree-item.define.js';
 import '../blocks/nav-menu/nav-menu.define.js';
-import { eq, test, mount, task } from './harness.js';
+import { eq, test, mount, task, near, token } from './harness.js';
 
 // A test loads its own CSS: kit/test/index.html links components only.
 for (const href of ['../components/disclosure/disclosure.css', '../patterns/dialog/dialog.css', '../blocks/nav-menu/nav-menu.css']) {
@@ -24,8 +24,6 @@ for (const href of ['../components/disclosure/disclosure.css', '../patterns/dial
 }
 
 const px = (v) => parseFloat(v);
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const settle = async (root) => { await Promise.all([...root.querySelectorAll('*')].map((e) => e.settled)); await task(); await task(); };
 /** The rule: 0 at inset 0, else the container's radius less the inset, never under the inset or half the radius, never over the radius. */
 const nested = (R, inset) => (inset === 0 ? 0 : Math.min(R, Math.max(R / 2, Math.max(R - inset, inset))));

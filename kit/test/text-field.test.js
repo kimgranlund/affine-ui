@@ -1,10 +1,9 @@
 import { settled } from '../core/signals.js';
-import { html } from '../core/html.js';
 import { UITextElement } from '../components/text-field/text-field.js';
 import { define } from '../core/element.js';
 import '../components/combobox/combobox.define.js';
 import '../components/date-picker/date-picker.define.js';
-import { stage, eq, test, mount, soon, drive, form, data, key, textOf, press, shape, textPart, submitsOf, typed, changesOn, userInvalid, task } from './harness.js';
+import { stage, eq, test, mount, soon, drive, form, data, textOf, textPart, submitsOf, typed, changesOn, userInvalid } from './harness.js';
 
 const TEXTS = [['ui-input', 'textbox', ''], ['ui-number', 'spinbutton', ''], ['ui-textarea', 'textbox', '']];
 

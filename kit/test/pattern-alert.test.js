@@ -2,7 +2,7 @@
 // A test loads its own CSS: kit/test/index.html links components only.
 import { openDialog } from '../core/dialog.js';
 import { settled } from '../core/signals.js';
-import { eq, test, mount, press, task } from './harness.js';
+import { eq, test, mount, press, task, near, token } from './harness.js';
 
 for (const name of ['alert', 'dialog']) {
   await new Promise((resolve, reject) => {
@@ -16,11 +16,8 @@ for (const name of ['alert', 'dialog']) {
 const markup = (f, { scheme = 'light', wrap = '', tone = '' } = {}) => `<div class="scope" style="font-size:${f}px;color-scheme:${scheme};${wrap}"><div id="a" class="alert" role="status"${tone ? ` data-tone="${tone}"` : ''}>`
   + '<ui-icon id="i" data-part="icon" name="info"></ui-icon><div id="b" data-part="body"><h3 id="h" data-part="heading">Saved</h3><p id="d" data-part="description">Your changes are in.</p></div></div></div>';
 const $ = (id) => document.getElementById(id);
-/** A token's length in px where `at` is: a probe of it as a width. */
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 /** A colour as it computes inside `at`, so the scope's colour-scheme counts. */
 const colorIn = (at, value) => { const i = document.createElement('i'); i.style.color = value; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
   await test(`pattern alert at ${f}px: padding --levels-surface-padding from the outer edge, the icon 2F square, --control-text-edge (2M, D116) before the body, radius --radius-surface, heading --type-title / --type-line-title / 600, description right under it`, async () => {

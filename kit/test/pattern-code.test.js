@@ -4,7 +4,7 @@ import { copyCode } from '../core/copy.js';
 import { UIElement, define } from '../core/element.js';
 import { provideLocale } from '../core/locale.js';
 import '../components/button/button.define.js';
-import { eq, test, mount, drive, until, wait } from './harness.js';
+import { eq, test, mount, drive, token } from './harness.js';
 import { ringCuts, ringOf } from './harness.js';
 
 for (const href of ['../patterns/code/code.css']) {
@@ -21,7 +21,6 @@ const LONG = 'const message = "a line of code that is far longer than the block 
 const fig = ({ code = TEXT, attrs = '', bar = '' } = {}) => `<figure id="f" class="code" data-language="js" ${attrs}><figcaption id="bar" data-part="bar" ${bar}><span id="l" data-part="label">JavaScript</span><ui-button id="b" data-part="action" variant="quiet" size="sm" aria-label="Copy code"><ui-icon id="i" name="copy"></ui-icon>Copy</ui-button></figcaption><pre id="p" data-part="pre" tabindex="0" aria-labelledby="l"><code id="c">${code}</code></pre></figure>`;
 const markup = (f, inner, { width = 360, dir = 'ltr' } = {}) => `<div class="scope" dir="${dir}" style="font-size:${f}px"><div id="w" style="width:${width}px">${inner}</div></div>`;
 const $ = (id) => document.getElementById(id);
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.01)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const textRange = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
 const mid = (el) => { const b = el.getBoundingClientRect(); return b.top + b.height / 2; };

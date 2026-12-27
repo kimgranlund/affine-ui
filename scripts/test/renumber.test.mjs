@@ -238,7 +238,7 @@ test('kept batches that move down (green-4 to 3, green-5 to 4) each reach their 
 });
 
 test('a merge commit that fails is a refusal, not a report of success', () => {
-  const { repo, git, stack } = repoWith();
+  const { repo, stack } = repoWith();
   try {
     const hook = join(repo, '.git/hooks/pre-commit'); writeFileSync(hook, '#!/bin/sh\nexit 1\n', { mode: 0o755 });
     const r = stack('sync', 'main'); assert.equal(r.status, 1, r.stdout); assert.match(r.stderr, /could not be committed/); assert.doesNotMatch(r.stdout, /merged into/);

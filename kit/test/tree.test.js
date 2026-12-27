@@ -3,7 +3,7 @@
 // The beforechange rows are ./beforechange/tree.js and tree-item.js, run by beforechange.test.js.
 import '../components/tree/tree.define.js';
 import '../components/tree-item/tree-item.define.js';
-import { stage, eq, test, mount, drive, mid, ringOf, ringCuts, ringOverlaps, groundOf, fastTypeahead, typeaheadExpired } from './harness.js';
+import { stage, eq, test, mount, drive, mid, ringOf, ringCuts, ringOverlaps, groundOf, fastTypeahead, typeaheadExpired, near, token } from './harness.js';
 import { BEFORECHANGE } from '../core/change.js';
 
 const FILES = '<ui-tree aria-label="Files" value="docs" id="t"><ui-tree-item value="docs">Docs<div data-part="group"><ui-tree-item value="guide">Guide<div data-part="group"><ui-tree-item value="deep">Deep</ui-tree-item></div></ui-tree-item><ui-tree-item value="api">API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item><ui-tree-item value="license">License</ui-tree-item></ui-tree>';
@@ -198,9 +198,6 @@ await test('ui-tree: when the active item is hidden or an item above it closes, 
   eq(active(), at('license'), 'a hidden item is skipped');
 });
 
-/** The indent of one level, and the row, read from probes of the tokens. */
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const textLeft = (el) => { const n = [...el.childNodes].find((x) => x.nodeType === 3 && x.textContent.trim()); const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; };
 await test('ui-tree: geometry at 10, 14 and 22px: a control-height row, the toggle a slot one margin in, one slot and a gutter per level', async () => {
   for (const f of [10, 14, 22]) {

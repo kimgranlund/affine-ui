@@ -101,11 +101,12 @@ export class UINumber extends UITextElement {
 
   formValue() { return /** @type {any} */ (this).value.trim(); }
 
+  /** @returns {import('../../core/form.js').Problem | null} */
   problem() {
     const found = super.problem();
     if (found) return found;
     const self = /** @type {any} */ (this), text = self.value.trim();
-    const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
+    const anchor = /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="text"]')) ?? undefined;
     if (text === '') return self.required ? { flags: { valueMissing: true }, message: this.phrase('fillIn'), anchor } : null;
     const n = Number(text);
     if (!Number.isFinite(n)) return { flags: { badInput: true }, message: this.phrase('numberBad'), anchor };
@@ -140,7 +141,7 @@ export class UINumber extends UITextElement {
     const self = /** @type {any} */ (this), part = this.textPart;
     this.effect(() => {
       const text = self.unit;
-      const unit = text ? this.ensurePart('unit') : this.querySelector(':scope > [data-part="unit"]');
+      const unit = text ? this.ensurePart('unit') : /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="unit"]'));
       if (text && unit) { unit.textContent = text; unit.hidden = false; }
       else if (unit?.hasAttribute('data-created')) /** @type {HTMLElement} */ (unit).hidden = true;
     });

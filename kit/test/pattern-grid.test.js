@@ -1,5 +1,5 @@
 // Tests of the grid pattern (kit/patterns/grid). Lane L4 of the pages plan. A test loads its own CSS; every expected length is a probe of its token, not a literal.
-import { stage, eq, test, mount } from './harness.js';
+import { stage, eq, test, mount, near, token } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/grid/grid.css', import.meta.url).href });
@@ -11,9 +11,7 @@ await new Promise((resolve, reject) => {
 const $ = (id) => document.getElementById(id);
 const cells = (n) => Array.from({ length: n }, (_, i) => `<li id="c${i}"><a href="#x${i}" id="a${i}">Cell ${i}</a><p id="p${i}">Text</p></li>`).join('');
 const markup = (f, width, { n = 5, extra = '' } = {}) => `<div class="scope" id="w" style="font-size:${f}px;${extra}"><ul class="grid" id="g" aria-label="Test" style="width:${width}">${cells(n)}</ul></div>`;
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const box = (id) => $(id).getBoundingClientRect();
 const columns = (n) => new Set(Array.from({ length: n }, (_, i) => Math.round(box(`c${i}`).left * 100))).size;
 const css = (id) => getComputedStyle($(id));

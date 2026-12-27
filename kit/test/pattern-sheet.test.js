@@ -1,5 +1,5 @@
 // Tests of the sheet pattern (kit/patterns/sheet). Lane L3 of the pages plan. A test loads its own CSS; every expected length is a probe of its token, not a literal.
-import { stage, eq, test, mount } from './harness.js';
+import { stage, eq, test, mount, near, token } from './harness.js';
 import { settled } from '../core/signals.js';
 
 for (const file of ['index/index.css', 'specimens/specimens.css', 'sheet/sheet.css']) await new Promise((resolve, reject) => {
@@ -15,9 +15,7 @@ const markup = (f, width, { extra = '', wide = false, label = false } = {}) => `
   + (label ? '<header data-part="head" id="h"><p data-part="label" id="hl">SHEET C-07</p><div data-part="body" id="hb"><h2>Title</h2><p data-part="summary" id="sum">A lede.</p></div></header>' : '<div data-part="head" id="h"><h2>Title</h2><p data-part="summary" id="sum">A lede.</p></div>')
   + part(1, wide ? '<table id="t" style="width:max-content"><tr><td style="white-space:nowrap">a very long cell that is wider than the whole phone screen at any text size, held on one line with no wrapping at all</td></tr></table>' : '<p id="pr">One.</p>')
   + part(2, '<p>Two.</p>') + part(3, '<p>Three.</p>') + '</article></div>';
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const box = (id) => $(id).getBoundingClientRect();
 // The label pads itself by the inset at its sides and the part padding above (and below, beside its body); the body pads itself by the part padding above and below and
 // nothing at its sides, and what it holds pads itself by the inset (D42: no margin gives a length back). Where the text is: a label's content box, and the first thing a body holds.

@@ -66,11 +66,12 @@ export class UIInput extends UITextElement {
     return type === 'email' || type === 'url' ? value.trim() : value;
   }
 
+  /** @returns {import('../../core/form.js').Problem | null} */
   problem() {
     const found = super.problem();
     if (found) return found;
     const self = /** @type {any} */ (this);
-    const value = self.value, anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
+    const value = self.value, anchor = /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="text"]')) ?? undefined;
     if (value === '') return null;
     if (self.type === 'email' && !EMAIL.test(value.trim())) return { flags: { typeMismatch: true }, message: this.phrase('emailMismatch'), anchor };
     if (self.type === 'url' && !URL.canParse(value.trim())) return { flags: { typeMismatch: true }, message: this.phrase('urlMismatch'), anchor };

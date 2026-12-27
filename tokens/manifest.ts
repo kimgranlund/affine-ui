@@ -182,7 +182,7 @@ export type TypeModifier = {
   /** The roles (ids) it sits on. */
   on: string[];
   /** What its class sets, as `type-roles.css` and `fonts.css` write it. `face` is with `fonts.css`; without it the role's face stays. */
-  sets: { color?: string; weight?: string; tracking?: string; transform?: string; face?: string };
+  sets: { size?: string; color?: string; weight?: string; tracking?: string; transform?: string; face?: string };
   /** The HTML elements it usually sits on. Judgement, like a role's: no check holds it. */
   elements: string[];
   what: string;

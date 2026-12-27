@@ -4,7 +4,7 @@ const body = '<tr data-value="kit"><td>kit</td><td>Folder</td><td data-figure>3<
 const files = (expanded: string, cls = 'index') => `<ui-treegrid aria-label="Files"${expanded ? ` expanded="${expanded}"` : ''}><table class="${cls}"><thead><tr><th>Name</th><th>Kind</th><th data-figure>Size</th></tr></thead><tbody>${body}</tbody></table></ui-treegrid>`;
 const closed = files('');
 const open = files('kit');
-const first = 'tbody tr:nth-child(1) td:nth-child(1)', core = 'tbody tr:nth-child(2) td:nth-child(1)';
+const first = 'tbody tr:nth-child(1) td:nth-child(1)';
 const row = (n: number) => `tbody tr:nth-child(${n})`;
 
 /** <ui-treegrid>. Authoring and consuming rules: ../../CONTEXT.md */

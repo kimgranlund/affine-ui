@@ -1,5 +1,5 @@
 import { settled } from '../core/signals.js';
-import { eq, test, mount, data, px, iconSizes, r2, form, drive, mid } from './harness.js';
+import { eq, test, mount, px, iconSizes, r2, form, drive, mid } from './harness.js';
 
 await test('ui-switch: the track and its thumb change state over the motion tokens: 0.12s, ease', async () => {
   const sw = await mount('<ui-switch>Public</ui-switch>');

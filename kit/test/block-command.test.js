@@ -2,7 +2,7 @@
 // Trusted keys and presses through drive(). Every fixture has a hidden command, a hidden group, a disabled command and two groups, so a
 // path that lands on the wrong item shows. A test loads its own CSS: kit/test/index.html links components only.
 import '../blocks/command/command.define.js';
-import { stage, eq, test, mount, drive, press, wait, mid, textOf, listOf, pageSheets, until, ringOf, ringCuts } from './harness.js';
+import { stage, eq, test, mount, drive, press, wait, mid, textOf, listOf, pageSheets, until, ringOf, near, token } from './harness.js';
 import { settled } from '../core/signals.js';
 import { signal } from '../core/signals.js';
 import { UIElement, define } from '../core/element.js';
@@ -42,8 +42,6 @@ const where = () => { const a = document.activeElement; return a?.id || (a?.matc
 const state = (f) => [f.dlg.open, drawn(f.list), where()];
 const open = async (f) => { f.trg.focus(); f.bc.open(); await settle(f); };
 const type = async (f, s) => { await drive([{ type: s }]); await settle(f); };
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const v = i.getBoundingClientRect().width; i.remove(); return v; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const click = async (el) => { await drive([{ down: mid(el) }, { up: mid(el) }]); };
 
 const ICON = (n) => `<ui-icon name="${n}"></ui-icon>`;
@@ -62,7 +60,7 @@ await test('block-command: geometry at 10, 14 and 22px: the dialog is one measur
   for (const F of [10, 14, 22]) {
     const f = await fixture({ size: F });
     await open(f);
-    const measure = token(f.w, '--layout-measure'), inset = token(f.w, '--control-slot'), margin = token(f.w, '--control-margin'), line = token(f.w, '--type-line-label'), H = token(f.w, '--control-height'), B = token(f.w, '--control-border'), S = token(f.w, '--control-slot');
+    const measure = token(f.w, '--layout-measure'), inset = token(f.w, '--control-slot'), margin = token(f.w, '--control-margin'), line = token(f.w, '--type-line-label'), H = token(f.w, '--control-height'), B = token(f.w, '--control-border');
     const d = f.dlg.getBoundingClientRect(), box = f.cb.getBoundingClientRect();
     near(d.width, Math.min(measure, document.documentElement.clientWidth - 2 * inset), `${F}px: the dialog is the measure, or what the viewport leaves, less one slot at each side`);
     near(px(f.dlg, 'borderTopLeftRadius'), token(f.w, '--radius-surface'), `${F}px: the dialog's corner is the surface radius, one level out of a row's`);
@@ -131,7 +129,7 @@ await test('block-command: with an icon in the field and in the rows, the field\
   for (const F of [10, 14, 22]) {
     const f = await fixture({ size: F, cmds: RICH, inside: CLOSE, field: ICON('magnifying-glass') });
     await open(f);
-    const margin = token(f.w, '--control-margin'), H = token(f.w, '--control-height'), B = token(f.w, '--control-border'), S = token(f.w, '--control-slot');
+    const margin = token(f.w, '--control-margin'), H = token(f.w, '--control-height'), B = token(f.w, '--control-border');
     const d = f.dlg.getBoundingClientRect(), row = f.cb.querySelector('ui-option[value="new"]'), r = row.getBoundingClientRect();
     const fieldIcon = f.cb.querySelector(':scope > ui-icon').getBoundingClientRect(), rowIcon = row.querySelector('ui-icon').getBoundingClientRect();
     near(fieldIcon.left, rowIcon.left, `${F}px: the field's icon is where a row's icon is`);
@@ -152,7 +150,7 @@ await test('block-command: with an icon in the field and in the rows, the field\
 await test('block-command: Tab goes from the field to the filters, to the list, to the close part and back; Shift+Tab the other way; a missing or undrawn stop is passed by; on the list Down, Up, Home and End move the active command, Enter runs it and a letter goes back to the field', async () => {
   const f = await fixture({ size: 14, cmds: RICH, inside: CLOSE + FILTERS });
   await open(f);
-  const filters = f.dlg.querySelector('[data-part="filters"]'), close = f.bc.querySelector('#close'), at = () => document.activeElement === f.text ? 'text' : document.activeElement === f.list ? 'list' : filters.contains(document.activeElement) ? `filter ${document.activeElement.getAttribute('value')}` : where();
+  const filters = f.dlg.querySelector('[data-part="filters"]'), at = () => document.activeElement === f.text ? 'text' : document.activeElement === f.list ? 'list' : filters.contains(document.activeElement) ? `filter ${document.activeElement.getAttribute('value')}` : where();
   const seq = [];
   for (let i = 0; i < 4; i++) { await press('Tab'); await settle(f); seq.push(at()); }
   eq(seq, ['filter all', 'list', 'close', 'text'], 'Tab: the field, the filters, the list, the close part, the field');
@@ -448,7 +446,7 @@ await test('block-command: the palette has a set height, 11H + 15M + 3B, at 10, 
   for (const F of [10, 14, 22]) {
     for (const parts of [FILTERS + FOOTER, '']) {
       const f = await fixture({ size: F, cmds: many, inside: parts });
-      const H = token(f.w, '--control-height'), M = token(f.w, '--control-margin'), B = token(f.w, '--control-border'), S = token(f.w, '--control-slot'), top = token(f.w, '--page-margin');
+      const H = token(f.w, '--control-height'), M = token(f.w, '--control-margin'), B = token(f.w, '--control-border'), top = token(f.w, '--page-margin');
       const whole = 11 * H + 15 * M + 3 * B, room = document.documentElement.clientHeight - 2 * top, want = Math.min(whole, room);
       const at = `${F}px, ${parts ? 'with filters and footer' : 'bare'}`;
       await open(f);
@@ -541,7 +539,6 @@ await test('block-command: right to left: opens, filters and runs, and the headi
   const f = await fixture({ dir: ' dir="rtl"' });
   await open(f);
   eq(state(f), [true, true, 'text'], 'open');
-  const margin = token(f.w, '--control-margin'), H = token(f.w, '--control-height');
   near(parseFloat(getComputedStyle(f.cb.querySelector('[role="group"][aria-label="View"]'), '::before').paddingRight), token(f.w, '--control-margin'), 'the heading is one margin in from the right, where a command\'s text starts (D112)');
   await type(f, 'zoom i');
   eq(shown(f), ['Zoom in'], 'filtered');
@@ -918,7 +915,7 @@ await test('block-command: a row with an end part has its own label ellipsis and
     const long = Array(3).fill('A command whose name is far too long for the palette\'s row at any size of text').join(' ');
     const f = await fixture({ size: F, cmds: `<ui-option value="long"><span data-part="label">${long}</span><span data-part="end"><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">Shift</kbd> <kbd class="kbd">N</kbd></span></ui-option><ui-option value="short"><span data-part="label">Short</span><span data-part="end">Note</span></ui-option>` });
     await open(f);
-    const S = token(f.w, '--control-slot'), gap = token(f.w, '--control-gutter');
+    const gap = token(f.w, '--control-gutter');
     for (const [value, ends] of [['long', true], ['short', false]]) {
       const row = f.cb.querySelector(`ui-option[value="${value}"]`), label = row.querySelector(':scope > [data-part="label"]'), end = row.querySelector(':scope > [data-part="end"]');
       eq(!!label, true, `${F}px ${value}: the bare text is a label part`);
