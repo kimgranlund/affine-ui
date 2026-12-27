@@ -21,6 +21,7 @@
  * `value` reads the first checked value or '', and a write checks that one alone. Values that name no box are dropped.
  * Validity: `required` needs at least one checked, `min` at least that many (rangeUnderflow), `max` at most that many (rangeOverflow); a
  * `min` or `max` of 0 is none. Where `required` and `min` are both set the larger count counts.
+ * `orientation="horizontal"` sets the boxes in a row that wraps, by checkbox-group.css alone: a group takes no aria-orientation.
  * Part of the group's range is held by the boxes: while `max` boxes are checked a further press does nothing, and a box stays unchecked.
  */
 import { UIFormElement } from '../../core/form.js';
@@ -38,6 +39,7 @@ export class UICheckboxGroup extends UIFormElement {
     defaultValue: { type: String, attribute: 'value' },
     min: { type: Number, default: 0 },
     max: { type: Number, default: 0 },
+    orientation: { type: String, values: ['vertical', 'horizontal'], default: 'vertical' },
   };
   static resets = [];
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */

@@ -176,3 +176,58 @@ await test('ui-context-menu: under dir=rtl a right click opens the menu with its
   await press('Escape');
   await settle(w);
 });
+
+await test('ui-context-menu: disabled leaves contextmenu and Shift+F10 to the browser, closes an open menu, drops one waiting for its release, and takes back only the tabindex it wrote', async () => {
+  const w = await mount(ctx());
+  const c = /** @type {any} */ ($('c')), m = $('m'), t = $('t');
+  const prevented = [];
+  w.addEventListener('contextmenu', (e) => prevented.push(e.defaultPrevented));
+  w.addEventListener('keydown', (e) => { if (e.key === 'F10') { prevented.push(e.defaultPrevented); e.preventDefault(); } }); // read, then kept from the browser under the test
+  eq(t.getAttribute('tabindex'), '0', 'first: the element\'s tab stop');
+  menuEvent(t, mid(t));
+  await settle(w);
+  eq([shown(m), prevented.splice(0)], [true, [true]], 'first: it opens, the event prevented');
+  c.disabled = true;
+  await settle(w);
+  eq([shown(m), document.activeElement === t], [false, true], 'disabled: the open menu closes and the target keeps the focus it got back');
+  t.blur();
+  eq(t.hasAttribute('tabindex'), false, 'the tabindex goes when focus does');
+  menuEvent(t, mid(t));
+  t.tabIndex = -1; t.focus(); // a page's own tabindex: the key reaches the target
+  await press('Shift+F10');
+  await settle(w);
+  eq([shown(m), prevented.splice(0)], [false, [false, false]], 'a contextmenu and Shift+F10 are not prevented and open nothing');
+  c.disabled = false;
+  await settle(w);
+  eq(t.getAttribute('tabindex'), '-1', 'enabled: the page\'s tabindex stays');
+  c.disabled = true;
+  await settle(w);
+  eq(t.getAttribute('tabindex'), '-1', 'and disabled again, still');
+  t.removeAttribute('tabindex');
+  c.disabled = false;
+  await settle(w);
+  eq(t.getAttribute('tabindex'), '0', 'with none, enabled writes the tab stop again');
+  // macOS: the event at the press, the button still held. Disabled before the release: nothing opens after it.
+  await drive([{ down: mid(t) }]);
+  menuEvent(t, mid(t), 2);
+  c.disabled = true;
+  await drive([{ up: mid(t) }]);
+  await settle(w);
+  eq(shown(m), false, 'one waiting for the release does not open');
+});
+
+await test('ui-context-menu: disabled from the start: no tabindex on its target, nor on one put in later; the author\'s stays', async () => {
+  const w = await mount('<div><ui-context-menu id="c" disabled><div id="t" data-part="target">Canvas</div><ui-menu><ui-menu-item>Cut</ui-menu-item></ui-menu></ui-context-menu>'
+    + '<ui-context-menu id="own" disabled><div data-part="target" tabindex="0">Layer</div><ui-menu><ui-menu-item>Cut</ui-menu-item></ui-menu></ui-context-menu></div>');
+  await settle(w);
+  const c = /** @type {any} */ ($('c')), own = $('own').firstElementChild;
+  eq([$('t').hasAttribute('tabindex'), own.getAttribute('tabindex')], [false, '0'], 'none written; the author\'s kept');
+  const next = Object.assign(document.createElement('div'), { textContent: 'Other' });
+  next.dataset.part = 'target';
+  $('t').replaceWith(next);
+  await settle(w);
+  eq(next.hasAttribute('tabindex'), false, 'a target put in while disabled gets none');
+  c.disabled = false;
+  await settle(w);
+  eq(next.getAttribute('tabindex'), '0', 'enabled: it gets one');
+});

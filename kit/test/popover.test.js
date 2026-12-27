@@ -372,3 +372,84 @@ await test('ui-popover: under dir=rtl each side is the mirror of ltr\'s: below a
       + `<ui-popover id="p" for="t" aria-label="Share"${side ? ` side="${side}"` : ''}><p style="margin:0">Anyone with the link can view</p></ui-popover></div>`, async () => { $('p').open = true; return $('p'); }, cases);
   }
 });
+
+await test('ui-popover: on open an [autofocus] inside takes the focus before the first focusable: a kit control\'s text too; not one hidden, inert, disabled, unfocusable or in a closed popup of its own', async () => {
+  const pop = (inside) => `<div style="padding:20px"><ui-button id="t">Filter</ui-button><ui-popover id="p" for="t" aria-label="Filter">${inside}</ui-popover></div>`;
+  const opened = async (inside) => { await mount(pop(inside)); $('t').focus(); await press('Enter'); await calm($('p')); const a = document.activeElement; return [a.id || a.parentElement.id, $('p').open]; };
+  const first = '<ui-button id="first">Close</ui-button>', last = '<ui-button id="last">Apply</ui-button>';
+  eq(await opened(`${first}<input id="q">${last}`), ['first', true], 'none: the first focusable, as before');
+  eq(await opened(`${first}<input id="q" autofocus><input id="q2" autofocus>${last}`), ['q', true], 'a native input, the first of two');
+  eq(await opened(`${first}<ui-input id="q" aria-label="Find" autofocus></ui-input>${last}`), ['q', true], 'a ui-input: its text part');
+  eq(await opened(`${first}<ui-button id="q" autofocus>Go</ui-button>${last}`), ['q', true], 'a ui-button');
+  eq(await opened(`${first}<p id="q" tabindex="-1" autofocus>Read this</p>${last}`), ['q', true], 'an element a script may focus');
+  const off = ['<input hidden autofocus>', '<input style="visibility:hidden" autofocus>', '<div inert><input autofocus></div>', '<input disabled autofocus>', '<ui-button disabled autofocus>Off</ui-button>', '<fieldset disabled><ui-input aria-label="Off" autofocus></ui-input></fieldset>',
+    '<ui-button aria-disabled="true" autofocus>Off</ui-button>', '<p autofocus>Text</p>', '<div popover style="display:block"><input id="nested" autofocus></div>'];
+  for (const x of off) eq(await opened(`${first}${x}${last}`), ['first', true], `${x}: passed over, the first focusable`);
+  eq(await opened(`${first}${off.join('')}<input id="q" autofocus>${last}`), ['q', true], 'and the next that can take it does');
+});
+
+const row = (extra = '', at = 'top:200px;left:60px;width:420px;height:50px', button = 'position:absolute;right:10px;top:5px') => `<div class="scope" style="font-size:14px"><div id="row" style="position:fixed;${at};"><span id="cell">Order 12</span><ui-button id="t" style="${button}">Edit</ui-button></div>`
+  + `<div id="other" style="position:fixed;top:400px;left:200px;width:100px;height:30px"></div><ui-popover id="p" for="t" aria-label="Edit" ${extra}><p id="txt" style="margin:0">Item</p><ui-button id="in">Save</ui-button></ui-popover></div>`;
+const named = (id) => $(id).style.getPropertyValue('anchor-name');
+
+await test('ui-popover anchor: placed against the element it names, its width its content\'s; the trigger keeps the click, aria-expanded and the focus back; a press on the anchor beside the trigger closes it', async () => {
+  await mount(row('anchor="row"'));
+  const p = $('p'), t = $('t'), gap = token(document.querySelector('.scope'), 'var(--control-margin)');
+  eq([named('row') !== '', named('t')], [true, ''], 'the row is named, the trigger is not');
+  await click(t); await calm(p);
+  eq([shape(p), document.activeElement.id, $('row').hasAttribute('aria-expanded'), $('row').hasAttribute('aria-controls')], [OPEN, 'in', false, false], 'a click on the trigger opens it, and the trigger alone says so');
+  near(r(p).left, r($('row')).left, 'the row\'s start edge'); near(r(p).top, r($('row')).bottom + gap, 'one margin under the row');
+  eq(r(p).width < r($('row')).width, true, 'not stretched to the row');
+  await click(t); await calm(p);
+  eq([shape(p), document.activeElement.id], [SHUT, 't'], 'a press on the trigger, inside the anchor, closes it and does not open it again; focus on the trigger');
+  await click(t); await calm(p); eq(shape(p), OPEN, 'open again');
+  await click($('cell')); await calm(p); eq(shape(p), SHUT, 'a press on the anchor off the trigger is outside');
+  await press('Escape');
+  t.focus(); await press('Enter'); await calm(p); await press('Escape'); await calm(p);
+  eq([shape(p), document.activeElement.id], [SHUT, 't'], 'Escape gives the focus to the trigger');
+});
+
+await test('ui-popover anchor: set, changed and removed is followed, open or not, as `for` is; an unknown id and one inside it are the trigger; every name written is taken back', async () => {
+  await mount(row());
+  const p = $('p'), gap = token(document.querySelector('.scope'), 'var(--control-margin)');
+  const under = (id, what) => { near(r(p).left, r($(id)).left, `${what}: left`); near(r(p).top, r($(id)).bottom + gap, `${what}: top`); };
+  const names = () => ['t', 'row', 'other'].filter((id) => named(id) !== '');
+  p.open = true; await calm(p);
+  under('t', 'no anchor'); eq(names(), ['t'], 'no anchor: the trigger is named');
+  p.anchor = 'row'; await calm(p); under('row', 'set while open'); eq([names(), p.getAttribute('anchor')], [['row'], 'row'], 'the trigger\'s name went');
+  p.setAttribute('anchor', 'other'); await calm(p); under('other', 'changed'); eq(names(), ['other'], 'the row\'s name went');
+  p.for = 'none'; await calm(p); under('other', 'a trigger that is gone leaves the anchor'); eq(names(), ['other'], 'still the anchor');
+  p.for = 't'; await calm(p);
+  $('t').style.width = '300px'; $('t').style.right = 'auto';
+  p.anchor = 'row'; await calm(p); eq([p.matches(':state(anchored)'), r(p).width < 300], [true, true], 'against the row: narrower than the trigger');
+  p.anchor = 'nobody'; await calm(p); under('t', 'an unknown id'); eq([names(), p.matches(':state(anchored)'), r(p).width >= 300], [['t'], false, true], 'the trigger again, and at least as wide as it');
+  p.anchor = 'txt'; await calm(p); under('t', 'an id inside it'); eq([names(), named('txt')], [['t'], ''], 'the trigger again');
+  p.anchor = 'row'; await calm(p);
+  p.removeAttribute('anchor'); await calm(p); under('t', 'removed');
+  p.anchor = 'row'; await calm(p); p.remove(); await wait(0);
+  eq([names(), p.style.getPropertyValue('position-anchor')], [[], ''], 'gone from the page: no name is left');
+});
+
+await test('ui-popover anchor: its room is read against the anchor: with none below or above it, it is capped on the roomier side of the anchor, though the trigger has room under it', async () => {
+  const h = document.documentElement.clientHeight;
+  // The row leaves 150px above and 90px below; the trigger at its top has the row's height besides.
+  await mount(row('anchor="row"', `top:150px;left:60px;width:420px;height:${h - 240}px`));
+  const p = $('p'), gap = token(document.querySelector('.scope'), 'var(--control-margin)');
+  $('txt').style.height = '200px';
+  p.open = true; await calm(p);
+  eq([p.matches(':state(capped)'), p.matches(':state(capped-above)')], [true, true], 'capped, above: the larger room');
+  near(r(p).bottom, r($('row')).top - gap, 'one margin over the row');
+  p.anchor = ''; await calm(p);
+  eq(p.matches(':state(capped)'), false, 'against the trigger: it fits below');
+  near(r(p).top, r($('t')).bottom + gap, 'under the trigger');
+});
+
+await test('ui-popover anchor: right to left it is placed at the mirror of left to right, against the anchor', async () => {
+  await mirrored('ui-popover anchor', (dir, at) => `<div dir="${dir}" class="scope" style="font-size:14px"><div id="row" style="position:fixed;${at}width:200px;height:40px;display:flex;justify-content:flex-end"><ui-button id="t">Edit</ui-button></div><ui-popover id="p" for="t" anchor="row" aria-label="Edit"><p style="margin:0;width:260px">Item</p></ui-popover></div>`, async () => { $('p').open = true; await calm($('p')); return $('p'); });
+  // The row's start edge, not the trigger's at its other end.
+  for (const [dir, edge] of [['ltr', 'left'], ['rtl', 'right']]) {
+    await mount(`<div dir="${dir}" class="scope" style="font-size:14px"><div id="row" style="position:fixed;top:100px;left:300px;width:400px;height:40px;display:flex;justify-content:flex-end"><ui-button id="t">Edit</ui-button></div><ui-popover id="p" for="t" anchor="row" aria-label="Edit"><p style="margin:0">Item</p></ui-popover></div>`);
+    $('p').open = true; await calm($('p'));
+    near(r($('p'))[edge], r($('row'))[edge], `${dir}: the row's ${edge} edge`);
+  }
+});

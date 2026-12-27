@@ -169,3 +169,17 @@ await test('ui-toolbar: the arrows follow the bar, not a holder with its own dir
   const [a, c] = [k(narrow, 'one'), k(narrow, 'three')].map((e) => e.getBoundingClientRect());
   eq([c.top > a.bottom, narrow.firstElementChild.getBoundingClientRect().width <= narrow.getBoundingClientRect().width], [true, true], 'the row wraps inside its box');
 });
+
+await test('ui-toolbar: a bar removed for good leaves no tabindex behind: its controls, used elsewhere, have their own stops', async () => {
+  const root = await mount(`<div>${bar(`${btn('a')}${btn('m')}<button data-k="nat">Native</button>`)}</div>`), el = root.firstElementChild, all = [...el.children];
+  el.remove(); await wait(20);
+  root.append(...all); await wait(0);
+  eq([stops(root), k(root, 'nat').hasAttribute('tabindex')], [['a', 'm', 'nat'], false], 'each its own');
+});
+
+await test('ui-toggle-group: a button moved out of a group that stands alone gets its own Tab stop back', async () => {
+  const root = await mount(`<div>${TOGGLES}</div>`), i = k(root, 'i');
+  eq(stops(root), ['b'], 'one stop');
+  root.append(i); await root.querySelector('ui-toggle-group').settled; await wait(0);
+  eq(stops(root), ['b', 'i'], 'two after the move');
+});

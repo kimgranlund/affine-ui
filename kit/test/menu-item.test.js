@@ -2,6 +2,7 @@
 // ./beforechange/menu-item.js; these measure the row and prove the roles, the checked states and a refused change from the keys.
 import '../components/menu/menu.define.js';
 import '../components/menu-item/menu-item.define.js';
+import { MINUS } from '../components/icon/marks.js';
 import { eq, test, mount, press, task, near, token } from './harness.js';
 
 const $ = (id) => document.getElementById(id);
@@ -122,4 +123,22 @@ await test('ui-menu-item: a radio item draws its dot in CSS, half the glyph, onl
   const dot = (id) => getComputedStyle(part($(id), 'mark'), '::before');
   near(parseFloat(dot('md').width), token(w, '--control-icon-md') / 2, 'the dot is half the md glyph');
   eq([dot('md').visibility, dot('s').visibility, getComputedStyle(part($('md'), 'mark').querySelector('svg')).display], ['visible', 'hidden', 'none'], 'shown on the checked radio item, not on the others; no svg');
+});
+
+await test('ui-menu-item: indeterminate on a checkbox item is the dash in the tick\'s place and aria-checked mixed, checked or not; a plain and a radio item ignore it, and a radio item\'s press leaves it', async () => {
+  const w = await mount(`<div class="scope" style="font-size:14px"><ui-button id="t">Format</ui-button><ui-menu id="m" for="t"><ui-menu-item id="off" type="checkbox" indeterminate>Bold</ui-menu-item><ui-menu-item id="on" type="checkbox" checked indeterminate>Wide</ui-menu-item>`
+    + '<ui-menu-item id="tick" type="checkbox" checked>Italic</ui-menu-item><ui-menu-item id="item" indeterminate>Copy</ui-menu-item><ui-menu-item id="radio" type="radio" indeterminate>Small</ui-menu-item></ui-menu></div>');
+  $('m').open = true;
+  await settle(w);
+  const glyph = (id) => part($(id), 'mark').querySelector('path'), seen = (id) => getComputedStyle(part($(id), 'mark').firstElementChild).visibility;
+  const read = (id) => [$(id).internals.ariaChecked, $(id).matches(':state(indeterminate)'), $(id).matches(':state(checked)'), seen(id), glyph(id).getAttribute('d') === MINUS];
+  eq([read('off'), read('on'), read('tick')], [['mixed', true, false, 'visible', true], ['mixed', true, true, 'visible', true], ['true', false, true, 'visible', false]], 'mixed, unchecked and checked: the dash; the checked one, its tick');
+  eq([read('item').slice(0, 3), getComputedStyle(part($('item'), 'mark')).display], [[null, false, false], 'none'], 'a plain item: nothing');
+  eq([$('radio').internals.ariaChecked, $('radio').matches(':state(indeterminate)'), getComputedStyle(part($('radio'), 'mark'), '::before').visibility], ['false', false, 'hidden'], 'a radio item: unchecked, no mark');
+  const box = r(part($('off'), 'mark').firstElementChild), tick = r(part($('tick'), 'mark').firstElementChild);
+  eq([box.left, box.width, box.height], [tick.left, tick.width, tick.height], 'the dash is drawn in the tick\'s box');
+  $('radio').click(); await settle(w);
+  eq([$('radio').checked, $('radio').indeterminate], [true, true], 'a radio item pressed is checked, and its own indeterminate is left as the page wrote it');
+  $('off').indeterminate = false; await settle(w);
+  eq([$('off').internals.ariaChecked, seen('off')], ['false', 'hidden'], 'written off: unchecked, no mark');
 });

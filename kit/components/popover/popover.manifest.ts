@@ -13,7 +13,8 @@ export default defineComponent({
   use: "Content and controls a person opens from a button and works with in place, without leaving the page: share options, a small filter form, details of a row.",
   status: "experimental",
   props: [
-    { name: "for", type: "string", default: "", required: true, note: "The id of its trigger, in the same document. The popover is anchored to it, and a click on it opens and closes the popover.", purpose: "id" },
+    { name: "for", type: "string", default: "", required: true, note: "The id of its trigger, in the same document. The popover is anchored to it, unless `anchor` names another element, and a click on it opens and closes the popover.", purpose: "id" },
+    { name: "anchor", type: "string", default: "", note: "The id of the element it is placed against, when that is not its trigger: the table row an Edit button sits in, the field a small button opens a panel for. The trigger still opens it, says whether it is open and gets the focus back. Empty, or an id that names nothing, is the trigger.", purpose: "id" },
     { name: "open", type: "boolean", default: false, attribute: false, note: "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange; it also follows the browser's own dismissals.", purpose: "state" },
     { name: "side", type: "enum", default: "below", values: ["below", "above", "start", "end"], note: "Where it opens beside the trigger; it flips to the other side when it does not fit.", purpose: "config",
       valueNotes: {
@@ -24,10 +25,10 @@ export default defineComponent({
       } },
   ],
   children: [
-    { part: "", by: "author", what: "Its content: text, a heading (name it with aria-labelledby) and controls. The first focusable element inside takes focus when it opens." },
+    { part: "", by: "author", what: "Its content: text, a heading (name it with aria-labelledby) and controls. When it opens, focus goes to the first element inside marked autofocus, else to the first focusable one." },
   ],
   effects: [
-    { on: "*", does: "Shows what is inside in the top layer, beside the trigger, while open; the first focusable element takes focus when it opens" },
+    { on: "*", does: "Shows what is inside in the top layer, beside the trigger, while open; the element marked autofocus, else the first focusable one, takes focus when it opens" },
   ],
   events: [
     { name: "beforetoggle", when: "The platform's: before it opens or closes, from any cause. Cancel the opening one to keep it closed; `open` then stays false." },
@@ -35,6 +36,7 @@ export default defineComponent({
   ],
   states: [
     { name: "open", means: "It is showing beside its trigger.", reach: "a click on the trigger (Enter or Space on it), or the open property; closed by a click on the trigger, Escape, a press outside, focus leaving it, another auto popover opening, the open property or close()", drive: { keys: ["Enter"] } },
+    { name: "anchored", means: "It is placed against the element `anchor` names, not its trigger, so its width is its content's alone.", reach: "an anchor attribute or property that names an element in the same root, outside the popover" },
     { name: "capped", means: "It fits neither below nor above its trigger, so it takes the side with more room, one gap off its trigger, capped to the viewport's edge there, scrolling inside; never over its trigger (L-516). Read at the open, and again while it is open when the content, the trigger or the window changes size or the page scrolls (D239). Not with side start or end.", reach: "open where it is taller than the room both below and above its trigger" },
     { name: "capped-above", means: "With capped: the room above its trigger is the larger, so it stands above it.", reach: "capped, with its trigger nearer the viewport's bottom" },
     { name: "capped-flush", means: "With capped, under dir=\"rtl\": flush with the viewport's left edge, as its fallbacks put it.", reach: "capped under dir=\"rtl\", with its trigger nearer the left edge than its width" },
@@ -64,6 +66,7 @@ export default defineComponent({
     name: "aria-label on the element, or aria-labelledby naming a heading inside it.",
     keys: [
       "Enter or Space on the trigger opens it and moves focus to the first focusable element inside",
+      "An element inside marked autofocus takes the focus in place of the first one",
       "Escape closes it and returns focus to the trigger",
       "Tab moves through it; focus leaving it closes it",
     ],
@@ -76,6 +79,8 @@ export default defineComponent({
         expect: { focus: "#share-copy", attrs: { "#share": { "aria-expanded": "true" } }, states: { "ui-popover:state(open)": true } } },
       { says: "Enter or Space on the trigger opens it and moves focus to the first focusable element inside", markup: "<div><ui-button id=\"share\">Share</ui-button><ui-popover for=\"share\" aria-label=\"Share\"><ui-button id=\"share-copy\">Copy link</ui-button></ui-popover><ui-button id=\"after\">Next</ui-button></div>", start: "tab", keys: ["Space"],
         expect: { focus: "#share-copy", attrs: { "#share": { "aria-expanded": "true" } }, states: { "ui-popover:state(open)": true } } },
+      { says: "An element inside marked autofocus takes the focus in place of the first one", markup: "<div><ui-button id=\"filter\">Filter</ui-button><ui-popover for=\"filter\" aria-label=\"Filter\"><ui-button id=\"filter-close\">Close</ui-button><ui-input id=\"filter-text\" aria-label=\"Find\" autofocus></ui-input></ui-popover><ui-button id=\"after\">Next</ui-button></div>", start: "tab", keys: ["Enter"],
+        expect: { focus: "#filter-text > [data-part=text]", attrs: { "#filter": { "aria-expanded": "true" } }, states: { "ui-popover:state(open)": true } } },
       { says: "Escape closes it and returns focus to the trigger", markup: "<div><ui-button id=\"share\">Share</ui-button><ui-popover for=\"share\" aria-label=\"Share\"><ui-button id=\"share-copy\">Copy link</ui-button></ui-popover><ui-button id=\"after\">Next</ui-button></div>", start: "tab", before: ["Enter"], keys: ["Escape"],
         expect: { focus: "#share", attrs: { "#share": { "aria-expanded": "false" } }, states: { "ui-popover:state(open)": false } } },
       { says: "Tab moves through it; focus leaving it closes it", markup: "<div><ui-button id=\"share\">Share</ui-button><ui-popover for=\"share\" aria-label=\"Share\"><ui-button id=\"share-copy\">Copy link</ui-button></ui-popover><ui-button id=\"after\">Next</ui-button></div>", start: "tab", before: ["Enter"], keys: ["Tab"],
@@ -85,6 +90,7 @@ export default defineComponent({
   example: "<ui-button id=\"share\">Share</ui-button><ui-popover for=\"share\" aria-label=\"Share\"><p>Anyone with the link can view.</p><ui-button id=\"share-copy\">Copy link</ui-button></ui-popover>",
   examples: [
     { title: "Above its trigger, named by a heading inside", markup: "<ui-button id=\"reply\">Reply</ui-button><ui-popover for=\"reply\" side=\"above\" aria-labelledby=\"reply-title\"><strong id=\"reply-title\">Quick reply</strong><ui-input name=\"reply\" aria-label=\"Message\"></ui-input></ui-popover>" },
+    { title: "Placed against the whole row its button sits in, starting in the search box", markup: "<div id=\"order-12\">Order 12 <ui-button id=\"order-12-edit\">Edit</ui-button></div><ui-popover for=\"order-12-edit\" anchor=\"order-12\" aria-label=\"Edit order 12\"><ui-button id=\"order-12-close\">Close</ui-button><ui-input name=\"item\" aria-label=\"Item\" autofocus></ui-input></ui-popover>" },
   ],
   rules: [
     { id: "needs-name", text: "A popover is a dialog and needs a name: give it aria-label, or aria-labelledby naming a heading inside it." },
@@ -94,11 +100,12 @@ export default defineComponent({
     { title: "A popover with no trigger", markup: "<ui-popover aria-label=\"Share\"><p>Anyone with the link can view.</p></ui-popover>", breaks: "missing-prop", fix: "<ui-button id=\"share\">Share</ui-button><ui-popover for=\"share\" aria-label=\"Share\"><p>Anyone with the link can view.</p></ui-popover>" },
   ],
   behaviour: [
-    "The element is the popup: it sets popover=\"auto\" on itself and is anchored to its trigger by CSS anchor positioning (kit/core/popup.js); no script places or follows it. Under an open modal dialog it must sit inside the dialog, or it is inert.",
+    "The element is the popup: it sets popover=\"auto\" on itself and is anchored to its trigger, or to the element `anchor` names, by CSS anchor positioning (kit/core/popup.js); no script places or follows it. Under an open modal dialog it must sit inside the dialog, or it is inert.",
     "A click on the trigger toggles it; a native button or a ui-button clicks on Enter and Space. A press on the trigger while it is open closes it and does not open it again. A trigger that is disabled (its disabled property, or aria-disabled=\"true\") opens nothing.",
-    "On open, focus goes to the first focusable element inside; with none it stays where it was. Escape, a press outside, focus leaving it, its trigger and the dismiss layers opened from inside it (kit/core/dismiss.js), another auto popover opening, `open = false` and close() close it. When it closes with focus inside it, focus returns to the trigger, unless focus has already moved to an element outside (a Tab out, a press on another field).",
+    "On open, focus goes to the first element inside marked autofocus that is drawn, enabled, not inert and in no closed popup of its own (a kit control's too: a ui-input's text), else to the first focusable element inside; with none it stays where it was. Escape, a press outside, focus leaving it, its trigger and the dismiss layers opened from inside it (kit/core/dismiss.js), another auto popover opening, `open = false` and close() close it. When it closes with focus inside it, focus returns to the trigger, unless focus has already moved to an element outside (a Tab out, a press on another field).",
     "Escape closes the topmost dismiss layer only: with a ui-select's list open inside the popover, the first Escape closes the list and the next the popover; inside an open modal dialog, Escape closes the popover and the dialog stays open, and the next Escape closes the dialog.",
     "It opens one --control-margin below the trigger, its start edge at the trigger's. It flips above when it does not fit below and does fit above; when it fits neither it takes the side with more room, one gap off its trigger, capped to the viewport's edge, and scrolls inside (:state(capped); never over its trigger, D236). Start and end flip to the other side; near the right edge it slides left to stay in the viewport. Below or above, it is at least as wide as its trigger; otherwise its width is its content's, measured at the open, rounded up to whole steps of the control height, at most --popup-cap (12 steps) and the viewport less two page margins, wrapping past it (D59). It is as tall as its content, at most the viewport less two page margins, scrolling past it. It has the over-2 ground (the dialog level's), an edge border, the surface radius and padding, and no shadow under Flat.",
+    "anchor moves the place alone: the side, the flips, the room (:state(capped)) and, under rtl, the mirror are read against that element in place of the trigger, and the width is the content's steps alone, not at least the element's, so that a popover on a whole row is not as wide as the row. A press on the anchor that is not on the trigger is a press outside and closes it; a press on the trigger, inside the anchor or not, toggles it. The anchor is found when the trigger is: when `anchor` or `for` is set, changed or removed, also while it is open, at connection, and once more when the document finishes parsing. An anchor added, replaced or given its id later by script is not found until `anchor` changes: writing the id it already holds is no change, so empty it, then set it. Until then, and with an id inside the popover itself, the trigger is the place. An anchor that was found and then removed, or that has no box, leaves the popover unplaced, not at the trigger.",
     "The trigger is found by id when `for` changes, at connection, and once more when the document finishes parsing. A trigger whose id changes later is not followed, and a trigger added or replaced by script after the popover connected is not found; set `for` again.",
     "Under dir=\"rtl\" every side is mirrored (from the trigger's right edge, flush with the viewport's left edge where it would run past it, flipped as in ltr), placed by one anchor() inset per axis (core/popup.js); a `direction` set by CSS alone, with no dir attribute, is not seen. Known limits: touch and pen presses were not driven.",
   ],

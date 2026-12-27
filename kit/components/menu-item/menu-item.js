@@ -4,6 +4,10 @@
  * <ui-menu-item type="checkbox" checked>Show grid</ui-menu-item>, <ui-menu-item type="radio" value="s">Small</ui-menu-item>
  * <ui-menu-item>Share<ui-menu><ui-menu-item>Email</ui-menu-item></ui-menu></ui-menu-item>   an item that holds a submenu
  *
+ * `indeterminate`, on a checkbox item alone: some of what it stands for is on (Bold over a partly bold selection). As ui-checkbox's: a dash in place of the
+ * tick and aria-checked="mixed" whatever `checked` is, :state(indeterminate); a press or an action that changes `checked` ends it, and setChecked to the
+ * value `checked` has ends it alone, firing nothing. A refusal leaves both. A plain or a radio item ignores it.
+ *
  * `type` gives the role: item → menuitem, checkbox → menuitemcheckbox, radio → menuitemradio (with aria-checked through the
  * internals). It creates a mark part at the start (a tick for a checked checkbox, a dot drawn in CSS for a checked radio, hidden on a plain
  * item) and, while it holds a ui-menu child, a chevron part at the end, pointing to the end (left under rtl), or, while its submenu is open on its start side
@@ -21,14 +25,14 @@
  * no listener of the page and not its menu, so the menu stays open.
  * A property write and a form reset fire nothing (it is not a form control).
  * `:state(active)` while it holds focus (its menu moves focus by the arrow keys, typeahead and the pointer), `:state(checked)` on a
- * checked checkbox or radio item, `:state(expanded)` while its submenu is open, `:state(disabled)`, `:state(icon-start)` while it holds a ui-icon
+ * checked checkbox or radio item, `:state(indeterminate)` on a mixed checkbox item, `:state(expanded)` while its submenu is open, `:state(disabled)`, `:state(icon-start)` while it holds a ui-icon
  * and `:state(submenu)` while it holds a submenu (its ends' cells, D85).
  * Its name is its text. An item that holds a submenu is named by its own text without the submenu's (internals.ariaLabel), unless the
  * author wrote aria-label or aria-labelledby.
  */
 import { UIElement } from '../../core/element.js';
 import { followRoom } from '../../core/popup.js';
-import { CHECK, CARET_RIGHT } from '../icon/marks.js';
+import { CHECK, MINUS, CARET_RIGHT } from '../icon/marks.js';
 
 /** The caret mirrored on its 256 grid: the chevron of an item whose open submenu the room moved to its start side. */
 const MIRROR = 'matrix(-1 0 0 1 256 0)';
@@ -39,11 +43,12 @@ export class UIMenuItem extends UIElement {
   static props = {
     type: { type: String, values: ['item', 'checkbox', 'radio'], default: 'item' },
     checked: Boolean,
+    indeterminate: Boolean,
     value: String,
     disabled: Boolean,
   };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
-  static agent = Object.freeze({ component: 'menu-item', key: 'checked', state: Object.freeze(['type', 'disabled']), actions: Object.freeze(['setChecked', 'press']) });
+  static agent = Object.freeze({ component: 'menu-item', key: 'checked', state: Object.freeze(['type', 'indeterminate', 'disabled']), actions: Object.freeze(['setChecked', 'press']) });
   static parts = {
     mark: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } },
     chevron: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } },
@@ -53,6 +58,9 @@ export class UIMenuItem extends UIElement {
   get submenu() { return /** @type {HTMLElement | null} */ (this.querySelector(':scope > ui-menu')); }
   /** Whether it is a checkbox or a radio item. */
   get checkable() { const t = this.type; return t === 'checkbox' || t === 'radio'; }
+
+  /** Whether it is mixed: a checkbox item that is indeterminate. */
+  get #mixed() { return this.type === 'checkbox' && this.indeterminate; }
 
   /** Its own text: the text of everything but the parts and the submenu. */
   get label() {
@@ -69,11 +77,15 @@ export class UIMenuItem extends UIElement {
     return this.proposeChange('checked', next, { ...how, write: (value) => {
       if (this.type === 'radio' && value) for (const sib of this.parentElement?.children ?? []) if (sib !== this && sib.localName === 'ui-menu-item' && /** @type {any} */ (sib).type === 'radio') /** @type {any} */ (sib).checked = false;
       this.checked = value;
+      if (this.#mixed) this.indeterminate = false; // in the same step, so a listener reads both as they now are
     } });
   }
 
   /** An action: checks or unchecks a checkbox item, checks a radio item. @param {boolean} checked @returns {boolean} True if it changed. */
-  setChecked(checked) { return this.#propose(!!checked, { reason: 'imperative' }); }
+  setChecked(checked) {
+    if (this.#mixed && !this.disabled && !this.submenu && this.checked === !!checked) { this.indeterminate = false; return true; }
+    return this.#propose(!!checked, { reason: 'imperative' });
+  }
 
   /** What the last click of an enabled item came to: false when a checkbox or radio item's click changed nothing. */
   #pressed = true;
@@ -92,13 +104,14 @@ export class UIMenuItem extends UIElement {
     this.effect(() => {
       const type = this.type, checkable = type !== 'item';
       this.internals.role = ROLES[/** @type {'item'} */ (type)] ?? 'menuitem';
-      this.internals.ariaChecked = checkable ? String(!!this.checked) : null;
+      this.internals.ariaChecked = this.#mixed ? 'mixed' : checkable ? String(!!this.checked) : null;
       this.internals.ariaDisabled = this.disabled ? 'true' : null;
       this.state('checked', checkable && this.checked);
+      this.state('indeterminate', this.#mixed);
       this.state('disabled', this.disabled);
-      // The tick; a radio item draws its dot in CSS (menu-item.css), sized by --menu-item-dot-size, as ui-radio does.
-      const path = mark.querySelector('path');
-      if (path && path.getAttribute('d') !== CHECK) path.setAttribute('d', CHECK);
+      // The tick, or the dash while mixed; a radio item draws its dot in CSS (menu-item.css), sized by --menu-item-dot-size, as ui-radio does.
+      const path = mark.querySelector('path'), glyph = this.#mixed ? MINUS : CHECK;
+      if (path && path.getAttribute('d') !== glyph) path.setAttribute('d', glyph);
     });
     // The chevron and the name follow a submenu added or removed, and the item's own text.
     const follow = () => {

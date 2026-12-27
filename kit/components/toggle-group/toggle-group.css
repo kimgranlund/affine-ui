@@ -1,4 +1,4 @@
-/* <ui-toggle-group>: the author's ui-button elements in a row, one row gap apart; each draws its own pressed look (button.css, aria-pressed).
+/* <ui-toggle-group>: the author's ui-button elements in a row, or a column as wide as its widest (orientation vertical), one row gap apart; each draws its own pressed look (button.css, aria-pressed).
    Source of this component's look. Contract: toggle-group.manifest.ts. A page links this file, after button.css; see kit/CONTEXT.md. */
 @layer kit {
   /* tokens */
@@ -6,5 +6,6 @@
     --_toggle-group-gap: var(--toggle-group-gap, var(--control-row-gap, 0.875em));
   }
   ui-toggle-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_toggle-group-gap); min-width: 0; }
+  ui-toggle-group[orientation="vertical"] { flex-flow: column nowrap; align-items: stretch; width: fit-content; }
   ui-toggle-group[hidden] { display: none !important; }
 }

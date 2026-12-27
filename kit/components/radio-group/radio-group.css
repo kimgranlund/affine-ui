@@ -1,11 +1,13 @@
-/* <ui-radio-group>: its radios in a column, one field gap apart.
+/* <ui-radio-group>: its radios in a column, one field gap apart, or in a row that wraps, one row gap apart (orientation horizontal).
    Source of this component's look. Contract: radio-group.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md. */
 
 @layer kit {
   /* tokens */
   ui-radio-group {
     --_radio-group-gap: var(--radio-group-gap, var(--levels-field-gap, 0.4375em));
+    --_radio-group-horizontal-gap: var(--radio-group-horizontal-gap, var(--control-row-gap, 0.875em));
   }
   ui-radio-group { display: flex; flex-direction: column; gap: var(--_radio-group-gap); }
+  ui-radio-group[orientation="horizontal"] { flex-flow: row wrap; gap: var(--_radio-group-horizontal-gap); }
   ui-radio-group[hidden] { display: none !important; }
 }

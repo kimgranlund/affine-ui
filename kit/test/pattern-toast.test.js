@@ -335,3 +335,20 @@ await test('pattern-toast: the dismiss label is the option, else the phrase dism
   for (const t of toasts()) part(t, 'dismiss').click();
   await Promise.all([a, b, c]);
 });
+
+await test('pattern-toast: actionHint is announced after the message as a sentence of its own and drawn nowhere; without it the message alone is announced; one that is no text is refused', async () => {
+  await mount(page());
+  const said = async (content, options, want) => {
+    const how = toast(content, options), t = toasts().at(-1);
+    await until(() => live('polite') === want, 1000);
+    eq([live('polite'), t.textContent.includes('Trash')], [want, false], `${content}: announced, not drawn`);
+    part(t, 'dismiss').click();
+    eq(await how, 'dismiss', 'it ends as any toast');
+  };
+  await said('Draft deleted', { action: 'Undo' }, 'Draft deleted');
+  await said('Draft deleted', { action: 'Undo', actionHint: 'Undo in Trash' }, 'Draft deleted. Undo in Trash');
+  await said('Draft deleted.', { action: 'Undo', actionHint: ' Undo in Trash ' }, 'Draft deleted. Undo in Trash');
+  await said('Delete “Draft?”', { actionHint: 'Undo in Trash' }, 'Delete “Draft?” Undo in Trash');
+  for (const actionHint of ['', '  ', 3]) eq(await toast('Draft deleted', { action: 'Undo', actionHint: /** @type {any} */ (actionHint) }).catch((e) => e.constructor.name), 'TypeError', `actionHint ${JSON.stringify(actionHint)}`);
+  eq(toasts().length, 0, 'a refused one adds no toast');
+});

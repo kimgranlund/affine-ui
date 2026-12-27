@@ -4,7 +4,7 @@
  *   <div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy">Privacy</ui-tab></div>
  *   <ui-tab-panel value="general">…</ui-tab-panel><ui-tab-panel value="privacy">…</ui-tab-panel>
  * </ui-tabs>
- * A sibling of the disclosure views (docs/loops/parity/plan.md, F3): the APG Tabs pattern with automatic activation. The tabs
+ * A sibling of the disclosure views (docs/loops/parity/plan.md, F3): the APG Tabs pattern, with automatic or manual activation. The tabs
  * element holds the value and provides the selected tab and the shown panel (TabsContext); each ui-tab and ui-tab-panel
  * consumes them. Neither imports the other's class.
  *
@@ -27,12 +27,14 @@
  * `direction: rtl`) move to the previous and next enabled drawn tab, wrapping; Home and End to the first and last. A move
  * selects the tab it lands on (automatic activation); a refused move leaves focus on that tab and the selection, its panel and
  * the tab stop where they were. Tab from the selected tab goes to its panel (ui-tab-panel is a tab stop).
+ * `activation="manual"`: a move only moves the focus, and proposes nothing; Enter, Space or a click selects the tab. While focus is on a tab that tab
+ * is the tab stop, so Tab goes on to the panel and not to the selected tab again; once focus has left, the stop is the selected tab, where Tab comes back in.
  * Every way the selected tab changes scrolls it into view inside the list, by the least that shows it and the list's scroll padding (room for the
  * focus ring, tabs.css); this never scrolls the
  * page (a key move's focus() is the browser's own, which may).
  * A pointer press on a tab focuses it without scrolling, and the click selects it.
  * The value changes only through the change path (UIElement.proposeChange, ../../core/element.js), key `value`:
- *   an arrow key, Home or End      beforechange with reason `list-navigation` and the key's event, then input and change;
+ *   an arrow key, Home or End      (activation automatic) beforechange with reason `list-navigation` and the key's event, then input and change;
  *   a click on a tab, or Enter or Space on one (ui-tab mounts `press`)   reason `item-press` and the event;
  *   select(value), setValue(value or label)   the actions a script or an agent calls: reason `imperative`, no event.
  * An action returns true if the value changed, false if disabled, unmatched, unchanged or refused. A property write fires nothing;
@@ -70,7 +72,7 @@ const disabledOf = (el) => el.hasAttribute('disabled');
 const labelOf = (tab) => (tab.textContent ?? '').trim();
 
 export class UITabs extends UIElement {
-  static props = { value: String, disabled: Boolean };
+  static props = { value: String, disabled: Boolean, activation: { type: String, values: ['automatic', 'manual'], default: 'automatic' } };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
   static agent = Object.freeze({ component: 'tabs', key: 'value', state: Object.freeze(['disabled']), actions: Object.freeze(['setValue', 'select']), items: 'items' });
 
@@ -207,13 +209,19 @@ export class UITabs extends UIElement {
     // Every way the selected tab changes shows it inside the list.
     this.effect(() => { const s = selected.value; const list = this.list; if (s && list) reveal(s, { box: list, axis: 'x', clear: 'scroll-padding' }); });
 
+    // Manual activation: the tab that holds focus, while one does.
+    const held = signal(/** @type {HTMLElement | null} */ (null));
+    this.listen(this, 'focusin', (/** @type {FocusEvent} */ event) => { const t = /** @type {HTMLElement} */ (event.target); held.value = this.#all().includes(t) ? t : null; });
+    this.listen(this, 'focusout', () => { held.value = null; });
+    const stop = () => { const t = this.activation === 'manual' ? held.value : null; return t && this.#drawn().includes(t) && !this.#off(t) ? t : selected.value; };
+
     this.use(roving, {
       items: () => this.#drawn(),
       orientation: 'horizontal', wrap: true, page: 0,
       disabled: (/** @type {HTMLElement} */ t) => this.#off(t),
-      active: { get: () => selected.value },
+      active: { get: stop },
       onMove: (/** @type {HTMLElement} */ t, /** @type {KeyboardEvent} */ event) => {
-        this.proposeChange('value', valueOf(t), { reason: 'list-navigation', event });
+        if (this.activation === 'automatic') this.proposeChange('value', valueOf(t), { reason: 'list-navigation', event });
       },
     });
 

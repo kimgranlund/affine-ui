@@ -18,6 +18,7 @@
  * An action returns true if the value changed, false if disabled, unmatched, unchanged or refused. A radio that is
  * disabled is never matched. items() lists the radios: [{ value, label, disabled }].
  * A property write, a form reset and a restore fire nothing.
+ * `orientation="horizontal"` sets the radios in a row that wraps (radio-group.css) and says so (aria-orientation); the four arrows work the same in both.
  */
 import { UIFormElement } from '../../core/form.js';
 import { createContext } from '../../core/context.js';
@@ -33,8 +34,8 @@ export class UIRadioGroup extends UIFormElement {
   static role = 'radiogroup';
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
   static agent = Object.freeze({ component: 'radio-group', key: 'value', state: Object.freeze(['required']), actions: Object.freeze(['setValue', 'select']), items: 'items' });
-  /** The size of its radios' marks: a stylesheet rule in radio.css reads the attribute; no script passes it on. */
-  static props = { size: { type: String, values: ['sm', 'md', 'lg'], default: 'md' } };
+  /** `size`, of its radios' marks: a stylesheet rule in radio.css reads the attribute; no script passes it on. */
+  static props = { size: { type: String, values: ['sm', 'md', 'lg'], default: 'md' }, orientation: { type: String, values: ['vertical', 'horizontal'], default: 'vertical' } };
   /** The arrow key whose click on the next radio is being dispatched: that click is list navigation, not a press. @type {KeyboardEvent | null} */
   #navigating = null;
 
@@ -67,6 +68,7 @@ export class UIRadioGroup extends UIFormElement {
   }
 
   connected() {
+    this.effect(() => { this.internals.ariaOrientation = this.orientation === 'horizontal' ? 'horizontal' : null; });
     this.provide(RadioContext, {
       value: this.prop('value'),
       disabled: this.computed(() => this.isDisabled),

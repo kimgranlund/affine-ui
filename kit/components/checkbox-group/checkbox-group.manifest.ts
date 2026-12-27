@@ -12,7 +12,7 @@ export default defineComponent({
   css: "checkbox-group.css",
   kinds: ["group", "form-control"],
   summary: "Holds the checked values of the ui-checkbox elements inside it as one list, and submits one entry per value under its name.",
-  use: "Several choices among seven or fewer, all visible at once, held as one answer of the form: the checked boxes sit in a column inside it, with an optional least and most. A2UI's ChoicePicker with several choices shown as check boxes.",
+  use: "Several choices among seven or fewer, all visible at once, held as one answer of the form: the checked boxes sit in a column inside it, or in a row when each label is one word, with an optional least and most. A2UI's ChoicePicker with several choices shown as check boxes.",
   avoid: [
     { when: "Short, and more than seven to draw every box at once", instead: "ui-listbox multiple", why: "Every box is drawn at once, in a column; a listbox with multiple stays on the page and scrolls inside its own room." },
     { when: "Too long to scan, so the person types to find them", instead: "ui-combobox multiple", why: "A combobox with multiple filters by what is typed and shows the chosen ones as chips; a checkbox group draws every option." },
@@ -26,6 +26,10 @@ export default defineComponent({
     { name: "required", type: "boolean", default: false, note: "At least one box must be checked: with none the group is invalid (valueMissing).", purpose: "state" },
     { name: "min", type: "number", default: 0, note: "The fewest boxes that may be checked: fewer makes the group invalid (rangeUnderflow); a box can still be unchecked below it. 0 is no least. A2UI's minAllowedSelections.", purpose: "config" },
     { name: "max", type: "number", default: 0, note: "The most boxes that may be checked: a press that would check one more does nothing (no event), and a list written by property above it is invalid (rangeOverflow). 0 is no most. A2UI's maxAllowedSelections.", purpose: "config" },
+    { name: "orientation", type: "enum", default: "vertical", values: ["vertical", "horizontal"], note: "Which way the boxes run. The layout alone: the keys are the same, and role group takes no aria-orientation.", purpose: "config", valueNotes: {
+      vertical: "A column, one field gap apart: the usual one, easy to scan, whatever the length of the labels.",
+      horizontal: "A row, one row gap apart, that wraps: a few options with a word each, such as the days of a week.",
+    } },
   ],
   children: [
     { part: "", by: "author", what: "ui-checkbox elements, at any depth, each with a value and its label and no name of its own.", accepts: ["form-control", "group"], count: "many" },
@@ -51,10 +55,11 @@ export default defineComponent({
     { key: "chooseAtLeast", default: "Please choose at least {min}.", params: ["min"] },
     { key: "chooseAtMost", default: "Please choose at most {max}.", params: ["max"] },
   ],
-  tokens: ["--control-disabled-opacity", "--levels-field-gap"],
+  tokens: ["--control-disabled-opacity", "--control-row-gap", "--levels-field-gap"],
   colors: [],
   properties: [
-    { name: "--checkbox-group-gap", default: "var(--levels-field-gap, 0.4375em)", note: "The space between the boxes." },
+    { name: "--checkbox-group-gap", default: "var(--levels-field-gap, 0.4375em)", note: "The space between the boxes in a column." },
+    { name: "--checkbox-group-horizontal-gap", default: "var(--control-row-gap, 0.875em)", note: "With orientation horizontal: the space between the boxes, and between the lines when they wrap; the gap between controls side by side." },
     { name: "--checkbox-group-disabled-opacity", default: "var(--control-disabled-opacity, 0.45)", note: "The opacity of the boxes while the group is disabled." },
   ],
   a11y: { role: "group (on the element)", name: "aria-label on the element, or a ui-field around it.", keys: ["Space toggles the focused box"] },
@@ -62,6 +67,7 @@ export default defineComponent({
   examples: [
     { title: "At least one and at most two, named by a ui-field", markup: `<ui-field label="Herbs"><ui-checkbox-group name="herbs" value="basil" min="1" max="2">${boxes}</ui-checkbox-group></ui-field>` },
     { title: "Required, with a disabled box", markup: `<ui-checkbox-group name="herbs" required aria-label="Herbs"><ui-checkbox value="basil">Basil</ui-checkbox><ui-checkbox value="dill" disabled>Dill</ui-checkbox></ui-checkbox-group>` },
+    { title: "Short labels in a row", markup: `<ui-checkbox-group name="herbs" value="basil" orientation="horizontal" aria-label="Herbs">${boxes}</ui-checkbox-group>` },
   ],
   rules: [
     { id: "needs-name", text: "A checkbox group has no name of its own: put it in a ui-field with a label, or give it aria-label." },
