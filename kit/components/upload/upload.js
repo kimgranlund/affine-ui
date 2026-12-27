@@ -72,10 +72,14 @@ export class UIUpload extends UIFormElement {
 
   /** @returns {readonly File[]} */
   // @ts-expect-error The one form control whose value is not a string: the base's `value` cannot say both.
-  get value() { return this.prop('value').value; }
+  get value() {
+    return this.prop('value').value;
+  }
   /** A property write: an array or a FileList of File, or null or '' for none. It fires nothing. @param {unknown} list */
   // @ts-expect-error As above.
-  set value(list) { this._write('value', toFiles(list)); }
+  set value(list) {
+    this._write('value', toFiles(list));
+  }
 
   /** @returns {HTMLInputElement | null} */
   get #input() { return this.querySelector(':scope > [data-part="file"]'); }

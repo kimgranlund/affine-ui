@@ -28,7 +28,7 @@ const shown = (/** @type {string[]} */ list) => `${list.slice(0, 12).join('\n   
 export default async function run() {
 section('code');
 {
-  const { ran, errors } = await typeErrors();
+  const { ran, errors, held } = await typeErrors();
   check(ran && !errors.length, 'code: the kit and Compose hold their types, each component\'s props as its manifest gives them (node scripts/types.mjs)', ran ? shown(errors) : INSTALL);
   // Planted: a boolean prop of a manifest given a string, and a prop no manifest has, on the real class.
   const dir = await mkdtemp(join(tmpdir(), 'affine-types-'));
@@ -40,12 +40,14 @@ section('code');
     check(planted.length === 2 && planted[0].includes('fault.js(4,') && planted[1].includes('fault.js(5,'), 'code: the type check refuses a prop of the wrong type and a prop the manifest lacks, and takes the right one, on a fixture', ran ? shown(planted) || 'nothing found' : INSTALL);
   } finally { await rm(dir, { recursive: true, force: true }); }
   const js = async (/** @type {string} */ dir) => (await readdir(at(dir), { recursive: true })).map((f) => `${dir}/${f}`).filter((f) => /\.m?js$/.test(f) && !/\/(test|dist)\//.test(f) && f !== 'compose/api.js');
-  const own = classErrors("class X {\n  held = 1;\n  set wide(v) {}\n  go() {\n    this.open = true; this.held++; this.wide = 2; this.hidden = true;\n    if (this.nope === 1 || (() => this.nope) || this.#mine) return;\n    this.opne = true; // this.said = 1\n    this.count ??= 1;\n    return /** @type {any} */ (this).open;\n  }\n}\n", ['open']);
-  check(own.length === 3 && own[0].startsWith('7: this.opne') && own[1].startsWith('8: this.count') && own[2].startsWith('9: this is cast'), 'code: a class that writes a property nothing declares, or casts itself to any, is an error, on a fixture', own.join('; '));
-  const read = new Set(ran ? typedFiles() : []), unread = [];
+  const own = classErrors("let nope;\nfunction f() {\n  nope = 1;\n}\nclass X {\n  /** @type {number} */ held = 1;\n  set wide(v) {}\n  go() {\n    this.open = true; this.held++; this.wide = 2; this.hidden = true;\n    this.nope = 1;\n    if (this.nope === 1 || (() => this.nope) || this.#mine) return;\n    this.opne = true; // this.said = 1\n    this.count ??= 1;\n    return /** @type {any} */ (this).open;\n  }\n}\n", ['open']);
+  check(own.length === 4 && ['10: this.nope', '12: this.opne', '13: this.count', '14: this is cast'].every((p, i) => own[i].startsWith(p)), 'code: a class that writes a property nothing declares, or casts itself to any, is an error, on a fixture', own.join('; '));
+  const read = new Set(ran ? typedFiles() : []), unread = [], loose = [];
   // The first line of code decides: a header under a `// @ts-nocheck`, or over one, reads nothing.
   const typed = (/** @type {string} */ text) => /^(#![^\n]*\n)?\/\/ @ts-check\b/.test(text) && !/^\s*(\/\/+|\/\*)\s*@ts-nocheck\b/m.test(text);
   for (const f of [...await js('kit'), ...await js('compose')]) if (!Object.hasOwn(UNTYPED, f) && !(read.has(f) && typed(await readFile(at(f), 'utf8')))) unread.push(f);
+  for (const f of await js('kit')) if (!Object.hasOwn(UNTYPED, f) && !held.includes(f) && /^(?:export )?class \w+ extends (?:UI\w+|HTMLElement)\b/m.test(await readFile(at(f), 'utf8'))) loose.push(f);
+  check(ran && !loose.length, 'code: that rule reads every file of the kit with an element class, the base classes among them', ran ? loose.join(', ') : INSTALL);
   check(ran && !unread.length, 'code: the type check reads every source file of the kit and Compose, each starting with // @ts-check, but those UNTYPED names', ran ? `${unread.join(', ')}: give it the header, no @ts-nocheck, and a place in the include of jsconfig.json or compose/jsconfig.json (UNTYPED in scripts/check/code.mjs holds the exceptions and their reasons)` : INSTALL);
   check(typed('// @ts-check\nlet a;') && typed('#!/usr/bin/env node\n// @ts-check\n') && !typed('// @ts-check\n// @ts-nocheck\n') && !typed('// @ts-check\n/// @ts-nocheck\n') && !typed('let a;\n// @ts-check'), 'code: a file with no // @ts-check at its head, or with a // @ts-nocheck, counts as unread, on fixtures', 'typed() in scripts/check/code.mjs');
 }
