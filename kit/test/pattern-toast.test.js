@@ -526,6 +526,18 @@ await test('pattern-toast: the time stands still while a finger holds it', async
   eq(await state(one), 'timeout', 'let go: it ran out');
 });
 
+await test('pattern-toast: a pen that drifts off before it swipes and lifts elsewhere holds the time no longer', async () => {
+  await mount(page());
+  await drive([{ move: [5, 5] }]);
+  const one = toast('Held', { timeout: 120 });
+  await frames();
+  const c = part(toasts()[0], 'content'), [x, y] = mid(c);
+  finger(c, 'pointerdown', x, y, { pointerType: 'pen' });
+  finger(toasts()[0], 'pointerleave', x - 200, y, { pointerType: 'pen' });
+  await wait(250);
+  eq(await state(one), 'timeout', 'gone: it ran out');
+});
+
 await test('pattern-toast: a toast leaves vertical scrolling to the browser, and its way back is animated only where motion is not reduced', async () => {
   await mount(page());
   const one = toast('Saved');

@@ -227,7 +227,8 @@ export async function toast(content, { action, actionHint, timeout, tone, dismis
     shut.addEventListener('click', () => finish('dismiss'), on);
     item.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); finish('dismiss'); } }, on);
     item.addEventListener('pointerenter', () => { over = true; pause(); }, on);
-    item.addEventListener('pointerleave', () => { over = false; run(); }, on);
+    // A pen has no implicit capture: one that drifts off before it swipes would lift unheard and hold the time for good.
+    item.addEventListener('pointerleave', (e) => { over = false; if (grip && !grip.swiping && e.pointerId === grip.id) rest(); else run(); }, on);
     item.addEventListener('focusin', () => { inside = true; pause(); }, on);
     item.addEventListener('focusout', (e) => { const to = /** @type {FocusEvent} */ (e).relatedTarget; if (to instanceof Node && item.contains(to)) return; inside = false; run(); }, on);
     const win = doc.defaultView;
