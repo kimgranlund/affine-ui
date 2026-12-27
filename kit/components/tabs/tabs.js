@@ -214,7 +214,7 @@ export class UITabs extends UIElement {
     });
 
     // Every way the selected tab changes shows it inside the list.
-    this.effect(() => { const s = selected.value; const list = this.list, axis = this.orientation === 'vertical' ? 'y' : 'x'; if (s && list) reveal(s, { box: list, axis, clear: 'scroll-padding' }); });
+    this.effect(() => { const s = selected.value; const list = this.list; if (s && list) reveal(s, { box: list, axis: 'x', clear: 'scroll-padding' }); });
 
     // Manual activation: the tab that holds focus, while one does.
     const held = signal(/** @type {HTMLElement | null} */ (null));
