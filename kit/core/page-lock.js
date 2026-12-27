@@ -60,6 +60,8 @@ const shut = (doc) => {
     if (style.overflowY === 'auto' || style.overflowY === 'scroll') {
       const inner = body.clientWidth, taken = body.offsetWidth - inner - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth) > 0;
       lock(body);
+      // For a body that scrolls by itself with a classic bar, whose room would else go to the page. No engine of the suite shows it, so no test turns red without this line:
+      // Chromium and Firefox draw no bar there, and in WebKit the content keeps its width when its bar goes. Chromium with classic bars shows it: a centred box moves by half the bar.
       if (taken) keep(body, held, () => body.clientWidth - inner);
     }
   }

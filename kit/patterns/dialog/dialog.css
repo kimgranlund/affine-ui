@@ -40,8 +40,8 @@
   dialog.dialog > [data-part="head"] > [data-part="heading"] { display: block; font-size: var(--_pattern-dialog-heading-font-size); line-height: var(--_pattern-dialog-heading-line-height); font-weight: var(--_pattern-dialog-heading-font-weight); color: var(--_pattern-dialog-heading-fg); }
   dialog.dialog > [data-part="head"] > [data-part="description"] { color: var(--_pattern-dialog-description-fg); }
   dialog.dialog > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_pattern-dialog-actions-gap); }
-  /* A wheel or a swipe that the box, or the backdrop, has no use for goes no further than it: where the browser contains a box that has nothing to scroll (Chromium 159), the page behind
-     holds still by this alone. Elsewhere the script holds it (kit/core/page-lock.js, called by openDialog). */
-  dialog.dialog, dialog.dialog::backdrop { overscroll-behavior: contain; }
-  dialog.dialog::backdrop { overflow: hidden; }
+  /* Open as a modal: a wheel or a swipe that the box, or the backdrop, has no use for goes no further than it: where the browser contains a box that has nothing to scroll (Chromium 159), the page behind
+     holds still by this alone. Elsewhere the script holds it (kit/core/page-lock.js, called by openDialog). Shown not modal it contains nothing: a wheel over it scrolls the page. */
+  dialog.dialog:modal, dialog.dialog:modal::backdrop { overscroll-behavior: contain; }
+  dialog.dialog:modal::backdrop { overflow: hidden; }
 }

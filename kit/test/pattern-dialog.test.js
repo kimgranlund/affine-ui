@@ -456,6 +456,9 @@ const TALL = '<div style="height:3000px">x</div>', PAGES = {
   'a box of the page scrolls': ['html,body{height:100%;overflow:hidden} #box{height:100%;overflow:auto}', TALL],
   'too short to scroll': ['', '<p>s</p>'],
 };
+// These four pass in every engine without the lock too (measured 2026-12-27): a wheel on the backdrop reaches no body and no box that scrolls by itself (with an overflow on both, the
+// body is what scrolls), and a page too short has nowhere to go. They show that the lock does no harm to such a page, not that it holds it.
+const NO_HARM = new Set(['an overflow on html and body', 'the body scrolls by itself', 'a box of the page scrolls', 'too short to scroll']);
 const framed = async (css, body, dialogs = '<dialog class="dialog" id="d" aria-label="D" style="width:200px"><button>ok</button></dialog>') => {
   const links = ['dialog', 'drawer'].map((k) => `<link rel="stylesheet" href="${new URL(`../patterns/${k}/${k}.css`, import.meta.url).href}">`).join('');
   const f = Object.assign(document.createElement('iframe'), { title: 'A page', style: 'position:fixed;top:0;left:0;width:600px;height:400px;border:0;z-index:9;background:white' });
@@ -467,7 +470,7 @@ const framed = async (css, body, dialogs = '<dialog class="dialog" id="d" aria-l
     at: () => [Math.round(f.contentWindow.scrollY + by('box').scrollTop + (doc.scrollingElement === doc.body ? 0 : doc.body.scrollTop)), by('flow').getBoundingClientRect().right, by('fixed').getBoundingClientRect().right],
     styles: () => [root.getAttribute('style'), doc.body.getAttribute('style')], shut: (el) => el.ownerDocument.defaultView.getComputedStyle(el).overflowY === 'hidden' };
 };
-for (const [what, [css, body]] of Object.entries(PAGES)) for (const bar of [false, true]) await test(`openDialog, a page: ${what}${bar ? ', a scrollbar that takes room' : ''}: behind the modal it keeps its place and does not move sideways, at the open, after a wheel on the backdrop and at the close, and it is given back as it was`, async () => {
+for (const [what, [css, body]] of Object.entries(PAGES)) for (const bar of [false, true]) await test(`openDialog, a page: ${what}${bar ? ', a scrollbar that takes room' : ''}: ${NO_HARM.has(what) ? 'the lock does it no harm (it holds without one too): ' : ''}behind the modal it keeps its place and does not move sideways, at the open, after a wheel on the backdrop and at the close, and it is given back as it was`, async () => {
   const p = await framed(css + (bar ? '::-webkit-scrollbar{width:15px;background:silver}' : ''), body);
   try {
     // A fixed element beside such a bar moves by its width: the engine keeps no gutter for it (page-lock.js says so), so its place is not read there.
@@ -497,6 +500,15 @@ await test('openDialog: the lock holds against an unlayered page rule and an inl
     eq([...now(), root.style.overflow, root.style.color], [false, 300, 'auto', 'blue'], 'the page\'s own overflow back, and what it wrote meanwhile');
     root.removeAttribute('style'); openDialog(b, { modal: false }); await soon(); eq(p.shut(root), false, 'not modal: no lock'); b.close(); await soon();
     b.showModal(); await soon(); eq(p.shut(root), false, 'the page\'s own showModal(): no lock by itself'); lockPage(b); eq(p.shut(root), true, 'lockPage() after it'); b.close(); await soon(); eq(free(), [false, 300, [null, null]], 'and its end');
+  } finally { p.f.remove(); }
+});
+for (const kind of ['dialog', 'drawer']) await test(`pattern ${kind}: shown not modal, a wheel over its box scrolls the page`, async () => {
+  const p = await framed('', TALL, `<dialog class="${kind}" id="d" aria-label="D" style="width:200px;height:200px">Beside the page</dialog>`);
+  try {
+    const d = p.by('d'); openDialog(d, { modal: false }); d.style.cssText += 'position:fixed;inset:100px auto auto 100px;margin:0'; p.scroll(); await soon();
+    eq([d.open, d.matches(':modal'), p.at()[0], p.doc.elementFromPoint(200, 200) === d], [true, false, 300, true], 'open, not modal, over the page');
+    for (let n = 0; n < 8 && p.at()[0] <= 300; n++) { await drive([{ move: [200 + n, 200] }, { wheel: [0, 100] }]); await until(() => p.at()[0] > 300, 200); }
+    eq(p.at()[0] > 300, true, 'the page scrolled'); d.close(); await soon();
   } finally { p.f.remove(); }
 });
 for (const kind of ['dialog', 'drawer']) await test(`pattern ${kind}: its own content scrolls while the page behind it is locked, and the box and its backdrop contain a scroll`, async () => {
