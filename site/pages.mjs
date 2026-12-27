@@ -8,7 +8,7 @@
 // A row is an array of cell texts; the HTML holds each as the text of its cell, so a cell's textContent (white space collapsed) equals the model.
 
 import { formatMarkup, isMarkup } from './format.mjs';
-import { LEDE, LAYERS, TABS, FRAMED, PROTOTYPES_NOTE, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO, THEME_META, MATERIALS_COPY, COMPOSE_WAYS, COMPOSE_EXAMPLE_LEDE, operableSpecimens } from './copy.mjs';
+import { LEDE, LAYERS, TABS, FRAMED, PROTOTYPES_NOTE, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, THEME_META, MATERIALS_COPY, COMPOSE_WAYS, COMPOSE_EXAMPLE_LEDE, operableSpecimens } from './copy.mjs';
 
 const esc = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 /** A line as printed: a true minus between terms. */

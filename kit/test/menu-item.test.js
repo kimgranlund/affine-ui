@@ -2,11 +2,9 @@
 // ./beforechange/menu-item.js; these measure the row and prove the roles, the checked states and a refused change from the keys.
 import '../components/menu/menu.define.js';
 import '../components/menu-item/menu-item.define.js';
-import { eq, test, mount, press, task } from './harness.js';
+import { eq, test, mount, press, task, near, token } from './harness.js';
 
 const $ = (id) => document.getElementById(id);
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const r = (el) => el.getBoundingClientRect();
 const settle = async (root) => { await Promise.all([...root.querySelectorAll('*')].map((e) => e.settled)); await task(); await task(); };
 const textLeft = (el) => { const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = walker.nextNode())) if (n.nodeValue.trim()) { const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect().left; } return null; };

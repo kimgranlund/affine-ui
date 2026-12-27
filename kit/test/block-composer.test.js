@@ -1,7 +1,7 @@
 // Tests of <block-composer> (kit/blocks/composer): a chat composer, a growing text area over a row of default-size buttons, menus and a panel.
 // Trusted keys and presses through drive(). A test loads its own CSS: kit/test/index.html links components only.
 import '../blocks/composer/composer.define.js';
-import { stage, eq, test, mount, drive, press, wait, mid, textOf, until } from './harness.js';
+import { stage, eq, test, mount, drive, press, wait, mid, textOf, until, near, token } from './harness.js';
 import { settled } from '../core/signals.js';
 
 for (const href of ['../components/text-field/text-field.css', '../components/textarea/textarea.css', '../components/button/button.css', '../components/icon/icon.css', '../components/menu/menu.css', '../components/menu-item/menu-item.css', '../components/popover/popover.css', '../components/slider/slider.css', '../patterns/chip/chip.css', '../blocks/composer/composer.css']) {
@@ -43,8 +43,6 @@ const type = async (s) => { await drive([{ type: s }]); await settle(); };
 const click = async (el) => { await drive([{ down: mid(el) }, { up: mid(el) }]); await settle(); };
 const shown = (el) => !el.hidden && getComputedStyle(el).display !== 'none';
 const labelOf = (b) => [...b.childNodes].filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join('').trim();
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const v = i.getBoundingClientRect().width; i.remove(); return v; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 await test('block-composer: geometry at 10, 14 and 22px, default and Glass: the box has a corner a control\'s plus 1.5M and a border; the text area has no border or ground; the row\'s buttons are a control tall (D117), the send and voice buttons round; the buttons\' outer edges (start, end, bottom) are 1.5M from the box\'s outer edge (D118), the text\'s start, end and top 2.5M (D121), every icon-only button in the bar round (D120)', async () => {
   // Glass is a theme (margin offset 0, radius offset 0): its two inputs are set on the scope, as the theme file sets them on the root.
@@ -428,6 +426,8 @@ const wideEm = async (F, inner = longComposer()) => {
   wideCache.set(key, em);
   return em;
 };
+/** Waits for the fit that follows a change of width: two frames, then the block's own promise (its own test holds that it covers the fit), never a guess in ms: the sweeps below take hundreds of steps. */
+const fitted = async (bc) => { await frames(2); await bc.settled; };
 const compactIn = async (bc, on) => until(() => bc.matches(':state(compact)') === on, 2000);
 /** Narrows a scope in steps of one text size from `from` times it until the block is compact; the width in text sizes, or 0 if it never is above 12 times. */
 const narrowUntilCompact = async (w, bc, F, from = 0) => {
@@ -465,7 +465,7 @@ await test('block-composer: the model button is never clipped: at every width fr
     await settled(); await wait(100);
     eq([bc.matches(':state(compact)'), labelOf(model)], [false, LONG], `${F}: wide, the label shows`);
     for (let em = await wideEm(F); em >= 12; em -= step) {
-      w.style.width = `${F * em}px`; await wait(40); await settled(); await wait(20);
+      w.style.width = `${F * em}px`; await fitted(bc);
       const clipped = !bc.matches(':state(compact)') && model.scrollWidth > model.clientWidth + 0.5;
       if (clipped) throw new Error(`${F}: at ${em}em the model button is clipped (scrollWidth ${model.scrollWidth}, clientWidth ${model.clientWidth}) and not dropped`);
     }
@@ -575,7 +575,7 @@ const dropPoint = async (w, bc, F, lo = 12, hi = 0) => {
   while (hi - lo > 1 / 16) {
     const mid = (lo + hi) / 2;
     w.style.width = `${F * mid}px`;
-    await wait(150);
+    await fitted(bc);
     if (bc.matches(':state(compact)')) lo = mid; else hi = mid;
   }
   return hi;
@@ -608,7 +608,7 @@ await test('block-composer: at 10px the label drops where it would be clipped (w
   await settled(); await wait(100);
   let seen = false;
   for (let em = await wideEm(F); em >= 12; em -= 0.25) {
-    w.style.width = `${F * em}px`; await wait(100);
+    w.style.width = `${F * em}px`; await fitted(bc);
     const on = bc.matches(':state(compact)');
     if (seen && !on) throw new Error(`10px: whole again at ${em}em after a drop`);
     if (!on) eq(model.scrollWidth <= model.clientWidth + 0.5, true, `10px: whole at ${em}em, not clipped`);
@@ -690,7 +690,6 @@ await test('block-composer: a model button with a leading icon is dropped when t
     // Just above the point (an eighth of a text size) the label is whole: its room is what a control height asks for, give or take that step.
     sc.style.width = `${F * (em + 0.125)}px`; await wait(200);
     eq(bc.matches(':state(compact)'), false, `${F}: whole just above the drop point (${em}em)`);
-    const [first, ...rest] = model.querySelectorAll('ui-icon'), last = rest.at(-1);
     eq(model.scrollWidth <= model.clientWidth + 0.5, true, `${F}: whole, so not clipped between the cells (${model.scrollWidth} in ${model.clientWidth})`);
     out.remove();
   }
@@ -699,7 +698,7 @@ await test('block-composer: a model button with a leading icon is dropped when t
 await test('block-composer: another button in the row growing (an effort name, a text size) drops the model button\'s label, the bar itself keeping its size', async () => {
   const F = 14;
   const w = await mount(scopeOf(F, await wideEm(F), longComposer()));
-  const sc = w.querySelector('#sc'), bc = w.querySelector('#bc'), model = bc.querySelector('[data-part="model"]');
+  const bc = w.querySelector('#bc'), model = bc.querySelector('[data-part="model"]');
   await settled(); await wait(150);
   eq(bc.matches(':state(compact)'), false, 'whole at first');
   eq(labelOf(model), LONG, 'whole before the growth');
@@ -809,7 +808,7 @@ await test('block-composer: the label drops at the point where it starts to be c
     const out = await mount(scopeOf(F, await wideEm(F), longComposer()));
     const sc = out.querySelector('#sc'), bc = out.querySelector('#bc'), model = bc.querySelector('[data-part="model"]');
     await settled(); await wait(100);
-    const set = async (px) => { sc.style.width = `${px}px`; await wait(150); await bc.settled; };
+    const set = async (px) => { sc.style.width = `${px}px`; await fitted(bc); };
     const em = await dropPoint(sc, bc, F);
     // The threshold in pixels, bisected between the eighth of a text size below the point and the point.
     let lo = F * (em - 0.125), hi = F * em;

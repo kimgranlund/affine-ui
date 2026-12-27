@@ -289,7 +289,7 @@ export class BlockCommand extends UIElement {
         return;
       }
       // A press on a filter button gives it focus, in every engine (WebKit focuses no button on a click).
-      const chip = target.closest('ui-button');
+      const chip = /** @type {HTMLElement | null} */ (target.closest('ui-button'));
       if (chip && this.#filters?.contains(chip) && !chip.matches('[disabled]')) chip.focus();
       const trigger = target.closest('[data-part="trigger"]');
       if (trigger) {

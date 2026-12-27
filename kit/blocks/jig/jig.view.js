@@ -99,11 +99,11 @@ export const SIZES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
 
 const ico = (/** @type {string} */ name, /** @type {string} */ size) => h('ui-icon', { name, size });
 /** A text span in a role: class "ty <cls>", an optional style. */
-const ty = (/** @type {string} */ cls, /** @type {string} */ text, /** @type {string=} */ style) => h('span', style ? { class: 'ty ' + cls, style } : { class: 'ty ' + cls }, text);
-const textblock = (/** @type {string} */ kicker, /** @type {string} */ title, /** @type {string} */ sub, /** @type {string=} */ style) =>
+const ty = (/** @type {string} */ cls, /** @type {string} */ text, style = '') => h('span', style ? { class: 'ty ' + cls, style } : { class: 'ty ' + cls }, text);
+const textblock = (/** @type {string} */ kicker, /** @type {string} */ title, /** @type {string} */ sub, style = '') =>
   h('div', style ? { class: 'textblock', style } : { class: 'textblock' }, ty('t-label t-kicker', kicker), ty('t-heading', title), ty('t-body t-subtitle', sub));
 /** A ui-input: what comes before the text, the text part (written only when something follows it), and what comes after. */
-const field = (/** @type {string} */ id, /** @type {string} */ type, /** @type {string} */ label, /** @type {Record<string, unknown>} */ attrs, /** @type {unknown=} */ start, /** @type {unknown=} */ end) =>
+const field = (/** @type {string} */ id, /** @type {string} */ type, /** @type {string} */ label, /** @type {Record<string, unknown>} */ attrs, /** @type {unknown} */ start = null, /** @type {unknown} */ end = null) =>
   h('ui-input', { id, type, 'aria-label': label, ...attrs }, start || null, end ? [h('span', { 'data-part': 'text' }), end] : null);
 const card = (/** @type {Record<string, unknown>} */ props, /** @type {string} */ sentence, /** @type {unknown[]} */ ...rest) =>
   h('ui-card', props, h('div', { 'data-part': 'head' }, h('p', { 'data-part': 'description' }, sentence)), ...rest);

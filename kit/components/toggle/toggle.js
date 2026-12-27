@@ -24,11 +24,13 @@ import { press, tabStop } from '../shared.js';
 const OWN_CLICK = 'a[href], area[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])';
 
 export class UIToggleElement extends UIFormElement {
+  /** @type {Record<string, import('../../core/element.js').PropDeclaration>} */
   static props = {
     checked: Boolean,
     value: { type: String, default: 'on' },
   };
   static resets = ['checked'];
+  /** @type {Record<string, import('../../core/locale.js').PhraseDeclaration>} */
   static phrases = { turnOn: 'Please turn this on to continue.' };
 
   formValue() { const self = /** @type {any} */ (this); return self.checked ? self.value : null; }

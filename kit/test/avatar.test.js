@@ -1,12 +1,10 @@
 // Tests of ui-avatar (kit/components/avatar), of the displays family (docs/loops/parity/plan.md, F6).
 // Every expected length is a probe of its token, not a literal. Images are data URIs: nothing goes to the network.
 import '../components/avatar/avatar.define.js';
-import { eq, test, mount, stage, until, wait } from './harness.js';
+import { eq, test, mount, stage, until, wait, near, token } from './harness.js';
 
 const GOOD = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='teal'/%3E%3C/svg%3E";
 const BAD = 'data:image/png;base64,AAAA';
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const partOf = (el, name) => el.querySelector(`:scope > [data-part="${name}"]`);
 const box = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width * 100) / 100, Math.round(r.height * 100) / 100]; };
 /** Waits for the image part's load or error, then for the element. */

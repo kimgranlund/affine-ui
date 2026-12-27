@@ -4,7 +4,7 @@ import { toast } from '../core/toast.js';
 import { UIElement, define } from '../core/element.js';
 import { provideLocale } from '../core/locale.js';
 import { signal } from '../core/signals.js';
-import { stage, eq, test, mount, drive, mid, press, until, wait, task } from './harness.js';
+import { stage, eq, test, mount, drive, mid, press, until, wait, task, frames } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/toast/toast.css', import.meta.url).href });
@@ -15,7 +15,6 @@ await new Promise((resolve, reject) => {
 
 const $ = (id) => document.getElementById(id);
 const r = (el) => el.getBoundingClientRect();
-const frames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.05)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const token = (at, value) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;height:0;width:${value}`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const region = () => /** @type {HTMLElement} */ (document.querySelector('section.toasts'));

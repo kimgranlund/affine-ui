@@ -1,7 +1,7 @@
 // Tests of the trace pattern (kit/patterns/trace), the chat plan's step 10 (L-360).
 // A test loads its own CSS: kit/test/index.html links components only. The disclosure's turn is set to 0s so a read of the caret's rotation is its end value.
 import '../components/disclosure/disclosure.define.js';
-import { eq, test, mount } from './harness.js';
+import { eq, test, mount, token } from './harness.js';
 
 for (const href of ['../components/icon/icon.css', '../components/spinner/spinner.css', '../components/disclosure/disclosure.css', '../patterns/badge/badge.css', '../patterns/trace/trace.css']) {
   await new Promise((resolve, reject) => {
@@ -21,7 +21,6 @@ const step = ({ progress = 'done', open = false, detail = '<p id="d">The detail 
   : `<div id="s" data-part="row">${parts(p)}</div>`}</li>`;
 const markup = (f, inner, { width = 360, dir = 'ltr', attrs = '' } = {}) => `<div class="scope" dir="${dir}" style="font-size:${f}px;--disclosure-duration:0s"><div id="w" style="width:${width}px"><ol id="ol" class="trace" ${attrs}>${inner}</ol></div></div>`;
 const $ = (id) => document.getElementById(id);
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.01)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 // A text range ends on the engine's text advance, not on a box edge: WebKit lays glyphs out in 1/64px steps, so a range edge reads up to one layout unit off the exact length.
 const LAYOUT_UNIT = 1 / 64;

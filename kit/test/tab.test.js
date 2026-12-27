@@ -2,11 +2,9 @@
 import '../components/tabs/tabs.define.js';
 import '../components/tab/tab.define.js';
 import '../components/tab-panel/tab-panel.define.js';
-import { eq, test, mount, color } from './harness.js';
+import { eq, test, mount, color, near, token } from './harness.js';
 
 const set = (attrs = '') => `<ui-tabs aria-label="Settings" value="general"${attrs}><div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy">Privacy</ui-tab><ui-tab value="billing">Billing</ui-tab></div><ui-tab-panel value="general">g</ui-tab-panel><ui-tab-panel value="privacy">p</ui-tab-panel><ui-tab-panel value="billing">b</ui-tab-panel></ui-tabs>`;
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const abs = (path) => new URL(path, import.meta.url).href;
 
 await test('ui-tab geometry at 10, 14 and 22px: H tall, its text two margins from each end, the control radius', async () => {

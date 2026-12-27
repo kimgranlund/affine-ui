@@ -2,7 +2,7 @@
 // Every expected length is a probe of its token, not a literal. Keys and the pointer are trusted, through drive.
 import '../components/disclosure/disclosure.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, drive, mid, press } from './harness.js';
+import { eq, test, mount, drive, mid, press, near, token } from './harness.js';
 
 const summaryOf = (el) => /** @type {HTMLElement} */ (el.querySelector('[data-part="summary"]'));
 const panelOf = (el) => /** @type {HTMLElement} */ (el.querySelector(':scope > [data-part="panel"]'));
@@ -10,9 +10,7 @@ const panelOf = (el) => /** @type {HTMLElement} */ (el.querySelector(':scope > [
 const shape = (el) => [el.open, summaryOf(el).getAttribute('aria-expanded'), panelOf(el).hidden, el.matches(':state(open)')];
 const CLOSED = [false, 'false', true, false], OPEN = [true, 'true', false, true];
 const body = '<span data-part="summary">Shipping</span><div data-part="panel"><p>Two days.</p></div>';
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const abs = (path) => new URL(path, import.meta.url).href;
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const changes = (el) => { const log = []; el.addEventListener('change', (e) => { if (e.target === el) log.push(el.open); }); return log; };
 
 await test('ui-disclosure geometry at 10, 14 and 22px: the summary is H tall, the caret a slot one margin in, the text and the panel one gutter after it', async () => {
@@ -141,8 +139,8 @@ await test('ui-disclosure: closed, the caret points to the inline end in LTR and
     const st = getComputedStyle(caret);
     const deg = st.rotate === 'none' ? 0 : parseFloat(st.rotate);
     const [sx, sy = sx] = st.scale === 'none' ? [1, 1] : st.scale.split(' ').map(Number);
-    const x = 0 * sx, y = 1 * sy, r = (deg * Math.PI) / 180;
-    return [Math.round(x * Math.cos(r) - y * Math.sin(r)), Math.round(x * Math.sin(r) + y * Math.cos(r))];
+    const y = sy, r = (deg * Math.PI) / 180;
+    return [Math.round(-y * Math.sin(r)), Math.round(y * Math.cos(r))];
   };
   for (const dir of ['ltr', 'rtl']) {
     const wrap = await mount(`<div dir="${dir}"><ui-disclosure>${body}</ui-disclosure></div>`);

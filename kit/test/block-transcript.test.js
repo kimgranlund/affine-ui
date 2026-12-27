@@ -1,7 +1,7 @@
 // Tests of <block-transcript> (kit/blocks/transcript): a following live log of turns and a jump to the latest. The document is the scrolling box (D164).
 // Trusted presses through drive(). Every fixture sits in a scope with a button before and one after it, so a focus that lands elsewhere shows. A test loads its own CSS.
 import '../blocks/transcript/transcript.define.js';
-import { eq, test, mount, drive, wait, mid, until } from './harness.js';
+import { eq, test, mount, drive, wait, mid, until, near, token } from './harness.js';
 import { settled } from '../core/signals.js';
 
 for (const href of ['../components/list/list.css', '../components/button/button.css', '../components/icon/icon.css', '../components/avatar/avatar.css', '../components/spinner/spinner.css', '../patterns/turn/turn.css', '../patterns/prose/prose.css', '../patterns/trace/trace.css', '../blocks/transcript/transcript.css']) {
@@ -14,8 +14,6 @@ const page = () => /** @type {HTMLElement} */ (document.scrollingElement);
 const pageMax = () => page().scrollHeight - page().clientHeight;
 const pageEnd = () => page().scrollTop >= pageMax() - 1;
 const task = () => new Promise((r) => setTimeout(r));
-const near = (a, b, what, tol = 0.02) => { if (!(Math.abs(a - b) <= tol)) throw new Error(`${what}: expected ${b}, got ${a}`); };
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const v = i.getBoundingClientRect().width; i.remove(); return v; };
 const turn = (i, from = i % 2 ? 'agent' : 'person', inner = '') => `<article class="turn" data-from="${from}" aria-label="${from === 'agent' ? 'Assistant said' : 'You said'}" style="min-block-size:60px"><div data-part="body"><p>Message ${i}</p>${inner}</div></article>`;
 const OLD = '<ui-button id="old" variant="quiet" size="sm">Copy</ui-button>';
 const JUMP = '<ui-button data-part="jump" id="jump" hidden><ui-icon name="arrow-down"></ui-icon>Jump to latest</ui-button>';

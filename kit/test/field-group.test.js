@@ -1,5 +1,5 @@
 import { settled } from '../core/signals.js';
-import { eq, test, px, soon, form, data, color } from './harness.js';
+import { eq, test, px, soon, form, color } from './harness.js';
 
 await test('ui-field-group: a named group whose layout reaches its fields; a field\'s own layout wins', async () => {
   const f = await form('<ui-field-group heading="Sign in" layout="inline"><ui-field label="User" id="a"><ui-input name="u"></ui-input></ui-field><ui-field label="Pass" layout="stacked" id="b"><ui-input name="p"></ui-input></ui-field></ui-field-group><ui-field-group id="bare"><ui-field label="Loose" id="c"><ui-input name="l"></ui-input></ui-field></ui-field-group><ui-field label="Alone" id="d"><ui-input name="x"></ui-input></ui-field>');

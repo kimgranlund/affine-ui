@@ -159,7 +159,6 @@ const framed = async (width, height, body, ready) => {
   await new Promise((r) => setTimeout(r, 60));
   return frame;
 };
-const midIn = (frame, el) => { const f = frame.getBoundingClientRect(), r = el.getBoundingClientRect(); return [Math.round(f.left + r.left + r.width / 2), Math.round(f.top + r.top + r.height / 2)]; };
 
 await test('ui-select list: opened by a script on a box below the fold it stays open, and closes when the box has been in view and leaves it', async () => {
   const w = await mount(`<div class="scope" style="font-size:14px"><div style="height:${window.innerHeight * 2}px"></div>${sel('s', 3, 'width:200px')}<div style="height:${window.innerHeight * 2}px"></div></div>`);
@@ -343,7 +342,7 @@ for (const kind of POPUPS) {
 
 // ---- L-394 (D194): one invariant table over select and combobox: the reviewers' sweeps, held ----
 // The list is placed by one script in every engine. Each case opens a list in a frame of a set size and holds, whatever the engine and direction: the list is off its box and inside the viewport; D186's side (below when the whole list
-// fits, above when only there, else the roomier side, capped); every row hit-tests to itself once scrolled to, and the first, a middle and the last pick by a click, the first and last by a tap; nothing picks from the box (a click, a 1px slip,
+// fits, above when only there, else the roomier side, capped); every row hit-tests to itself once scrolled to, and, in the 12 cases `pressed` names (each spot once per kind, every size and both directions among them: D248), the first, a middle and the last pick by a click, the first and last by a tap; nothing picks from the box (a click, a 1px slip,
 // a tap, a second click); the chosen row is in view when it opens. Then, while it is open: options added, a filter to one row and back (combobox), a resize, a page scroll, each re-placing it; root and ancestor zoom; the box
 // at each viewport edge with a list wider than it.
 const TEXT = 'A rather long option label here';
@@ -391,14 +390,18 @@ const holds = async (frame, s, list, label, { fresh = false, chosen = null } = {
   return { side, chosenSeen };
 };
 const SIZES = FIXTURES;
+// The placement holds at every size, spot and direction, and `holds` asks each row for the element at its centre, which is what a press meets. What a press does with it is one code path wherever the list lies, so the real clicks and taps, a second a case,
+// are made in 12 of the 96: for each kind every spot once, between them every size and both directions.
+const pressed = (dir, z, spot) => { const i = SPOTS(z).findIndex((s) => s.name === spot.name); return SIZES[i % SIZES.length] === z && (i % 2 ? 'rtl' : '') === dir; };
 for (const kind of POPUPS) for (const dir of ['', 'rtl']) for (const z of SIZES) for (const spot of SPOTS(z)) {
-  await test(`${kind.tag} list${dir ? ' (dir="rtl")' : ''}: the placement invariants, the box at its ${spot.name} (${z.w} by ${z.h} at ${z.f}px)`, async () => {
+  await test(`${kind.tag} list${dir ? ' (dir="rtl")' : ''}: the placement invariants${pressed(dir, z, spot) ? ', and real clicks and taps' : ''}, the box at its ${spot.name} (${z.w} by ${z.h} at ${z.f}px)`, async () => {
     const frame = await framed(z.w, z.h, `<div class="scope" style="font-size:${z.f}px"${dir ? ' dir="rtl"' : ''}>${boxOf(kind.tag, z.n, spotStyle(spot, dir, z), spot.text, z.v)}</div>`, (d) => d.getElementById('s')?.getBoundingClientRect().height > 0);
     const d = frame.contentDocument, s = d.getElementById('s'), list = kind.list(s), f = frame.getBoundingClientRect(), initial = s.value;
     s.open = true; await soon(); await frames2();
     const first = await holds(frame, s, list, 'opened', { fresh: true, chosen: kind.tag === 'ui-select' ? z.v : null });
     if (kind.tag === 'ui-select') eq(first.chosenSeen, true, 'the chosen row is in view when it opens');
     if (spot.text) eq(list.getBoundingClientRect().width > s.getBoundingClientRect().width + 1, true, 'precondition: the list is wider than its box');
+    if (!pressed(dir, z, spot)) return;
     const page = ([x, y]) => [Math.round(f.left + x), Math.round(f.top + y)], at = () => { const r = s.getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]; };
     const reopen = async () => { if (!list.matches(':popover-open')) { s.open = true; await soon(); await frames2(); } };
     const picks = async (how, which) => {
@@ -489,12 +492,12 @@ await test('ui-combobox list: filtered to one row it is one row tall and sits ag
     frame.contentWindow.focus(); POPUPS[1].keyOn(s).focus();
     await drive([{ type: '11' }]); await soon(); await frames2(); await frames2();
     eq(s.querySelectorAll('ui-option:not([hidden])').length, 1, 'the filter left one row');
-    let l = list.getBoundingClientRect(), b = s.getBoundingClientRect();
+    let l = list.getBoundingClientRect();
     eq(l.height <= row + 0.6, true, `one row tall (${l.height} of ${row})`);
     await holds(frame, s, list, `box at ${top}, one row`);
     await drive([{ press: 'Backspace' }, { press: 'Backspace' }]); await soon(); await frames2(); await frames2();
     eq(s.querySelectorAll('ui-option:not([hidden])').length, 12, 'the filter cleared');
-    l = list.getBoundingClientRect(); b = s.getBoundingClientRect();
+    l = list.getBoundingClientRect();
     await holds(frame, s, list, `box at ${top}, restored`);
   }
 });

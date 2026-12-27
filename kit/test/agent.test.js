@@ -278,7 +278,7 @@ await test('agent: query by text, kind and within (50 at most, then more); no in
 await test('agent: act runs in order, stops at a refused beforechange, and returns UI SDK\'s shape', async () => {
   const host = await mount(`<div>${field('A')}${field('B')}${field('C')}<test-agent-list aria-label="Menu" items="X"></test-agent-list>
     <test-agent-box aria-label="Tools"><test-agent-button>Add row</test-agent-button><test-agent-button>Remove A</test-agent-button></test-agent-box></div>`);
-  const [a, b, c, menu, box] = host.children;
+  const [a, b, c, , box] = host.children;
   const order = [];
   host.addEventListener(BEFORECHANGE, (e) => { order.push([e.target.getAttribute('aria-label'), e.detail.source, e.detail.reason]); if (e.target === b) e.preventDefault(); });
   const agent = createAgent();

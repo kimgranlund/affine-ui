@@ -1,6 +1,6 @@
 // Tests of the preview pattern (kit/patterns/preview), step L8 of docs/loops/pages/plan.md. A test loads its own CSS; every expected length
 // is a probe of its token, not a literal. The placement is the pattern's CSS alone, anchored to a table row by anchorPopup (kit/core/popup.js).
-import { eq, test, mount, mirrored } from './harness.js';
+import { eq, test, mount, mirrored, near, token, frames } from './harness.js';
 import { anchorPopup, showPopup, hidePopup } from '../core/popup.js';
 
 const load = (path) => new Promise((resolve, reject) => {
@@ -11,10 +11,7 @@ const load = (path) => new Promise((resolve, reject) => {
 });
 for (const p of ['../patterns/index/index.css', '../patterns/preview/preview.css']) await load(p);
 
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
-const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 const box = (el) => el.getBoundingClientRect();
 
 for (const f of [10, 14, 22]) {

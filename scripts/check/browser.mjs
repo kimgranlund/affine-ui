@@ -5,22 +5,21 @@ import { suiteStop, machineScale, ruleText } from './suite-bound.mjs'; // when t
 import { spawnSync } from 'node:child_process';
 import { inspect } from 'node:util';
 import { PACKAGES_DIR } from '../build/package-paths.mjs'; // the built packages, for the kit README's loader page (L-313)
-import { at, read, root } from '../fs.mjs';
-import { components, patterns, blocks, shells, elementsFrom, patternItemsFrom, index } from '../build/registries.mjs';
-import { sections } from '../build/tokens.mjs';
+import { at, read } from '../fs.mjs';
+import { elementsFrom, patternItemsFrom } from '../build/registries.mjs';
 import { colorSource, colorScales } from '../build/colour.mjs';
 import { serve, LIVE } from '../serve.mjs';
 import { phraseLiveProblems } from './schema-rules.mjs'; // phrases (L-228, D127); a page's script (L-251)
 import { elevationCasts, themeCss, themeSelector } from '../theme.mjs';
 import { THEMES } from '../build/themes.mjs';
-import { build } from '../build/outputs.mjs'; // the generated files, not in git (D63)
+import { shardsOf, unevenSplit } from './suite-costs.mjs';
 import { ICONS_REGISTERED } from '../build/pages.mjs';
 import { parse as parseMarkup, tree as markupTree, validate, layoutOnly } from '../validate.mjs';
 import { OWED_FLAG, owedLine, skipLine, ranProblems, exitDrained } from '../gate.mjs'; // what this check's output means to stack.mjs
 import { preupgradeBrowser } from '../preupgrade-check.mjs'; // boxes before the scripts arrive (kit/test/preupgrade.js)
 import { siteBrowser, heavySite, materialWalk, MATERIAL_WALK_FIXTURE } from '../site-check.mjs'; // site: the site's lines (site/CONTEXT.md)
 import { topLevel } from '../token-schema.mjs'; // the token schema and the vocabulary
-import { fails, notRun, onlyArg, section, checkLine, check, same, say, launchShared } from './shared.mjs';
+import { fails, notRun, onlyArg, section, checkLine, check, say, launchShared } from './shared.mjs';
 import { stripCss } from '../strip.mjs';
 import { iconCspLines } from './icon-csp.mjs'; // the icons README's page under a strict content security policy (D223)
 import { fromCdnText } from '../build/readme.mjs'; // a published page served offline from the built packages (L-442)
@@ -185,19 +184,6 @@ const SUITE_SCALE = machineScale();
 // (the three engines run at once), 1 to 3; SUITE_SHARDS=1 runs the one page of before. A --only run is never split.
 const SUITE_SHARDS = Math.max(1, Math.min(8, Number(process.env.SUITE_SHARDS) || Math.min(3, Math.floor(availableParallelism() / 3))));
 const suiteFiles = async () => { const text = await read('kit/test/suite.js'); return [...text.slice(text.indexOf('export const FILES = ['), text.indexOf('];', text.indexOf('export const FILES = [')) ).matchAll(/'([^']+)'/g)].map((m) => m[1]); };
-/** Seconds the slow test files take (Chromium, on a loaded machine), measured with a stopwatch round each `import` in kit/test/suite.js; the rest of the 100 files average 0.4. The split is only as even as these are: a stale figure costs time, never a result. */
-const FILE_SECONDS = { carousel: 18, 'hover-card': 11, tooltip: 9, beforechange: 8, select: 8, 'block-index': 5, 'hover-press': 5, 'block-command': 4, listbox: 4, 'date-picker': 4, combobox: 4, menu: 3, button: 3, popover: 3 };
-/** `files` in `n` contiguous runs of near equal cost: concatenating the runs' results gives the one page's order. Each cut falls after the file whose running cost is nearest its share of the total. */
-const shardsOf = (files, n) => {
-  const sums = []; files.reduce((run, f) => { sums.push(run + (FILE_SECONDS[f] ?? 0.4)); return sums.at(-1); }, 0);
-  const cuts = [];
-  for (let k = 1; k < Math.min(n, files.length); k++) {
-    const lo = (cuts.at(-1) ?? -1) + 1, hi = files.length - 1 - (Math.min(n, files.length) - k); // the last file of run k: one past the last cut at least, and room for the runs after it
-    let best = lo; for (let j = lo; j <= hi; j++) if (Math.abs(sums[j] - sums.at(-1) * k / n) < Math.abs(sums[best] - sums.at(-1) * k / n)) best = j;
-    cuts.push(best);
-  }
-  return [...cuts, files.length - 1].map((end, i) => files.slice(i ? cuts[i - 1] + 1 : 0, end + 1));
-};
 /** The longest the demo and the jig may take together on one engine, in ms. */
 const PAGES_BOUND_MS = 180000 * SUITE_SCALE; // every bound that catches a hang grows with the machine's smallness (suite-bound.mjs)
 const first = (e) => String(e?.message ?? e).split('\n')[0];
@@ -447,8 +433,8 @@ if (!process.argv.includes('--static')) {
     await page.exposeFunction('suiteBeat', beatOf(0));
     page.on('load', () => { loads++; });
     // Each page's `given` (the files of its query) against what it says it imported: a file the page passed over is in no result, so no test line of its own could say so.
-    const ranBad = [];
-    const suiteOn = async (pg, query, given) => { await gotoOrFail(pg, `${base}/kit/test/${query}`); const h = await pg.waitForFunction(() => window.results, null, { timeout: 0 }); const r = await h.jsonValue(); ranBad.push(...ranProblems(given, await pg.evaluate(() => window.suiteRan))); return r; };
+    const ranBad = [], suiteSeconds = {};
+    const suiteOn = async (pg, query, given) => { await gotoOrFail(pg, `${base}/kit/test/${query}`); const h = await pg.waitForFunction(() => window.results, null, { timeout: 0 }); const r = await h.jsonValue(); ranBad.push(...ranProblems(given, await pg.evaluate(() => window.suiteRan))); Object.assign(suiteSeconds, await pg.evaluate(() => window.suiteSeconds)); return r; };
     const shardTags = new Set(); // the tags a later shard defined, which the first page imports before its manifests are read against the live classes
     const kitPart = (async () => {
     const results = await (async () => {
@@ -489,6 +475,8 @@ if (!process.argv.includes('--static')) {
       for (const b of ownBrowsers) await b.close().catch(() => {});
       tailStep(); // the shard pages are closed: under load that alone can take a while, and it is progress
     }
+    const uneven = results && !partial ? unevenSplit(shardList, suiteSeconds) : null;
+    if (uneven) say('time', `${name}: ${uneven}`, console);
     if (results && process.env.SUITE_TIMES) { const by = {}; for (const r of results) { const k = r.name.split(/[:,]/)[0]; by[k] = (by[k] ?? 0) + (r.ms ?? 0); } say('time', `${name}: slowest groups: ${Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}s`).join(', ')}`, console); say('time', `${name}: slowest tests: ${[...results].sort((x, y) => (y.ms ?? 0) - (x.ms ?? 0)).slice(0, 12).map((r) => `${r.name.slice(0, 60)} ${r.ms}ms`).join(' | ')}`, console); }
     if (!results) check(false, `${name}: kit suite finished`, errors.join(' | '));
     else for (const r of results) check(r.ok, `${name}: ${r.name}`, r.ok ? r.error : `${r.error}${pointerNote(env)}`);
@@ -690,9 +678,11 @@ if (!process.argv.includes('--static')) {
         const bad = [];
         for (const [said, target, read, want] of steps) {
           const fn = typeof read === 'string' ? read : `(${read})`;
+          // oxlint-disable-next-line no-eval -- the page runs the very text of the function under test
           const before = await tp.evaluate(fn => (0, eval)(fn)(), fn);
           // The tree item holds its group: tap its own line, not the middle of its box.
           await tp.tap(target, target.startsWith('ui-tree-item') ? { position: { x: 40, y: 8 } } : undefined); await rest();
+          // oxlint-disable-next-line no-eval -- the page runs the very text of the function under test
           const after = await tp.evaluate(fn => (0, eval)(fn)(), fn);
           if (JSON.stringify(after) !== JSON.stringify(want) || JSON.stringify(after) === JSON.stringify(before)) bad.push(`${said}: read ${JSON.stringify(before)} before and ${JSON.stringify(after)} after, expected ${JSON.stringify(want)}`);
         }
@@ -939,7 +929,6 @@ if (!process.argv.includes('--static')) {
           const cv = new OffscreenCanvas(300, 300), cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0);
           const px = (x, y) => cx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
           const g = px(5, 5), off = (x, y) => { const p = px(x, y); return Math.max(Math.abs(p[0] - g[0]), Math.abs(p[1] - g[1]), Math.abs(p[2] - g[2])); };
-          const w = parseFloat(getComputedStyle(document.querySelector('#spinner-shot ui-spinner'), '::before').getPropertyValue('width'));
           const mid = m.h - 3; // 3px inside the ring's outer edge: on the ring, whatever its thickness (the thinnest is 2px at 14px text; here 54px text, 9px)
           const rows = [];
           for (const [what, x, y, want] of [
@@ -1941,7 +1930,7 @@ if (!process.argv.includes('--static')) {
           await target.scrollIntoViewIfNeeded({ timeout: 3000 });
           await target.click({ timeout: 3000 });
           const opened = await solveState();
-          geo = await page.evaluate(() => { const box = document.getElementById('s-target'), probe = box.parentElement.appendChild(document.createElement('div')), margin = (probe.style.height = 'var(--control-margin)', probe.getBoundingClientRect().height), _ = probe.remove(), list = box.querySelector('[data-part="list"]'), row = box.querySelector('ui-option'), ref = document.getElementById('s-value'), l = list.getBoundingClientRect(), b = box.getBoundingClientRect(); return { row: row.getBoundingClientRect().height, control: ref.getBoundingClientRect().height, box: b.height, margin, below: l.top - b.bottom, above: b.top - l.bottom, side: l.top >= b.bottom - 0.5 ? 'below' : l.bottom <= b.top + 0.5 ? 'above' : 'over it', left: l.left - b.left, inside: l.top >= 0 && l.left >= 0 && l.bottom <= document.documentElement.clientHeight && l.right <= document.documentElement.clientWidth, shown: l.height > 0 }; });
+          geo = await page.evaluate(() => { const box = document.getElementById('s-target'), probe = box.parentElement.appendChild(document.createElement('div')), margin = (probe.style.height = 'var(--control-margin)', probe.getBoundingClientRect().height); probe.remove(); const list = box.querySelector('[data-part="list"]'), row = box.querySelector('ui-option'), ref = document.getElementById('s-value'), l = list.getBoundingClientRect(), b = box.getBoundingClientRect(); return { row: row.getBoundingClientRect().height, control: ref.getBoundingClientRect().height, box: b.height, margin, below: l.top - b.bottom, above: b.top - l.bottom, side: l.top >= b.bottom - 0.5 ? 'below' : l.bottom <= b.top + 0.5 ? 'above' : 'over it', left: l.left - b.left, inside: l.top >= 0 && l.left >= 0 && l.bottom <= document.documentElement.clientHeight && l.right <= document.documentElement.clientWidth, shown: l.height > 0 }; });
           const second = page.locator('#s-target ui-option').nth(1);
           const optionValue = await second.getAttribute('value');
           await second.click({ timeout: 3000 });

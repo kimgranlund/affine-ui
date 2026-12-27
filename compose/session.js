@@ -66,7 +66,7 @@ export function createSession({ world = {}, doc = empty(), caller = 'person', su
   let proposalCount = 0, replaying = false, author = 'person', written = 'person'; // author: who a replayed line was applied by; written: the last `# by` the script holds
   /** @type {string[]} */ const notes = [];
 
-  /** @param {Doc} scratch @param {string[]} minted */
+  /** @param {{ doc: Doc }} scratch @param {string[]} minted */
   const minter = (scratch, minted) => () => {
     for (let n = 0; n < 1000; n++) {
       const id = fed.length ? /** @type {string} */ (fed.shift()) : `n${Math.floor(random() * 36 ** 6).toString(36).padStart(6, '0')}`;

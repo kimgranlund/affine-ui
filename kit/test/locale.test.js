@@ -11,7 +11,7 @@ import '../components/upload/upload.define.js';
 import { UIElement, define } from '../core/element.js';
 import { settled, signal } from '../core/signals.js';
 import { provideLocale } from '../core/locale.js';
-import { eq, test, mount, px, soon, drive, wait, form, data, typed, press, textOf } from './harness.js';
+import { eq, test, mount, px, soon, drive, wait, form, data, typed, textOf } from './harness.js';
 
 class LocaleSays extends UIElement {
   static phrases = { items: { default: { one: '{count} item', other: '{count} items' } } };
@@ -297,13 +297,13 @@ await test('ui-locale numbers: typing in the language\'s form commits the canoni
     eq([e3.value, e3.validity.badInput], [bad, true], `${bad}: no group sign is read`);
     textOfNum(h).blur(); await settled();
   }
-  const [h, e4] = await onlyNum('', 'en', '');
+  const [, e4] = await onlyNum('', 'en', '');
   await typed(e4, '1,234');
   eq([e4.value, e4.validity.badInput], ['1,234', true], 'under en a comma is a group sign and is not read');
-  const [s, e5] = await onlyNum('', 'sv', '');
+  const [, e5] = await onlyNum('', 'sv', '');
   await typed(e5, '\u22123,5');
   eq([e5.value, e5.validity.valid], ['-3.5', true], 'the language\'s own minus is read');
-  const [w, e6] = await onlyNum('', 'de', '');
+  const [, e6] = await onlyNum('', 'de', '');
   await typed(e6, '-3,5');
   eq(e6.value, '-3.5', 'and so is the ASCII hyphen');
   const [sp, e7] = await onlyNum('', 'de', '');
@@ -594,7 +594,7 @@ await test('ui-locale: a child script that gains or loses data-part="phrases" is
   const probe = root.appendChild(document.createElement('locale-counts'));
   await soon();
   const before = probe.runs;
-  script.textContent = script.textContent; await soon();
+  const same = script.textContent; script.textContent = same; await soon();
   script.setAttribute('type', 'application/json'); await soon();
   eq(probe.runs, before, 'the same text: no round');
   script.textContent = JSON.stringify({ fr: { previousMonth: 'Avant' } }); await soon();

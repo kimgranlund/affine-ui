@@ -1,5 +1,4 @@
-import { html } from '../core/html.js';
-import { stage, eq, test, data, color, mount } from './harness.js';
+import { stage, eq, test, color, mount } from './harness.js';
 import { tokenValues } from '../../tokens/values.js';
 
 // The colour source (tokens/color/source/radix/<family>.json, the user's HCT boards, D78; a pass-through, D74): the expected values are each file's own css (Display P3, the default) or srgb.css (the sRGB companion), read from it, never copied. The families are the ones

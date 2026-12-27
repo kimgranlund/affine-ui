@@ -55,7 +55,7 @@ import { announce } from '../../core/live.js';
 let counter = 0;
 /** The first non-blank text node among an element's children, made if there is none; the node. @param {Element} el @param {string} text @returns {Text} */
 const setLabel = (el, text) => {
-  let node = [...el.childNodes].find((n) => n.nodeType === 3 && (n.nodeValue ?? '').trim());
+  let node = /** @type {Text | undefined} */ ([...el.childNodes].find((n) => n.nodeType === 3 && (n.nodeValue ?? '').trim()));
   if (!node) { node = el.ownerDocument.createTextNode(text); el.prepend(node); }
   if (node.nodeValue !== text) node.nodeValue = text;
   return node;

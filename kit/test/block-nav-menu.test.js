@@ -2,7 +2,7 @@
 // Trusted keys and presses through drive(). Each fixture has three disclosures, one of them in a hidden item, so a path that lands on
 // the wrong one shows. A test loads its own CSS: kit/test/index.html links components only.
 import '../blocks/nav-menu/nav-menu.define.js';
-import { stage, eq, test, mount, drive, press, wait, mid, pageSheets, until } from './harness.js';
+import { stage, eq, test, mount, drive, press, wait, mid, pageSheets, until, near, token } from './harness.js';
 import { settled } from '../core/signals.js';
 
 for (const href of ['../components/disclosure/disclosure.css', '../patterns/dialog/dialog.css', '../blocks/nav-menu/nav-menu.css']) {
@@ -29,8 +29,6 @@ const fixture = async (opts = {}) => {
 const where = () => document.activeElement?.id ?? document.activeElement?.localName;
 const settle = async () => { await settled(); await wait(0); await settled(); };
 const click = async (el) => { await drive([{ down: mid(el) }, { up: mid(el) }]); await settle(); };
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const v = i.getBoundingClientRect().width; i.remove(); return v; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 /** Every link a Tab can reach inside the block: drawn, and not tabindex -1. */
 const stops = (f) => [...f.nm.querySelectorAll('a[href], button')].filter((e) => e.getClientRects().length && e.tabIndex >= 0).map((e) => e.id);
 

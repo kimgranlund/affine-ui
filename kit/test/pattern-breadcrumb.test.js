@@ -1,6 +1,6 @@
 // Tests of the breadcrumb pattern (kit/patterns/breadcrumb). Lane L9, recipes-rest, of docs/loops/parity/plan.md.
 // A test loads its own CSS: kit/test/index.html links components only.
-import { eq, test, mount } from './harness.js';
+import { eq, test, mount, near, token } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/breadcrumb/breadcrumb.css', import.meta.url).href });
@@ -12,9 +12,7 @@ await new Promise((resolve, reject) => {
 const markup = (f, scheme = 'light', wrap = '') => `<div class="scope" style="font-size:${f}px;color-scheme:${scheme};${wrap}"><nav class="breadcrumb" id="n" aria-label="Breadcrumb"><ol>`
   + '<li id="l1"><a id="a1" href="#home">Home</a></li><li id="l2"><a id="a2" href="#docs">Docs</a></li><li id="l3"><a id="a3" aria-current="page">Patterns</a></li></ol></nav></div>';
 const $ = (id) => document.getElementById(id);
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const colorIn = (at, value) => { const i = document.createElement('i'); i.style.color = value; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
   await test(`pattern breadcrumb at ${f}px: items in one row --control-gutter apart, a separator --control-gutter before each later link, no list marker or margin`, async () => {

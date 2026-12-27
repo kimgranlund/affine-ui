@@ -3,7 +3,7 @@
 // elsewhere shows. The outer form is there only when the dialog has no actions form: a form inside a form is dropped by the parser. A test loads its own CSS: kit/test/index.html links components only.
 import '../blocks/dialog/dialog.define.js';
 import '../components/combobox/combobox.define.js';
-import { eq, test, mount, drive, press, wait, mid } from './harness.js';
+import { eq, test, mount, drive, press, wait, mid, near, token } from './harness.js';
 import { settled } from '../core/signals.js';
 
 for (const href of ['../components/select/select.css', '../components/combobox/combobox.css', '../components/option/option.css', '../components/button/button.css', '../components/icon/icon.css', '../patterns/dialog/dialog.css', '../patterns/drawer/drawer.css', '../blocks/dialog/dialog.css']) {
@@ -31,8 +31,6 @@ const fixture = async ({ trigger = TRIGGER, size = 14, close = CLOSE, actions = 
 const settle = async () => { await wait(0); await settled(); await settled(); };
 const where = () => document.activeElement?.id || document.activeElement?.localName;
 const state = (f) => [f.dlg.open, f.dlg.matches(':modal'), f.bd.matches(':state(open)'), where()];
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const v = i.getBoundingClientRect().width; i.remove(); return v; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const px = (el, prop) => parseFloat(getComputedStyle(el)[prop]);
 const click = async (el) => { await drive([{ down: mid(el) }, { up: mid(el) }]); await settle(); };
 const clickAt = async (x, y) => { await drive([{ down: [x, y] }, { up: [x, y] }]); await settle(); };

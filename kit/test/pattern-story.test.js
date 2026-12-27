@@ -1,5 +1,5 @@
 // Tests of the story pattern (kit/patterns/story). Lane L4 of the pages plan. A test loads its own CSS; every expected length is a probe of its token, not a literal.
-import { stage, eq, test, mount } from './harness.js';
+import { stage, eq, test, mount, near, token } from './harness.js';
 import { settled } from '../core/signals.js';
 
 await new Promise((resolve, reject) => {
@@ -13,9 +13,7 @@ const $ = (id) => document.getElementById(id);
 const LONG = 'A line of text that is long enough to need more than one measure of width to hold on one line, and so it wraps. '.repeat(12);
 const markup = (f, width = '100%', extra = '', code = 'const h = (f) => 4 * f - 26;') => `<div class="scope" id="w" style="font-size:${f}px;${extra}"><section class="story" id="s" aria-label="Test" style="width:${width}">`
   + `<p data-part="lede" id="lede">${LONG}</p><p data-part="figure" id="fig">A caption.</p><p data-part="formula" id="fm">H = 4F - 26</p><pre data-part="code" id="code" tabindex="0" aria-label="Code">${code}</pre></section></div>`;
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const box = (id) => $(id).getBoundingClientRect();
 const css = (id) => getComputedStyle($(id));
 const mono = (w) => { const i = document.createElement('i'); i.style.fontFamily = 'var(--font-mono, ui-monospace, Menlo, monospace)'; w.append(i); const f = getComputedStyle(i).fontFamily; i.remove(); return f; };

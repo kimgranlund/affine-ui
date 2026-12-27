@@ -19,7 +19,7 @@ import '../components/card/card.define.js';
 import '../components/join/join.define.js';
 import '../components/tier/tier.define.js';
 import { settled } from '../core/signals.js';
-import { html, render, repeat } from '../core/html.js';
+import { html } from '../core/html.js';
 import { UIElement, define } from '../core/element.js';
 import { UIFormElement } from '../core/form.js';
 import { registerIcons, setIconSource } from '../components/icon/icon.js';
@@ -84,6 +84,15 @@ export async function iconSizes(F) {
   const [sm, md, lg] = [...row.children].map((i) => i.querySelector('svg').getBoundingClientRect().width);
   return { sm, md, lg, slot: row.children[0].getBoundingClientRect().height };
 }
+/** Two lengths in px that must be one: `a` within `tol` of `b`. A NaN fails. */
+export const near = (a, b, what, tol = 0.02) => { if (!(Math.abs(a - b) <= tol)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+
+/** What a length token comes to where `at` is, in px. */
+export const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
+
+/** Two frames: what a frame's work left for the next is done. */
+export const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
 /** Two decimals: a box measured against a line in F. */
 export const r2 = (v) => Math.round(v * 100) / 100;
 

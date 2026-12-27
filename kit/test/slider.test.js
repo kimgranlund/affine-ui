@@ -1,7 +1,7 @@
 import { settled } from '../core/signals.js';
 /** A length to the nearest sixteenth of a pixel: engines lay out in 1/64, so a third of a pixel reads 26.33 in one and 26.34 in another. */
 const q16 = (v) => Math.round(v * 16) / 16;
-import { stage, eq, test, mount, px, soon, drive, form, data, key, mid, press, color } from './harness.js';
+import { stage, eq, test, mount, px, soon, drive, form, data, key } from './harness.js';
 
 await test('ui-slider: the element is the slider; keys step, snap and clamp; the form submits, resets and is disabled by a fieldset', async () => {
   const f = await form('<fieldset><ui-slider id="a" name="size" min="10" max="22" value="14" aria-label="Font size"></ui-slider><ui-slider id="s" name="snap" min="0" max="10" step="3" value="4" aria-label="Snap"></ui-slider></fieldset>');
@@ -91,7 +91,7 @@ await test('ui-slider: a drag moves the thumb to the pointer and fires input whi
 });
 
 await test('geometry: ui-slider at 14px and 22px: the element, thumb and track sizes, the break around the thumb, and the thumb\'s centre on the value', async () => {
-  const row = await mount('<div class="scope" style="font-size:14px;width:400px"><ui-slider id="a" aria-label="a"></ui-slider></div><div class="scope" style="font-size:22px;width:400px"><ui-slider id="b" aria-label="b"></ui-slider></div>');
+  await mount('<div class="scope" style="font-size:14px;width:400px"><ui-slider id="a" aria-label="a"></ui-slider></div><div class="scope" style="font-size:22px;width:400px"><ui-slider id="b" aria-label="b"></ui-slider></div>');
   await settled();
   const r2 = (v) => Math.round(v * 100) / 100;
   const q = (sel) => stage.querySelector(sel);
@@ -361,7 +361,7 @@ await test('ui-slider: a press, a hide and a release commit one change for the v
 });
 
 await test('ui-slider: a slider hidden mid-drag keeps its value on the next move', async () => {
-  const { a, log, y, x, at } = await sliderRig();
+  const { a, y, x, at } = await sliderRig();
   let id = null;
   a.addEventListener('pointerdown', (e) => { id = e.pointerId; });
   await drive([{ down: [x(60), y] }]);
@@ -435,7 +435,7 @@ await test('ui-slider: restore() takes the written value back, snapped; a null s
 });
 
 await test('geometry: ui-slider radii at 14px and 22px, and touch-action', async () => {
-  const row = await mount('<div class="scope" style="font-size:14px"><ui-slider id="a" aria-label="a"></ui-slider></div><div class="scope" style="font-size:22px"><ui-slider id="b" aria-label="b"></ui-slider></div>');
+  await mount('<div class="scope" style="font-size:14px"><ui-slider id="a" aria-label="a"></ui-slider></div><div class="scope" style="font-size:22px"><ui-slider id="b" aria-label="b"></ui-slider></div>');
   await settled();
   const part = (s, n) => s.querySelector(`:scope > [data-part="${n}"]`);
   const a = stage.querySelector('#a'), b = stage.querySelector('#b');

@@ -557,12 +557,13 @@ export class UIDatePicker extends UITextElement {
     return form && /** @type {any} */ (this).mode === 'datetime' && date !== null && parseISO(date) !== null ? writeDate(date, form) : this.#shows(limit);
   }
 
+  /** @returns {import('../../core/form.js').Problem | null} */
   problem() {
     const found = super.problem();
     if (found) return found;
     const self = /** @type {any} */ (this), value = self.value;
     if (value === '') return null;
-    const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
+    const anchor = /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="text"]')) ?? undefined;
     const mode = self.mode, clock = this.#clock, parts = split(mode, value, clock);
     if (mode === 'range' && !parts.ok) {
       const form = this.#dateFormText();

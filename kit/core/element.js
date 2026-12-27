@@ -77,7 +77,7 @@ import { LocaleContext, localeAt, langOf, phraseIn } from './locale.js';
 /**
  * @typedef {object} AgentDescriptor
  * @property {string} component  Its kind, as an agent sees it: UI SDK's tag name without `ui-` (`number-input` for ui-number).
- * @property {string} key  The property that holds its value, the one proposeChange changes (`value`, `checked`).
+ * @property {string} [key]  The property that holds its value, the one proposeChange changes (`value`, `checked`).
  * @property {readonly string[]} [state]  Further properties an agent reads (`min`, `max`, `required`, `open`).
  * @property {readonly string[]} actions  The methods an agent may call by name (`setValue`, `toggle`); each goes through the change path.
  * @property {string} [items]  A method that returns its items, for a list control: [{ value, label, disabled? }].
@@ -86,7 +86,7 @@ import { LocaleContext, localeAt, langOf, phraseIn } from './locale.js';
 
 /**
  * @typedef {BooleanConstructor | StringConstructor | NumberConstructor | ObjectConstructor | ArrayConstructor} PropType
- * @typedef {{ type: PropType, default?: unknown, values?: readonly string[], attribute?: string | false }} PropOptions
+ * @typedef {{ type: PropType, default?: unknown, values?: readonly string[], attribute?: string | boolean }} PropOptions
  *   `values` makes a String prop an enum: anything else reads as the default.
  *   `attribute: false`, or a type of Object or Array, makes a prop property-only.
  * @typedef {PropType | PropOptions} PropDeclaration
@@ -186,7 +186,7 @@ function metaOf(ctor) {
   }
   const attributes = new Map();
   for (const [name, p] of Object.entries(props)) {
-    if (p.attribute !== false && p.type !== Object && p.type !== Array) attributes.set(p.attribute || kebab(name), name);
+    if (p.attribute !== false && p.type !== Object && p.type !== Array) attributes.set((typeof p.attribute === 'string' && p.attribute) || kebab(name), name);
   }
   meta = { props, attributes };
   metas.set(ctor, meta);
@@ -343,7 +343,7 @@ export class UIElement extends HTMLElement {
   connectedCallback() {
     if (this.#scope) return;
     const ctor = /** @type {typeof UIElement} */ (this.constructor);
-    const meta = metaOf(ctor);
+    metaOf(ctor);
     const self = /** @type {any} */ (this);
     void this.internals;
     const owner = (this.#scope = scope(this.localName));
@@ -587,7 +587,7 @@ export class UIElement extends HTMLElement {
     if (this.#leadsBack(held, new Set())) throw new TypeError(`${this.localName}: hold() would wait for its own settled`);
     this.#holds.add(held);
     const ref = new WeakRef(this);
-    const release = () => { ref.deref()?.#holds.delete(held); };
+    const release = () => { const host = ref.deref(); if (host) host.#holds.delete(held); };
     held.then(release, (reason) => { release(); throw reason; });
   }
 

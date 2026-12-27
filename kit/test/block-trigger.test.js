@@ -5,7 +5,7 @@
 import '../blocks/trigger/trigger.define.js';
 import '../components/select/select.define.js';
 import '../components/option/option.define.js';
-import { eq, test, mount, drive, stage, wait, until, selectKit, listOf } from './harness.js';
+import { eq, test, mount, drive, stage, wait, until, selectKit, listOf, near, token } from './harness.js';
 import { openDialog } from '../core/dialog.js';
 
 for (const href of ['../blocks/trigger/components/handle/handle.css', '../blocks/trigger/trigger.css']) {
@@ -16,8 +16,6 @@ for (const href of ['../blocks/trigger/components/handle/handle.css', '../blocks
 
 const PLACES = ['top-left', 'top', 'top-right', 'right', 'bottom-right', 'bottom', 'bottom-left', 'left'];
 const KEY = 'affine-ui-trigger-test', FRAME_KEY = 'affine-ui-trigger-test-frame';
-const near = (a, b, what) => { if (Math.abs(a - b) > 0.02) throw new Error(`${what}: expected ${b}, got ${a}`); };
-const token = (el, name) => { const p = el.appendChild(document.createElement('i')); p.style.cssText = `position:absolute;width:var(${name})`; const w = p.getBoundingClientRect().width; p.remove(); return w; };
 const view = () => [document.documentElement.clientWidth, document.documentElement.clientHeight];
 const handleOf = (t) => t.querySelector(':scope > [data-part="handle"]');
 const statesOf = (t) => [...PLACES, 'dragging'].filter((s) => t.matches(`:state(${s})`));

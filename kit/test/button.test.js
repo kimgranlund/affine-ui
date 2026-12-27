@@ -1,5 +1,5 @@
 import { settled } from '../core/signals.js';
-import { stage, eq, test, mount, form, data, key, color, drive, ringOf, ringOverlaps } from './harness.js';
+import { stage, eq, test, mount, form, key, color, drive, ringOf, ringOverlaps, near } from './harness.js';
 
 await test('ui-button: the element is the button; it submits and resets its form, and a disabled one is silent', async () => {
   const f = await form('<ui-input name="q" value="x"></ui-input><ui-button type="submit" variant="primary">Go</ui-button><ui-button type="reset">Clear</ui-button>');
@@ -25,9 +25,9 @@ await test('ui-button: a public button name set on an ancestor, on the tag or in
   const bg = (el) => getComputedStyle(el).backgroundColor;
   const row = '<ui-button id="d">Plain</ui-button><ui-button id="p" variant="primary">Main</ui-button><ui-button id="q" aria-pressed="true">Held</ui-button>';
   const read = (root) => ['d', 'p', 'q'].map((id) => bg(root.querySelector('#' + id)));
-  let root = await mount(`<style>.toolbar { --button-bg: gold }</style><div class="toolbar">${row}</div>`);
+  await mount(`<style>.toolbar { --button-bg: gold }</style><div class="toolbar">${row}</div>`);
   eq(read(stage.querySelector('.toolbar')), [gold, accent, tint], 'an ancestor sets the default button, and a primary or pressed one keeps its own colour');
-  root = await mount(`<style>.toolbar { --button-primary-bg: gold }</style><div class="toolbar">${row}</div>`);
+  await mount(`<style>.toolbar { --button-primary-bg: gold }</style><div class="toolbar">${row}</div>`);
   eq(read(stage.querySelector('.toolbar')), [color('var(--color-over-1)'), gold, tint], 'an ancestor sets the primary alone');
   await mount(`<style>ui-button { --button-bg: gold }</style><div>${row}</div>`);
   eq(read(stage.querySelector('div')), [gold, accent, tint], 'a rule on the tag sets the default and leaves the others');
@@ -389,7 +389,6 @@ const HIDERS = {
   'position: absolute, visually hidden': { hide: (i) => { i.style.cssText = VH; }, show: (i) => { i.style.cssText = ''; } },
   'position: fixed': { hide: (i) => { i.style.position = 'fixed'; }, show: (i) => { i.style.position = ''; } },
 };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 await test('ui-button: a button whose row holds one drawn icon is icon-only, a square and centred, however a second icon is hidden, in either order, at load and after a live change, at 10, 14 and 22px', async () => {
   for (const F of [10, 14, 22]) {
     const rows = [];
@@ -542,21 +541,17 @@ for (const where of ['ancestor', 'root']) for (const zoom of [0.5, 0.75, 0.8, 1.
     const root = document.documentElement, saved = root.style.zoom;
     try {
       root.style.zoom = where === 'root' ? String(zoom) : saved;
-      for (const size of ['sm', 'md']) {
-        for (const F of [10, 11, 12, 14, 18, 22, 24]) {
-          const w = await mount(`<div class="scope" style="font-size:${F}px;${where === 'ancestor' ? `zoom:${zoom}` : ''}">${Object.values(SWEEP).map((h) => `<ui-button size="${size}">${h}</ui-button>`).join('')}</div>`);
-          await frames(3);
-          const bs = [...w.querySelectorAll('ui-button')];
-          const label = `${size} ${F}px`;
-          eq(bs.map((b) => stateOf(b)[1]), ['1', '1'], `${label}: icon-end kept`);
-          // A mutation, then frames: the state and width must not flip between two values.
-          const seen = bs.map(() => new Set());
-          bs[0].append(' '); bs[1].classList.add('x');
-          for (let k = 0; k < 6; k++) { await frames(1); bs.forEach((b, i) => seen[i].add(`${stateOf(b)}/${Math.round(b.getBoundingClientRect().width * 100)}`)); }
-          eq(seen.map((x) => x.size), [1, 1], `${label}: after a mutation the state and width do not flip (${seen.map((x) => [...x]).join(' | ')})`);
-          w.remove();
-        }
-      }
+      // Every size and text size on one page, so the frames each of them needs are watched once, not once a case.
+      const cases = ['sm', 'md'].flatMap((size) => [10, 11, 12, 14, 18, 22, 24].map((F) => ({ size, F, label: `${size} ${F}px` })));
+      const w = await mount(`<div>${cases.map(({ size, F }) => `<div class="scope" style="font-size:${F}px;${where === 'ancestor' ? `zoom:${zoom}` : ''}">${Object.values(SWEEP).map((h) => `<ui-button size="${size}">${h}</ui-button>`).join('')}</div>`).join('')}</div>`);
+      await frames(3);
+      for (const [i, c] of cases.entries()) { c.bs = [...w.children[i].querySelectorAll('ui-button')]; c.seen = c.bs.map(() => new Set()); }
+      for (const { bs, label } of cases) eq(bs.map((b) => stateOf(b)[1]), ['1', '1'], `${label}: icon-end kept`);
+      // A mutation, then frames: the state and width must not flip between two values.
+      for (const { bs } of cases) { bs[0].append(' '); bs[1].classList.add('x'); }
+      for (let k = 0; k < 6; k++) { await frames(1); for (const { bs, seen } of cases) bs.forEach((b, i) => seen[i].add(`${stateOf(b)}/${Math.round(b.getBoundingClientRect().width * 100)}`)); }
+      for (const { seen, label } of cases) eq(seen.map((x) => x.size), [1, 1], `${label}: after a mutation the state and width do not flip (${seen.map((x) => [...x]).join(' | ')})`);
+      w.remove();
     } finally { root.style.zoom = saved; }
   });
 }

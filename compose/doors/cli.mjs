@@ -27,7 +27,7 @@ import { Refusal } from '../document.js';
 
 const USAGE = 'affine-ui-compose <file> \'<line>\' | affine-ui-compose <file> --plan \'<line>\' | affine-ui-compose <file> - | affine-ui-compose <file> --json \'<line>\' | affine-ui-compose <file> mcp | affine-ui-compose <file> preview [--port=N] | affine-ui-compose <file> chat [--model=M] [--effort=E] [--port=N] | affine-ui-compose diff <before> <after> | affine-ui-compose describe [topic]';
 
-/** @param {string[]} argv @param {{ world: any, out: (s: string) => void, err: (s: string) => void, stdin?: () => string, input?: any, output?: any, random?: () => number, env?: Record<string, string | undefined>, fetch?: typeof fetch, served?: (s: { url: string, close: () => Promise<void> }) => any }} io @returns {Promise<number>} */
+/** @param {string[]} argv @param {{ world: any, out: (s: string) => void, err: (s: string) => void, stdin?: () => string, input?: any, output?: any, random?: () => number, env?: Record<string, string | undefined>, fetch?: typeof globalThis.fetch, served?: (s: { url: string, close: () => Promise<void> }) => any }} io @returns {Promise<number>} */
 export async function cli(argv, { world, out, err, stdin, input, output, random, env = {}, fetch, served }) {
   const args = argv.filter((a) => a !== '--plan' && a !== '--json'), plan = argv.includes('--plan'), json = argv.includes('--json');
   const print = (/** @type {object} */ value) => out(`${JSON.stringify(value, null, 2)}\n`);

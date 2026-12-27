@@ -1,5 +1,5 @@
 // Tests of the metric pattern (kit/patterns/metric, D219). A test loads its own CSS; every expected length is a probe of its token, not a literal.
-import { eq, test, mount } from './harness.js';
+import { eq, test, mount, near, token } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/metric/metric.css', import.meta.url).href });
@@ -10,9 +10,7 @@ await new Promise((resolve, reject) => {
 
 const $ = (id) => document.getElementById(id);
 const markup = (f, extra = '', width = '') => `<div class="scope" id="w" style="font-size:${f}px;${width}${extra}"><dl class="metric" id="m"><div id="g1"><dt id="l1">Passes</dt><dd id="v1">11,345</dd></div><div id="g2"><dt>Failed</dt><dd id="v2">0</dd></div><div id="g3"><dt>Took</dt><dd>4 min</dd></div></dl></div>`;
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
   await test(`pattern metric at ${f}px: each label --type-label on a --type-line-label line above its figure, the figure --type-heading on its own line, --type-heading plus --type-leading (L-465), with tabular figures, the groups --levels-group-gap apart`, async () => {

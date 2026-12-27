@@ -1,8 +1,6 @@
 // check.mjs's section "layers": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
-import { at, read, root } from '../fs.mjs';
-import { components, patterns, blocks, shells } from '../build/registries.mjs';
 import { stripJs } from '../strip.mjs';
-import { fails, section, check, same } from './shared.mjs';
+import { section, check } from './shared.mjs';
 
 export default async function run(S) {
   const { budgetLines, cssRules, diskFs, layerData, layerLines, line1, linkPages, linkProblems, list, memoryFs, stripComments } = S;
@@ -62,7 +60,6 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
   };
   const edit = (path, from, to) => (m) => { if (!m[path]?.includes(from)) throw new Error(`the fixture ${path} has no ${JSON.stringify(from)}`); m[path] = m[path].replace(from, to); };
   const add = (path, text) => (m) => { m[path] = text; };
-  const drop = (path) => (m) => { delete m[path]; };
   const html = 'demo/y.html', priv = "'../kit/shells/y/components/bar/bar.define.js'";
   // [what, change to the files, change to the registries, a part of the problem it must print]
   const faults = [

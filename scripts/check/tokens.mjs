@@ -1,22 +1,18 @@
 // check.mjs's section "tokens": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
-import { readFile, readdir, mkdtemp, realpath } from 'node:fs/promises';
-import { rmSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { at, read, root } from '../fs.mjs';
-import { tokenGroups, sections, groupCss, withGenerated, tokenGroupSheets, tokenGroupIds, bareReads, ALL_CSS_PARTS } from '../build/tokens.mjs';
-import { components, manifestFolders, patterns, blocks, shells, elementsFrom, patternItemsFrom, index } from '../build/registries.mjs';
+import { readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { at, read } from '../fs.mjs';
+import { tokenGroups, sections, groupCss, tokenGroupSheets, tokenGroupIds, bareReads, ALL_CSS_PARTS } from '../build/tokens.mjs';
+import { components, manifestFolders } from '../build/registries.mjs';
 import { paletteFile, colorSource, colorSourcePath, colorDefaults } from '../build/colour.mjs';
 import { strengthMeasure, allCssProblems, tokenFileProblems } from './token-rules.mjs';
-import { esbuild } from '../build/bundles.mjs';
-import { serve } from '../serve.mjs';
 import { readItems } from '../build/reads.mjs';
 import { elevationCasts, themeCss, themeSelector, themeAttributes } from '../theme.mjs';
 import { THEMES, THEME_ERRORS, loadThemes, themeFromChangeSet, themeSource } from '../build/themes.mjs';
-import { build, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
+import { GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { registerIds } from '../board.mjs'; // the run board's rows and the register's ids
 import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, taxonomyProblems, fillsFor, wholeProblems, elevationProblems, topLevel, parseLine, materialProblems, shadeProblems, themeProblems, themeBuiltProblems } from '../token-schema.mjs'; // the token schema and the vocabulary
-import { fails, section, check, same, diff } from './shared.mjs';
+import { section, check, same, diff } from './shared.mjs';
 import { stripCss as stripComments } from '../strip.mjs';
 import { layerHelpers } from './helpers.mjs';
 

@@ -1,6 +1,6 @@
 import '../components/icon/icon.define.js';
 import { settled } from '../core/signals.js';
-import { eq, test, mount, px, soon, drive, form, data, key, color, textOf, press, textPart, typed, changesOn, userInvalid } from './harness.js';
+import { eq, test, mount, px, soon, drive, form, data, color, textOf, textPart, typed, changesOn, userInvalid } from './harness.js';
 
 await test('ui-input: the element is the form control and the text part its textbox; the box follows its state and a press focuses the text', async () => {
   const f = await form('<fieldset><ui-input name="email" type="email" required value="a@b.co" aria-label="Email"></ui-input></fieldset>');

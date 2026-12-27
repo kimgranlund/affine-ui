@@ -6,7 +6,7 @@ import '../components/field/field.define.js';
 import { BEFORECHANGE } from '../core/change.js';
 import { provideLocale } from '../core/locale.js';
 import { signal } from '../core/signals.js';
-import { eq, test, mount, drive, mid, wait, form, textOf, mirrored } from './harness.js';
+import { eq, test, mount, drive, mid, wait, form, textOf, mirrored, near } from './harness.js';
 
 const CITIES = ['Amsterdam', 'Berlin', 'Bern', 'Brussels', 'Copenhagen'];
 const opts = (list) => list.map((c) => (Array.isArray(c) ? `<ui-option${c[1]}>${c[0]}</ui-option>` : `<ui-option>${c}</ui-option>`)).join('');
@@ -27,7 +27,6 @@ const descendant = (el) => {
 };
 const keys = async (...list) => { await drive(list.map((press) => ({ press }))); await wait(0); };
 const changes = (el) => { const log = []; el.addEventListener('change', (e) => { if (e.target === el) log.push(el.value); }); return log; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const settle = async (el) => { await el.settled; await wait(0); await el.settled; };
 
 await test('ui-combobox: geometry at 10, 14 and 22px: the box is H tall with its text two margins in and the chevron in an end cell (D85); the list opens M below it at its start edge, at least as wide, rows H inside M', async () => {
@@ -694,7 +693,7 @@ await test('ui-combobox: embedded (a property), the list has no popover and is d
 });
 
 await test('ui-combobox: embedded set after the element upgraded takes off the popover it wrote; taken off, the list is a popup again; a leading icon fills the start cell, the text at H − B', async () => {
-  const F = 14, H = 4 * F - 26, M = (H - (2 * F - 8)) / 2, S = 2 * F - 8;
+  const F = 14, H = 4 * F - 26;
   const root = await mount(`<div class="scope" style="font-size:${F}px; width: 30em"><ui-combobox aria-label="City" style="width: 20em"><ui-icon name="magnifying-glass"></ui-icon><div data-part="list">${opts(CITIES)}</div></ui-combobox></div>`);
   const el = root.querySelector('ui-combobox'), list = listOf(el), part = textOf(el);
   await settle(el);

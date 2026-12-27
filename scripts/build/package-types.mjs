@@ -105,7 +105,7 @@ const pascalTag = (tag) => tag.split('-').map((s) => s[0].toUpperCase() + s.slic
 export const elementTypeName = (tag) => `${pascalTag(tag)}Element`;
 /** What a files prop takes on write (D144): the element takes a list of File, a FileList (an input's `files`), null and the empty string; it reads back a frozen list. */
 const FILES_WRITE = "readonly File[] | FileList | null | ''";
-const tsType = (p) => (p.type === 'enum' ? p.values.map((v) => JSON.stringify(v)).join(' | ') : p.type === 'files' ? 'readonly File[]' : p.type === 'boolean' ? 'boolean' : p.type === 'number' ? 'number' : 'string');
+export const tsType = (p) => (p.type === 'enum' ? p.values.map((v) => JSON.stringify(v)).join(' | ') : p.type === 'files' ? 'readonly File[]' : p.type === 'boolean' ? 'boolean' : p.type === 'number' ? 'number' : 'string');
 /**
  * elements.d.ts: one interface per component, block and shell, extending HTMLElement, with each prop as a property of the type its manifest gives (an enum its values, a number a number), and the global `HTMLElementTagNameMap`
  * entry for its tag, so `document.createElement('ui-button')` and `querySelector` return it. A module: reference it by `types: ["@affine-ui/kit/elements.d.ts"]` or an import. A prop named for an HTMLElement member is dropped from the

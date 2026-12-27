@@ -77,9 +77,6 @@ export class UISplitter extends UIElement {
   get value() { return this.#snap(this.prop('value').value); }
   set value(value) { this._write('value', value); }
 
-  /** @returns {HTMLElement | null} */
-  get #handle() { return this.querySelector(':scope > [data-part="handle"]'); }
-
   /** Proposes the snapped value of a number: false if it is no change, or refused. @param {number} number @param {import('../../core/change.js').ChangeReason} reason @param {Event} [event] @param {'commit' | 'input'} [announce] */
   #propose(number, reason, event, announce = 'commit') {
     const next = this.#snap(number);

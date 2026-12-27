@@ -1,13 +1,12 @@
 // check.mjs's section "generated": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { isDeepStrictEqual } from 'node:util';
-import { at, read, root } from '../fs.mjs';
-import { components, patterns, blocks, shells, elementsFrom, patternItemsFrom, index, indexFrom } from '../build/registries.mjs';
-import { jigBundle, esbuild } from '../build/bundles.mjs';
-import { catalog, catalogFrom, catalogJson } from '../build/catalog.mjs';
+import { read } from '../fs.mjs';
+import { elementsFrom, patternItemsFrom, indexFrom } from '../build/registries.mjs';
+import { jigBundle } from '../build/bundles.mjs';
+import { catalogJson } from '../build/catalog.mjs';
 import { catalogText } from '../build/catalog-text.mjs';
 import { cssReads } from '../build/reads.mjs';
-import { build } from '../build/outputs.mjs'; // the generated files, not in git (D63)
-import { fails, section, check, same, diff, checkSources, buildSources } from './shared.mjs';
+import { section, check, checkSources, buildSources } from './shared.mjs';
 
 export default async function run(S) {
   const { allTokens, groups, kitCatalog, layerData, list, minifiedOf, specifiersOf, stripComments, tagsWritten, varCalls } = S;

@@ -7,9 +7,8 @@ import '../components/combobox/combobox.define.js';
 import '../components/menu/menu.define.js';
 import '../components/menu-item/menu-item.define.js';
 import '../components/option/option.define.js';
-import { eq, test, mount, drive, mid, listOf } from './harness.js';
+import { eq, test, mount, drive, mid, listOf, near } from './harness.js';
 
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 /** The rect of an element's first non-blank text. */
 const textRect = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.nodeValue.trim()) { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); } return null; };
 const opts = (n, tag = 'ui-option') => Array.from({ length: n }, (_, i) => `<${tag} value="v${i}">Option ${i}</${tag}>`).join('');

@@ -6,9 +6,8 @@ import '../components/upload/upload.define.js';
 import { UIUpload } from '../components/upload/upload.js';
 import { settled, signal } from '../core/signals.js';
 import { provideLocale } from '../core/locale.js';
-import { eq, test, mount, form, drive, mid, wait } from './harness.js';
+import { eq, test, mount, form, drive, mid, wait, near } from './harness.js';
 
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const upload = (attrs = '', inner = '') => `<ui-upload name="files" aria-label="Attachments"${attrs}>${inner}</ui-upload>`;
 const part = (el, name) => el.querySelector(`:scope > [data-part="${name}"]`);
 const file = (name, type = 'text/plain') => new File([name], name, { type });

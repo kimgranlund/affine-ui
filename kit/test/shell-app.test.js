@@ -1,7 +1,7 @@
 // Tests of the App Shell, <shell-app> and its private <shell-app-sidebar> (kit/shells/app), measured at F = 10, 14 and 22: the regions, the docked sidebar and the rail, the header, the tier, the narrow page.
 // A test loads its own CSS: kit/test/index.html links components only.
 import '../shells/app/app.define.js';
-import { eq, test, mount, pageSheets } from './harness.js';
+import { eq, test, mount, pageSheets, token } from './harness.js';
 import { settled } from '../core/signals.js';
 
 for (const href of ['../shells/app/components/sidebar/sidebar.css', '../shells/app/app.css']) {
@@ -13,8 +13,6 @@ for (const href of ['../shells/app/components/sidebar/sidebar.css', '../shells/a
 const near = (a, b, what) => { if (Math.abs(a - b) > 0.01) throw new Error(`${what}: expected ${b}, got ${a}`); };
 /** An element's content box: the body's own box reaches past its content, so its parts are measured by what it holds. */
 const content = (el) => { const r = el.getBoundingClientRect(), c = getComputedStyle(el), p = (n) => parseFloat(c[n]); return { left: r.left + p('paddingLeft'), right: r.right - p('paddingRight'), top: r.top + p('paddingTop'), bottom: r.bottom - p('paddingBottom') }; };
-/** A token's length at an element's scope, as the browser computes it. */
-const token = (el, name) => { const p = el.appendChild(document.createElement('i')); p.style.cssText = `position:absolute;width:var(${name})`; const w = p.getBoundingClientRect().width; p.remove(); return w; };
 /** A shell 2000px wide, wider than the dock width at every size tested (1460 at F = 22), so the sidebar is docked unless a test sets a width. */
 const shellAt = (size, sidebar = true, extra = '', width = 2000) => mount(`<div class="scope" style="font-size:${size}px"><shell-app style="--shell-app-min-height:auto;width:${width}px;${extra}">${sidebar ? '<shell-app-sidebar><div data-part="head"><div style="width:120px;height:20px"></div></div><nav data-part="body"><div style="height:30px"></div></nav><div data-part="foot"><div style="height:20px"></div></div></shell-app-sidebar>' : ''}<main><div>One</div><div>Two</div><div>Three</div></main></shell-app></div>`);
 

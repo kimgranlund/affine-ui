@@ -1,21 +1,17 @@
 // check.mjs's section "examples": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
-import { readFile, readdir, mkdtemp } from 'node:fs/promises';
+import { readFile, mkdtemp } from 'node:fs/promises';
 import { rmSync, existsSync, symlinkSync, readFileSync, mkdirSync, cpSync, writeFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { join, posix, dirname, extname } from 'node:path';
 import { at, read, root } from '../fs.mjs';
-import { components, patterns, blocks, index } from '../build/registries.mjs';
 import { esbuild } from '../build/bundles.mjs';
-import { catalog } from '../build/catalog.mjs';
 import { tokenGroups } from '../build/tokens.mjs';
 import { THEMES } from '../build/themes.mjs';
 import { packageName, PACKAGES, COPIED_PACKAGES, PACKAGES_DIR } from '../build/package-paths.mjs';
-import { resolveExport } from './package-rules.mjs';
 import { packageReadmeProblems, packageLlmsProblems } from './readme-rules.mjs';
-import { packageTemplate } from '../build/packages.mjs';
-import { build, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
+import { GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { validate, FLAGS } from '../validate.mjs';
 import { section, check, onlyArg, launchShared } from './shared.mjs';
 import { OWED_FLAG, owedLine, astroLine } from '../gate.mjs'; // WebKit owed, as browser.mjs says it
@@ -26,7 +22,7 @@ let exampleJsx = null; // the JSX example's bundled page, built in the examples 
 section('examples');
 {
   const { writeFile, mkdir, cp, readdir: readdirAll } = await import('node:fs/promises');
-  const { markdownBlocks, agentSection, llmsFromReadme, RAW_PREFIX, fromCdnText } = await import('../build/readme.mjs');
+  const { markdownBlocks, llmsFromReadme, RAW_PREFIX, fromCdnText } = await import('../build/readme.mjs');
   const { examplePageProblems, exampleProblems, readmeShapeProblems, readmeLinkProblems, cdnProblems, themingProblems, snippetProblems, toolCommands, styleCoverageProblems, EXAMPLE_LOCAL } = await import('./readme-rules.mjs');
   const { resolveExport: resolveExp } = await import('./package-rules.mjs');
   const rootPkg = JSON.parse(await read('package.json')), version = rootPkg.version;
@@ -297,7 +293,6 @@ section('examples');
       for (const f of ['examples/bundler/main.js', 'examples/jsx/app.tsx', 'examples/jsx/styles.css', 'examples/jsx/tsconfig.json']) await put(clone, f, f);
       const brokenBlock = markdownBlocks(readme).blocks.find((b) => b.marker?.kind === 'run' && b.marker.path === 'examples/agent/broken.html')?.body.trim() ?? '';
       const soundOut = (dir, js, css, needs) => { const rd = (f) => { try { return readFileSync(join(dir, 'dist', f), 'utf8'); } catch { return ''; } }; return needs.every((n) => rd(`${js}.js`).includes(n) && rd(`${css}.css`).includes(n)) && rd(`${css}.css`).length > 1000; }; // each tag the script registers is also styled: its stylesheet's rules name it (the tokens alone are over 1000 bytes)
-      const require_ = (f) => readFileSync(f, 'utf8');
       /** Run every command of `text` as written; what is wrong. */
       const runAll = (text, { modes = ['project', 'fetch', 'alias', 'clone'], main, says = false } = {}) => {
         const cmds = toolCommands(text), problems = [];

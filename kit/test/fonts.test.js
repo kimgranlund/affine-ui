@@ -1,5 +1,4 @@
-import { html } from '../core/html.js';
-import { stage, pageSheets, eq, test, data } from './harness.js';
+import { stage, pageSheets, eq, test } from './harness.js';
 
 await test('tokens/fonts.css: the roles take Inter Tight and IBM Plex Mono, the pinned URL is asked once, and a page without it keeps its own --font-mono', async () => {
   if (!window.fontsAsked) throw new Error('needs the check to answer Google Fonts: run it through npm run check');

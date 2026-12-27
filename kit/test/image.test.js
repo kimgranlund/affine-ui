@@ -1,10 +1,9 @@
 // Tests of ui-image (kit/components/image, L-079): A2UI's Image, a picture from a checked URL in a box of one of six sizes.
 // Every expected length is a probe of its token, not a literal.
 import '../components/image/image.define.js';
-import { eq, test, mount, wait } from './harness.js';
+import { eq, test, mount, wait, near } from './harness.js';
 
 const token = (at, value) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:${value}`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const box = (el) => { const r = el.getBoundingClientRect(); return [r.width, r.height]; };
 const partOf = (el) => el.querySelector(':scope > [data-part="image"]');
 // A picture 4000 by 10 with no network: its own size must never set a box.

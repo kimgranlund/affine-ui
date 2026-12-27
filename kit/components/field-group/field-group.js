@@ -21,7 +21,7 @@ export class UIFieldGroup extends UIElement {
     this.effect(() => {
       const text = self.heading;
       this.internals.ariaLabel = text || null;
-      const part = text ? this.ensurePart('heading') : this.querySelector(':scope > [data-part="heading"]');
+      const part = text ? this.ensurePart('heading') : /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="heading"]'));
       if (text && part) { part.textContent = text; part.hidden = false; }
       else if (part?.hasAttribute('data-created')) /** @type {HTMLElement} */ (part).hidden = true;
     });

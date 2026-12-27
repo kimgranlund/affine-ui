@@ -2,7 +2,7 @@
 // A test loads its own CSS and define file. Every expected length is a probe of its token, not a literal. Input is trusted (drive).
 import '../components/hover-card/hover-card.define.js';
 import '../components/popover/popover.define.js';
-import { stage, eq, test, mount as mountAs, drive, mid, press, until, wait, mirrored, MIRROR_CASES } from './harness.js';
+import { stage, eq, test, mount as mountAs, drive, mid, press, until, wait, mirrored, MIRROR_CASES, frames } from './harness.js';
 
 for (const href of ['../components/hover-card/hover-card.css', '../components/popover/popover.css']) {
   await new Promise((resolve, reject) => {
@@ -19,7 +19,6 @@ const mount = async (markup) => { const root = await mountAs(markup); for (const
 
 const $ = (id) => document.getElementById(id);
 const r = (el) => el.getBoundingClientRect();
-const frames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.05)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const token = (at, value) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;height:0;width:${value}`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const isOpen = (p) => p.matches(':popover-open');

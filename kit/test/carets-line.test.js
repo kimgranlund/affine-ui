@@ -9,7 +9,7 @@ import '../components/select/select.define.js';
 import '../components/option/option.define.js';
 import '../components/calendar/calendar.define.js';
 import '../components/carousel/carousel.define.js';
-import { stage, eq, test, mount } from './harness.js';
+import { stage, test, mount, near, token } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/index/index.css', import.meta.url).href });
@@ -18,8 +18,6 @@ await new Promise((resolve, reject) => {
   document.head.append(link);
 });
 
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 await test('ui-tree-item: the caret is centred on its row at 10, 14 and 22px', async () => {
   for (const f of [10, 14, 22]) {
@@ -69,7 +67,7 @@ await test('ui-treegrid: the caret keeps its offset from the label whatever the 
   if (off.length) throw new Error(`the caret is off a text row's offset from its label (px): ${off.join('; ')}`);
 });
 
-for (const [tag, glyph, host] of [['calendar', '--calendar-glyph-size', '<ui-calendar aria-label="Departure" value="2026-11-18"></ui-calendar>'], ['carousel', '--carousel-glyph-size', '<ui-carousel aria-label="Photos" value="a"><div data-part="slides"><figure value="a"><p>A</p></figure><figure value="b"><p>B</p></figure></div></ui-carousel>']]) {
+for (const [tag, host] of [['calendar', '<ui-calendar aria-label="Departure" value="2026-11-18"></ui-calendar>'], ['carousel', '<ui-carousel aria-label="Photos" value="a"><div data-part="slides"><figure value="a"><p>A</p></figure><figure value="b"><p>B</p></figure></div></ui-carousel>']]) {
   await test(`ui-${tag}: the previous and next carets are the small icon size, centred in their boxes at 10, 14 and 22px`, async () => {
     for (const f of [10, 14, 22]) {
       await mount(`<div class="scope" style="font-size:${f}px;width:30em">${host}</div>`);

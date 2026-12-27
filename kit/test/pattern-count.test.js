@@ -1,5 +1,5 @@
 // Tests of the count pattern (kit/patterns/count). Lane L4 of the pages plan. A test loads its own CSS; every expected length is a probe of its token, not a literal.
-import { stage, eq, test, mount, until } from './harness.js';
+import { stage, eq, test, mount, until, near, token } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/count/count.css', import.meta.url).href });
@@ -10,9 +10,7 @@ await new Promise((resolve, reject) => {
 
 const $ = (id) => document.getElementById(id);
 const markup = (f, extra = '') => `<div class="scope" id="w" style="font-size:${f}px;${extra}"><span class="count" id="n">7</span> <span class="count" id="v">12345</span></div>`;
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
   await test(`pattern count at ${f}px: --small-nested-height tall, a pill of half that radius, --control-margin at each side, --type-label in the mono face with tabular figures, a --control-border edge`, async () => {

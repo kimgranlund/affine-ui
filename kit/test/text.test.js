@@ -1,10 +1,8 @@
 // Tests of ui-text (kit/components/text; built in L-081 as ui-text-role, renamed in L-088): A2UI's Text, the type roles as an element.
 // Every expected length is a probe of its token, not a literal.
 import '../components/text/text.define.js';
-import { eq, test, mount } from './harness.js';
+import { eq, test, mount, near, token } from './harness.js';
 
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const VARIANTS = ['body', 'caption', 'label', 'title', 'subheading', 'heading', 'display'];
 const SIZE = { body: '--type-body', caption: '--type-label', label: '--type-label', title: '--type-title', subheading: '--type-subheading', heading: '--type-heading', display: '--type-display' };
 

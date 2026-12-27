@@ -1,7 +1,7 @@
 // Tests of ui-tree-item (kit/components/tree-item) on its own: its parts, its actions and its row's geometry. The keys are the tree's: ./tree.test.js.
 import '../components/tree/tree.define.js';
 import '../components/tree-item/tree-item.define.js';
-import { stage, eq, test, mount } from './harness.js';
+import { stage, eq, test, mount, near, token } from './harness.js';
 
 const TREE = '<ui-tree aria-label="Files" value="readme"><ui-tree-item value="docs">Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item></ui-tree>';
 const item = (v) => /** @type {any} */ (stage.querySelector(`ui-tree-item[value="${v}"]`));
@@ -29,8 +29,6 @@ await test('ui-tree-item: outside a tree it is a leaf, neither selected nor acti
   eq([el.firstElementChild.getAttribute('data-part'), el.hasAttribute('aria-selected'), el.matches(':state(active)'), el.toggle()], ['toggle', false, false, false], 'alone');
 });
 
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 await test('ui-tree-item: geometry at 10, 14 and 22px: the row a control height; its ground one --tree-item-ground-inset in from each edge (room for the focus ring, D66), its corner the control radius less that; the caret an icon-sm square', async () => {
   for (const f of [10, 14, 22]) {
     await mount(`<div class="scope" style="font-size:${f}px;width:30em">${TREE.replace('value="docs">', 'value="docs" expanded>')}</div>`);

@@ -2,7 +2,7 @@ import { settled } from '../core/signals.js';
 import '../components/menu/menu.define.js';
 import '../components/menu-item/menu-item.define.js';
 import '../components/tooltip/tooltip.define.js';
-import { eq, test, mount, px, data, color } from './harness.js';
+import { eq, test, mount, px, color } from './harness.js';
 
 await test('ui-join, nested controls and a toggle button', async () => {
   const el = await mount('<div class="scope" style="font-size:14px;width:400px"><ui-join><ui-input id="a" value="x"><span data-part="text"></span><ui-button size="sm" id="n">Copy</ui-button></ui-input><ui-button id="b" aria-pressed="true">Invite</ui-button></ui-join><ui-textarea id="t" value="hi" aria-label="t"></ui-textarea><ui-button id="plain">Plain</ui-button></div>');

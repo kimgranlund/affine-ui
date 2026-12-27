@@ -97,7 +97,7 @@ export class UIUpload extends UIFormElement {
   /** @param {string | File | FormData | null} state */
   restore(state) {
     const self = /** @type {any} */ (this);
-    this.value = state instanceof FormData ? state.getAll(self.name) : state instanceof File ? [state] : null;
+    this.value = state instanceof FormData ? /** @type {File[]} */ (state.getAll(self.name)) : state instanceof File ? [state] : null;
   }
 
   /** An action: empties the list, reason `imperative`. @returns {boolean} False if it was disabled, already empty or refused. */

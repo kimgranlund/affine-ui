@@ -3,7 +3,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { digest } from '../document.js';
 import { OPS, applyAll } from '../ops.js';
 import { parse, spell, split, tokens } from '../spell.js';
 import { EDITS, lineFor } from '../commands.js';

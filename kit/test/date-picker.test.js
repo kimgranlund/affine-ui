@@ -5,7 +5,7 @@ import '../components/date-picker/date-picker.define.js';
 import { UIElement, define } from '../core/element.js';
 import { provideLocale } from '../core/locale.js';
 import { signal, settled } from '../core/signals.js';
-import { eq, test, mount, drive, mid, wait, form, textOf, data, mirrored, typed, soon } from './harness.js';
+import { eq, test, mount, drive, mid, wait, form, textOf, data, mirrored, typed, soon, near } from './harness.js';
 
 // The tests on a language that writes year-day-month (kk-Arab and its kind) need the engine's data for it: Chromium, Firefox and WebKit on macOS have it, WebKit on Linux (its ICU) writes kk-Arab as day.month.year
 // (L-397, D196). Where it does not, off macOS, such a test returns at once and holds nothing; on macOS it runs and fails as it did.
@@ -20,7 +20,6 @@ const isOpen = (el) => calOf(el).matches(':popover-open');
 const day = (el, iso) => calOf(el).querySelector(`[data-part="day"][data-date="${iso}"]`);
 const here = () => document.activeElement?.getAttribute?.('data-date') ?? document.activeElement?.getAttribute?.('data-part') ?? null;
 const keys = async (...list) => { await drive(list.map((press) => ({ press }))); await wait(40); await settled(); };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 /** Every beforechange, input and change that reaches the document from the element or inside it (bubbling, so a calendar's, stopped at the calendar, is not heard): [type, target is the picker]. */
 const heard = (el, log = []) => { for (const t of ['beforechange', 'input', 'change']) document.addEventListener(t, (e) => { if (el.contains(e.target)) log.push([t, e.target === el]); }, { signal: AbortSignal.timeout(20000) }); return log; };
 

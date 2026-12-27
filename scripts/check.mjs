@@ -21,6 +21,7 @@ if (onlyArg || process.argv.includes('--names-only')) {
 
 const S = {}; // what a section declares that a later one reads (scripts/check/<section>.mjs)
 await (await import('./check/build.mjs')).default(S);
+await (await import('./check/code.mjs')).default(S);
 await (await import('./check/tokens.mjs')).default(S);
 await (await import('./check/kit.mjs')).default(S);
 await (await import('./check/packages.mjs')).default(S);

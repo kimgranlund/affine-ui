@@ -2,7 +2,7 @@
 // Keys are trusted, through drive(). Each group asserts the opposite state first, so a driver that does nothing fails.
 import '../components/listbox/listbox.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, drive, mid, wait, form, ringCuts, fastTypeahead, typeaheadExpired } from './harness.js';
+import { eq, test, mount, drive, mid, wait, form, ringCuts, fastTypeahead, typeaheadExpired, near } from './harness.js';
 
 const opts = (list) => list.map(([v, t, extra = '']) => `<ui-option value="${v}"${extra}>${t}</ui-option>`).join('');
 const REGIONS = [['eu', 'Europe'], ['us', 'United States'], ['ca', 'Canada'], ['cl', 'Chile']];
@@ -11,7 +11,6 @@ const selected = (el) => [...el.querySelectorAll('ui-option')].filter((o) => o.m
 const active = (el) => el.querySelector('ui-option:state(active)')?.getAttribute('value') ?? null;
 const keys = async (...list) => { await drive(list.map((press) => ({ press }))); await wait(0); };
 const changes = (el) => { const log = []; el.addEventListener('change', (e) => { if (e.target === el) log.push(JSON.stringify(el.multiple ? el.values : el.value)); }); return log; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 await test('ui-listbox: geometry at 10, 14 and 22px: rows H tall inside M (border and inset), n·H + 2M up to eight rows, then 8H + 2M and it scrolls to the last row', async () => {
   for (const F of [10, 14, 22]) {
@@ -292,7 +291,7 @@ for (const multiple of [false, true]) {
   const mode = multiple ? 'multiple' : 'single';
   await test(`ui-listbox: ${mode} mode, the first real click into an unfocused, scrolled listbox lands on the row clicked`, async () => {
     const root = await mount(`<div class="scope" style="font-size:14px"><ui-listbox id="a" aria-label="A"${multiple ? ' multiple' : ''}>${opts(LETTERS)}</ui-listbox><ui-listbox id="b" aria-label="B" value="y"${multiple ? ' multiple' : ''}>${opts(LETTERS)}</ui-listbox></div>`);
-    const a = root.querySelector('#a'), b = root.querySelector('#b');
+    const a = root.querySelector('#a');
     await wheel(a, 400);
     const top = a.scrollTop, q = [...a.querySelectorAll('ui-option')].find((o) => { const r = o.getBoundingClientRect(), box = a.getBoundingClientRect(); return r.top >= box.top && r.bottom <= box.bottom && r.top > box.top + 40; });
     eq([top > 0, !!q, document.activeElement === a], [true, true, false], 'wheeled, a row in view, no focus yet');

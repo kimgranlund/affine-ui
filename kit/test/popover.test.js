@@ -3,7 +3,7 @@
 import '../components/popover/popover.define.js';
 import '../components/select/select.define.js';
 import '../components/option/option.define.js';
-import { stage, eq, test, mount, drive, mid, press, until, wait, listOf, selectKit, mirrored, MIRROR_CASES } from './harness.js';
+import { stage, eq, test, mount, drive, mid, press, until, wait, listOf, selectKit, mirrored, MIRROR_CASES, frames } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../components/popover/popover.css', import.meta.url).href });
@@ -14,7 +14,6 @@ await new Promise((resolve, reject) => {
 
 const $ = (id) => document.getElementById(id);
 const r = (el) => el.getBoundingClientRect();
-const frames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.05)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const token = (at, value) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;height:0;width:${value}`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const isOpen = (p) => p.matches(':popover-open');

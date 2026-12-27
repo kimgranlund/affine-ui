@@ -1,6 +1,6 @@
 import { signal, settled } from '../core/signals.js';
 import { html, render, repeat } from '../core/html.js';
-import { stage, eq, test, data } from './harness.js';
+import { stage, eq, test } from './harness.js';
 
 // ---- templates ----
 await test('html: every kind of hole, written once and updated in place', async () => {

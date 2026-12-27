@@ -54,6 +54,7 @@ export class UIOtp extends UITextElement {
   get maxlength() { return this.slots; }
   set maxlength(_value) { /* it is `length` */ }
 
+  /** @returns {import('../../core/form.js').Problem | null} */
   problem() {
     const found = super.problem();
     if (found) return found;

@@ -1,6 +1,6 @@
 // Tests of the prose pattern (kit/patterns/prose), the chat plan's step 9 (L-355).
 // A test loads its own CSS: kit/test/index.html links components only. The container is always wider than the content where a rule's width matters.
-import { color, drive, eq, test, mount, pageSheets, ringCuts, ringOf } from './harness.js';
+import { color, drive, eq, test, mount, ringCuts, ringOf, token, pageSheets } from './harness.js';
 
 for (const href of ['../patterns/code/code.css', '../patterns/table/table.css', '../patterns/prose/prose.css']) {
   await new Promise((resolve, reject) => {
@@ -22,7 +22,6 @@ const doc = ({ first = '<p id="p1">' + SENTENCE + '</p>', tail = '<p id="p9">The
 const markup = (f, inner, { width = 1200, dir = 'ltr' } = {}) => `<div class="scope" dir="${dir}" style="font-size:${f}px"><div id="w" style="width:${width}px">${inner}</div></div>`;
 const $ = (id) => document.getElementById(id);
 const R = (id) => $(id).getBoundingClientRect();
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.01)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const scopeOf = () => $('w').parentElement;
 const T = (name) => token(scopeOf(), name);

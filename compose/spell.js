@@ -113,7 +113,6 @@ function rowFor(toks, table) {
   return refuse('unknown-command', `${JSON.stringify(first)} is no command${near.length ? `; near it: ${[...new Set(near)].join(', ')}` : ''}; list them with: describe`, table[0].example);
 }
 
-const TARGET_JOIN = ['+', '&', '-', '>>'];
 /** One value of a kind from the tokens at `i`. Returns [value, next index], or null when the token is not of that kind. @param {Token[]} toks @param {number} i @param {Param['kind']} kind @returns {[any, number] | null} */
 function take(toks, i, kind) {
   const t = toks[i];

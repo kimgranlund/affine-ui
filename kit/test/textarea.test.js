@@ -1,6 +1,5 @@
 import { settled } from '../core/signals.js';
-import { html } from '../core/html.js';
-import { stage, eq, test, mount, px, drive, form, data, press, textPart, submitsOf, typed } from './harness.js';
+import { stage, eq, test, mount, px, drive, form, data, textPart, submitsOf } from './harness.js';
 
 // ---- ui-textarea: several lines in the base ----
 const lineBreaksOf = (el) => [...textPart(el).childNodes].map((n) => (n.nodeName === 'BR' ? '<br>' : n.nodeName === '#text' ? n.nodeValue : `<${n.nodeName.toLowerCase()}>`));

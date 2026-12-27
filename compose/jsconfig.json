@@ -1,0 +1,16 @@
+{
+  "extends": "../jsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "../.cache/types/props.d.ts",
+    "**/*.js",
+    "**/*.mjs"
+  ],
+  "exclude": [
+    "test"
+  ]
+}

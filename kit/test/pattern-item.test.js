@@ -1,6 +1,6 @@
 // Tests of the item pattern (kit/patterns/item). Lane L9, recipes-rest, of docs/loops/parity/plan.md.
 // A test loads its own CSS: kit/test/index.html links components only.
-import { eq, test, mount } from './harness.js';
+import { eq, test, mount, near, token } from './harness.js';
 import '../components/button/button.define.js';
 
 await new Promise((resolve, reject) => {
@@ -14,9 +14,7 @@ const markup = (f, { scheme = 'light', wrap = '', description = true } = {}) => 
   + `<div id="c" data-part="content"><span id="t" data-part="title">Report.pdf</span>${description ? '<p id="d" data-part="description">2 pages, edited today</p>' : ''}</div>`
   + '<div id="x" data-part="actions"><ui-icon id="b1" name="download"></ui-icon></div></div></div>';
 const $ = (id) => document.getElementById(id);
-const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const colorIn = (at, value) => { const i = document.createElement('i'); i.style.color = value; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
   await test(`pattern item at ${f}px: one line is --control-height tall, --control-text-edge from the edge to the media, media --control-gutter before the content, radius --radius-control, description --type-label / --type-line-label`, async () => {

@@ -646,7 +646,7 @@ function jig(block, homes, themes, again) {
   function refreshJson() { $("json").textContent = JSON.stringify(changeSet(), null, 2); }
   function update() {
     applyContext();
-    var snap = snapshot(), set = changeSet(snap), pinned = {}, shown = showBase ? snap.baseDv : snap.dv;
+    var snap = snapshot(), set = changeSet(snap), pinned = {};
     set.overrides.forEach(function (o) { pinned[o.target] = o; });
 
     $("c-f").value = ctx.baseSize; $("o-f").textContent = ctx.baseSize + "px";
@@ -707,7 +707,7 @@ function jig(block, homes, themes, again) {
     /* Tier showcase: the spacing each tier ends up with. */
     ["product", "content", "brand"].forEach(function (id) {
       if (id !== ctx.tier) return;
-      var box = $("tier-" + id), card = box.querySelector("ui-card"), cs = getComputedStyle(card), t = parseFloat(getComputedStyle(box).getPropertyValue("--tiers-base")), gg = parseFloat(getComputedStyle($("tier-product").querySelector(".grp")).rowGap);
+      var box = $("tier-" + id), card = box.querySelector("ui-card"), cs = getComputedStyle(card), t = parseFloat(getComputedStyle(box).getPropertyValue("--tiers-base"));
       $("tier-read-" + id).textContent = "text " + round(parseFloat(getComputedStyle(box).fontSize)) + " · ×" + round(t) + " · page margin and section gap " + round(parseFloat(getComputedStyle(box).paddingTop)) + " · card padding " + round(parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth)) +
         " · control " + round(box.querySelector("ui-input").getBoundingClientRect().height);
     });
@@ -798,7 +798,7 @@ function jig(block, homes, themes, again) {
     });
     ctx.tab = id;
   }
-  function gotoTab(id) { showTab(id); try { if (location.hash !== "#" + ctx.tab) history.replaceState(history.state, "", location.href.split("#")[0] + "#" + ctx.tab); } catch (e) {}   /* the whole address: in a srcdoc frame a bare "#tab" resolves against the parent page and is refused */ refreshJson(); }
+  function gotoTab(id) { showTab(id); try { if (location.hash !== "#" + ctx.tab) history.replaceState(history.state, "", location.href.split("#")[0] + "#" + ctx.tab); } catch {}   /* the whole address: in a srcdoc frame a bare "#tab" resolves against the parent page and is refused */ refreshJson(); }
   listen($("tabs"), "click", function (e) { var b = e.target.closest("ui-button[data-tab]"); if (b) gotoTab(b.getAttribute("data-tab")); });
   listen($("tabs"), "keydown", function (e) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -807,7 +807,7 @@ function jig(block, homes, themes, again) {
   });
   listen(window, "hashchange", function () { showTab(location.hash.replace(/^#/, "")); });
   showTab((location.hash || "").replace(/^#/, "") || "control");
-  try { if (localStorage.getItem("jig-collapsed") === "1") { document.body.classList.add("jig-off"); } } catch (e) {}
+  try { if (localStorage.getItem("jig-collapsed") === "1") { document.body.classList.add("jig-off"); } } catch {}
 
   /* ---- the panel collapses to a rail ---- */
   function showCollapsed(off) {
@@ -817,7 +817,7 @@ function jig(block, homes, themes, again) {
   listen($("jig-collapse"), "click", function () {
     var off = !document.body.classList.contains("jig-off");
     showCollapsed(off);
-    try { localStorage.setItem("jig-collapsed", off ? "1" : "0"); } catch (e) {}   /* only a press writes: opening leaves storage as it was */
+    try { localStorage.setItem("jig-collapsed", off ? "1" : "0"); } catch {}   /* only a press writes: opening leaves storage as it was */
     update();
   });
 

@@ -78,7 +78,7 @@ export const Fragment = Symbol('Fragment');
 
 /**
  * The JSX factory. Returns a description; mount() builds it.
- * @param {string | symbol | Function} tag @param {Record<string, any> | null} props @param {...unknown} children
+ * @param {string | symbol | Function} tag @param {Record<string, any> | null} [props] @param {...unknown} children
  * @returns {Description}
  */
 export const h = (tag, props, ...children) => ({ _jsx: true, tag, props: props ?? {}, children });
@@ -170,12 +170,12 @@ export function For({ each, key = (item) => item, children: [row] }, ns = null) 
 
 /**
  * Builds jsx in a scope of its own and appends it to host, after what host already holds.
- * @param {unknown} jsx @param {Element} host
+ * @param {unknown} jsx @param {Element | DocumentFragment} host
  * @returns {() => void} Stops every effect and listener it started and removes the nodes it made.
  */
 export function mount(jsx, host) {
   const own = scope('jsx mount'), { start, end, fragment } = markers();
-  end.before(own.run(() => untracked(() => build(jsx, host.namespaceURI === SVG ? SVG : null))));
+  end.before(own.run(() => untracked(() => build(jsx, /** @type {Element} */ (host).namespaceURI === SVG ? SVG : null))));
   host.append(fragment);
   return () => { own.dispose(); clear(start, end); start.remove(); end.remove(); };
 }
