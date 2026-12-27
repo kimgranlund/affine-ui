@@ -608,3 +608,83 @@ await test('ui-slider vertical range: each handle says it is vertical, and a pre
   el.range = true; await settled();
   eq(ends(el).map((t) => t.getAttribute('aria-orientation')), ['vertical', 'vertical'], 'and a handle made again says it too');
 });
+
+await test('ui-slider range gap: written, given and restored pairs keep it: snapped up to whole steps, the high end up, else the low end down, held at the range; without range or at 0 nothing changes', async () => {
+  const el = /** @type {any} */ (await mount('<ui-slider range gap="20" value="50/55" aria-label="Price"></ui-slider>')), [low, high] = ends(el);
+  const aria = () => [low.getAttribute('aria-valuemin'), low.getAttribute('aria-valuenow'), low.getAttribute('aria-valuemax'), high.getAttribute('aria-valuemin'), high.getAttribute('aria-valuenow'), high.getAttribute('aria-valuemax')].join(' ');
+  await settled();
+  eq([el.value, aria()], ['50/70', '0 50 50 70 70 100'], 'the attribute: the high end moves up; the ends each may reach');
+  const reads = (v) => { el.value = v; return el.value; };
+  eq(['10/90', '40/60', '90/95', '85/90', '95/95', '7/3', '100/0'].map(reads), ['10/90', '40/60', '80/100', '80/100', '80/100', '3/23', '0/100'], 'written: far enough, just enough, no room above (three), out of order (two)');
+  el.restore('60/61'); eq(el.value, '60/80', 'restored');
+  el.step = 10; el.gap = 15; eq(reads('30/40'), '30/50', 'a gap of 15 by steps of 10 is 20');
+  el.max = 95; eq(reads('88/92'), '70/90', 'a max off a step: the last step is 90');
+  el.max = 100; el.gap = 500; eq([reads('40/60'), reads('0/100')], ['0/100', '0/100'], 'longer than the range: the range');
+  await settled(); eq(aria(), '0 0 0 100 100 100', 'and neither end can move');
+  el.min = 0; el.max = 1; el.step = 0.1; el.gap = 0.3; eq([reads('0.5/0.6'), reads('0.1/0.4'), reads('0.9/1')], ['0.5/0.8', '0.1/0.4', '0.7/1'], 'tenths, with no float noise');
+  el.max = 100; el.step = 1; el.gap = -5; eq(reads('50/50'), '50/50', 'below 0: none');
+  el.gap = 0; await settled(); eq([reads('50/50'), aria()], ['50/50', '0 50 50 50 50 100'], 'none: the ends may meet');
+  el.gap = 20; el.range = false; eq(['50', '0', '95', '100'].map(reads), ['50', '0', '95', '100'], 'without range it is ignored');
+  await settled(); eq([el.internals.ariaValueMin, el.internals.ariaValueMax], ['0', '100'], 'nor does it narrow what is read');
+  el.value = '10'; el.focus(); await drive([{ press: 'Home' }]); eq(el.value, '0', 'and a key goes to the end');
+});
+
+await test('ui-slider range gap: a key, a press and a drag stop a gap from the other handle', async () => {
+  const el = /** @type {any} */ (await mount('<ui-slider range gap="20" value="30/70" aria-label="Price"></ui-slider>')), [low, high] = ends(el);
+  el.scrollIntoView({ block: 'center' });
+  const keys = async (h, ...list) => { h.focus(); await drive(list.map((press) => ({ press }))); return el.value; };
+  eq(await keys(low, 'PageUp', 'PageUp', 'PageUp'), '50/70', 'the low handle, up'); eq(await keys(low, 'End'), '50/70', 'End');
+  eq(await keys(high, 'ArrowLeft'), '50/70', 'the high handle, down'); eq(await keys(high, 'End', 'Home'), '50/70', 'End, then Home');
+  const b = el.getBoundingClientRect(), y = Math.round(b.top + b.height / 2), at = (share) => [Math.round(b.left + b.width * share), y];
+  await drive([{ click: at(0.57) }]); eq([el.value, document.activeElement === low], ['50/70', true], 'a press between two handles a gap apart moves neither and focuses the nearer');
+  await drive([{ down: at(0.7) }, { move: at(0.2) }, { up: at(0.2) }]); eq(el.value, '50/70', 'the high handle dragged down past the low one');
+  await drive([{ down: at(0.5) }, { move: at(0.05) }, { move: at(0.95) }, { up: at(0.95) }]); eq([el.value, document.activeElement === low], ['50/70', true], 'the low handle dragged down, then past the high one');
+});
+
+/** The track's paint as it lies: [role, from, to] in px from the min end, empty stretches left out. Each stop of the computed gradient is measured as a length of the track. */
+const paintOf = (el, roles) => {
+  const track = el.querySelector(':scope > [data-part="track"]'), up = el.orientation === 'vertical', image = getComputedStyle(track).backgroundImage;
+  const parts = []; let depth = 0, from = image.indexOf('(') + 1;
+  for (let i = from; i < image.length; i++) { const c = image[i]; if (c === '(') depth++; else if ((c === ',' && !depth) || (c === ')' && depth-- === 0)) { parts.push(image.slice(from, i).trim()); from = i + 1; } }
+  eq(parts.shift(), up ? 'to top' : 'to right', 'the way it runs');
+  const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;left:0;visibility:hidden';
+  const box = document.createElement('div'); box.style.cssText = `position:relative;width:${up ? track.getBoundingClientRect().height : track.getBoundingClientRect().width}px`; box.append(probe); el.parentElement.append(box);
+  const stops = parts.map((p) => { const m = /^((?:rgba?|oklch|oklab|color|lab|lch|hsla?)\(.*?\)|\w+)\s+(.+)$/.exec(p); probe.style.left = m[2]; return [m[1], probe.getBoundingClientRect().left - box.getBoundingClientRect().left]; });
+  box.remove();
+  const out = []; let last = -Infinity;
+  for (const s of stops) s[1] = last = Math.max(last, s[1]); // a stop before the one ahead of it is drawn at it
+  for (let i = 0; i + 1 < stops.length; i++) { const [a, x] = stops[i], [b, y] = stops[i + 1]; if (a === b && y - x > 0.01) out.push([Object.keys(roles).find((k) => roles[k] === a) ?? a, q16(x), q16(y)]); }
+  return out;
+};
+await test('ui-slider origin: the fill runs between it and the break around the thumb, on either side, and there is none at it; across, right to left and standing up, at 10, 14 and 22px', async () => {
+  for (const F of [10, 14, 22]) for (const [extra, dir] of [['', 'ltr'], ['', 'rtl'], [' orientation="vertical"', 'ltr'], [' orientation="vertical"', 'rtl']]) {
+    const root = await mount(`<div dir="${dir}" class="scope" style="font-size:${F}px"><ui-slider min="-50" max="50" origin="0" aria-label="Balance" style="--slider-fill:rgb(1, 2, 3);--slider-track-bg:rgb(9, 8, 7)"${extra}></ui-slider></div>`), el = /** @type {any} */ (root.firstElementChild);
+    const roles = { fill: 'rgb(1, 2, 3)', rail: 'rgb(9, 8, 7)', none: 'rgba(0, 0, 0, 0)' }, what = `${F}px ${dir}${extra}`;
+    const draw = async (value, origin) => { el.value = String(value); if (origin === undefined) el.removeAttribute('origin'); else el.origin = origin; await settled(); return paintOf(el, roles); };
+    const [thumb, track] = ['thumb', 'track'].map((p) => el.querySelector(`:scope > [data-part="${p}"]`).getBoundingClientRect()), up = !!extra;
+    const L = up ? track.height : track.width, tw = up ? thumb.height : thumb.width, c = (v) => tw / 2 + ((v + 50) / 100) * (L - tw);
+    const solid = (list) => list.filter(([k]) => k !== 'none').map(([k, a, b]) => [k, q16(a), q16(b)]);
+    eq(solid(await draw(20, 0)), [['rail', 0, q16(L / 2)], ['fill', q16(L / 2), q16(c(20) - tw)], ['rail', q16(c(20) + tw), q16(L)]], `${what}: above it`);
+    eq(solid(await draw(-30, 0)), [['rail', 0, q16(c(-30) - tw)], ['fill', q16(c(-30) + tw), q16(L / 2)], ['rail', q16(L / 2), q16(L)]], `${what}: below it`);
+    eq(solid(await draw(0, 0)), [['rail', 0, q16(L / 2 - tw)], ['rail', q16(L / 2 + tw), q16(L)]], `${what}: at it, no fill`);
+    for (const v of [-50, 50]) eq(solid(await draw(v, v)).filter(([k]) => k === 'fill'), [], `${what}: at ${v}, an end, no fill`);
+    const plain = await draw(20); // none: from min
+    eq(solid(plain), [['fill', 0, q16(c(20) - tw)], ['rail', q16(c(20) + tw), q16(L)]], `${what}: unset, from min`);
+    eq([await draw(20, -50), await draw(20, -900)].map(solid), [solid(plain), solid(plain)], `${what}: at min, and held at min: the same drawing`);
+    eq(solid(await draw(20, 900)), [['rail', 0, q16(c(20) - tw)], ['fill', q16(c(20) + tw), q16(L)]], `${what}: held at max`);
+    eq(getComputedStyle(el.querySelector('[data-part="track"]')).transform, dir === 'rtl' && !up ? 'matrix(-1, 0, 0, 1, 0, 0)' : 'none', `${what}: mirrored right to left alone`);
+    const text = el.value, aria = [el.internals.ariaValueNow, el.internals.ariaValueMin, el.internals.ariaValueMax];
+    eq([text, aria], ['20', ['20', '-50', '50']], `${what}: the value and what is read are a slider's`);
+  }
+});
+
+await test('ui-slider origin: ignored with range, and its share goes when it is unset or when range is set', async () => {
+  const root = await mount('<div><ui-slider range value="20/60" aria-label="a"></ui-slider><ui-slider range origin="50" value="20/60" aria-label="b"></ui-slider></div>'), [plain, el] = /** @type {any[]} */ ([...root.children]);
+  await settled();
+  const image = (s) => getComputedStyle(s.querySelector('[data-part="track"]')).backgroundImage;
+  eq([image(el), el.style.getPropertyValue('--pl')], [image(plain), '0.2'], 'the range\'s own fill, --pl the low end\'s');
+  el.range = false; el.value = '80'; await settled();
+  eq([el.style.getPropertyValue('--pl'), image(el) === image(plain)], ['0.5', false], 'one thumb: the origin\'s');
+  el.removeAttribute('origin'); await settled();
+  eq([el.style.getPropertyValue('--pl'), el.origin], ['', -Infinity], 'unset: none');
+});

@@ -42,7 +42,7 @@ You see `dist/main.css` holding the same system. Vite, Rollup and the others res
 | `color.css` | You want the colour roles and the paint of the materials. |
 | `color.srgb.css` | Your screen or tool wants sRGB: the scales' steps in sRGB, instead of `color.css` or after it. |
 | `motion.css` | You want the durations and easing. |
-| `reset.css` | You want the page base. |
+| `reset.css` | You want the page base, and the class `visually-hidden`: text a screen reader reads and the page does not show (a table's caption). A skip link with it shows while it has focus. |
 | `palettes.css` | You want every Radix family as `--<family>-1` to `12`, after `color.css`. |
 | `fonts.css` | You want the faces: Inter, Inter Tight and IBM Plex Mono from Google Fonts, linked after the token files. |
 | `themes/<id>.css` | You want one of seven themes (`affine`, `editorial`, `glass`, `mauve-violet`, `sage-teal`, `soft-roomy`, `square-dense`), linked after the token files, with `data-affine-theme="<id>"` on the root. |

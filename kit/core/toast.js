@@ -6,10 +6,10 @@
  *   const how = await toast('Draft saved', { action: 'Undo' });       // 'action' | 'dismiss' | 'timeout'
  *   await toast('Upload failed', { tone: 'critical', timeout: 8000 });
  *
- * toast(content, { action?, timeout?, tone?, dismiss } = {}) → Promise<'action' | 'dismiss' | 'timeout'>
+ * toast(content, { action?, actionHint?, timeout?, tone?, dismiss } = {}) → Promise<'action' | 'dismiss' | 'timeout'>
  *   - Rejects with a TypeError for a timeout that is not a number of 0 or more, a tone other than 'critical', 'warning', 'success' or
- *     'information' (left out, the toast is neutral), or an action or dismiss
- *     label that is not a non-empty string; with an Error when the document holds no section.toasts.
+ *     'information' (left out, the toast is neutral), or an action, actionHint or dismiss
+ *     that is not a non-empty string; with an Error when the document holds no section.toasts.
  *   - Appends one toast to the first section.toasts of the document: a <div data-part="toast"> (data-tone="<tone>" with a tone) of
  *     a <div data-part="content"> (the content: a string as text, a Node as itself), a <button type="button" data-part="action">
  *     when `action` is given, and a <button type="button" data-part="dismiss"> labelled `dismiss`. Each button has tabindex="0", as a
@@ -17,6 +17,8 @@
  *     these; the author makes only the section.
  *   - Announces the content's text through announce() (kit/core/live.js): assertive with tone 'critical', and polite otherwise:
  *     neutral, 'warning', 'success' and 'information' wait for a pause. The toast itself is no live region, so it is spoken once.
+ *     `actionHint`, another way to do what the action does ("Undo in Trash"), is said after it as a sentence of its own and is not
+ *     drawn: a reader who hears the message may not reach the button before the toast goes. It is said with or without an `action`.
  *   - Resolves, and removes the toast, at the first of: a click on the action ('action'); a click on the dismiss button, or
  *     Escape with focus in the toast ('dismiss'; the key is cancelled, so an open modal dialog stays open); the end of `timeout`
  *     milliseconds ('timeout'). With no timeout it stays until a person answers it. The time stands still while the pointer is
@@ -129,18 +131,22 @@ function track(region) {
   });
 }
 
+/** What is announced: the message, then the hint as a sentence of its own (a full stop between them where the message ends in no mark). @param {string} text @param {string} [hint] */
+const spoken = (text, hint) => { const said = text.trim(); return hint === undefined ? text : `${said}${!said ? '' : /[.!?…。！？؟]["'\p{Pe}\p{Pf}]*$/u.test(said) ? ' ' : '. '}${hint.trim()}`; };
+
 /** @param {unknown} label @param {string} what */
 const checkLabel = (label, what) => { if (typeof label !== 'string' || !label.trim()) throw new TypeError(`toast: ${what} must be a non-empty string`); };
 
 /**
  * @param {string | Node} content
- * @param {{ action?: string, timeout?: number, tone?: Tone, dismiss?: string }} [options]
+ * @param {{ action?: string, actionHint?: string, timeout?: number, tone?: Tone, dismiss?: string }} [options]
  * @returns {Promise<Outcome>}
  */
-export async function toast(content, { action, timeout, tone, dismiss } = {}) {
+export async function toast(content, { action, actionHint, timeout, tone, dismiss } = {}) {
   if (timeout !== undefined && !(typeof timeout === 'number' && timeout >= 0 && Number.isFinite(timeout))) throw new TypeError('toast: timeout must be a number of milliseconds, 0 or more');
   if (tone !== undefined && !TONES.includes(/** @type {Tone} */ (tone))) throw new TypeError(`toast: tone must be one of ${TONES.map((t) => `'${t}'`).join(', ')} or left out, not ${String(tone)}`);
   if (action !== undefined) checkLabel(action, 'action');
+  if (actionHint !== undefined) checkLabel(actionHint, 'actionHint');
   if (dismiss !== undefined) checkLabel(dismiss, 'dismiss');
   const doc = document;
   let region = /** @type {HTMLElement | null} */ (doc.querySelector('section.toasts'));
@@ -165,7 +171,7 @@ export async function toast(content, { action, timeout, tone, dismiss } = {}) {
   const shut = button('dismiss', dismiss ?? phraseAt(region, 'dismiss', undefined, PHRASES));
   region.append(item);
   place(region);
-  announce(body.textContent ?? '', { politeness: tone === 'critical' ? 'assertive' : 'polite' });
+  announce(spoken(body.textContent ?? '', actionHint), { politeness: tone === 'critical' ? 'assertive' : 'polite' });
 
   return new Promise((resolve) => {
     const off = new AbortController(), on = { signal: off.signal };

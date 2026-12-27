@@ -283,13 +283,14 @@
       <ui-join><ui-input type="email" placeholder="Work email" aria-label="Work email" style="width:14em"></ui-input><ui-button>Invite</ui-button></ui-join>
       <ui-checkbox checked>Remember</ui-checkbox>
       <ui-switch checked>Alerts</ui-switch>
+      <ui-slider min="-50" max="50" origin="0" value="20" aria-label="Balance" style="width:14em"></ui-slider>
     </div>
   </section>
 
   <section>
     <h2 class="ty t-subheading">Tiers, and a provider</h2>
     <p><code>&lt;ui-tier&gt;</code> sets the text size and the space for a kind of page, and provides its tier as context. The note inside reads it without knowing where it comes from.</p>
-    <ui-radio-group id="tier-pick" value="product" aria-label="Tier" style="flex-direction:row;flex-wrap:wrap;gap:var(--control-row-gap)">
+    <ui-radio-group id="tier-pick" value="product" aria-label="Tier" orientation="horizontal">
       <ui-radio value="product">Product</ui-radio><ui-radio value="content">Content</ui-radio><ui-radio value="brand">Brand</ui-radio>
     </ui-radio-group>
     <ui-tier id="tier" class="frame">
@@ -331,6 +332,7 @@
             <ui-menu-item>Share to<ui-menu><ui-menu-item value="mail">Mail</ui-menu-item><ui-menu-item value="chat">Chat</ui-menu-item></ui-menu></ui-menu-item>
             <hr>
             <ui-menu-item type="checkbox" value="autosave" checked>Autosave</ui-menu-item>
+            <ui-menu-item type="checkbox" value="offline" indeterminate>Available offline</ui-menu-item>
             <div role="group" aria-label="Sort by"><ui-menu-item type="radio" value="name" checked>Name</ui-menu-item><ui-menu-item type="radio" value="modified">Last modified</ui-menu-item></div>
             <hr>
             <ui-menu-item value="delete" disabled>Delete</ui-menu-item>

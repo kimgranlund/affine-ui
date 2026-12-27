@@ -109,3 +109,21 @@ await test('ui-checkbox-group: a refused imperative change is refused to the cal
   await settled();
   eq([entries(f2), heard2], [['a', 'b'], ['input:ui-checkbox-group', 'change:ui-checkbox-group']], 'and the box\'s own input and change stop at the group');
 });
+
+await test('ui-checkbox-group: orientation horizontal: a row one --control-row-gap apart that wraps, at 10, 14 and 22px; none or vertical is the column one --levels-field-gap apart', async () => {
+  const items = ['a', 'b', 'c'].map((v) => `<ui-checkbox value="${v}">Option ${v}</ui-checkbox>`).join('');
+  for (const F of [10, 14, 22]) {
+    const root = await mount(`<div class="scope" style="font-size:${F}px">${['', ' orientation="vertical"', ' orientation="horizontal"'].map((o) => `<ui-checkbox-group aria-label="Pick"${o}>${items}</ui-checkbox-group>`).join('')}<i id="row" style="display:block;width:var(--control-row-gap)"></i><i id="col" style="display:block;width:var(--levels-field-gap)"></i></div>`);
+    await settled();
+    const gap = (id) => r2(root.querySelector(id).getBoundingClientRect().width);
+    const read = (g) => { const [a, b, c] = [...g.children].map((x) => x.getBoundingClientRect()); return [r2(b.top - a.top), r2(b.top - a.bottom), r2(c.top - b.bottom), r2(b.left - a.right), r2(c.left - b.right)]; };
+    const [none, col, row] = [...root.querySelectorAll('ui-checkbox-group')];
+    eq(read(none).slice(1, 3), [gap('#col'), gap('#col')], `${F}px: the default, a column`);
+    eq(read(col), read(none), `${F}px: vertical is the default`);
+    eq([read(row)[0], ...read(row).slice(3)], [0, gap('#row'), gap('#row')], `${F}px: horizontal, one line`);
+    row.style.width = `${Math.ceil(row.children[0].getBoundingClientRect().width + row.children[1].getBoundingClientRect().width + gap('#row'))}px`; // room for two
+    const [a, b, c] = [...row.children].map((x) => x.getBoundingClientRect());
+    eq([r2(b.top - a.top), r2(c.top - a.bottom), r2(c.left - a.left)], [0, gap('#row'), 0], `${F}px: in a box two wide the third wraps, the same gap under them`);
+    eq([none, col, row].map((g) => g.internals.ariaOrientation), [null, null, null], 'aria-orientation, only where the role has one and the row differs from the column');
+  }
+});

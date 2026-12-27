@@ -24,6 +24,8 @@
   /* Unseen, not undrawn: an image with no box is never fetched when it is loading="lazy". */
   ui-avatar:state(fallback) > [data-part="image"] { opacity: 0; }
   ui-avatar:not(:state(fallback)) > [data-part="fallback"] { display: none; }
+  /* An image is still loading and `delay` has not passed: neither is drawn yet, only the ground. */
+  ui-avatar:state(waiting) > [data-part="fallback"] { visibility: hidden; }
   /* Before the script: an avatar with no image shows its fallback, as it will. */
   ui-avatar:not(:defined, :has(> [data-part="image"])) > [data-part="fallback"] { display: inline; }
   ui-avatar[hidden], ui-avatar > [data-part][hidden] { display: none !important; }

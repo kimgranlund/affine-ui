@@ -10,4 +10,6 @@ body { line-height: var(--type-line-body, 1.5em); }
    A nested scope is skipped: its own children take its line. Bare text directly inside a scope still inherits the old length. */
 @layer base { :where(:is(.scope, ui-tier) > :not(.scope, ui-tier)) { line-height: var(--type-line-body, 1.5em); } }
 /* The kit's live regions (kit/core/live.js): in the accessibility tree, not drawn; one pixel at the start corner of what contains it, so it adds no scroll extent. */
-[data-kit-live] { position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 1px; block-size: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The same for a page: .visually-hidden is text a screen reader reads and the page does not show, such as a table's caption, or a word that finishes an icon's meaning.
+   Not while it or something in it has focus: a skip link (<a class="visually-hidden" href="#main">) then shows where it was written, as it is styled without the class, so a person on the keyboard sees where they are. */
+[data-kit-live], .visually-hidden:not(:focus-within) { position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 1px; block-size: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

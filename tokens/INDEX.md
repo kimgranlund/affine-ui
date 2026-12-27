@@ -11,7 +11,7 @@ tokens.geometry.css        GENERATED, not in git (D63; npm run build): every gro
 tokens.color.css           GENERATED: the color and materials groups. Never edit.
 tokens.color.srgb.css      GENERATED: the same with each scale step in sRGB, the companion (D78). Never edit.
 tokens.motion.css          GENERATED: the motion group. Never edit.
-reset.css                  SOURCE: the page base (font, background, colour, the body's line height and a scope's); loads alone
+reset.css                  SOURCE: the page base (font, background, colour, the body's line height and a scope's) and the class .visually-hidden; loads alone
 fonts.css                  SOURCE: optional, loads Inter Tight and IBM Plex Mono from Google Fonts and wires type roles to them
 tokens.palettes.css        GENERATED, optional: every family of color/source/radix/. Never edit.
 scale.js                   SOURCE: colorScale(color), a whole scale from one colour, and scaleCss, which writes it as tokens; the package ships it
