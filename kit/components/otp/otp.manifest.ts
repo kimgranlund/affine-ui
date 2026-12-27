@@ -125,5 +125,6 @@ export default defineComponent({
     "Validity: required and empty is valueMissing; a value of some characters fewer than `length` is tooShort, at once (not only after an edit); a script write of more is tooLong. A form reset returns the code to the value attribute.",
     "Geometry: each slot is one control wide and tall (`--otp-cell-size`), a margin apart, with the control's corner and a border; nothing else is drawn around them but the focus ring while the text has focus. The element is exactly as wide as its slots; in a container narrower than that the slots share its width and keep their height and gap, and each character stays centred in its slot. Direction follows the page's (the user's word, D69: \"Follow the page's direction\"): right to left the first slot is the rightmost, the text over the slots is mirrored to lie on them, and Left and Right are mirrored with it, so Left moves on to the next slot, as the slots read. The text itself is laid out left to right with its order kept (unicode-bidi: bidi-override), so a character typed is in its slot whatever its own direction.",
     "Picked, not confirmed: `maxlength` cannot be set (it is `length`); the `complete` state; a placeholder of one character fills every empty slot.",
+    "Under forced colours the active slot has a 2px inset ring.",
   ],
 });

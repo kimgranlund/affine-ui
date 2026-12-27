@@ -70,4 +70,15 @@
   ui-calendar [data-part="day"]:is([data-range="start"], [data-range="end"])[aria-selected="true"] { background: var(--_calendar-selected-bg); color: var(--_calendar-selected-fg); }
   ui-calendar > [data-part="prev"]:focus-visible, ui-calendar > [data-part="next"]:focus-visible, ui-calendar [data-part="day"]:focus-visible { outline: var(--_calendar-focus-ring); outline-offset: var(--_calendar-focus-offset); }
   ui-calendar:state(disabled) { opacity: var(--_calendar-disabled-opacity); }
+  /* Forced colours draw every cell's transparent border and drop the grounds: only today has a border here (the box is the same size; at 10px a two-digit number sits 0.42px further left where the border is gone). A range's middle days have its top and bottom
+     lines, the chosen day 2px ones, a range's chosen ends a box with 2px ones, and a day of another month takes the disabled opacity. */
+  @media (forced-colors: active) {
+    ui-calendar [data-part="weekday"], ui-calendar [data-part="day"] { border-width: 0; }
+    ui-calendar [data-part="day"][data-range="middle"] { border-block-width: var(--_calendar-border-width); border-block-color: currentcolor; }
+    ui-calendar [data-part="day"][data-today] { border-width: var(--_calendar-border-width); }
+    ui-calendar [data-part="day"][aria-hidden="true"] { opacity: var(--_calendar-disabled-opacity); }
+    ui-calendar [data-part="day"][aria-selected="true"]:not([data-range="middle"]) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 2px 0 currentcolor, inset 0 -2px 0 currentcolor; }
+    ui-calendar [data-part="day"]:is([data-range="start"], [data-range="end"])[aria-selected="true"] { border-width: var(--_calendar-border-width); }
+    ui-calendar [data-part="day"][aria-selected="true"]:focus-visible { outline-color: currentcolor; }
+  }
 }

@@ -63,4 +63,9 @@
   block-index > table > tbody > tr:has(:focus-visible) { outline: var(--_block-index-focus-ring); outline-offset: var(--_block-index-focus-offset); }
   block-index > table > tbody > tr > * > a[href]:focus-visible { outline: none; }
   @media (hover: hover) { block-index > table > tbody > tr [data-part="preview-button"] { display: none; } }
+  /* Forced colours drop the ground of the previewed or focused row: its cells have a line along their top and their bottom, in the text's colour. */
+  @media (forced-colors: active) {
+    block-index > table[data-part="table"] > tbody > tr:is([data-previewed], :focus-within) > :is(th, td):nth-child(n) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 2px 0 currentcolor, inset 0 -2px 0 currentcolor; }
+    block-index :where(table[data-part="table"] > tbody > tr:is([data-previewed], :focus-within) > :is(th, td) > *) { forced-color-adjust: auto; }
+  }
 }

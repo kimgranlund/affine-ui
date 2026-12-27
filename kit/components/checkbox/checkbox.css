@@ -65,4 +65,9 @@
   }
   ui-checkbox:not(:state(disabled), :has(:is(a[href], area[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])):active)):active > [data-part="mark"] { background: var(--_checkbox-press-mark-bg); }
   ui-checkbox:is(:state(checked), :state(indeterminate)):not(:state(disabled), :has(:is(a[href], area[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])):active)):active > [data-part="mark"] { background: var(--_checkbox-checked-press-mark-bg); border-color: var(--_checkbox-checked-press-mark-border-color); }
+  /* Under forced colours an unchecked mark's transparent ink hides nothing safely: Chromium draws the tick in the text's colour, and Firefox draws no box. So the mark takes the text's ink, and the tick is not drawn at all. */
+  @media (forced-colors: active) {
+    ui-checkbox:not(:state(checked), :state(indeterminate)) > [data-part="mark"] { color: inherit; }
+    ui-checkbox:not(:state(checked), :state(indeterminate)) > [data-part="mark"] > svg { visibility: hidden; }
+  }
 }

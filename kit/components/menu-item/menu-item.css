@@ -55,4 +55,9 @@
   @media (forced-colors: active) {
     ui-menu-item[type="radio"] > [data-part="mark"]::before { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: currentcolor; }
   }
+  /* Forced colours drop a ground, so the active item and one whose submenu is open take an inset ring in the text's colour, and what each holds, its submenu included, is forced again. */
+  @media (forced-colors: active) {
+    ui-menu-item:is(:state(active), :state(expanded)) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; box-shadow: inset 0 0 0 2px currentcolor; }
+    ui-menu-item:where(:state(active), :state(expanded)) > * { forced-color-adjust: auto; }
+  }
 }

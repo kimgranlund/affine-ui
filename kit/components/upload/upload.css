@@ -64,4 +64,6 @@
   ui-upload:state(user-invalid) { border-color: var(--_upload-user-invalid-border-color); }
   ui-upload:state(disabled) { opacity: var(--_upload-disabled-opacity); }
   ui-upload:state(disabled) > :is([data-part="button"], [data-part="clear"]) { cursor: default; }
+  /* Forced colours drop the ground and the border's colour, so the drop target under dragged files has a solid border. */
+  @media (forced-colors: active) { ui-upload:state(over) { border-style: solid; } }
 }

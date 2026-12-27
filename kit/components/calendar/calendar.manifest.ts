@@ -137,5 +137,6 @@ export default defineComponent({
     "Under direction rtl Right and Left are mirrored, the previous control is on the right and the carets turn round.",
     "`reveal()` brings the grid back to the value's month (else today's, clamped), with the tab stop on that day; a date picker calls it each time it opens. It is no form control: it has no name and takes no part in a form. Inside a date picker (../date-picker/) the picker listens for this element's beforechange and proposes its own text.",
     "A copy of an upgraded element (cloneNode(true), or its markup parsed again) keeps the words it was copied with and no longer follows the locale, since the memory that they are the kit's is not copied: make a new element instead (D131).",
+    "Under forced colours the chosen day has a 2px line above and below, a range's chosen ends a box of the border width (--calendar-border-width, 1px) with those lines, a range's middle days lines of the border width above and below, of the other days only today has a border all round, and a day of another month is drawn at the disabled opacity.",
   ],
 });

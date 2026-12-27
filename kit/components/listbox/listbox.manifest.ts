@@ -141,5 +141,6 @@ export default defineComponent({
     "Geometry: rows are one control tall (ui-option's own) inside one margin of padding, the border counted, so the listbox is n control heights plus two margins tall, capped at eight rows (8H + 2M) where it scrolls. It has the control's corner, a border and no shadow under Flat. A selected row has the tint ground; the active row is ringed inside its row with the focus ring, and the listbox draws the focus ring outside when it is focused by the keyboard.",
     "A disabled listbox, its own or a fieldset's, takes no key, no click and no focus by a press, and shows no active option.",
     "A selected option that becomes disabled stays selected and is still submitted; keys and clicks cannot change it. A selected row has weight 500 and the listbox is as wide as its widest row at that weight, selected or not (measured by the element; a page's --listbox-width sets it instead), so selecting a row never widens it.",
+    "Under forced colours a selected option has a line along its top and its bottom; the active option keeps its ring, or its line when flush.",
   ],
 });

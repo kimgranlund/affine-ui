@@ -114,5 +114,6 @@ export default defineComponent({
     "One control tall, the nested corner; its ends are cells (D85): an end with nothing is one margin (1, 5, 13 at 10, 14, 22px; D112), and a checkbox or radio item's mark, a leading icon and the chevron each fill an H-square cell, glyph centred, so a checkable item's text starts at H, and at 2H with an icon too (it was 2H less a margin); in a menu that mixes them every row's text starts where the widest start puts it (menu.css), a plain item's too. The chevron is muted. The focused row and the row with an open submenu are tinted; a disabled row is muted. Text longer than the menu is cut with an ellipsis on its one line; its name and label stay the whole text. The mark, a leading icon and the chevron are placed in their cells, so text never runs under them.",
     "It has a tab index from its menu (one of the items is 0, the others -1, core/roving.js), but the menu is not shown while closed, so the menu adds no Tab stop. The focused row draws the tint, not an outline.",
     "Keys are its menu's: see menu.manifest.ts. The rows above put the items of a menu in a fieldset only so that the gate's disabled pass disables the trigger.",
+    "Under forced colours the active item and one whose submenu is open have an inset ring.",
   ],
 });

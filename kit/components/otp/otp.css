@@ -62,4 +62,10 @@
   ui-otp:focus-within { outline: var(--_otp-focus-ring); outline-offset: var(--_otp-focus-offset); }
   ui-otp:state(user-invalid) > [data-part="cells"] > [data-part="cell"] { border-color: var(--_otp-user-invalid-border-color); }
   ui-otp:state(disabled) { opacity: var(--_otp-disabled-opacity); cursor: default; }
+  /* Forced colours draw the active slot's border as every other's: it takes an inset ring in the text's colour. Chromium paints a plate of the page's ground behind the text over the slots, across their borders and the ring: the text part is left unforced, its letters still clear and its caret in the text's colour. */
+  @media (forced-colors: active) {
+    ui-otp > [data-part="text"] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; -webkit-text-fill-color: transparent; caret-color: currentcolor; }
+    ui-otp:focus-within > [data-part="cells"] > [data-part="cell"][data-active] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 0 0 2px currentcolor; }
+    ui-otp:focus-within > [data-part="cells"] > [data-part="cell"][data-active][data-placeholder]::before { color: inherit; }
+  }
 }

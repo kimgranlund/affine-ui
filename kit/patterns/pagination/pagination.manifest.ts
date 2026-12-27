@@ -47,6 +47,7 @@ export default definePattern({
   ],
   notes: [
     "A disabled link keeps aria-disabled and is muted; the pattern has no script, so the page stops its click.",
-    "A span in the list is a gap marker: not a stop, not hoverable."
+    "A span in the list is a gap marker: not a stop, not hoverable.",
+    "Under forced colours the current page has a line along its top and its bottom.",
   ],
 });
