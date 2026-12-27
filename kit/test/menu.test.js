@@ -837,12 +837,37 @@ await test('ui-menu align="end": its inline end is its trigger\'s, ltr and rtl, 
     m.align = 'start'; await frames();
     eq(Math.abs(end(m) - end($('t'))) > 1, true, `${dir}: start again while open`);
     m.open = false;
+    if (dir === 'rtl') {
+      await mount(ending(dir, `top:${Math.round(vh / 2) - 20}px;right:4px`));
+      $('m').insertAdjacentHTML('beforeend', '<ui-menu-item>More</ui-menu-item>'.repeat(60));
+      m = await up();
+      eq([m.matches(':state(capped)'), m.matches(':state(flush)')], [true, true], 'rtl capped at the right edge: flush');
+      near(r(m).right, vw, 'rtl: flush with the right edge');
+      m.open = false;
+    }
+    await mount(ending(dir, 'top:100px;left:400px'));
+    m = await up();
+    $('t').style.left = '500px';
+    window.dispatchEvent(new Event('resize'));
+    await frames(); await frames();
+    near(end(m), end($('t')), `${dir}: the trigger moved while open: end at end`);
+    m.open = false;
     // Capped: more rows than either side holds.
     await mount(ending(dir, `top:${Math.round(vh / 2) - 20}px;left:400px`));
     $('m').insertAdjacentHTML('beforeend', '<ui-menu-item>More</ui-menu-item>'.repeat(60));
     m = await up();
     eq([m.matches(':state(capped)'), m.matches(':state(flush)')], [true, false], `${dir}: capped, not flush`);
     near(end(m), end($('t')), `${dir} capped: end at end`);
+    m.open = false;
+  }
+});
+
+// `align` is also an old presentational attribute, which the browser turns into a text-align.
+await test('ui-menu align: the attribute places the menu and leaves its rows\' text where it was', async () => {
+  for (const [dir, align] of [['ltr', 'end'], ['rtl', 'end'], ['ltr', 'start'], ['rtl', 'start']]) {
+    await mount(ending(dir, 'top:60px;left:400px').replace('align="end"', `align="${align}"`));
+    const m = await up();
+    eq([...m.querySelectorAll('ui-menu-item')].map((i) => getComputedStyle(i).textAlign), ['start', 'start'], `${dir} align ${align}`);
     m.open = false;
   }
 });

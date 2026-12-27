@@ -499,9 +499,36 @@ await test('ui-popover align="end": against the anchor, capped where it fits nei
     eq(p.matches(':state(capped)'), true, `${dir}: capped`);
     near(end(p), end($('t')), `${dir} capped: end at end`);
     eq(p.matches(':state(capped-flush)'), false, `${dir} capped: not flush`);
+    if (dir === 'rtl') {
+      // Capped by the right edge, where ending at the trigger's left would cross it: flush right.
+      await mount(ended(dir, `top:${Math.round(h / 2) - 20}px;right:4px`));
+      $('p').firstElementChild.style.height = `${h}px`;
+      p = await opened();
+      eq([p.matches(':state(capped)'), p.matches(':state(capped-flush)')], [true, true], 'rtl capped at the right edge: flush');
+      near(r(p).right, document.documentElement.clientWidth, 'rtl: flush with the right edge');
+    }
+    // Moved while open: the end stays with the trigger's.
+    await mount(ended(dir, 'top:100px;left:400px'));
+    p = await opened();
+    $('t').style.left = '500px';
+    window.dispatchEvent(new Event('resize'));
+    await frames(); await calm(p);
+    near(end(p), end($('t')), `${dir}: the trigger moved while open: end at end`);
     await mount(ended(dir, 'top:200px;left:400px', ' side="end"'));
     const beside = await opened();
     near(r(beside).top, r($('t')).top, `${dir} side end: tops level, as without align`);
     eq(dir === 'rtl' ? r(beside).right < r($('t')).left : r(beside).left > r($('t')).right, true, `${dir} side end: beside it`);
+  }
+});
+
+// `align` is also an old presentational attribute, which the browser turns into a text-align.
+await test('ui-popover align: the attribute places the popover and leaves its text as the page has it', async () => {
+  for (const dir of ['ltr', 'rtl']) {
+    for (const align of ['start', 'end']) {
+      for (const [around, want] of [['', 'start'], ['text-align:center', 'center']]) {
+        await mount(`<div style="${around}">${ended(dir, 'top:60px;left:400px').replace('align="end"', `align="${align}"`)}</div>`);
+        eq(getComputedStyle((await opened()).firstElementChild).textAlign, want, `${dir} align ${align} in ${around || 'a plain page'}`);
+      }
+    }
   }
 });
