@@ -96,9 +96,12 @@
   ui-select > [data-part="list"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
   /* What sits on it keeps its line; on the page a surface has none (D245). */
   ui-select > [data-part="list"] > * { --color-surface-line: var(--color-line); }
-  /* Forced colours drop the active option's ground, its one mark in this list: it takes an inset ring in the text's colour, as a flush listbox's does. A selected one keeps its weight. */
+  /* Forced colours drop the active option's ground, its one mark in this list: it takes an inset ring in the text's colour, as a flush listbox's does. A selected one keeps its weight; a chosen one of a multiple list has a line along its top and its bottom too, and twice as thick with the ring when it is the active one. */
   @media (forced-colors: active) {
     ui-select > [data-part="list"] ui-option:state(active) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; box-shadow: inset 0 0 0 2px currentcolor; }
-    ui-select > [data-part="list"] ui-option:state(active) > * { forced-color-adjust: auto; }
+    ui-select > :where([data-part="list"] ui-option:state(active)) > * { forced-color-adjust: auto; }
+    ui-select[multiple] > [data-part="list"] ui-option:state(selected):not(:state(active)) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; box-shadow: inset 0 2px 0 currentcolor, inset 0 -2px 0 currentcolor; }
+    ui-select[multiple] > [data-part="list"] ui-option:state(selected):state(active) { box-shadow: inset 0 0 0 2px currentcolor, inset 0 calc(2 * 2px) 0 currentcolor, inset 0 calc(-2 * 2px) 0 currentcolor; }
+    ui-select:where([multiple]) > :where([data-part="list"] ui-option:state(selected)) > * { forced-color-adjust: auto; }
   }
 }

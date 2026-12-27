@@ -41,4 +41,10 @@
     a.nav-item > :is([data-part="label"], [data-part="meta"]) { padding-inline: 0; }
   }
   a.nav-item[hidden], a.nav-item > [data-part][hidden] { display: none; }
+  /* Forced colours drop the current page's tint: it has a line along its top and its bottom, in the text's colour. */
+  @media (forced-colors: active) {
+    a.nav-item[aria-current="page"] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; box-shadow: inset 0 2px 0 currentcolor, inset 0 -2px 0 currentcolor; }
+    a.nav-item[aria-current="page"]:focus-visible { outline-color: currentcolor; }
+    a.nav-item:where([aria-current="page"]) > * { forced-color-adjust: auto; }
+  }
 }
