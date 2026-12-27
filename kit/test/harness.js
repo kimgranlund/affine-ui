@@ -84,7 +84,6 @@ export async function iconSizes(F) {
   const [sm, md, lg] = [...row.children].map((i) => i.querySelector('svg').getBoundingClientRect().width);
   return { sm, md, lg, slot: row.children[0].getBoundingClientRect().height };
 }
-/** Two decimals: a box measured against a line in F. */
 /** Two lengths in px that must be one: `a` within `tol` of `b`. A NaN fails. */
 export const near = (a, b, what, tol = 0.02) => { if (!(Math.abs(a - b) <= tol)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
@@ -94,6 +93,7 @@ export const token = (at, name) => { const i = document.createElement('i'); i.st
 /** Two frames: what a frame's work left for the next is done. */
 export const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
+/** Two decimals: a box measured against a line in F. */
 export const r2 = (v) => Math.round(v * 100) / 100;
 
 export const px = (el, prop) => Math.round(parseFloat(getComputedStyle(el)[prop]) * 100) / 100;

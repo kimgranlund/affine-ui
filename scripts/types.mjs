@@ -1,10 +1,11 @@
 // The type checker over the kit's and Compose's own source: node scripts/types.mjs. Exit 0: no error. Exit 1: the errors, one a line.
 // What it reads is `jsconfig.json` and `compose/jsconfig.json`, which an editor reads too: every file under kit/ and compose/ that starts with `// @ts-check`, but their tests.
 // A component's props are declared in `static props`, which a type checker cannot see as properties of the class, so the manifests say them: propTypes() writes an interface per class into
-// .cache/types/props.d.ts (ignored by git), each merged into its class by module augmentation. A prop the class reads and the manifest lacks, or reads as another type, is then an error.
+// .cache/types/props.d.ts (ignored by git), each merged into its class by module augmentation. A prop that typed code reads or sets and the manifest lacks, or takes as another type, is then an error; a class's `static props` themselves are compared with the manifest in the browser.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { at } from './fs.mjs';
 import { tsType } from './build/package-types.mjs';
@@ -37,6 +38,15 @@ export async function typeErrors(configs = CONFIGS) {
     for (const e of r.status && !found.length ? [r.stdout + r.stderr] : found) errors.add(e);
   }
   return { ran: true, errors: [...errors] };
+}
+
+/** The files the two configs read, from the root. @returns {string[]} */
+export function typedFiles() {
+  return CONFIGS.flatMap((config) => {
+    const r = spawnSync(at('node_modules/.bin/tsc'), ['-p', config, '--listFilesOnly'], { cwd: at('.'), encoding: 'utf8', timeout: 120000 });
+    if (r.error || r.status !== 0) throw r.error ?? new Error(`tsc --listFilesOnly ended with ${r.status ?? r.signal}: ${r.stdout.slice(0, 300)}`);
+    return r.stdout.split('\n').filter(Boolean).map((f) => relative(at('.'), f).replaceAll('\\', '/'));
+  });
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
