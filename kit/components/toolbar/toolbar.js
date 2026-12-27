@@ -11,8 +11,9 @@
  *                  control inside another kit element is that element's (a button in a ui-input, an item of a popup), except in a
  *                  ui-toggle-group, ui-join, ui-stack or ui-tier, which only hold them (toolbarOf, ../../core/roving.js).
  *   The Tab stop   the control last focused, else the first enabled one (roving, focus mode, ../../core/roving.js). Right and Left move,
- *                  wrapping, swapped under rtl; Home and End go to the ends; a disabled or undrawn control is skipped. Roving writes tabindex.
- *   A ui-toggle-group inside leaves its buttons' keys to the toolbar: two roving behaviours would undo each other's tabindex for ever.
+ *                  wrapping, swapped under rtl; Home and End go to the ends; a disabled or undrawn control is skipped. Roving writes tabindex, and gives
+ *                  a control that leaves the bar its own Tab stop back. The arrows follow the bar's direction, whatever `dir` a control's holder has.
+ *   A ui-toggle-group inside leaves its buttons' keys to the toolbar: its own roving would take the arrows first and wrap inside the group, and both would write the buttons' tabindex.
  *   A text field, a slider or a number needs the arrows itself: it is not one of the controls and keeps a Tab stop of its own.
  */
 import { UIElement } from '../../core/element.js';
@@ -29,7 +30,7 @@ export class UIToolbar extends UIElement {
 
   connected() {
     this.use(roving, {
-      items: () => this.#controls(), orientation: 'horizontal', wrap: true, page: 0,
+      items: () => this.#controls(), orientation: 'horizontal', wrap: true, page: 0, dir: this, release: true,
       // isDisabled counts a fieldset around a kit control; :disabled does for a native one.
       disabled: (/** @type {HTMLElement} */ el) => disabledOf(el) || /** @type {any} */ (el).isDisabled === true || el.matches(':disabled') || !drawnIn(this, el),
     });

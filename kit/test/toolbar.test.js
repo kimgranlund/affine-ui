@@ -118,3 +118,54 @@ await test('ui-toolbar: Right on an open select closes its list, keeps its value
   await keys('ArrowRight');
   eq(focused(), 'sel', 'and the arrows move along it again');
 });
+
+await test('ui-toolbar: a toggle group moved into or out of the bar in one task: whose arrows its buttons answer follows its place', async () => {
+  const root = await mount(`<div>${bar(btn('a') + btn('z'))}<p></p>${TOGGLES}</div>`), el = root.querySelector('ui-toolbar'), g = root.querySelector('ui-toggle-group');
+  el.insertBefore(g, k(root, 'z')); await g.settled; await wait(0);
+  k(root, 'a').focus();
+  eq([await walk(4), stops(root)], [['b', 'i', 'z', 'a'], ['a']], 'moved in: the bar moves through it, with one stop');
+  root.querySelector('p').append(g); await g.settled; await wait(0);
+  eq([stops(g), stops(el)], [['b'], ['a']], 'moved out: a stop of its own');
+  k(root, 'b').focus();
+  eq(await walk(2), ['i', 'b'], 'and its own arrows, wrapping');
+  el.append(g); await g.settled; await wait(0);
+  el.replaceWith(...el.childNodes); await g.settled; await wait(0);
+  eq(stops(root), ['a', 'z', 'b'], 'the bar unwrapped: each control and the group have their own');
+});
+
+await test('ui-toolbar: a control moved out of the bar, onto the page or into a popup inside it, gets its own Tab stop back; a disabled one does when it is enabled', async () => {
+  const native = '<button data-k="nat">Native</button><a href="#x" data-k="lnk">Link</a>';
+  const root = await mount(`<div>${bar(`${btn('a', ' id="tb-o"')}${btn('m')}${native}${btn('d', ' disabled')}${TOGGLES}<ui-popover for="tb-o" aria-label="More"><p></p></ui-popover>`)}<section></section></div>`), el = root.querySelector('ui-toolbar');
+  eq(stops(root), ['a'], 'one at first');
+  const all = [k(root, 'm'), k(root, 'nat'), k(root, 'lnk'), k(root, 'd'), root.querySelector('ui-toggle-group')];
+  el.querySelector('p').append(...all); await el.settled; await wait(0);
+  eq(stops(root), ['a', 'm', 'nat', 'lnk', 'b'], 'into the popup');
+  eq([k(root, 'nat').hasAttribute('tabindex'), k(root, 'd').tabIndex], [false, -1], 'a native control has no tabindex, a disabled one no stop');
+  el.append(...all); await el.settled; await wait(0);
+  eq(stops(root), ['a'], 'and back: one again');
+  root.querySelector('section').append(...all); await el.settled; await wait(0);
+  k(root, 'd').disabled = false; await k(root, 'd').settled;
+  eq(stops(root), ['a', 'm', 'nat', 'lnk', 'd', 'b'], 'onto the page');
+});
+
+await test('ui-toolbar: one stop stays one when controls upgraded before the bar are disabled and enabled by a fieldset, and when the bar leaves and comes back', async () => {
+  const root = await mount(`<fieldset>${btn('a')}${btn('m')}${btn('z')}</fieldset>`), el = document.createElement('ui-toolbar');
+  eq(stops(root), ['a', 'm', 'z'], 'each its own first');
+  el.append(...root.children); root.append(el); await wait(0);
+  k(root, 'm').focus();
+  root.disabled = true; await wait(0); root.disabled = false; await wait(0);
+  eq(stops(root).length, 1, 'after the fieldset');
+  el.remove(); await wait(20); root.append(el); await wait(0);
+  eq(stops(root), ['a'], 'after the bar came back');
+});
+
+await test('ui-toolbar: the arrows follow the bar, not a holder with its own dir; ui-join, ui-stack and ui-tier only hold; the Page keys are left alone; a narrow bar wraps its row', async () => {
+  const held = (tag, name, dir = '') => `<${tag}${dir}>${btn(name + '1')}${btn(name + '2')}</${tag}>`;
+  const el = await mount(bar(`${held('ui-join', 'j', ' dir="rtl"')}${held('ui-stack', 's')}${held('ui-tier', 't')}`));
+  k(el, 'j1').focus();
+  eq(await walk(6), ['j2', 's1', 's2', 't1', 't2', 'j1'], 'Right goes on in document order');
+  eq(await walk(1, 'PageDown'), ['j1'], 'Page Down moves nothing');
+  const narrow = await mount(`<div style="width:8em">${bar(btn('one') + btn('two') + btn('three'))}</div>`);
+  const [a, c] = [k(narrow, 'one'), k(narrow, 'three')].map((e) => e.getBoundingClientRect());
+  eq([c.top > a.bottom, narrow.firstElementChild.getBoundingClientRect().width <= narrow.getBoundingClientRect().width], [true, true], 'the row wraps inside its box');
+});

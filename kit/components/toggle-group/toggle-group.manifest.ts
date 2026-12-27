@@ -24,6 +24,7 @@ export default defineComponent({
   use: "A choice of one or many among seven options or fewer that act at once, shown as buttons in a row: text alignment, a view mode, formatting.",
   avoid: [
     { when: "The pick is one answer, held as a value of a form", instead: "ui-radio-group", why: "A toggle group holds no form value: its buttons act at once and are read as pressed or not, not as one answer to a question." },
+    { when: "Three or more commands or settings for one thing, such as an editor's formatting or a table's actions", instead: "ui-toolbar", why: "A toggle group holds toggles alone: a select or a plain button beside it is another Tab stop, where a toolbar makes the whole row one." },
   ],
   status: "experimental",
   props: [

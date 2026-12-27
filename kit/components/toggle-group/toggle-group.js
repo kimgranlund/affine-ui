@@ -43,6 +43,10 @@ export class UIToggleGroup extends UIElement {
   #chosen = signal(/** @type {readonly string[] | undefined} */ (undefined));
   /** Bumped when a button is added, removed, relabelled, disabled, hidden or given a value. */
   #tick = signal(0);
+  /** Whether it stands in a ui-toolbar, which then moves among its buttons; read at each connect, a move included. */
+  #barred = signal(false);
+
+  connectedCallback() { this.#barred.value = !!toolbarOf(this); super.connectedCallback(); }
 
   /** The buttons that are drawn, in order (not hidden, display: none or visibility: hidden, in no hidden element), in no nested toggle group. Reactive. @returns {HTMLElement[]} */
   get buttons() {
@@ -149,8 +153,12 @@ export class UIToggleGroup extends UIElement {
     this.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden', 'aria-label'] }, undefined, { count: this.#tick });
 
     // Every button the group owns, an undrawn one named in `disabled`: no move lands on it and its tabindex is -1 (roving.js).
-    // Inside a ui-toolbar the toolbar does this for them, with its other controls: two roving behaviours would undo each other's tabindex for ever.
-    if (!toolbarOf(this)) this.use(roving, { items: () => untracked(() => /** @type {HTMLElement[]} */ ([...this.querySelectorAll('ui-button')]).filter((b) => b.closest('ui-toggle-group') === this)), orientation: 'horizontal', wrap: true, page: 0, disabled: (b) => this.#off(b) || !drawnIn(this, b) });
+    // Inside a ui-toolbar the toolbar does this for them, with its other controls: a roving here would take the arrows first and wrap inside the group.
+    // Which it is follows the group's place: a move within one task keeps the scope, so connected() does not run again (core/element.js).
+    this.effect(() => {
+      if (this.#barred.value) return;
+      return untracked(() => roving(this, { items: () => untracked(() => /** @type {HTMLElement[]} */ ([...this.querySelectorAll('ui-button')]).filter((b) => b.closest('ui-toggle-group') === this)), orientation: 'horizontal', wrap: true, page: 0, release: true, disabled: (b) => this.#off(b) || !drawnIn(this, b) }));
+    });
 
     // A press on a button: Enter and Space on a ui-button are clicks. A disabled button stops its own click before it bubbles here.
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
