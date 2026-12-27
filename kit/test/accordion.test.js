@@ -3,7 +3,7 @@
 import '../components/disclosure/disclosure.define.js';
 import '../components/accordion/accordion.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, drive, mid, press, near, token } from './harness.js';
+import { eq, test, mount, drive, mid, press, near, token, until } from './harness.js';
 
 const member = (t, open = false, inner = '') => `<ui-disclosure${open ? ' open' : ''}><h3><span data-part="summary">${t}</span></h3><div data-part="panel"><p>${t} text.</p>${inner}</div></ui-disclosure>`;
 const three = (attrs = '', opens = [true, false, false]) => `<ui-accordion${attrs}>${['One', 'Two', 'Three'].map((t, i) => member(t, opens[i])).join('')}</ui-accordion>`;
@@ -129,7 +129,11 @@ await test('ui-accordion: Down, Up, Home and End move the focus between its own 
   const el = await mount('<div><ui-accordion id="acc">' + member('One') + member('Two').replace('<ui-disclosure>', '<ui-disclosure disabled>') + member('Three', true, `<input id="in" aria-label="In"><ui-accordion>${member('Inner A')}${member('Inner B')}</ui-accordion>`) + member('Four').replace('<ui-disclosure>', '<ui-disclosure hidden>')
     + '<ui-disclosure><button data-part="summary">Five</button><div data-part="panel">Five</div></ui-disclosure></ui-accordion><div style="height:3000px"></div></div>');
   const acc = el.querySelector('#acc'), m = members(acc), s = m.map(summaryOf), log = hear(acc), at = () => { const t = document.activeElement; return t?.matches('[data-part="summary"]') ? t.textContent : t?.id; };
-  scrollTo(0, 0); s[0].focus();
+  // Each key alone, since a walk that comes back to the top ends at 0 whatever the page did on the way.
+  scrollTo(0, 0); s[0].focus(); const moved = async (key) => { const y = scrollY; await press(key); await until(() => scrollY !== y, 250); return scrollY - y; };
+  eq([await moved('ArrowDown'), at()], [0, 'Three'], 'the first Down moves the focus and not the page');
+  await press('End'); eq([at(), await moved('ArrowDown'), at()], ['Five', 0, 'Five'], 'nor does a Down at the end'); eq(await moved('End'), 0, 'nor End there');
+  s[0].focus(); scrollTo(0, 40); eq([await moved('ArrowUp'), at()], [0, 'One'], 'nor an Up at the start, the page scrolled a little'); scrollTo(0, 0);
   const walk = []; for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'End', 'Home']) { await press(key); walk.push(at()); }
   eq(walk, ['Three', 'Five', 'Five', 'Three', 'One', 'One', 'Five', 'One'], 'past the disabled and the hidden, stopping at the ends');
   eq([opens(acc), log, scrollY], [[false, false, true, false, false], [], 0], 'nothing opened, no event, no scroll');

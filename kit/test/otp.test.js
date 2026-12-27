@@ -377,6 +377,13 @@ await test('ui-otp digits: a composition keeps its digits when it ends, whicheve
     await settled(); eq([el.value, part.textContent, shownText(el)], ['12', '12', '1|2||'], late ? 'the input last' : 'compositionend last');
   }
 });
+await test('ui-otp digits: a character the browser had already put in (a drop) and digits drops is no edit: no beforechange, no input; one with a digit proposes the digit alone', async () => {
+  const el = (await form(otp(' digits value="1"'))).firstElementChild, part = textOf(el), seen = [];
+  el.addEventListener('beforechange', (e) => seen.push(['beforechange', e.detail.value])); el.addEventListener('input', (e) => { if (e.target === el) seen.push(['input', el.value]); });
+  const drop = async (text) => { part.firstChild.data = text; part.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromDrop', data: null })); await settled(); };
+  await drop('1x'); eq([seen, el.value, part.textContent], [[], '1', '1'], 'a letter dropped');
+  await drop('1x7'); eq([seen, el.value, part.textContent], [[['beforechange', '17'], ['input', '17']], '17', '17'], 'a letter and a digit');
+});
 await test('ui-otp digits: whoever writes the value its digits are kept: the attribute in either order, the property, a reset, setValue(), and the value it has when digits comes on', async () => {
   for (const attrs of [' digits value="12a4"', ' value="12a4" digits']) {
     const f = await form(otp(attrs)), el = f.firstElementChild; await settled();

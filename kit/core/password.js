@@ -9,13 +9,13 @@
  *   - The button is a toggle: `aria-pressed` says whether the password is shown, and its label stays as written ("Show password"), as the kit's
  *     other toggle buttons do (a label that also changed would say the state twice). It may be a ui-button or a native button; a press by mouse,
  *     touch, Enter or Space is its click.
- *   - A press writes the input's type, `text` or `password`; the pattern's look is the class's, so it does not change. The selection is put back, and an
- *     input that has the focus keeps it: a mouse press on the button takes none from it. The value is never read or written.
+ *   - A press writes the input's type, `text` or `password`; the pattern's look is the class's, so it does not change. An input that
+ *     has the focus keeps it, and its selection: a mouse press on the button takes none from it. The value is never read or written.
  *   - While shown the input also carries autocapitalize="off" and spellcheck="false", which a password input has by its type, unless the author wrote them.
  *   - It is hidden again on the submit and the reset of the input's form (before any listener on the form, so a password manager and the browser meet a
  *     password field), when the page is put away (pagehide: a page kept for Back does not come back with it shown) and on release. A form.submit() call
  *     fires no submit event, so it hides nothing: a script that sends the form that way uses requestSubmit(), or releases first.
- *   - It starts hidden. release() hides it, takes its listeners off and puts the button's aria-pressed back as it was. A second call for the same input
+ *   - A password input starts hidden; an input of another type is left as it is until the first press shows it, and is a password input once hidden again. release() hides it, takes its listeners off and puts the button's aria-pressed back as it was. A second call for the same input
  *     releases the first.
  *   - It throws a TypeError when `input` is no input or `button` no element.
  */
@@ -37,25 +37,18 @@ export function revealPassword(input, button) {
   let wrote = [];
 
   const focused = () => /** @type {Document | ShadowRoot} */ (input.getRootNode()).activeElement === input;
-  /** @param {'text' | 'password'} type A change of type drops the selection in some engines, so it is put back. */
-  const setType = (type) => {
-    const { selectionStart: from, selectionEnd: to, selectionDirection: way } = input;
-    input.type = type;
-    // Setting a selection focuses an input in no engine, but it scrolls one that is not focused in some: only where the person is.
-    if (from !== null && focused()) input.setSelectionRange(from, to, way ?? undefined);
-  };
   const hide = () => {
     button.setAttribute('aria-pressed', 'false');
     if (!shown) return;
     shown.abort(); shown = null;
     for (const name of wrote) input.removeAttribute(name);
     wrote = [];
-    setType('password');
+    input.type = 'password';
   };
   const show = () => {
     shown = new AbortController();
     wrote = WHILE_SHOWN.filter(([name]) => !input.hasAttribute(name)).map(([name, value]) => { input.setAttribute(name, value); return name; });
-    setType('text');
+    input.type = 'text';
     button.setAttribute('aria-pressed', 'true');
     // The form is read at each show: an input may move, or take a `form` attribute, between two. In capture at the window, so it is a password again before any listener on the form.
     const own = (/** @type {Event} */ event) => { if (event.target === input.form) hide(); };
