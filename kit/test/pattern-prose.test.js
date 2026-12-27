@@ -102,7 +102,8 @@ for (const f of [10, 14, 22]) {
       for (const li of $('pr').querySelectorAll('ul > li:not([id])')) near(li.firstElementChild.getBoundingClientRect().top - li.getBoundingClientRect().top - line, gap, `${dir}: ${li.firstElementChild.localName} under an item's text`);
       const parts = [...$('pr').querySelectorAll('[data-part="scroll"]')];
       eq([parts.length, parts.every((p) => getComputedStyle(p).overflowX === 'auto' && p.scrollWidth > p.clientWidth + 1 && p.getBoundingClientRect().width <= p.parentElement.getBoundingClientRect().width + 0.01), $('pr').scrollWidth <= $('pr').clientWidth + 0.01], [2, true, true], `${dir}: both tables scroll in their part`);
-      near(R('t1').height, line, `${dir}: a task item is one line`);
+      // against the token, not `line`: Firefox on Linux lays a line with a bullet out half a pixel taller at some sizes (D196), and a task item has no bullet
+      near(R('t1').height, T('--type-line-body'), `${dir}: a task item is one line`);
       near(dir === 'rtl' ? R('mk').left - R('t1').right : R('t1').left - R('mk').right, 0, `${dir}: the mark ends where the text starts`);
       near(R('mk').width, T('--control-slot'), `${dir}: and is a slot wide, the marker's room`);
       eq([Math.abs((R('mk').top + R('mk').bottom) / 2 - (R('t1').top + R('t1').bottom) / 2) <= 1, getComputedStyle($('t1')).listStyleType], [true, 'none'], `${dir}: it is centred on the line, with no bullet`);
