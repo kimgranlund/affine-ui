@@ -1044,20 +1044,20 @@ if (!process.argv.includes('--static')) {
           const twice = [await take(btn('', true), null), await take(btn('', true), null)];
           check(twice[0].png.equals(twice[1].png), `${name}: the forced-colours pictures of one element drawn twice are the same, so a difference is the state's, on fixtures`, 'two pictures of one pressed button differ: the comparison would pass any pair');
           if (!partial || only.has('checkbox')) {
-            // The unchecked mark is empty: every pixel inside its border is one colour (a checked one, beside it, is not, so the reading can see a tick).
-            const colours = async (markup) => {
+            // The unchecked mark is an empty box: every pixel inside its border is one colour (a checked one, beside it, is not, so the reading can see a tick), and the whole mark is not (its border is drawn).
+            const colours = async (markup, whole = false) => {
               await take(markup, null);
               const png = (await fp.locator('ui-checkbox > [data-part="mark"]').screenshot()).toString('base64');
-              return fp.evaluate(async (png) => {
+              return fp.evaluate(async ({ png, whole }) => {
                 const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
                 const cx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d'); cx.drawImage(bmp, 0, 0);
-                const q = Math.ceil(bmp.width / 4), d = cx.getImageData(q, q, bmp.width - 2 * q, bmp.height - 2 * q).data, seen = new Set();
+                const q = whole ? 0 : Math.ceil(bmp.width / 4), d = cx.getImageData(q, q, bmp.width - 2 * q, bmp.height - 2 * q).data, seen = new Set();
                 for (let i = 0; i < d.length; i += 4) seen.add(`${d[i]},${d[i + 1]},${d[i + 2]}`);
                 return seen.size;
-              }, png);
+              }, { png, whole });
             };
-            const empty = await colours(cb()), ticked = await colours(cb('checked'));
-            check(empty === 1 && ticked > 1, `${name}: under forced colours an unchecked ui-checkbox's mark is empty, and a checked one's is not`, `inside its border the unchecked mark has ${empty} colours (want 1), the checked one ${ticked} (want more): kit/components/checkbox/checkbox.css must hide the unchecked glyph with visibility: hidden under forced colours`);
+            const empty = await colours(cb()), ticked = await colours(cb('checked')), box = await colours(cb(), true);
+            check(empty === 1 && ticked > 1 && box > 1, `${name}: under forced colours an unchecked ui-checkbox's mark is an empty box, and a checked one's is not empty`, `inside its border the unchecked mark has ${empty} colours (want 1), the checked one ${ticked} (want more), the whole unchecked mark ${box} (want more: its border): under forced colours kit/components/checkbox/checkbox.css must hide the unchecked glyph with visibility: hidden and give the mark color: inherit, or Firefox draws no border`);
           }
         } else say('note', `${name}: forced colours cannot be emulated here, so the states under them are not tested`, console);
       } catch (e) { check(false, line, `threw ${first(e)}`); }

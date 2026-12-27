@@ -65,7 +65,7 @@
   @media (hover: hover) { block-index > table > tbody > tr [data-part="preview-button"] { display: none; } }
   /* Forced colours drop the ground of the previewed or focused row: its cells have a line along their top and their bottom, in the text's colour. */
   @media (forced-colors: active) {
-    block-index > table[data-part="table"] > tbody > tr:is([data-previewed], :focus-within) > :is(th, td):nth-child(n) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; box-shadow: inset 0 2px 0 currentcolor, inset 0 -2px 0 currentcolor; }
+    block-index > table[data-part="table"] > tbody > tr:is([data-previewed], :focus-within) > :is(th, td):nth-child(n) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; box-shadow: inset 0 2px 0 currentcolor, inset 0 -2px 0 currentcolor; }
     block-index > table[data-part="table"] > tbody > tr:is([data-previewed], :focus-within) > :is(th, td):nth-child(n) a { color: inherit; }
   }
 }
