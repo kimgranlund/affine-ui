@@ -10,7 +10,9 @@
  *
  * `open` is state, a property only, not a change key: writing it shows or hides the tooltip and fires no beforechange. close() is the agent's action.
  * Opening: the pointer resting on the trigger for `delay` ms (300; leaving first opens nothing), or focus on the trigger from a key or a script,
- * at once (the focus a pointer press gives waits for the delay, as the pointer does). Closing: the pointer leaving both the trigger and the
+ * at once (the focus a pointer press gives opens nothing). A pointer that comes from another trigger whose tooltip is open, or closed no more than SKIP ms ago because the pointer or
+ * the focus left it, waits for no delay: the person is reading them one after the other. Closing: a press of the trigger, by a pointer or a key (Enter, Space), which keeps it shut until the pointer, or the focus, has left the
+ * trigger and come back (what it says is known once the control is used, and it would cover what the press opens); the pointer leaving both the trigger and the
  * tooltip while the trigger does not hold focus, focus leaving the trigger while the pointer is over neither, Escape (dismissable,
  * core/dismiss.js: a manual popover has no Escape of its own, so it keeps dismissable's, which cancels the key and so leaves an open
  * modal dialog or ui-popover around it open), `open = false` or close(). The tooltip is hoverable: it stays open while the pointer is over the
@@ -32,6 +34,14 @@ let made = 0;
 /** Milliseconds a resting pointer waits before it opens: long enough that a pointer passing over a toolbar opens nothing, short enough to feel
  * at once when it stops (an input, picked in L-042, not confirmed). */
 const DELAY = 300;
+/** Milliseconds after a tooltip closed in which the next trigger's opens with no delay: about what a pointer takes to cross from one control to the next, a gap between two groups of a toolbar
+ * included, and too short to be a new thought (an input; Radix's skipDelayDuration has the same value). */
+const SKIP = 300;
+/** Per document: the tooltips open now, and the last one the pointer or the focus left, with when. A press, Escape, a script, a modal dialog or a removal closes one without a mark here: the person was not moving on to
+ * the next. @type {WeakMap<Document, { open: Set<Element>, last: Element | null, at: number }>} */
+const SHOWN = new WeakMap();
+/** @param {Document} doc */
+const shownIn = (doc) => { let s = SHOWN.get(doc); if (!s) SHOWN.set(doc, s = { open: new Set(), last: null, at: 0 }); return s; };
 
 /** @param {Element} el @param {string} id */
 const tokensOf = (el, id) => (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).includes(id);
@@ -75,7 +85,7 @@ export class UITooltip extends UIElement {
       const id = this.id;
       const wrote = !tokensOf(t, id);
       if (wrote) t.setAttribute('aria-describedby', [t.getAttribute('aria-describedby') ?? '', id].join(' ').trim());
-      const hover = this.#hover = hoverIntent(this, t, { delay: () => this.delay, isOpen: () => this.open, show: () => this.#show(), hide: () => { this.open = false; }, blurCloses: true, pressCloses: true });
+      const hover = this.#hover = hoverIntent(this, t, { delay: () => (this.#next() ? 0 : this.delay), isOpen: () => this.open, show: () => this.#show(), hide: (left) => this.#hide(left), blurCloses: true, pressCloses: true, pressShuts: true });
       return () => {
         hover.stop();
         if (this.#hover === hover) this.#hover = null;
@@ -110,6 +120,12 @@ export class UITooltip extends UIElement {
       if (!open) pinRoom(this, null);
     }));
     this.effect(() => { this.state('open', this.open); });
+    this.effect(() => {
+      if (!this.open) return;
+      const { open } = shownIn(this.ownerDocument);
+      open.add(this);
+      return () => open.delete(this);
+    });
 
     // While open: the pointer's moves decide the bridge (it stays open while the pointer is in the zone, and closes when the pointer it
     // held leaves it); a trigger that has left the document closes it at the next move or press.
@@ -142,7 +158,20 @@ export class UITooltip extends UIElement {
   /** Its room read against its trigger, and followed while it is open (core/popup.js, D239); at side start or end there is no cap, so neither. */
   #room() { pinRoom(this, ['start', 'end'].includes(this.getAttribute('side') ?? '') ? null : this, this.#trigger); }
 
-  disconnectedCallback() { pinRoom(this, null); this.#hover?.reset(); this.open = false; super.disconnectedCallback(); }
+  /** Whether another tooltip is open, or the person left one less than SKIP ms ago. */
+  #next() {
+    const { open, last, at } = shownIn(this.ownerDocument);
+    return [...open].some((t) => t !== this) || (last !== null && last !== this && performance.now() - at < SKIP);
+  }
+
+  /** @param {boolean} left The pointer or the focus left it: the next one opens with no delay. A press (false) ends that. */
+  #hide(left) {
+    const s = shownIn(this.ownerDocument);
+    if (!left) s.last = null; else if (this.matches(':popover-open')) { s.last = this; s.at = performance.now(); }
+    this.open = false;
+  }
+
+  disconnectedCallback() { const s = shownIn(this.ownerDocument); if (s.last === this) s.last = null; pinRoom(this, null); this.#hover?.reset(); this.open = false; super.disconnectedCallback(); }
 
   /** Opens it, after reading the live state: a popover the browser closed with no toggle left `open` true. */
   #show() {

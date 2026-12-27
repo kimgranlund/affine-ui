@@ -66,7 +66,10 @@
  *     trigger's focus; it shows and hides nothing itself. options: delay() ms of rest; isOpen(); show(), hide();
  *     popupHoldsFocus (focus inside the popup keeps it open as the trigger's does); skipFocus() (a focus that opens nothing);
  *     blurCloses (focus leaving the trigger closes it while the pointer is over neither); pressCloses (a press in the document
- *     closes it once the trigger has left it).
+ *     closes it once the trigger has left it); pressShuts (a press of the trigger, a pointer's or a key's click, drops a pending open, hides it and keeps it
+ *     shut: under the pointer until the pointer is seen outside the trigger and enters it again, and for the focus it had or got by the press until focus has left
+ *     and come back. That focus then holds nothing open either. A pointer that a modal dialog or another cover takes off the trigger and gives back in the same place has not left, nor has the
+ *     focus of a window that lost its own). hide(left) is told whether the pointer or the focus left it (true), not a press or a trigger that is gone.
  *   - The pointer resting on the trigger for delay() starts a timer, and show() runs when it ends if the pointer is still
  *     over, the trigger and popup are connected, and no open modal dialog (topModal) lacks the popup. Focus on the trigger
  *     shows it at once, unless skipFocus() says no or a pointer press on the trigger gave it (pressedIn, change.js: it waits
@@ -342,18 +345,19 @@ export const inZone = (popup, trigger, x, y) => {
  * @property {() => number} delay Milliseconds of rest before it opens.
  * @property {() => boolean} isOpen
  * @property {() => void} show
- * @property {() => void} hide
+ * @property {(left: boolean) => void} hide `left`: the pointer or the focus left it, not a press or a trigger gone from the document.
  * @property {boolean} [popupHoldsFocus] Focus inside the popup keeps it open, as focus inside the trigger does.
  * @property {() => boolean} [skipFocus] A focus on the trigger that opens nothing.
  * @property {boolean} [blurCloses] Focus leaving the trigger closes it while the pointer is over neither.
  * @property {boolean} [pressCloses] A press in the document closes it once the trigger has left the document.
+ * @property {boolean} [pressShuts] A press of the trigger closes it and keeps it shut until the pointer, or the focus, has left and come back.
  */
 
 /**
  * @param {HTMLElement} popup @param {HTMLElement} trigger @param {HoverOptions} options
  * @returns {{ follow: () => () => void, reset: () => void, stop: () => void }}
  */
-export function hoverIntent(popup, trigger, { delay, isOpen, show, hide, popupHoldsFocus = false, skipFocus, blurCloses = false, pressCloses = false }) {
+export function hoverIntent(popup, trigger, { delay, isOpen, show, hide, popupHoldsFocus = false, skipFocus, blurCloses = false, pressCloses = false, pressShuts = false }) {
   const doc = popup.ownerDocument;
   // Wired again while it is open under a resting pointer, no pointerenter comes. Only while open: before its style sheet loads a popup lies in the page's flow, and
   // the browser may hold a mouse as over it that is nowhere near where it opens (its leave comes at the open).
@@ -361,7 +365,10 @@ export function hoverIntent(popup, trigger, { delay, isOpen, show, hide, popupHo
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let timer;
   const cancel = () => { if (timer !== undefined) { clearTimeout(timer); timer = undefined; } };
-  const holds = () => { const a = doc.activeElement; return !!a && (trigger.contains(a) || (popupHoldsFocus && popup.contains(a))); };
+  /** Shut by a press (pressShuts): for the pointer, while this listens for it outside the trigger; for the focus the press had or gave. @type {AbortController | null} */
+  let pressed = null;
+  let focusShut = false;
+  const holds = () => { const a = doc.activeElement; return !focusShut && !!a && (trigger.contains(a) || (popupHoldsFocus && popup.contains(a))); };
   const later = () => {
     cancel();
     if (isOpen() && popup.matches(':popover-open')) return;
@@ -379,32 +386,64 @@ export function hoverIntent(popup, trigger, { delay, isOpen, show, hide, popupHo
     if (inZone(popup, trigger, e.clientX, e.clientY)) return;
     over = false;
     cancel();
-    if (!holds()) hide();
+    if (!holds()) hide(true);
   };
   const off = new AbortController(), on = { signal: off.signal };
-  trigger.addEventListener('pointerenter', () => { over = true; later(); }, on);
+  if (pressShuts) {
+    /** The pointer is outside the trigger's box: it has left, so its next entry opens again. @param {PointerEvent} e */
+    const seen = (e) => {
+      const b = trigger.getBoundingClientRect();
+      if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) { pressed?.abort(); pressed = null; }
+    };
+    /** @param {Event} e A key's click with the pointer elsewhere leaves nothing for the pointer to leave. */
+    const shut = (e) => {
+      cancel();
+      focusShut = trigger.contains(doc.activeElement);
+      if (!pressed && (e.type === 'pointerdown' || trigger.matches(':hover'))) {
+        pressed = new AbortController();
+        const away = { capture: true, signal: AbortSignal.any([pressed.signal, off.signal]) };
+        doc.addEventListener('pointermove', seen, away);
+        trigger.addEventListener('pointerleave', seen, away);
+      }
+      hide(false);
+    };
+    // In capture, so a handler inside the trigger that stops the event does not keep it open, and a page that opens it in its own click handler does so after this.
+    trigger.addEventListener('pointerdown', shut, { capture: true, signal: off.signal });
+    trigger.addEventListener('click', shut, { capture: true, signal: off.signal });
+    // A window that loses its focus leaves the trigger as its document's active element: that is no leave.
+    trigger.addEventListener('focusout', (e) => {
+      const to = e.relatedTarget;
+      if (!(to instanceof Node && trigger.contains(to)) && !trigger.contains(doc.activeElement)) focusShut = false;
+    }, on);
+  }
+  trigger.addEventListener('pointerenter', () => { over = true; if (!pressed) later(); }, on);
   trigger.addEventListener('pointerleave', leave, on);
   popup.addEventListener('pointerenter', () => { over = true; }, on);
   popup.addEventListener('pointerleave', leave, on);
-  trigger.addEventListener('focusin', () => { if (skipFocus?.() || pressedIn(trigger)) return; cancel(); show(); }, on);
+  trigger.addEventListener('focusin', () => {
+    if (pressShuts && pressedIn(trigger)) focusShut = true;
+    if (focusShut || skipFocus?.() || pressedIn(trigger)) return;
+    cancel();
+    show();
+  }, on);
   if (blurCloses) {
     trigger.addEventListener('focusout', (e) => {
       const to = /** @type {FocusEvent} */ (e).relatedTarget;
       if (to instanceof Node && trigger.contains(to)) return;
-      if (!over) hide();
+      if (!over) hide(true);
     }, on);
   }
   return {
     follow() {
       const away = new AbortController(), capture = { capture: true, signal: AbortSignal.any([away.signal, off.signal]) };
       doc.addEventListener('pointermove', (e) => {
-        if (!trigger.isConnected) { hide(); return; }
+        if (!trigger.isConnected) { hide(false); return; }
         if (inZone(popup, trigger, e.clientX, e.clientY)) { over = true; return; }
         if (!over) return;
         over = false;
-        if (!holds()) hide();
+        if (!holds()) hide(true);
       }, capture);
-      if (pressCloses) doc.addEventListener('pointerdown', () => { if (!trigger.isConnected) hide(); }, capture);
+      if (pressCloses) doc.addEventListener('pointerdown', () => { if (!trigger.isConnected) hide(false); }, capture);
       return () => away.abort();
     },
     reset() { cancel(); over = false; },

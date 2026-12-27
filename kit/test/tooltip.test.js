@@ -366,7 +366,7 @@ await test('ui-tooltip: a tooltip whose trigger leaves the document while it is 
   eq([p.open, isOpen(p)], [false, false], 'trigger gone, a press elsewhere: closed');
 });
 
-await test('ui-tooltip: a resting pointer opens it after its delay, not before; a pointer that leaves first opens nothing; focus from a key opens at once; the focus a press gives waits', async () => {
+await test('ui-tooltip: a resting pointer opens it after its delay, not before; a pointer that leaves first opens nothing; focus from a key opens at once; a press opens nothing, then or after the delay', async () => {
   await mountAs(`<ui-button id="b0" style="position:fixed;top:300px;left:40px">Before</ui-button>${save(14, 'top:200px')}`);
   const p = $('p'), t = $('t');
   eq(p.delay > 0, true, `a delay (${p.delay} ms)`);
@@ -402,7 +402,7 @@ await test('ui-tooltip: a resting pointer opens it after its delay, not before; 
   await drive([{ up: [Math.round(tb.left + 10), Math.round(tb.top + tb.height / 2)] }]);
   await wait(p.delay);
   await calm(p);
-  eq(shape(p), OPEN, 'resting there: open after the delay');
+  eq(shape(p), SHUT, 'resting there after the press: still closed after the delay');
   p.delay = 0;
   await away();
   await calm(p);
@@ -460,5 +460,96 @@ await test('ui-tooltip: its trigger changed while the pointer rests on it, the p
     if (gap) { await move(pb.left + 10, (tb.bottom + pb.top) / 2); await calm(p); eq(shape(p), OPEN, 'in the gap: still open'); }
     await away(); await calm(p);
     eq(shape(p), SHUT, `away${gap ? ' from the gap' : ''}: closed`);
+  }
+});
+
+// A press closes it, and the next trigger's opens with no delay (Kim, 2026-12-27: close the gaps to Radix).
+const over = (el) => { const b = r(el); return [Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2)]; };
+const pair = (extra = '') => '<div class="scope" style="font-size:14px"><ui-button id="b0" style="position:fixed;top:300px;left:40px">Before</ui-button><ui-button id="a" style="position:fixed;top:140px;left:40px">Bold</ui-button><ui-tooltip id="pa" for="a">Bold text</ui-tooltip>'
+  + `<ui-button id="b" style="position:fixed;top:140px;left:240px">Italic</ui-button><ui-tooltip id="pb" for="b">Slanted text</ui-tooltip>${extra}</div>`;
+
+await test('ui-tooltip: a press of its trigger closes it, on the way down, and it stays closed under the resting pointer; a press before the delay drops the open; the pointer leaves and comes back: it opens, and closes when the pointer leaves though the trigger has the focus', async () => {
+  await mount(pair());
+  const p = $('pa'), at = over($('a'));
+  await away(); document.activeElement?.blur();
+  await move(...at); await rest(p);
+  eq(shape(p), OPEN, 'hovered: open');
+  await drive([{ down: at }]); await calm(p);
+  eq(shape(p), SHUT, 'pressed, not yet released: closed');
+  await drive([{ up: at }]); await rest(p);
+  eq(shape(p), SHUT, 'resting there after the click, past the delay: closed');
+  await move(at[0] + 3, at[1]); await rest(p);
+  eq(shape(p), SHUT, 'moving within the trigger: closed');
+  $('a').focus(); await calm(p);
+  await away(); await move(...at); await rest(p);
+  eq(shape(p), OPEN, 'left and back: open');
+  await away(); await calm(p);
+  eq(shape(p), SHUT, 'left again: closed, the focus of the press holds nothing open');
+  await move(...at); await wait(p.delay / 6);
+  await drive([{ click: at }]); await rest(p);
+  eq(shape(p), SHUT, 'pressed before the delay: never opened');
+  await away();
+});
+
+await test('ui-tooltip: Enter and Space on its trigger close it and it stays closed until focus leaves and comes back; a press that gave the focus, then Tab away and back: it opens', async () => {
+  await mount(pair());
+  const p = $('pa'); await away(); $('b0').focus();
+  for (const key of ['Enter', ' ']) {
+    await press('Tab'); await calm(p);
+    eq([...shape(p), document.activeElement?.id], [...OPEN, 'a'], 'Tab onto the trigger: open');
+    await press(key); await rest(p);
+    eq([...shape(p), document.activeElement?.id], [...SHUT, 'a'], `${key === ' ' ? 'Space' : key}: closed, focus on the trigger`);
+    await press('Shift+Tab'); await calm(p);
+  }
+  await drive([{ click: over($('a')) }]); $('a').focus(); await away(); await calm(p);
+  eq(shape(p), SHUT, 'pressed by the mouse: closed');
+  $('b0').focus(); await press('Tab'); await calm(p);
+  eq(shape(p), OPEN, 'focus left and came back: open');
+});
+
+await test('ui-tooltip: a modal dialog its trigger opens and Escape closes, the pointer still where it pressed: the tooltip does not open again', async () => {
+  await mount(pair('<dialog id="d" style="position:fixed;inset:0;margin:0;width:100%;height:100%">Over all of it<button id="in">Close</button></dialog>'));
+  const p = $('pa'), a = $('a'), at = over(a); await away();
+  a.addEventListener('click', () => { a.blur(); $('d').showModal(); }); // blurred, so the dialog gives no focus back: focus that comes back opens it
+  await drive([{ click: at }]);
+  eq($('d').open, true, 'the dialog covers the trigger');
+  await wait(50); $('d').close(); await move(at[0] + 1, at[1]); await rest(p); await wait(50);
+  eq(shape(p), SHUT, 'the pointer never left the trigger\'s box');
+  await away(); await move(...at); await rest(p);
+  eq(shape(p), OPEN, 'left and back: open'); await away();
+});
+
+await test('ui-tooltip: from one trigger to the next within 300 ms the next opens with no delay, in both directions; later, or back on the same one, it waits', async () => {
+  await mount(pair()); const pa = $('pa'), pb = $('pb'), A = over($('a')), B = over($('b'));
+  pa.delay = 500; pb.delay = 500; await away(); document.activeElement?.blur();
+  await move(...A); await calm(pa);
+  eq(shape(pa), SHUT, 'the first waits'); await rest(pa); eq(shape(pa), OPEN, 'and opens');
+  await move(...B); await wait(20); await calm(pb);
+  eq([shape(pa), shape(pb)], [SHUT, OPEN], 'the next opens at once, the first closed');
+  // On a loaded machine the driver's two moves may land more than 300 ms apart: the time between the leave and the entry is read, and such a try is made again.
+  let left = 0, gap = Infinity;
+  $('b').addEventListener('pointerleave', () => { left = performance.now(); }); $('a').addEventListener('pointerenter', () => { gap = performance.now() - left; });
+  for (let n = 0; n < 8; n++) {
+    if (n) { await away(); await wait(320); await move(...B); await rest(pb); }
+    await away(); await wait(40); await move(...A); await wait(20); await calm(pa);
+    if (gap < 280) break;
+  }
+  eq([gap < 280, shape(pa), shape(pb)], [true, OPEN, SHUT], 'over a gap between them: at once');
+  await away(); await move(...A); await wait(20); await calm(pa);
+  eq(shape(pa), SHUT, 'back on the same one: it waits'); await away();
+  await move(...B); await rest(pb); await away(); await wait(320); await move(...A); await wait(20); await calm(pa);
+  eq(shape(pa), SHUT, 'after more than 300 ms: it waits'); await away();
+});
+
+await test('ui-tooltip: one closed by a press, Escape, a script or its removal does not spare the next its delay; one held open by the focus does', async () => {
+  for (const how of ['press', 'Escape', 'script', 'removal', 'focus']) {
+    await mount(pair()); const pa = $('pa'), pb = $('pb'), A = over($('a')), B = over($('b'));
+    pa.delay = 40; pb.delay = 500; await away(); document.activeElement?.blur();
+    if (how === 'focus') $('a').focus(); else await move(...A);
+    await rest(pa); eq(shape(pa), OPEN, `${how}: the first is open`);
+    if (how === 'press') await drive([{ click: A }]); else if (how === 'Escape') await press('Escape'); else if (how === 'script') pa.open = false; else if (how === 'removal') pa.remove();
+    await move(...B); await wait(20); await calm(pb);
+    eq(shape(pb), how === 'focus' ? OPEN : SHUT, `${how}: the next`);
+    await away();
   }
 });
