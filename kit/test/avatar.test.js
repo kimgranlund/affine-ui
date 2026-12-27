@@ -113,6 +113,59 @@ await test('ui-avatar: a loading="lazy" image is fetched and replaces the fallba
   scrollTo(0, 0);
 });
 
+// An image that never answers: a lazy one far below the fold is not asked for, so it stays loading with no server to hold it.
+const PENDING = `<img loading="lazy" data-part="image" src="${fresh()}" alt="">`;
+const far = (attrs, img = PENDING) => `<div><div style="height:9000px"></div><ui-avatar ${attrs}aria-label="Kim Ba">${img}<span data-part="fallback">KB</span></ui-avatar></div>`;
+const drawn = (el) => { const f = partOf(el, 'fallback'); return [el.matches(':state(fallback)'), el.matches(':state(waiting)'), f.checkVisibility({ visibilityProperty: true })]; };
+await test('ui-avatar delay: while an image loads the fallback is undrawn for that long, then drawn; with none it is drawn from the start; the name is the same throughout', async () => {
+  const now = (await mount(far(''))).querySelector('ui-avatar');
+  await now.settled;
+  eq(drawn(now), [true, false, true], 'no delay: the fallback at once');
+  const el = (await mount(far('delay="400" '))).querySelector('ui-avatar'), t0 = performance.now();
+  await el.settled;
+  eq([drawn(el), el.internals.role, el.getAttribute('aria-label'), getComputedStyle(partOf(el, 'image')).opacity], [[true, true, false], 'img', 'Kim Ba', '0'], 'waiting: neither the fallback nor the image is drawn; the name is there');
+  eq(await until(() => !el.matches(':state(waiting)'), 3000), true, 'the wait ends');
+  eq([drawn(el), performance.now() - t0 >= 390], [[true, false, true], true], 'after the delay and not before: the fallback');
+});
+
+await test('ui-avatar delay: no image and a failed one show the fallback at once, a loaded one ends the wait, and a new src after a failure waits again', async () => {
+  const wrap = await mount(`<div>${markup('', '').replace('<ui-avatar', '<ui-avatar delay="60000"')}${markup('', BAD).replace('<ui-avatar', '<ui-avatar delay="60000"')}${markup('', GOOD).replace('<ui-avatar', '<ui-avatar delay="60000"')}</div>`);
+  const [none, bad, good] = /** @type {any[]} */ ([...wrap.children]);
+  eq(drawn(none), [true, false, true], 'no image: at once');
+  await arrived(bad); await arrived(good);
+  eq(await until(() => !bad.matches(':state(waiting)')), true, 'a failure ends the wait');
+  eq(drawn(bad), [true, false, true], 'and the fallback is drawn');
+  eq(await until(() => !good.matches(':state(fallback)')), true, 'the good one loads');
+  eq(good.matches(':state(waiting)'), false, 'a load ends the wait');
+  // A new image after the failure, one that never answers (an unsent lazy one, moved far down).
+  const img = partOf(bad, 'image');
+  wrap.style.paddingTop = '9000px';
+  img.loading = 'lazy';
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  img.src = fresh();
+  await bad.settled; await wait(0);
+  eq(drawn(bad), [true, true, false], 'a new src: undrawn again while it loads');
+  img.removeAttribute('src');
+  await bad.settled; await wait(0);
+  eq(drawn(bad), [true, false, true], 'no src left: at once');
+});
+
+await test('ui-avatar delay: leaving the page ends the wait and its timer', async () => {
+  const real = [window.setTimeout, window.clearTimeout], live = new Set();
+  const wrap = await mount('<div></div>');
+  window.setTimeout = /** @type {any} */ ((fn, ms, ...rest) => { const id = real[0].call(window, fn, ms, ...rest); if (ms > 50000) live.add(id); return id; });
+  window.clearTimeout = /** @type {any} */ ((id) => { live.delete(id); real[1].call(window, id); });
+  try {
+    wrap.innerHTML = far('delay="60000" ');
+    const el = /** @type {any} */ (wrap.querySelector('ui-avatar'));
+    await el.settled;
+    eq([live.size, el.matches(':state(waiting)')], [1, true], 'first: one timer');
+    el.remove();
+    await wait(0);
+    eq([live.size, el.matches(':state(waiting)')], [0, false], 'gone: none');
+  } finally { [window.setTimeout, window.clearTimeout] = real; }
+});
+
 await test('ui-avatar: hidden hides the element, and a hidden image part stays hidden while loaded', async () => {
   const wrap = await mount(`<div>${markup('', GOOD)}</div>`);
   const el = wrap.firstElementChild;
