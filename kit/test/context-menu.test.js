@@ -189,7 +189,9 @@ await test('ui-context-menu: disabled leaves contextmenu and Shift+F10 to the br
   eq([shown(m), prevented.splice(0)], [true, [true]], 'first: it opens, the event prevented');
   c.disabled = true;
   await settle(w);
-  eq([shown(m), t.hasAttribute('tabindex')], [false, false], 'disabled: the open menu closes and the tabindex goes');
+  eq([shown(m), document.activeElement === t], [false, true], 'disabled: the open menu closes and the target keeps the focus it got back');
+  t.blur();
+  eq(t.hasAttribute('tabindex'), false, 'the tabindex goes when focus does');
   menuEvent(t, mid(t));
   t.tabIndex = -1; t.focus(); // a page's own tabindex: the key reaches the target
   await press('Shift+F10');

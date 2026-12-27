@@ -24,7 +24,7 @@
  *   - The target gets tabindex 0 unless the author wrote one, also a target added or replaced later. The target and the menu are
  *     looked up at each event, so a replaced one is used at once.
  * `disabled` gives the target back to the page and the browser: a contextmenu and Shift+F10 are neither prevented nor answered (the browser's own menu
- * opens), an open menu closes, one waiting for its button's release never opens, and the tabindex this element wrote on the target goes; an author's stays.
+ * opens), an open menu closes, one waiting for its button's release never opens, and the tabindex this element wrote on the target goes, once focus has left the target; an author's stays.
  * An event already prevented (a context menu nested inside this target) is left alone.
  */
 import { UIElement } from '../../core/element.js';
@@ -113,8 +113,12 @@ export class UIContextMenu extends UIElement {
       this.#lift();
       /** @type {any} */ (this.menu)?.close?.();
       const t = this.target;
-      if (t && this.#stops.has(t) && t.getAttribute('tabindex') === '0') t.removeAttribute('tabindex');
-      if (t) this.#stops.delete(t);
+      if (!t || !this.#stops.has(t)) return;
+      const drop = () => { if (t.getAttribute('tabindex') === '0') t.removeAttribute('tabindex'); this.#stops.delete(t); };
+      if (document.activeElement !== t) { drop(); return; }
+      // The closed menu has just given focus back to it, or it had it: without a tabindex it would lose it to the body. It goes when focus does.
+      t.addEventListener('blur', drop, { once: true });
+      return () => t.removeEventListener('blur', drop);
     });
     this.observe(this, { childList: true }, stop);
 
