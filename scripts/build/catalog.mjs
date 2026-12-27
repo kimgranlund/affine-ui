@@ -79,7 +79,7 @@ export function catalogFrom({ index: idx, components: list, patterns: ps, blocks
       ...pick(m, ['base', 'status', 'summary', 'use', 'avoid', 'requires']),
       load: { css: load.css, define: load.define },
       props,
-      children: m.children.map((c) => pick(c, ['part', 'by', 'what', 'accepts', 'count', 'order'])),
+      children: m.children.map((c) => pick(c, ['part', 'by', 'what', 'accepts', 'count', 'order', 'repeats'])),
       ...pick(m, ['within', 'effects']),
       events: m.events.map((e) => pick(e, ['name', 'when', 'detail', 'value'])),
       states: m.states.map((s) => pick(s, ['name', 'means', 'reach'])),

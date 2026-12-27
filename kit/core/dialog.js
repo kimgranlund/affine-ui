@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * dialog.js: openDialog, the script of the dialog pattern (kit/patterns/dialog). It imports change.js.
+ * dialog.js: openDialog, the script of the dialog pattern (kit/patterns/dialog). It imports change.js and page-lock.js.
  *
  *   const answer = await openDialog(document.querySelector('dialog.dialog'));            // modal
  *   const answer = await openDialog(el, { modal: false });                               // show(), not showModal()
@@ -24,6 +24,8 @@
  *     returnValue is left as it is ('' unless something set it), so the promise resolves as on Escape. A click whose `detail` is 2 or more
  *     (the second click of a double click, whose first opened the dialog over its opener) does not close it. While open
  *     non-modal (show()), nothing listens. It sets no `closedby`.
+ *   - The page behind a modal does not scroll, and keeps its place, until the last modal closes or leaves the document (page-lock.js). A page that calls
+ *     showModal() itself calls lockPage(dialog) after it.
  *   - The focus ring: when the last input before the open was a pointer press (a pointerdown since the last keydown,
  *     in this window), the control the dialog focuses is focused again with `focusVisible: false` if it matches
  *     `:focus-visible`, so no ring shows after a click in any engine (WebKit rings it otherwise). After a key, and
@@ -32,6 +34,7 @@
  *     promise waits until it is put back (now not modal) and closed.
  */
 import { lastInputType } from './change.js';
+import { lockPage } from './page-lock.js';
 
 /** Whether the last input in this window was a pointer press (a trusted pointerdown since the last trusted keydown): change.js reads both. */
 const afterPress = () => { const type = lastInputType(); return type === 'mouse' || type === 'touch' || type === 'pen'; };
@@ -107,7 +110,7 @@ export async function openDialog(dialog, { modal = true } = {}) {
     for (const w of waiters) if (w !== waiter) w.value ??= dialog.returnValue; // their close event may still be queued
     dialog.returnValue = '';
     try { modal ? dialog.showModal() : dialog.show(); } catch (error) { stop(); throw error; }
-    if (dialog.matches(':modal')) { unlisten = backdrop(dialog); unring(dialog); }
+    if (dialog.matches(':modal')) { lockPage(dialog); unlisten = backdrop(dialog); unring(dialog); }
   }
   const value = await closed;
   const now = doc.activeElement;

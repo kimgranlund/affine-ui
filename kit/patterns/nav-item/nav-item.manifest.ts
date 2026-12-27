@@ -48,5 +48,6 @@ export default definePattern({
   ],
   notes: [
     "Write aria-current=\"page\" on the row of the page the person is on.",
+    "Under forced colours the current page has a 2px line along its top and its bottom.",
   ],
 });

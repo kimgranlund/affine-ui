@@ -195,7 +195,7 @@ const bounded = async (work, ms) => {
   try { return await Promise.race([work.then(() => undefined, (error) => ({ error })), new Promise((r) => { timer = setTimeout(() => r(TIMED_OUT), ms); })]); }
   finally { clearTimeout(timer); work.catch(() => {}); }
 };
-/** Trusted input for a test page: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {keydown|keyup: key}, {down|move|up|click: [x, y]}, {release: true}.
+/** Trusted input for a test page: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {keydown|keyup: key}, {down|move|up|click: [x, y]}, {release: true}, {wheel: [dx, dy]} (where the mouse is).
  *  {keydown} holds a key (a Playwright key name: 'Shift', 'Space') until its {keyup}. A test that fails between a down and its up leaves the button or the key pressed (WebKit then fails the next pointer test too):
  *  the step {release: true} lets up the button and every key still held, and the suite sends it before each test. */
 const exposeDrive = async (page, env = null) => {
@@ -234,6 +234,7 @@ const exposeDrive = async (page, env = null) => {
       else if ('press' in s) await page.keyboard.press(s.press);
       else if ('down' in s) { await moveTo(s.down, false, true); await page.mouse.down(); held = true; }
       else if ('move' in s) await moveTo(s.move);
+      else if ('wheel' in s) await page.mouse.wheel(...s.wheel);
       else if ('up' in s) { await moveTo(s.up, true); await page.mouse.up(); held = false; dragFramed = false; }
       else if ('click' in s) { await moveTo(s.click); await page.mouse.down(); await page.mouse.up(); }
       else throw new Error(`drive: unknown step ${JSON.stringify(s)}`);
@@ -264,7 +265,7 @@ const HEADLESS_EXCEPTIONS = {
 const REACH_BOUND_MS = 20000 * SUITE_SCALE;
 /** What a reach case sets on a name, chosen by the name's suffix, first match wins. A radius takes 7px, not 3px: the nested radius is 3px at every size, so 3px would change nothing. */
 // A step's sentinel is 13px, not 3px: a popup's width rounds up to whole steps, and 3px (or 7px) shares a multiple with the 30px default near a popover's width (240, 210), so content just under one (Inter at 14px) laid out the same under both (L-410).
-const sentinel = (n) => (/-radius$/.test(n) ? '7px' : /-corner-shape$/.test(n) ? 'bevel' : /-focus-ring$/.test(n) ? '3px dotted rgb(1, 2, 3)' : /-(bg|fg|color|fill)$/.test(n) ? 'rgb(1, 2, 3)' : /-opacity$/.test(n) ? '0.5' : /-font-weight$/.test(n) ? '900' : /-font-style$/.test(n) ? 'italic' : /-text-transform$/.test(n) ? 'lowercase' : /-duration$/.test(n) ? '0.5s' : /-easing$/.test(n) ? 'linear' : /-font$/.test(n) ? 'serif' : /-shadow$/.test(n) ? '0px 0px 0px 3px rgb(1, 2, 3)' : /-filter$/.test(n) ? 'blur(3px)' : /-step$/.test(n) ? '13px' : /-rim$/.test(n) ? 'linear-gradient(rgb(1, 2, 3), rgb(1, 2, 3)) border-box,' : '3px');
+const sentinel = (n) => (/-radius$/.test(n) ? '7px' : /-corner-shape$/.test(n) ? 'bevel' : /-scrollbar-width$/.test(n) ? 'thin' : /-focus-ring$/.test(n) ? '3px dotted rgb(1, 2, 3)' : /-(bg|fg|color|fill)$/.test(n) ? 'rgb(1, 2, 3)' : /-opacity$/.test(n) ? '0.5' : /-font-weight$/.test(n) ? '900' : /-font-style$/.test(n) ? 'italic' : /-text-transform$/.test(n) ? 'lowercase' : /-duration$/.test(n) ? '0.5s' : /-easing$/.test(n) ? 'linear' : /-font$/.test(n) ? 'serif' : /-shadow$/.test(n) ? '0px 0px 0px 3px rgb(1, 2, 3)' : /-filter$/.test(n) ? 'blur(3px)' : /-step$/.test(n) ? '13px' : /-rim$/.test(n) ? 'linear-gradient(rgb(1, 2, 3), rgb(1, 2, 3)) border-box,' : '3px');
 /** Closes a browser in at most 10s. A close that does not return is left behind: the check ends with process.exit, and Playwright ends the browsers it launched then. */
 /** The routes every context of the check shares: Google Fonts' stylesheet is answered empty and noted (tokens/fonts.css), its font files refused, and the icon CDN answered with one glyph, so the check stays off the network. */
 const routeOffline = async (context, fontsAsked, iconAsked) => {
@@ -690,6 +691,25 @@ if (!process.argv.includes('--static')) {
       } catch (e) { check(false, what, `threw ${first(e)}`); }
       finally { await touch.close(); }
     }
+    // A tooltip and a tap (2026-12-27): a press shuts it for a mouse, a pen and a key, not for a finger, since a tap is the only way to it on a touch screen.
+    if (!partial || only.has('tooltip')) {
+      const what = `${name}: in a touch context a tap on its trigger opens a ui-tooltip after its delay, and a second tap leaves it open; Enter there shuts it`;
+      const touch = await browser.newContext({ hasTouch: true, ...(name === 'chromium' ? { isMobile: true } : {}) });
+      try {
+        const url = `${base}/kit/test/touch-tooltip.html`;
+        await touch.route(url, (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">${['button', 'tooltip'].map((i) => `<link rel="stylesheet" href="../components/${i}/${i}.css"><script type="module" src="../components/${i}/${i}.define.js"></script>`).join('')}<div style="padding:120px 20px"><ui-button id="t">Save</ui-button><ui-tooltip for="t" delay="200">Saves the draft</ui-tooltip></div>` }));
+        const tp = await touch.newPage(), errors = [];
+        tp.on('pageerror', (e) => errors.push(first(e)));
+        await tp.goto(url); await tp.waitForFunction(() => customElements.get('ui-tooltip') && customElements.get('ui-button'), null, { timeout: 10000 });
+        const open = () => tp.evaluate(() => document.querySelector('ui-tooltip').matches(':popover-open'));
+        const got = [await open()];
+        await tp.tap('#t'); await tp.waitForFunction(() => document.querySelector('ui-tooltip').matches(':popover-open'), null, { timeout: 3000 }).catch(() => {}); got.push(await open());
+        await tp.tap('#t'); await tp.waitForTimeout(350); got.push(await open());
+        await tp.focus('#t'); await tp.keyboard.press('Enter'); await tp.waitForTimeout(50); got.push(await open());
+        check(got.join() === 'false,true,true,false' && !errors.length, what, `open before, after the tap, after a second, after Enter: ${got.join()}, expected false,true,true,false; ${errors.join('; ')}`);
+      } catch (e) { check(false, what, `threw ${first(e)}`); }
+      finally { await touch.close(); }
+    }
     // Themes (L-063): under each theme, its built file on the page and data-affine-theme on the root, every derived length of the geometry and type groups (not a shadow, D82) read in a scope
     // at 10, 14 and 22px stays whole wherever it is whole with no theme: the system's own fractions (the marks' and the range's small lengths, D35) are listed with no theme and not held.
     // The fixture is a theme whose control radius offset is −6.5px, built by themeCss: its radius is fractional at every size.
@@ -957,6 +977,143 @@ if (!process.argv.includes('--static')) {
         check(!rows.length, `${name}: ui-spinner: under forced colours the ring is still drawn`, `${rows.join('; ')}. kit/components/spinner/spinner.css needs a @media (forced-colors: active) rule that draws the ring in system colours`);
       } else say('note', `${name}: forced colours cannot be emulated here, so the spinner's forced-colours ring is not tested`, console);
       await page.emulateMedia({ forcedColors: null }).catch(() => {});
+    }
+    // A state a page tells by a ground or an ink alone is lost under forced colours, where the browser replaces both: each pair below (off, on) is one element in one place, its state flipped, and the two
+    // pictures must differ (the clip's text must not, so a wrong label cannot pass it). The fixture sets two inputs that would tell a state by shape (a selected row's weight, a calendar day's corner), so only
+    // the forced-colours rules can. Chromium and Firefox force the palette; Playwright's WebKit matches the query and forces none, so most pairs differ there by the author's own colours.
+    const forcedTags = ['checkbox', 'button', 'toggle-group', 'tab', 'tabs', 'option', 'listbox', 'select', 'combobox', 'menu', 'menu-item', 'menubar', 'calendar', 'upload', 'otp'];
+    if (!partial || [...forcedTags, 'pattern-pagination', 'pattern-nav-item', 'block-nav-menu', 'block-index'].some((n) => only.has(n))) {
+      const cb = (a = '') => `<ui-checkbox ${a}>Wifi</ui-checkbox>`;
+      const btn = (v, on, a = '') => `<ui-button ${v ? `variant="${v}"` : ''} aria-pressed="${on}" ${a}>Bold</ui-button>`;
+      const tg = (v) => `<ui-toggle-group aria-label="s" ${v ? `value="${v}"` : ''}><ui-button value="a">One</ui-button><ui-button value="b">Two</ui-button></ui-toggle-group>`;
+      const tabs = (v) => `<ui-tabs aria-label="t" value="${v}"><div data-part="list"><ui-tab value="a">General</ui-tab><ui-tab value="b">Billing</ui-tab></div><ui-tab-panel value="a">A</ui-tab-panel><ui-tab-panel value="b">B</ui-tab-panel></ui-tabs>`;
+      const opts = '<ui-option value="a">Apple</ui-option><ui-option value="b">Berry</ui-option><ui-option value="c">Cherry</ui-option>';
+      const lb = (a = '') => `<ui-listbox aria-label="l" ${a}>${opts}</ui-listbox>`;
+      const sel = (a = '') => `<ui-select aria-label="s" ${a}><div data-part="list">${opts}</div></ui-select>`;
+      const combo = `<ui-combobox aria-label="s"><div data-part="list">${opts}</div></ui-combobox>`;
+      const menu = (a = '') => `<ui-button id="mb">Menu</ui-button><ui-menu for="mb"><ui-menu-item value="a" ${a}>Grid</ui-menu-item><ui-menu-item value="b">Rulers<ui-menu><ui-menu-item>Inner</ui-menu-item></ui-menu></ui-menu-item></ui-menu>`;
+      const bar = '<ui-menubar aria-label="e"><ui-menu-item id="f">File</ui-menu-item><ui-menu for="f"><ui-menu-item>New</ui-menu-item></ui-menu></ui-menubar>';
+      const cal = (v, a = '') => `<ui-calendar aria-label="c" value="${v}" ${a}></ui-calendar>`;
+      const day = 'ui-calendar [data-part="day"]:not([aria-hidden]) >> nth=9';
+      const pages = (c) => `<nav class="pagination" aria-label="p"><ul><li><a href="#1">1</a></li><li><a href="#2" ${c}>2</a></li></ul></nav>`;
+      const rows = (a, on) => `<block-index><table data-part="table" class="index"><tbody><tr ${a}><td><a href="#a">Row</a></td><td>${on === undefined ? 'Two' : `<ui-button size="sm" aria-pressed="${on}">Two</ui-button>`}</td></tr></tbody></table></block-index>`;
+      const focus = (s, ...keys) => async (p) => { await p.focus(s); for (const k of keys) await p.keyboard.press(k); };
+      const opened = (...keys) => async (p) => { await p.click('#mb'); for (const k of keys) await p.keyboard.press(k); await p.mouse.move(399, 399); };
+      const onDay = (n, attr) => async (p) => p.evaluate(({ n, attr }) => document.querySelectorAll('ui-calendar [data-part="day"]')[n].setAttribute(attr, attr === 'aria-hidden' ? 'true' : ''), { n, attr });
+      const dragOver = async (p) => p.evaluate(() => { const d = new DataTransfer(); d.items.add(new File(['x'], 'x.png', { type: 'image/png' })); document.querySelector('ui-upload').dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: d })); });
+      const chosen = (t) => `<ui-${t} aria-label="s" multiple><div data-part="list">${opts}</div></ui-${t}>`;
+      const navItem = (c) => `<nav aria-label="n"><a class="nav-item" href="#a" ${c}><span data-part="label">Inbox</span><span data-part="meta">12</span></a></nav>`;
+      const navMenu = (c) => `<block-nav-menu aria-label="m"><ul><li><a href="#h" ${c}>Home</a></li></ul></block-nav-menu>`;
+      const code = '<ui-otp aria-label="o"></ui-otp>';
+      const inCell = (on, ...keys) => async (p) => { await p.focus('ui-otp [data-part="text"]'); if (on) await p.keyboard.type(on); for (const k of keys) await p.keyboard.press(k); };
+      // A multiple list opened with its choice already made, the first option active, then the keys.
+      const picked = (t, values, ...keys) => async (p) => {
+        await p.evaluate(({ t, values }) => { if (values) document.querySelector(`ui-${t}`).values = values; }, { t, values });
+        if (t === 'select') { await p.focus('ui-select'); await p.keyboard.press('Enter'); await p.keyboard.press('Home'); }
+        else { await p.focus('[data-part="text"]'); await p.keyboard.press('ArrowDown'); }
+        for (const k of keys) await p.keyboard.press(k);
+      };
+      const second = { clip: 'ui-option >> nth=1' }, firstRow = { clip: 'ui-option >> nth=0', pad: 3 }, list = { clip: '[data-part="list"]' }, popup = { clip: 'ui-menu >> nth=0' };
+      // [names that run it, label, off, on, { offAct, act, clip }]
+      const PAIRS = [
+        ['checkbox', 'checkbox checked', cb(), cb('checked')], ['checkbox', 'checkbox mixed', cb(), cb('indeterminate')], ['checkbox', 'checkbox disabled checked', cb('disabled'), cb('checked disabled')],
+        ...['', 'primary', 'quiet', 'text'].map((v) => ['button', `button ${v || 'default'} pressed`, btn(v, false), btn(v, true)]),
+        ['button', 'button sm pressed', btn('', false, 'size="sm"'), btn('', true, 'size="sm"')], ['button', 'button disabled pressed', btn('', false, 'disabled'), btn('', true, 'disabled')],
+        ['toggle-group', 'toggle group value', tg(''), tg('b')],
+        ['tab tabs', 'tab selected', tabs('a'), tabs('b'), list],
+        ['listbox option', 'listbox selected', lb(), lb('value="b"')], ['listbox option', 'listbox flush selected', lb('flush'), lb('flush value="b"')], ['listbox option', 'listbox multiple selected', lb('multiple'), lb('multiple value="b"')],
+        // Four looks of one row, plain, active, selected and both, flush too: the list has focus on both sides, so only the rows' own drawing differs, and the active row is two down where it is not the row pictured. Most hold without the forced rules; 'active against selected and active' does not.
+        ...['', 'flush'].flatMap((f) => [
+          ['listbox option', `listbox ${f} active against selected`, lb(`${f} multiple`), lb(`${f} multiple value="a"`), { offAct: focus('ui-listbox'), act: focus('ui-listbox', 'ArrowDown', 'ArrowDown'), ...firstRow }],
+          ['listbox option', `listbox ${f} selected against selected and active`, lb(`${f} multiple value="a"`), lb(`${f} multiple value="a"`), { offAct: focus('ui-listbox', 'ArrowDown', 'ArrowDown'), act: focus('ui-listbox'), ...firstRow }],
+          ['listbox option', `listbox ${f} active against selected and active`, lb(`${f} multiple`), lb(`${f} multiple value="a"`), { offAct: focus('ui-listbox'), act: focus('ui-listbox'), ...firstRow }],
+        ]),
+        ...['select', 'combobox'].flatMap((t) => [
+          [`${t} option`, `${t} multiple chosen option`, chosen(t), chosen(t), { offAct: picked(t), act: picked(t, ['b']), ...second }],
+          [`${t} option`, `${t} multiple active against selected and active`, chosen(t), chosen(t), { offAct: picked(t, null, 'ArrowDown'), act: picked(t, ['b'], 'ArrowDown'), ...second }],
+          [`${t} option`, `${t} multiple selected against selected and active`, chosen(t), chosen(t), { offAct: picked(t, ['b']), act: picked(t, ['b'], 'ArrowDown'), ...second }],
+        ]),
+        ['select option', 'select active option', sel(), sel(), { offAct: focus('ui-select', 'Enter'), act: focus('ui-select', 'Enter', 'ArrowDown'), ...list }],
+        ['combobox option', 'combobox active option', combo, combo, { offAct: focus('[data-part="text"]', 'ArrowDown'), act: focus('[data-part="text"]', 'ArrowDown', 'ArrowDown'), ...list }],
+        ['menu menu-item', 'menu active item', menu(), menu(), { offAct: opened(), act: opened('ArrowDown'), ...popup }],
+        ['menu menu-item', 'menu item with its submenu open', menu(), menu(), { offAct: opened(), act: opened('ArrowDown', 'ArrowRight'), clip: 'ui-menu-item[value="b"]' }],
+        ['menubar menu-item', 'menubar active item', bar, bar, { act: focus('#f'), clip: '#f' }],
+        ['calendar', 'calendar chosen day', cal('2026-12-20'), cal('2026-12-10'), { clip: day }],
+        ['calendar', 'calendar today', cal('2026-12-20'), cal('2026-12-20'), { act: onDay(10, 'data-today'), clip: 'ui-calendar [data-part="day"] >> nth=10' }],
+        ['calendar', 'calendar range middle', cal('2026-12-20/2026-12-22', 'range'), cal('2026-12-08/2026-12-12', 'range'), { clip: day }],
+        ['calendar', 'calendar range end against middle', cal('2026-12-08/2026-12-12', 'range'), cal('2026-12-08/2026-12-10', 'range'), { clip: day }],
+        ['calendar', 'calendar day of another month', cal('2026-12-20'), cal('2026-12-20'), { act: onDay(9, 'aria-hidden'), clip: 'ui-calendar [data-part="day"] >> nth=9' }],
+        ['pattern-pagination', 'pagination current page', pages(''), pages('aria-current="page"')],
+        ['block-index', 'block-index previewed row', rows(''), rows('data-previewed'), { clip: 'tr' }],
+        ['block-index button', 'block-index pressed button in a previewed row', rows('data-previewed', false), rows('data-previewed', true), { clip: 'ui-button' }],
+        ['pattern-nav-item', 'nav item current page', navItem(''), navItem('aria-current="page"')],
+        ['block-nav-menu', 'nav menu current link', navMenu(''), navMenu('aria-current="page"'), { clip: 'a' }],
+        ['otp', 'otp active slot', code, code, { offAct: inCell(''), act: inCell('1'), clip: 'ui-otp [data-part="cell"] >> nth=1' }],
+        ['upload', 'upload with files dragged over it', '<ui-upload aria-label="u"></ui-upload>', '<ui-upload aria-label="u"></ui-upload>', { act: dragOver }],
+      ].filter(([ids]) => !partial || ids.split(' ').some((n) => only.has(n)));
+      const fp = await context.newPage();
+      const line = `${name}: under forced colours each state told by a ground or an ink elsewhere is still told (${PAIRS.length} pairs, off and on, painted)` + (name === 'webkit' ? ' (Playwright\'s WebKit forces no colour: there this line holds only that the rules leave each pair apart)' : '');
+      const caveat = name === 'webkit' ? ' (Playwright\'s WebKit forces no colour, so the old CSS passes this here too)' : '';
+      try {
+        const url = `${base}/__forced-states.html`;
+        const css = ['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css', ...['button', 'toggle-group', 'toggle', 'checkbox', 'tab', 'tab-panel', 'tabs', 'option', 'listbox', 'text-field/text-field', 'select', 'combobox', 'popover', 'menu', 'menu-item', 'menubar', 'calendar', 'upload', 'otp']
+          .map((c) => `kit/components/${c.includes('/') ? c : `${c}/${c}`}.css`), 'kit/patterns/pagination/pagination.css', 'kit/patterns/index/index.css', 'kit/blocks/index/index.css', 'kit/patterns/nav-item/nav-item.css', 'kit/blocks/nav-menu/nav-menu.css'];
+        const tags = ['ui-otp', 'block-nav-menu', 'ui-button', 'ui-toggle-group', 'ui-checkbox', 'ui-tab', 'ui-tab-panel', 'ui-tabs', 'ui-option', 'ui-listbox', 'ui-select', 'ui-combobox', 'ui-menu', 'ui-menu-item', 'ui-menubar', 'ui-calendar', 'ui-upload'];
+        await fp.route(url, (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8">' + css.map((c) => `<link rel="stylesheet" href="${base}/${c}">`).join('')
+          + '<style>body { margin: 0; padding: 8px; background: Canvas; } #c { width: 300px; min-height: 40px; } ui-option { --option-selected-font-weight: 400; } a.nav-item { --pattern-nav-item-current-font-weight: 400; } block-nav-menu { --block-nav-menu-current-font-weight: 400; } ui-calendar { --calendar-radius: 0px; }</style><div id="c" class="scope" style="font-size:14px"></div>'
+          + `<script type="module">${tags.map((t) => `import '${base}/${defineOf[t]}';`).join(' ')}</script>` }));
+        await fp.setViewportSize({ width: 400, height: 500 });
+        await fp.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' }).catch(() => {});
+        await fp.goto(url, { waitUntil: 'load' });
+        await fp.waitForFunction((tags) => tags.every((t) => customElements.get(t)), tags);
+        if (await fp.evaluate(() => matchMedia('(forced-colors: active)').matches)) {
+          const take = async (markup, act, clip = '#c', pad = 0) => {
+            await fp.evaluate(async (m) => { const c = document.getElementById('c'); c.innerHTML = m; for (const e of c.querySelectorAll('*')) if (e.localName.includes('-')) await e.settled; }, markup);
+            if (act) await act(fp);
+            await fp.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+            const at = fp.locator(clip).first();
+            // With a pad, the room around the box too: a row's ring is drawn outside it.
+            const box = pad ? await at.boundingBox() : null, shot = { animations: 'disabled', timeout: 5000 };
+            const png = box ? await fp.screenshot({ ...shot, clip: { x: box.x - pad, y: box.y - pad, width: box.width + 2 * pad, height: box.height + 2 * pad } }) : await at.screenshot(shot);
+            return { png, text: await at.textContent() };
+          };
+          const same = [];
+          for (const [, label, off, on, o = {}] of PAIRS) {
+            try {
+              const a = await take(off, o.offAct, o.clip, o.pad), b = await take(on, o.act, o.clip, o.pad);
+              if (a.text !== b.text) same.push(`${label}: its text is "${a.text}" off and "${b.text}" on, so the fixture compares two things`);
+              else if (a.png.equals(b.png)) same.push(`${label}: off and on are one picture`);
+            } catch (e) { same.push(`${label}: threw ${first(e)}`); }
+          }
+          check(!same.length, line, `${same.join('; ')}. The component's own stylesheet needs a rule inside @media (forced-colors: active): a line or a ring in currentcolor with forced-color-adjust: none, then preserve-parent-color, for a state told by a ground, and visibility: hidden for a mark hidden by colour`);
+          const twice = [await take(btn('', true), null), await take(btn('', true), null)];
+          check(twice[0].png.equals(twice[1].png), `${name}: the forced-colours pictures of one element drawn twice are the same, so a difference is the state's, on fixtures${name === 'webkit' ? ' (Playwright\'s WebKit forces no colour)' : ''}`, 'two pictures of one pressed button differ: the comparison would pass any pair');
+          if (!partial || only.has('otp')) {
+            // The text part lies over the slots: a plate painted behind its text cuts their borders and the active one's ring, so a filled code is the same picture with the part hidden.
+            const shown = await take(code, inCell('12'), 'ui-otp [data-part="cells"]');
+            await fp.evaluate(() => { document.querySelector('ui-otp > [data-part="text"]').style.opacity = '0'; });
+            const hidden = await fp.locator('ui-otp [data-part="cells"]').screenshot({ animations: 'disabled', timeout: 5000 });
+            check(shown.png.equals(hidden), `${name}: under forced colours the text over a ui-otp's slots paints nothing across them${caveat}`, 'the slots differ with the text part hidden: kit/components/otp/otp.css leaves [data-part="text"] unforced under forced colours, its letters clear');
+          }
+          if (!partial || only.has('checkbox')) {
+            // The unchecked mark is an empty box: every pixel inside its border is one colour (a checked one, beside it, is not, so the reading can see a tick), and the whole mark is not (its border is drawn).
+            const colours = async (markup, whole = false) => {
+              await take(markup, null);
+              const png = (await fp.locator('ui-checkbox > [data-part="mark"]').screenshot()).toString('base64');
+              return fp.evaluate(async ({ png, whole }) => {
+                const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+                const cx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d'); cx.drawImage(bmp, 0, 0);
+                const q = whole ? 0 : Math.ceil(bmp.width / 4), d = cx.getImageData(q, q, bmp.width - 2 * q, bmp.height - 2 * q).data, seen = new Set();
+                for (let i = 0; i < d.length; i += 4) seen.add(`${d[i]},${d[i + 1]},${d[i + 2]}`);
+                return seen.size;
+              }, { png, whole });
+            };
+            const empty = await colours(cb()), ticked = await colours(cb('checked')), box = await colours(cb(), true);
+            check(empty === 1 && ticked > 1 && box > 1, `${name}: under forced colours an unchecked ui-checkbox's mark is an empty box, and a checked one's is not empty${caveat}`, `inside its border the unchecked mark has ${empty} colours (want 1), the checked one ${ticked} (want more), the whole unchecked mark ${box} (want more: its border): under forced colours kit/components/checkbox/checkbox.css must hide the unchecked glyph with visibility: hidden and give the mark color: inherit, or Firefox draws no border`);
+          }
+        } else say('note', `${name}: forced colours cannot be emulated here, so the states under them are not tested`, console);
+      } catch (e) { check(false, line, `threw ${first(e)}`); }
+      finally { await fp.close().catch(() => {}); }
     }
     if (named({ key: 'pattern-separator', layer: 'patterns' })) {
       // A rule drawn by its ground vanishes where forced colours replace grounds, and a computed style cannot say so in every engine: read from a screenshot. Chromium and Firefox force the palette; Playwright's WebKit matches the query and forces none.
@@ -1357,7 +1514,7 @@ if (!process.argv.includes('--static')) {
         box.parentElement.appendChild(probe);
         const want = probe.getBoundingClientRect().height;
         probe.remove();
-        return { name: box.id || box.getAttribute('name') || box.getAttribute('aria-label') || box.localName, role: box.internals?.role ?? null, options: box.querySelectorAll(':scope > [data-part="list"] > ui-option').length, native: box.querySelectorAll('select').length, named, height: box.getBoundingClientRect().height, want };
+        return { name: box.id || box.getAttribute('name') || box.getAttribute('aria-label') || box.localName, role: box.internals?.role ?? null, options: box.querySelectorAll(':scope > [data-part="list"] ui-option').length, native: box.querySelectorAll('select').length, named, height: box.getBoundingClientRect().height, want };
       });
       const undefinedTags = [...new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => /^(ui|block|shell)-/.test(t) && !customElements.get(t)))];
       return { defined: !!customElements.get('ui-field'), undefinedTags, tags: new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => t.startsWith('ui-'))).size, selects };
@@ -2111,6 +2268,10 @@ if (!process.argv.includes('--static')) {
                   const t = now();
                   // A corner shape (L-091) draws nothing in an engine without corner-shape: it counts as reached there, since no style could show it.
                   if (!CSS.supports('corner-shape', 'bevel')) for (const p of c.names) if (/-corner-shape$/.test(p.name)) found[mode].add(p.name);
+                  // Playwright's Firefox hides every scrollbar by a sheet of its own (scrollbar-width: none, over any author's), so no style can show the property there: counted as reached. Chromium and WebKit read it.
+                  const bar = host.appendChild(document.createElement('i')); bar.style.setProperty('scrollbar-width', 'thin', 'important');
+                  if (getComputedStyle(bar).scrollbarWidth === 'none') for (const p of c.names) if (/-scrollbar-width$/.test(p.name)) found[mode].add(p.name);
+                  bar.remove();
                   const left = c.names.filter((p) => !out[mode][p.name]);
                   const set = (list) => list.forEach((p) => el.style.setProperty(p.name, p.value));
                   const unset = (list) => list.forEach((p) => el.style.removeProperty(p.name));

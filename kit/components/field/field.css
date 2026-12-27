@@ -25,6 +25,8 @@
   }
   ui-field { display: flex; flex-direction: column; gap: var(--_field-stack-gap); min-width: 0; }
   ui-field[hidden], ui-field > [hidden] { display: none !important; }
+  /* The author's words for a rule: read by the script, shown in the help's place, never drawn here, before the script too. */
+  ui-field > [data-part="message"] { display: none !important; }
   ui-field > :is([data-part="label"], [data-part="help"]),
   ui-field[label]:not([label=""], :defined, :has(> [data-part="label"]))::before,
   ui-field:is([help]:not([help=""]), [error]:not([error=""])):not(:defined, :has(> [data-part="help"]))::after { padding-inline: var(--_field-label-padding-inline); font-size: var(--_field-label-font-size); line-height: var(--_field-label-line-height); }

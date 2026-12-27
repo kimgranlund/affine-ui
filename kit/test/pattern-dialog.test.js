@@ -1,9 +1,10 @@
 // Tests of the dialog pattern (kit/patterns/dialog) and openDialog (kit/core/dialog.js). Lane L2, dialog-recipe, of docs/loops/layers/plan.md.
 // A test loads its own CSS: kit/test/index.html links components only.
 import { openDialog } from '../core/dialog.js';
+import { lockPage } from '../core/page-lock.js';
 import '../components/hover-card/hover-card.define.js';
 import { settled } from '../core/signals.js';
-import { stage, eq, test, mount, drive, mid, listOf, press, selectKit, until, task, color, near, token } from './harness.js';
+import { stage, eq, test, mount, soon, drive, mid, listOf, press, selectKit, until, task, color, near, token } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/dialog/dialog.css', import.meta.url).href });
@@ -442,4 +443,79 @@ await test('openDialog: a click that opens a dialog whose first control is a req
   eq([d.open, document.activeElement === text, log, input.matches(':state(user-invalid)')], [true, true, [], false], 'open, the text focused, no blur, no change, not user-invalid');
   d.close();
   await within(p);
+});
+
+// The page behind an open modal does not scroll (Kim, 2026-12-27: close the gaps to Radix; core/page-lock.js). Each kind of page is a document of its own, in a frame, since html and body are what is locked.
+// The suite's engines draw bars over the page; a bar that takes room is drawn by ::-webkit-scrollbar, which WebKit gives its width (Chromium is started with every bar hidden, Firefox has no such bar).
+const TALL = '<div style="height:3000px">x</div>', PAGES = {
+  plain: ['', TALL],
+  'html and body 100% tall, the body with an overflow': ['html,body{height:100%} body{overflow-x:hidden}', TALL],
+  'an overflow on html and body': ['html,body{height:100%;overflow-x:hidden}', TALL],
+  'the root scrolls, by a rule of its own': ['html{overflow-y:scroll} html,body{height:100%}', TALL],
+  'the body scrolls by itself': ['html{overflow:hidden} html,body{height:100%} body{overflow:auto}', TALL],
+  'a box of the page scrolls': ['html,body{height:100%;overflow:hidden} #box{height:100%;overflow:auto}', TALL],
+  'too short to scroll': ['', '<p>s</p>'],
+};
+// These four pass in every engine without the lock too (measured 2026-12-27): a wheel on the backdrop reaches no body and no box that scrolls by itself (with an overflow on both, the
+// body is what scrolls), and a page too short has nowhere to go. They show that the lock does no harm to such a page, not that it holds it.
+const NO_HARM = new Set(['an overflow on html and body', 'the body scrolls by itself', 'a box of the page scrolls', 'too short to scroll']);
+const framed = async (css, body, dialogs = '<dialog class="dialog" id="d" aria-label="D" style="width:200px"><button>ok</button></dialog>') => {
+  const links = ['dialog', 'drawer'].map((k) => `<link rel="stylesheet" href="${new URL(`../patterns/${k}/${k}.css`, import.meta.url).href}">`).join('');
+  const f = Object.assign(document.createElement('iframe'), { title: 'A page', style: 'position:fixed;top:0;left:0;width:600px;height:400px;border:0;z-index:9;background:white' });
+  const loaded = new Promise((r) => { f.addEventListener('load', r, { once: true }); });
+  f.srcdoc = `<!doctype html>${links}<style>body{margin:0}${css}</style><div id="box">${body}<i id="fixed" style="position:fixed;right:0;top:0;width:20px;height:20px"></i><div id="flow"></div></div>${dialogs}`;
+  document.body.append(f); await loaded; await soon();
+  const doc = f.contentDocument, by = (id) => doc.getElementById(id), root = doc.documentElement;
+  return { f, doc, by, root, scroll: () => { f.contentWindow.scrollTo(0, 300); doc.body.scrollTop = 300; by('box').scrollTop = 300; },
+    at: () => [Math.round(f.contentWindow.scrollY + by('box').scrollTop + (doc.scrollingElement === doc.body ? 0 : doc.body.scrollTop)), by('flow').getBoundingClientRect().right, by('fixed').getBoundingClientRect().right],
+    styles: () => [root.getAttribute('style'), doc.body.getAttribute('style')], shut: (el) => el.ownerDocument.defaultView.getComputedStyle(el).overflowY === 'hidden' };
+};
+for (const [what, [css, body]] of Object.entries(PAGES)) for (const bar of [false, true]) await test(`openDialog, a page: ${what}${bar ? ', a scrollbar that takes room' : ''}: ${NO_HARM.has(what) ? 'the lock does it no harm (it holds without one too): ' : ''}behind the modal it keeps its place and does not move sideways, at the open, after a wheel on the backdrop and at the close, and it is given back as it was`, async () => {
+  const p = await framed(css + (bar ? '::-webkit-scrollbar{width:15px;background:silver}' : ''), body);
+  try {
+    // A fixed element beside such a bar moves by its width: the engine keeps no gutter for it (page-lock.js says so), so its place is not read there.
+    p.scroll(); await soon(); const read = () => p.at().slice(0, bar ? 2 : 3), before = read(); eq(before[0], what === 'too short to scroll' ? 0 : 300, 'scrolled');
+    const d = p.by('d'), done = openDialog(d); await soon();
+    eq([d.matches(':modal'), read()], [true, before], 'at the open');
+    await drive([{ move: [40, 40] }, { wheel: [0, 200] }]); await until(() => read()[0] !== before[0], 300);
+    eq(read(), before, 'after a wheel on the backdrop');
+    d.close(); await within(done); await soon();
+    eq([read(), p.styles()], [before, [null, null]], 'at the close');
+    // Again and again: WebKit counts a wheel soon after the last as the same gesture, still the backdrop's.
+    if (before[0]) { for (let n = 0; n < 12 && read()[0] <= before[0]; n++) { await drive([{ move: [40 + n, 40] }, { wheel: [0, 100] }]); await until(() => read()[0] > before[0], 150); } eq(read()[0] > before[0], true, 'closed, the wheel scrolls it'); }
+  } finally { p.f.remove(); }
+});
+await test('openDialog: the lock holds against an unlayered page rule and an inline overflow of the page\'s own, through nested modals closed in either order, and ends when the last leaves the document; a style the page wrote meanwhile stays', async () => {
+  const p = await framed('html{overflow-y:scroll}', TALL, '<dialog class="dialog" id="a" aria-label="A">A</dialog><dialog class="drawer" id="b" aria-label="B">B</dialog>'), { by, root } = p;
+  try {
+    root.setAttribute('style', 'overflow:  auto ; color: red'); const was = p.styles(), a = by('a'), b = by('b'); p.scroll();
+    const now = () => [p.shut(root), p.at()[0]], free = () => [...now(), p.styles()];
+    for (const [first, last, order] of [[a, b, 'the lower first'], [b, a, 'the upper first']]) {
+      openDialog(a); openDialog(b); eq(now(), [true, 300], `${order}: both open`);
+      first.close(); await soon(); eq(now(), [true, 300], `${order}: one closed`);
+      last.close(); await soon(); eq(free(), [false, 300, was], `${order}: both closed, the inline style to the letter`);
+    }
+    openDialog(a); eq(now(), [true, 300], 'open'); a.remove(); await soon(); eq(free(), [false, 300, was], 'removed while open'); p.doc.body.append(a); a.close(); await soon();
+    openDialog(a); a.close(); openDialog(a); await soon(); eq(now(), [true, 300], 'closed and opened again in one task'); root.style.color = 'blue'; a.close(); await soon();
+    eq([...now(), root.style.overflow, root.style.color], [false, 300, 'auto', 'blue'], 'the page\'s own overflow back, and what it wrote meanwhile');
+    root.removeAttribute('style'); openDialog(b, { modal: false }); await soon(); eq(p.shut(root), false, 'not modal: no lock'); b.close(); await soon();
+    b.showModal(); await soon(); eq(p.shut(root), false, 'the page\'s own showModal(): no lock by itself'); lockPage(b); eq(p.shut(root), true, 'lockPage() after it'); b.close(); await soon(); eq(free(), [false, 300, [null, null]], 'and its end');
+  } finally { p.f.remove(); }
+});
+for (const kind of ['dialog', 'drawer']) await test(`pattern ${kind}: shown not modal, a wheel over its box scrolls the page`, async () => {
+  const p = await framed('', TALL, `<dialog class="${kind}" id="d" aria-label="D" style="width:200px;height:200px">Beside the page</dialog>`);
+  try {
+    const d = p.by('d'); openDialog(d, { modal: false }); d.style.cssText += 'position:fixed;inset:100px auto auto 100px;margin:0'; p.scroll(); await soon();
+    eq([d.open, d.matches(':modal'), p.at()[0], p.doc.elementFromPoint(200, 200) === d], [true, false, 300, true], 'open, not modal, over the page');
+    for (let n = 0; n < 8 && p.at()[0] <= 300; n++) { await drive([{ move: [200 + n, 200] }, { wheel: [0, 100] }]); await until(() => p.at()[0] > 300, 200); }
+    eq(p.at()[0] > 300, true, 'the page scrolled'); d.close(); await soon();
+  } finally { p.f.remove(); }
+});
+for (const kind of ['dialog', 'drawer']) await test(`pattern ${kind}: its own content scrolls while the page behind it is locked, and the box and its backdrop contain a scroll`, async () => {
+  await mount(`<div class="scope"><dialog class="${kind}" id="d" aria-label="Long"><div id="in" tabindex="0" style="height:120px;overflow:auto"><div style="height:900px">Long</div></div></dialog></div>`);
+  const d = $('d'), done = openDialog(d); await settled();
+  try {
+    $('in').focus(); for (let n = 0; n < 5 && !$('in').scrollTop; n++) { await press('End'); await until(() => $('in').scrollTop > 0, 400); } eq($('in').scrollTop > 0, true, 'scrolled');
+    eq([undefined, '::backdrop'].map((x) => { const s = getComputedStyle(d, x); return [s.overscrollBehaviorY, s.overflowY]; }), [['contain', 'auto'], ['contain', 'hidden']], 'the box, the backdrop');
+  } finally { d.close(); await within(done); }
 });

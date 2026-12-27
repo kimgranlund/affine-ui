@@ -68,5 +68,6 @@ export default defineComponent({
   behaviour: [
     "It writes aria-selected (inside a ui-tabs) and aria-disabled; the tabs element writes its tabindex (roving), its id and aria-controls.",
     "A hidden tab is not drawn: it is never focused or selected.",
+    "Under forced colours the selected tab has a line along its top and its bottom.",
   ],
 });

@@ -46,6 +46,8 @@ export const FUNCTION_GROUPS = [
     { ...kit('dialog.js'), list: { openDialog: 'Opens a `dialog` and gives a promise of its answer.' } },
     { ...kit('toast.js'), list: { toast: 'Shows a toast and gives a promise of how it ended: `action`, `dismiss` or `timeout`.' } },
     { ...kit('live.js'), list: { announce: 'Says a message to a screen reader, also over an open modal.' } },
+    { ...kit('page-lock.js'), list: { lockPage: 'Holds the page still behind a `dialog` that is open as a modal, until the last one closes. `openDialog` calls it.' } },
+    { ...kit('password.js'), list: { revealPassword: 'Makes a button show and hide a password field, and hides it again on submit. Returns its release.' } },
     { ...kit('copy.js'), list: { copyCode: 'Copies a code figure\'s text, says so, and gives a promise of whether it worked.' } },
     { ...kit('media.js'), list: { mediaUrl: 'A URL fit to load as media, or null for one that is not.' } },
     { ...kit('lens.js'), list: { startLens: 'Draws the liquid glass bend behind surfaces of a material.', lensSupported: 'Whether this browser can draw it.' } },

@@ -3,10 +3,10 @@
  * toast.js: toast, the script of the toast pattern (kit/patterns/toast). It imports live.js, locale.js and modal.js.
  *
  *   <section class="toasts" aria-label="Notifications"></section>      // the author writes it once, empty
- *   const how = await toast('Draft saved', { action: 'Undo' });       // 'action' | 'dismiss' | 'timeout'
+ *   const how = await toast('Draft saved', { action: 'Undo' });       // 'action' | 'dismiss' | 'swipe' | 'timeout'
  *   await toast('Upload failed', { tone: 'critical', timeout: 8000 });
  *
- * toast(content, { action?, actionHint?, timeout?, tone?, dismiss } = {}) → Promise<'action' | 'dismiss' | 'timeout'>
+ * toast(content, { action?, actionHint?, timeout?, tone?, dismiss } = {}) → Promise<'action' | 'dismiss' | 'swipe' | 'timeout'>
  *   - Rejects with a TypeError for a timeout that is not a number of 0 or more, a tone other than 'critical', 'warning', 'success' or
  *     'information' (left out, the toast is neutral), or an action, actionHint or dismiss
  *     that is not a non-empty string; with an Error when the document holds no section.toasts.
@@ -20,11 +20,21 @@
  *     `actionHint`, another way to do what the action does ("Undo in Trash"), is said after it as a sentence of its own and is not
  *     drawn: a reader who hears the message may not reach the button before the toast goes. It is said with or without an `action`.
  *   - Resolves, and removes the toast, at the first of: a click on the action ('action'); a click on the dismiss button, or
- *     Escape with focus in the toast ('dismiss'; the key is cancelled, so an open modal dialog stays open); the end of `timeout`
- *     milliseconds ('timeout'). With no timeout it stays until a person answers it. The time stands still while the pointer is
- *     over the toast or focus is in it, and runs on with what was left when both have left.
- *   - When the removed toast held focus, focus goes back to the element that had it before it entered the region, if that is
- *     still in the document; else to the next toast's first button; else it is left on body.
+ *     Escape with focus in the toast ('dismiss'; the key is cancelled, so an open modal dialog stays open); a swipe by touch or
+ *     pen towards the inline end ('swipe'); the end of `timeout` milliseconds ('timeout'). With no timeout it stays until a
+ *     person answers it. The time stands still while the pointer is over the toast, a finger or pen holds it, focus is in it
+ *     or the window is not focused, and runs on with what was left only when none of these holds. In a frame the window
+ *     holds nothing until this module has seen it have focus: a frame never focused may have none coming.
+ *   - A swipe: past SWIPE_SLOP px towards the inline end (left under :dir(rtl)), and more across than down, the toast follows
+ *     (inline `translate`); let go past SWIPE_DISMISS px it resolves, short of it it goes back. A mouse does not swipe. A
+ *     finger is held by the element it went down on, so a short drag on a button presses it where the browser sends a click;
+ *     a pen is captured by the toast, and the click its drag ends with is not the button's. The stylesheet's `touch-action`
+ *     leaves vertical pans to the browser.
+ *   - The hotkey: `data-hotkey="F8"` on the section names a KeyboardEvent.key that, with no modifier and while it holds a
+ *     toast, moves focus to the first toast's first button; the element that had focus is the one given back. No attribute,
+ *     no key.
+ *   - When the removed toast held focus, focus goes back to the element that had it before it entered the region, if that
+ *     still takes it; else to the next toast's first button; else it is left on body.
  *   - The region: it is given popover="manual" and is shown while it holds a toast, hidden when the last one goes, so it is in
  *     the top layer over the page. Outside an open modal <dialog> everything is inert, so while one is open the region is moved
  *     to the end of the topmost (the one that holds focus, else the last), and shown again over it; it goes back to where the
@@ -35,9 +45,11 @@
  *     without a close, or its content rendered again: then into the dialog again while it is still open), with its toasts, whose
  *     promises settle when they are answered or time out. When the place it was written has left the document too, the page
  *     removed it: it stays out, and its toasts' promises do not settle.
- *   - It holds a timer per toast with a timeout, a `close` listener per dialog it was moved into, and one focusin listener on the
+ *   - It holds a timer per toast with a timeout, a window `blur` and `focus` listener per toast, a `keydown` listener on the
+ *     document per region while it holds a toast, a `close` listener per dialog it was moved into, and one focusin listener on the
  *     document and one MutationObserver for a modal that opens per region while it holds a toast, and one MutationObserver while
- *     the region is in a dialog; no frame.
+ *     the region is in a dialog; no frame. Importing it in a browser adds one `focus` and one `blur` listener to the window,
+ *     for the page's life: whether the window has had focus.
  */
 import { announce } from './live.js';
 import { phraseAt } from './locale.js';
@@ -46,7 +58,11 @@ import { onModalOpen, topModal } from './modal.js';
 /** The toast's words (locale.js): the page's table for the nearest lang, else this English. */
 const PHRASES = { dismiss: 'Dismiss' };
 
-/** @typedef {'action' | 'dismiss' | 'timeout'} Outcome */
+/** @typedef {'action' | 'dismiss' | 'swipe' | 'timeout'} Outcome */
+/** How far a finger travels across before the toast follows it, in px: under it a press on a button is a press. An input. */
+const SWIPE_SLOP = 10;
+/** How far towards the inline end a toast is let go to be dismissed, in px: Radix's default swipe threshold. An input. */
+const SWIPE_DISMISS = 50;
 /** @typedef {'critical' | 'warning' | 'success' | 'information'} Tone */
 /** The tones a toast takes, each a status role of the colour group; only 'critical' is announced assertively. */
 const TONES = /** @type {const} */ (['critical', 'warning', 'success', 'information']);
@@ -61,6 +77,13 @@ const watching = new WeakMap();
 const before = new WeakMap();
 /** @type {WeakSet<HTMLElement>} */
 const tracked = new WeakSet();
+
+/** Whether this window has had focus. A frame that never had it has no focus coming to end a wait, so its toasts run their time. */
+let focused = false;
+if (typeof window !== 'undefined') {
+  focused = document.hasFocus();
+  for (const type of ['focus', 'blur']) window.addEventListener(type, () => { focused = true; });
+}
 
 /** @param {HTMLElement} region */
 const toastsOf = (region) => region.querySelectorAll(':scope > [data-part="toast"]');
@@ -117,6 +140,18 @@ function place(region) {
       if ((modal ? !modal.contains(region) : homes.has(region)) || !region.matches(':popover-open')) place(region);
     };
     doc.addEventListener('focusin', follow, { capture: true, signal: stop.signal });
+    // The hotkey, read at each press, so one written or taken off later counts.
+    doc.addEventListener('keydown', (e) => {
+      const key = region.getAttribute('data-hotkey');
+      if (!key || e.key !== key || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.repeat || e.defaultPrevented) return;
+      const button = /** @type {HTMLElement | null} */ (region.querySelector(':scope > [data-part="toast"] > button'));
+      if (!button) return;
+      e.preventDefault();
+      const from = doc.activeElement;
+      // The place to give back, also when it is nothing: focusin's relatedTarget is null then, and an older one would stand.
+      if (!from || !region.contains(from)) { if (from && from !== doc.body) before.set(region, from); else before.delete(region); }
+      button.focus();
+    }, { signal: stop.signal });
     stop.signal.addEventListener('abort', onModalOpen(doc, follow), { once: true });
   } else if (!any && off) { off.abort(); watching.delete(region); }
 }
@@ -178,19 +213,26 @@ export async function toast(content, { action, actionHint, timeout, tone, dismis
     /** @type {ReturnType<typeof setTimeout> | undefined} */
     let timer;
     let left = timeout ?? 0, since = 0, over = false, inside = false;
-    const run = () => { if (timeout === undefined || timer !== undefined || over || inside) return; since = performance.now(); timer = setTimeout(() => finish('timeout'), left); };
+    const win = doc.defaultView;
+    // Made while the window is not focused, it waits; in a frame, only once that frame has had focus.
+    let away = !doc.hasFocus() && (focused || win?.parent === win);
+    /** The finger or pen on it: where it went down, and whether it swipes yet. @type {{ id: number, x: number, y: number, along: 1 | -1, swiping: boolean } | null} */
+    let grip = null;
+    const run = () => { if (timeout === undefined || timer !== undefined || over || inside || away || grip) return; since = performance.now(); timer = setTimeout(() => finish('timeout'), left); };
     const pause = () => { if (timer === undefined) return; clearTimeout(timer); timer = undefined; left = Math.max(0, left - (performance.now() - since)); };
     /** @param {Outcome} how */
     const finish = (how) => {
       off.abort();
       clearTimeout(timer);
+      grip = null;
       const held = item.contains(doc.activeElement);
       const next = /** @type {HTMLElement | null} */ (item.nextElementSibling?.querySelector('button') ?? item.previousElementSibling?.querySelector('button') ?? null);
       item.remove();
       if (held) {
         const back = before.get(region);
         if (back && back.isConnected && !region.contains(back) && 'focus' in back) /** @type {HTMLElement} */ (back).focus();
-        else next?.focus();
+        // Connected is not focusable (in a popup that has closed, or hidden): where focus did not land, the next toast.
+        if (!doc.activeElement || doc.activeElement === doc.body) next?.focus();
       }
       if (region.isConnected) place(region);
       resolve(how);
@@ -199,9 +241,47 @@ export async function toast(content, { action, actionHint, timeout, tone, dismis
     shut.addEventListener('click', () => finish('dismiss'), on);
     item.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); finish('dismiss'); } }, on);
     item.addEventListener('pointerenter', () => { over = true; pause(); }, on);
-    item.addEventListener('pointerleave', () => { over = false; run(); }, on);
+    // A pen has no implicit capture: one that drifts off before it swipes would lift unheard and hold the time for good.
+    item.addEventListener('pointerleave', (e) => { over = false; if (grip && !grip.swiping && e.pointerId === grip.id) rest(); else run(); }, on);
     item.addEventListener('focusin', () => { inside = true; pause(); }, on);
     item.addEventListener('focusout', (e) => { const to = /** @type {FocusEvent} */ (e).relatedTarget; if (to instanceof Node && item.contains(to)) return; inside = false; run(); }, on);
+    win?.addEventListener('blur', () => { away = true; pause(); }, on);
+    win?.addEventListener('focus', () => { away = false; run(); }, on);
+
+    // A swipe towards the inline end, by touch or pen.
+    let swiped = false;
+    const rest = () => { grip = null; item.removeAttribute('data-swiping'); item.style.removeProperty('translate'); run(); };
+    item.addEventListener('pointerdown', (e) => {
+      swiped = false;
+      if (e.pointerType === 'mouse' || !e.isPrimary || e.button !== 0) return;
+      grip = { id: e.pointerId, x: e.clientX, y: e.clientY, along: item.matches(':dir(rtl)') ? -1 : 1, swiping: false };
+      pause();
+    }, on);
+    item.addEventListener('pointermove', (e) => {
+      if (!grip || e.pointerId !== grip.id) return;
+      const dx = (e.clientX - grip.x) * grip.along, dy = Math.abs(e.clientY - grip.y);
+      if (!grip.swiping) {
+        if (dy > SWIPE_SLOP && dy >= Math.abs(dx)) { rest(); return; } // down the page: a scroll, not ours
+        if (dx <= SWIPE_SLOP || dx <= dy) return;
+        grip.swiping = true;
+        item.setAttribute('data-swiping', '');
+        // A finger is already held by what it went down on, which leaves a short drag the browser's click; a pen is captured, and a
+        // pointer the browser does not hold refuses.
+        if (e.pointerType === 'pen') try { item.setPointerCapture(e.pointerId); } catch {}
+      }
+      item.style.translate = `${Math.max(0, dx) * grip.along}px`;
+    }, on);
+    item.addEventListener('pointerup', (e) => {
+      if (!grip || e.pointerId !== grip.id) return;
+      const gone = grip.swiping && (e.clientX - grip.x) * grip.along >= SWIPE_DISMISS;
+      // A finger's short drag is still a press where the browser sends its click; a pen's, past the slop, is not.
+      swiped = grip.swiping && e.pointerType === 'pen';
+      if (gone) finish('swipe'); else rest();
+      // The click a swipe ends with comes in this task or not at all.
+      if (swiped) setTimeout(() => { swiped = false; });
+    }, on);
+    item.addEventListener('pointercancel', (e) => { if (grip && e.pointerId === grip.id) rest(); }, on);
+    item.addEventListener('click', (e) => { if (swiped) { swiped = false; e.preventDefault(); e.stopPropagation(); } }, { ...on, capture: true });
     run();
   });
 }

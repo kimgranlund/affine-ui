@@ -58,6 +58,7 @@ export default definePattern({
     "Its width is not chosen: max-content, stopping --pattern-drawer-inset short of the other edge. A width is the user's to choose (docs/loops/parity/plan.md, For the register).",
     "It sits on the inline-end edge only, square cornered, with a border on its inline-start edge; picked, not confirmed.",
     "The pattern sets no animation: how a drawer enters is motion, the user's to choose.",
+    "While it is open as a modal the page behind it does not scroll, keeps its place and does not move sideways, as behind the dialog pattern: openDialog locks it (kit/core/page-lock.js), and a page that calls showModal() itself calls lockPage(dialog) after it. Shown not modal, the page scrolls on. A page that writes the root's or the body's own overflow inline (or the whole style attribute) while a modal is open loses the lock for that opening in Firefox and WebKit. Where the bar is drawn by ::-webkit-scrollbar the room is kept by padding, and an element fixed to that edge moves by the bar's width while the modal is open.",
     "A column with one gap (D51), as the dialog pattern: a heading or a description written directly in the drawer, outside the head, stands one gap from its neighbours and takes no title look. The validator refuses that markup (head-holds-title, D55)."
   ],
 });

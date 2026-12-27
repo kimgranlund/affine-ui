@@ -345,3 +345,58 @@ await test('ui-otp: the focus ring is tight to the slots and whole on four sides
     }
   }
 });
+
+// digits (Kim, 2026-12-27: close the gaps to Radix).
+await test('ui-otp digits: a letter typed does nothing, at an empty slot, before a filled one and in a full code; the digits go in, and undo takes one back', async () => {
+  const f = await form(otp(' digits')), el = f.firstElementChild, seen = []; for (const t of ['beforechange', 'input']) el.addEventListener(t, () => seen.push(t));
+  await typed(el, 'a'); eq([el.value, textOf(el).textContent, seen], ['', '', []], 'nothing');
+  await typed(el, '1b2-3 '); eq([el.value, textOf(el).textContent, shownText(el)], ['123', '123', '1|2|3|'], 'the digits');
+  await keys('ArrowLeft', 'ArrowLeft'); seen.length = 0;
+  await typed(el, 'x'); eq([el.value, activeSlot(el), getSelection().isCollapsed, seen], ['123', 1, true, []], 'before a filled slot: kept, the caret where it was, nothing selected');
+  await typed(el, '9'); eq([el.value, activeSlot(el)], ['193', 2], 'a digit replaces it');
+  await keys('ArrowRight'); await typed(el, '4z'); eq([el.value, el.matches(':state(complete)'), new FormData(f).get('c')], ['1934', true, '1934'], 'complete');
+  await keys('ArrowLeft'); await typed(el, 'q'); eq([el.value, activeSlot(el)], ['1934', 3], 'full: kept');
+  const plain = (await form(otp())).firstElementChild; await typed(plain, 'a1'); eq(plain.value, 'a1', 'without digits: any character, as before');
+});
+await test('ui-otp digits: a paste keeps its digits before it is cut to length, and one with none changes nothing; typed text that arrives whole gives its digits', async () => {
+  const el = (await form('<ui-otp aria-label="Code" name="c" length="6" digits></ui-otp>')).firstElementChild; el.focus();
+  paste(textOf(el), 'Code: 123-456.'); await settled();
+  eq([el.value, el.matches(':state(complete)')], ['123456', true], '"Code: 123-456."');
+  getSelection().selectAllChildren(textOf(el)); paste(textOf(el), 'none'); await settled();
+  eq(el.value, '123456', 'no digit: unchanged');
+  getSelection().selectAllChildren(textOf(el)); document.execCommand('insertText', false, 'G-98 76'); await settled();
+  eq([el.value, textOf(el).textContent], ['9876', '9876'], 'inserted whole');
+});
+await test('ui-otp digits: a composition keeps its digits when it ends, whichever of compositionend and its last input comes first', async () => {
+  for (const late of [false, true]) {
+    const el = (await form(otp(' digits value="1"'))).firstElementChild, part = textOf(el); el.focus();
+    const input = () => part.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', data: 'b2', isComposing: !late }));
+    const end = () => part.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+    part.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true })); part.firstChild.data = '1b2';
+    if (late) { end(); input(); } else { input(); end(); }
+    await settled(); eq([el.value, part.textContent, shownText(el)], ['12', '12', '1|2||'], late ? 'the input last' : 'compositionend last');
+  }
+});
+await test('ui-otp digits: a character the browser had already put in (a drop) and digits drops is no edit: no beforechange, no input; one with a digit proposes the digit alone', async () => {
+  const el = (await form(otp(' digits value="1"'))).firstElementChild, part = textOf(el), seen = [];
+  el.addEventListener('beforechange', (e) => seen.push(['beforechange', e.detail.value])); el.addEventListener('input', (e) => { if (e.target === el) seen.push(['input', el.value]); });
+  const drop = async (text) => { part.firstChild.data = text; part.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromDrop', data: null })); await settled(); };
+  await drop('1x'); eq([seen, el.value, part.textContent], [[], '1', '1'], 'a letter dropped');
+  await drop('1x7'); eq([seen, el.value, part.textContent], [[['beforechange', '17'], ['input', '17']], '17', '17'], 'a letter and a digit');
+});
+await test('ui-otp digits: whoever writes the value its digits are kept: the attribute in either order, the property, a reset, setValue(), and the value it has when digits comes on', async () => {
+  for (const attrs of [' digits value="12a4"', ' value="12a4" digits']) {
+    const f = await form(otp(attrs)), el = f.firstElementChild; await settled();
+    eq([el.value, new FormData(f).get('c'), shownText(el)], ['124', '124', '1|2|4|'], attrs);
+    el.setAttribute('value', '9-9'); await settled(); eq(el.value, '99', 'the attribute, still the default');
+    el.value = '5 6 7 8'; eq(el.value, '5678', 'the property'); f.reset(); await settled(); eq(el.value, '99', 'a reset');
+    eq([el.setValue('a1b2'), el.value, el.setValue('12x'), el.setValue('')], [true, '12', false, true], 'setValue(): changed, the same digits, emptied');
+  }
+  const el = await mount(otp()); el.value = 'a1'; await settled(); el.digits = true; await settled();
+  eq([el.value, textOf(el).textContent, shownText(el)], ['1', '1', '1|||'], 'turned on'); el.digits = false; el.value = 'a1'; eq(el.value, 'a1', 'turned off');
+});
+await test('ui-otp digits: the text part has inputmode="numeric" while digits is on, unless the element names its own', async () => {
+  const el = await mount(otp(' digits')), mode = async () => { await settled(); await wait(0); return textOf(el).getAttribute('inputmode'); };
+  eq(await mode(), 'numeric', 'digits'); el.setAttribute('inputmode', 'tel'); eq(await mode(), 'tel', 'its own'); el.removeAttribute('inputmode'); eq(await mode(), 'numeric', 'its own gone');
+  el.digits = false; eq(await mode(), null, 'digits off');
+});

@@ -520,3 +520,13 @@ await test('ui-list follow: two lists in one scrolling box each decide alone, fr
     eq(pageEnd(), true, 'the other still scrolls the shared box');
   } finally { resetPage(); }
 });
+
+await test('ui-list: --list-scrollbar-width, on the list or above it, is its scrollbar\'s width; auto by default; a horizontal list keeps its own hidden, and it still scrolls', async () => {
+  const wrap = await mount(`<div class="scope"><ui-list id="a">${rows(2)}</ui-list><ui-list id="b" style="--list-scrollbar-width:thin;--list-max-size:60px">${rows(9)}</ui-list><ui-list orientation="horizontal" style="--list-scrollbar-width:thin">${rows(2)}</ui-list><i id="bar" style="scrollbar-width:thin"></i></div>`); // #bar: Playwright's Firefox hides every scrollbar by its own sheet, and reads none whatever is set
+  const bars = () => [...wrap.querySelectorAll('ui-list')].map((l) => getComputedStyle(l).scrollbarWidth);
+  const read = (id) => getComputedStyle(wrap.querySelector(id)).getPropertyValue('--_list-scrollbar-width').trim(); eq([read('#a'), read('#b')], ['auto', 'thin'], 'the value the rule reads, in every engine');
+  const hides = getComputedStyle(wrap.querySelector('#bar')).scrollbarWidth === 'none', want = (list) => (hides ? list.map(() => 'none') : list);
+  eq(bars(), want(['auto', 'thin', 'none']), 'default, thin, horizontal');
+  wrap.style.setProperty('--list-scrollbar-width', 'thin'); eq(bars(), want(['thin', 'thin', 'none']), 'from an ancestor');
+  const b = wrap.querySelector('#b'); await b.settled; b.focus(); await press('End'); eq(await until(() => b.scrollTop > 0), true, 'a thin list scrolls');
+});

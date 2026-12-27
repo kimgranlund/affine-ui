@@ -184,7 +184,8 @@ function schemaProblems(m, ctx) {
     else if (pr.valueNotes) p.push(`prop ${pr.name} is not an enum and has valueNotes`);
   }
   for (const c of m.children ?? []) {
-    keysIn(c, ['part', 'by', 'what', 'accepts', 'count', 'order'], `part "${c.part}"`);
+    if (c.repeats !== undefined && (c.repeats !== true || !c.part)) p.push(`part "${c.part}": repeats is true, on a named part, or left out`);
+    keysIn(c, ['part', 'by', 'what', 'accepts', 'count', 'order', 'repeats'], `part "${c.part}"`);
     for (const t of c.accepts ?? []) {
       if (/^ui-/.test(t) || t.includes('-') && !KINDS.includes(t)) p.push(`part "${c.part}" accepts ${t}: a ui- tag is never in accepts; name its kind`);
       else if (!KINDS.includes(t) && t !== 'text' && !/^[a-z][a-z0-9]*$/.test(t)) p.push(`part "${c.part}" accepts ${t}, which is not a kind, text or a native tag`);
@@ -457,7 +458,7 @@ const part = (p, by, accepts, more = {}) => ({ part: p, by, what: p || 'content'
 const fixtureComponents = [
   fx('icon', ['icon', 'part'], { props: [str('name', 'id'), en('size', ['md', 'sm', 'lg'])], children: [part('glyph', 'element'), part('', 'author', ['svg'], { count: 'optional' })] }),
   fx('button', ['action', 'form-control', 'control'], { base: 'UIFormElement', props: [str('name', 'id'), bool('disabled'), en('variant', ['default', 'primary', 'quiet']), en('type', ['button', 'submit', 'reset']), en('size', ['md', 'sm'])], children: [part('', 'author', ['text', 'icon']), part('submit', 'element')], rules: ['icon-only-needs-name'] }),
-  fx('field', ['field'], { props: [str('label'), str('help'), en('layout', ['auto', 'stacked', 'inline', 'hidden'])], children: [part('label', 'element', ['text']), part('', 'author', ['form-control', 'input', 'select', 'textarea']), part('help', 'element', ['text'])], rules: ['field-needs-label', 'field-one-control'] }),
+  fx('field', ['field'], { props: [str('label'), str('help'), en('layout', ['auto', 'stacked', 'inline', 'hidden'])], children: [part('label', 'element', ['text']), part('', 'author', ['form-control', 'input', 'select', 'textarea']), part('message', 'author', ['text'], { repeats: true }), part('help', 'element', ['text'])], rules: ['field-needs-label', 'field-one-control'] }),
   fx('input', ['form-control', 'control'], { base: 'UITextElement', props: [str('name', 'id'), str('placeholder'), { name: 'maxlength', type: 'number', default: -1, purpose: 'config' }, bool('disabled')], children: [part('', 'author', ['icon', 'text', 'action', 'form-control']), part('text', 'element', [])], rules: ['needs-name', 'nests-small-controls'] }),
   fx('select', ['form-control', 'control'], { base: 'UIFormElement', provides: ['SelectContext'], props: [str('name', 'id'), str('placeholder')], children: [part('', 'author', ['icon'], { count: 'optional', order: 'first' }), part('list', 'author', ['option']), part('value', 'element'), part('chevron', 'element')], rules: ['needs-name'] }),
   fx('option', ['option', 'part'], { consumes: ['SelectContext'], within: ['ui-select > [data-part=list]'], props: [str('value', 'id'), bool('disabled')], children: [part('', 'author', ['text', 'icon']), part('label', 'author', ['text']), part('end', 'author', ['text'])], rules: ['needs-text', 'option-label-in-part'] }),
@@ -506,6 +507,8 @@ const PARSER_FORMS = [
     ['number-value', '<ui-input maxlength="ten" aria-label="Name"></ui-input>', D, ['number-value']], ['number-value: green', '<ui-input maxlength=" 10 " aria-label="Name"></ui-input>', D, []],
     ['missing-prop', '<ui-radio-group name="plan" aria-label="Plan"><ui-radio>Free</ui-radio></ui-radio-group>', D, ['missing-prop']], ['missing-prop: green', '<ui-radio-group name="plan" aria-label="Plan"><ui-radio value="free">Free</ui-radio></ui-radio-group>', D, []],
     ['unknown-part', '<ui-card><div data-part="footer"></div></ui-card>', D, ['unknown-part']], ['unknown-part: green', '<ui-card><div data-part="actions"><ui-button>Go</ui-button></div></ui-card>', D, []],
+    ['part-twice: a part that repeats, twice', '<ui-field label="A"><ui-input name="a"></ui-input><span data-part="message" data-match="valueMissing">x</span><span data-part="message" data-match="tooShort">y</span></ui-field>', D, []],
+    ['part-twice: a part of it that does not repeat, twice', '<ui-field label="A"><ui-input name="a"></ui-input><div data-part="help">x</div><div data-part="help">y</div></ui-field>', D, ['part-twice']],
     ['part-twice', '<ui-card><p data-part="description">a</p><p data-part="description">b</p></ui-card>', D, ['part-twice']],
     ['count', `<ui-select aria-label="Region"><ui-icon name="a"></ui-icon><ui-icon name="b"></ui-icon>${opt}</ui-select>`, D, ['count']], ['count: green', `<ui-select aria-label="Region"><ui-icon name="a"></ui-icon>${opt}</ui-select>`, D, []],
     ['accepts: a button in a button is an error', '<ui-button><ui-button>Inner</ui-button>Outer</ui-button>', D, ['accepts']],

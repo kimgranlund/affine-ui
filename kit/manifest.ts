@@ -46,6 +46,7 @@ export type Prop = {
  * `accepts` (on the schema): what may sit directly inside it (inside the element for part "", inside the part element for a named part): kinds, `text`
  * (text, and the phrasing tags abbr b bdi bdo br cite code data dfn em i kbd mark q s samp small span strong sub sup time u var wbr), or native tags; never a ui- tag. Left out, anything is accepted.
  * Content it does not accept is an error when interactive, advice otherwise. `count` counts what `accepts` matches (default many); `order` puts it first or last among the significant children.
+ * `repeats: true`: an element may hold several of this named part (a field's message, one a rule); without it a second is an error (part-twice).
  */
 export type Child = {
   part: string;
@@ -54,6 +55,7 @@ export type Child = {
   accepts?: string[];
   count?: 'one' | 'optional' | 'many';
   order?: 'first' | 'last' | 'any';
+  repeats?: true;
 };
 
 /**

@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * <ui-otp name="code" length="6" aria-label="Verification code" inputmode="numeric"></ui-otp>
+ * <ui-otp name="code" length="6" aria-label="Verification code" digits></ui-otp>
  * A one-time code: `length` slots, each one control wide and tall, filled as the person types. Grown from UITextElement (read
  * text-field/text-field.js for the value, the editing, the events and the validity): the element is the form control, and its created text part
  * is the one real textbox. The slots are drawn behind it: a created aria-hidden part, <span data-part="cells">, holding `length`
@@ -13,8 +13,12 @@
  * Props. length (default 6, whole numbers from 1; anything else reads as 6). maxlength is `length`: typing and paste stop there, and it cannot be
  * set (the property ignores a write; the attribute is not read). minlength, placeholder, required, readonly, disabled, name,
  * value and defaultValue are the base's. The placeholder shows in the empty slots: its character at the slot's place, or
- * the one character in every empty slot. Any character may be typed: set inputmode (numeric) and autocapitalize on the element, which are
- * copied to the part; no pattern is checked.
+ * the one character in every empty slot. Any character may be typed: set inputmode and autocapitalize on the element, which are
+ * copied to the part; no pattern is checked, unless `digits` is on.
+ * digits (off by default): the code holds 0 to 9 only. A typed character that is no digit does nothing (no input, and the slot at the caret keeps its own); a paste or a
+ * drop keeps its digits ("123-456" is 123456); a composition is left to run and its digits are kept at its end; setValue() keeps the digits of what it is given, and so does every
+ * write of the value (the property, the value attribute, a restore), so `value` never reads anything else. Digits of another script (full-width, Arabic-Indic) are no digits here.
+ * The part gets inputmode="numeric" unless the element has an inputmode of its own.
  * Auto-advance: a character typed with the caret before a filled slot replaces that slot's character, and the caret moves on to the next slot, as
  * a row of one-character boxes does; at the end it is added, until `length`. No auto-submit.
  * Direction follows the page's (:dir()): right to left, the first slot is the rightmost, the text over the slots is mirrored to match (otp.css),
@@ -34,15 +38,18 @@ import { signal } from '../../core/signals.js';
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 
+/** What `digits` keeps of a text. @param {string} text */
+const digitsOf = (text) => text.replace(/[^0-9]+/g, '');
+
 export class UIOtp extends UITextElement {
   static phrases = { otpShort: 'Please enter all {slots} characters (you have entered {count}).' };
-  static props = { length: { type: Number, default: 6 } };
+  static props = { length: { type: Number, default: 6 }, digits: Boolean };
   static parts = {
     cells: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } },
     text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'textbox' } },
   };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. */
-  static agent = Object.freeze({ component: 'otp', key: 'value', state: Object.freeze(['length', 'placeholder', 'required']), actions: Object.freeze(['setValue', 'clear']) });
+  static agent = Object.freeze({ component: 'otp', key: 'value', state: Object.freeze(['length', 'placeholder', 'required', 'digits']), actions: Object.freeze(['setValue', 'clear']) });
 
   #caret = signal(-1);
   #focused = signal(false);
@@ -53,6 +60,25 @@ export class UIOtp extends UITextElement {
   /** Typing and paste stop at the length. */
   get maxlength() { return this.slots; }
   set maxlength(_value) { /* it is `length` */ }
+
+  /** With `digits`, whoever writes the value, its digits are kept. @param {string} name @param {unknown} value @param {unknown} before */
+  changed(name, value, before) {
+    if (this.digits) {
+      if (name === 'value' && typeof value === 'string' && digitsOf(value) !== value) { this.value = digitsOf(value); return; }
+      if (name === 'digits') {
+        // Turned on: the default shows through again, now filtered, where nobody has written the value; else what was written is filtered.
+        super.changed('defaultValue', digitsOf(this.defaultValue), this.defaultValue);
+        if (digitsOf(this.value) !== this.value) this.value = digitsOf(this.value);
+      }
+    }
+    super.changed(name, value, before);
+  }
+
+  /** Every edit of the person's is proposed by its digits (a drop and a composition reach the part before they can be refused). @param {string} value @param {Parameters<UITextElement['proposeText']>[1]} options */
+  proposeText(value, options) { return super.proposeText(this.digits ? digitsOf(value) : value, options); }
+
+  /** @param {string | number} value @returns {boolean} */
+  setValue(value) { const text = String(value ?? ''); return super.setValue(this.digits ? digitsOf(text) : text); }
 
   /** @returns {import('../../core/form.js').Problem | null} */
   problem() {
@@ -113,11 +139,29 @@ export class UIOtp extends UITextElement {
       event.stopPropagation();
       event.preventDefault();
       if (!this.editable) return;
-      const text = (event.clipboardData?.getData('text/plain') ?? '').replace(/\s+/g, '');
+      const text = (event.clipboardData?.getData('text/plain') ?? '').replace(this.digits ? /[^0-9]+/g : /\s+/g, '');
       const s = getSelection(), selected = s && s.anchorNode && part.contains(s.anchorNode) ? s.toString().length : 0;
       const cut = text.slice(0, Math.max(0, this.slots - (this.value.length - selected)));
       if (cut) document.execCommand('insertText', false, cut);
     }, { capture: true });
+    // digits: typed text with another character in it is refused before the browser writes it, and its digits, if any, go in alone (a keyboard may send several at once). In
+    // capture, and stopped, so the base's length check never cuts the refused text.
+    this.listen(this, 'beforeinput', (/** @type {InputEvent} */ event) => {
+      if (!this.digits || event.target !== part || event.inputType !== 'insertText' || event.isComposing || !event.data || digitsOf(event.data) === event.data) return;
+      event.stopPropagation();
+      event.preventDefault();
+      const text = digitsOf(event.data);
+      if (text) document.execCommand('insertText', false, text);
+    }, { capture: true });
+    // The number keyboard, unless the element names another; the base copies the element's own to the part, and takes it off with it.
+    let mode = false;
+    const keyboard = () => {
+      const want = !!this.digits && !this.hasAttribute('inputmode');
+      if (want && !part.hasAttribute('inputmode')) { part.setAttribute('inputmode', 'numeric'); mode = true; }
+      else if (!want && mode) { mode = false; if (!this.hasAttribute('inputmode')) part.removeAttribute('inputmode'); }
+    };
+    this.effect(keyboard);
+    this.observe(this, { attributes: true, attributeFilter: ['inputmode'] }, keyboard);
     // Auto-advance, as a row of one-character boxes does: a character typed in a filled slot replaces that slot's character, and the caret moves on
     // to the next slot. The keydown selects the character after the caret, so the browser's own insertion replaces it (undo, beforechange and
     // input are the base's; the base's length check sees a selection and lets it in). A caret at the end, a selection, a key with Ctrl, Alt or
@@ -135,7 +179,7 @@ export class UIOtp extends UITextElement {
       }
       if (!s.isCollapsed || !node || node.nodeType !== Node.TEXT_NODE || s.anchorNode !== node) return;
       const at = s.anchorOffset, text = node.textContent ?? '';
-      if ([...event.key].length !== 1 || at >= text.length) return;
+      if ([...event.key].length !== 1 || at >= text.length || (this.digits && !digitsOf(event.key))) return;
       s.setBaseAndExtent(node, at, node, at + 1);
     });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {

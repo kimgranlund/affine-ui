@@ -18,7 +18,7 @@ export default defineComponent({
   props: [
     { name: "for", type: "string", default: "", required: true, note: "The id of its trigger, in the same document. The tooltip is anchored to it and describes it.", purpose: "id" },
     { name: "open", type: "boolean", default: false, attribute: false, note: "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange.", purpose: "state" },
-    { name: "delay", type: "number", default: 300, purpose: "config", note: "Milliseconds a resting pointer waits on the trigger before it opens, so a pointer passing over a toolbar opens nothing (D59: a duration on the component, with its reason; an input, not confirmed). Focus from a key opens at once." },
+    { name: "delay", type: "number", default: 300, purpose: "config", note: "Milliseconds a resting pointer waits on the trigger before it opens, so a pointer passing over a toolbar opens nothing (D59: a duration on the component, with its reason; an input, not confirmed). Focus from a key opens at once, and so does a pointer that comes from another trigger within 300 ms of its tooltip." },
     { name: "side", type: "enum", default: "above", values: ["below", "above", "start", "end"], note: "Where it opens beside the trigger; it flips to the other side when it does not fit.", purpose: "config",
       valueNotes: {
         below: "Under the trigger, its start edge at the trigger's: for a trigger near the top of the page, such as a toolbar under the window's edge.",
@@ -38,7 +38,7 @@ export default defineComponent({
     { name: "toggle", when: "The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same." },
   ],
   states: [
-    { name: "open", means: "It is showing beside its trigger.", reach: "the pointer resting on the trigger for `delay` ms, focus on the trigger, or the open property; closed by the pointer leaving both, focus leaving the trigger, Escape, the open property or close()" },
+    { name: "open", means: "It is showing beside its trigger.", reach: "the pointer resting on the trigger for `delay` ms, focus on the trigger, or the open property; closed by the pointer leaving both, focus leaving the trigger, a press of the trigger, Escape, the open property or close()" },
     { name: "capped", means: "It fits neither below nor above its trigger, so it takes the side with more room, one gap off its trigger, capped to the viewport's edge there, scrolling inside; never over its trigger (L-516). Read at the open, and again while it is open when the content, the trigger or the window changes size or the page scrolls (D239). Not with side start or end.", reach: "open where it is taller than the room both below and above its trigger" },
     { name: "capped-above", means: "With capped: the room above its trigger is the larger, so it stands above it.", reach: "capped, with its trigger nearer the viewport's bottom" },
     { name: "capped-flush", means: "With capped, under dir=\"rtl\": flush with the viewport's left edge, as its fallbacks put it.", reach: "capped under dir=\"rtl\", with its trigger nearer the left edge than its width" },
@@ -69,6 +69,7 @@ export default defineComponent({
     keys: [
       "Tab onto the trigger opens it; focus stays on the trigger",
       "Escape closes it; focus stays on the trigger",
+      "Enter or Space on the trigger presses it and closes the tooltip, which stays closed until focus leaves the trigger and comes back",
     ],
     apgPattern: { name: "Tooltip", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/" },
     tabStops: 1,
@@ -78,6 +79,8 @@ export default defineComponent({
         expect: { focus: "#tip-save", states: { "ui-tooltip:state(open)": true } } },
       { says: "Escape closes it; focus stays on the trigger", markup: "<div><ui-button id=\"tip-save\">Save</ui-button><ui-tooltip for=\"tip-save\">Saves the draft</ui-tooltip></div>", start: "tab", keys: ["Escape"],
         expect: { focus: "#tip-save", states: { "ui-tooltip:state(open)": false } } },
+      ...["Enter", "Space"].map((key) => ({ says: "Enter or Space on the trigger presses it and closes the tooltip, which stays closed until focus leaves the trigger and comes back", markup: "<div><ui-button id=\"tip-save\">Save</ui-button><ui-tooltip for=\"tip-save\">Saves the draft</ui-tooltip></div>", start: "tab", keys: [key],
+        expect: { focus: "#tip-save", states: { "ui-tooltip:state(open)": false } } })),
     ],
   },
   example: "<ui-button id=\"tip-save\">Save</ui-button><ui-tooltip for=\"tip-save\">Saves the draft</ui-tooltip>",
@@ -91,7 +94,9 @@ export default defineComponent({
   ],
   behaviour: [
     "The element is the popup: it sets popover=\"manual\" on itself and is anchored to its trigger by CSS anchor positioning (kit/core/popup.js); no script places or follows it. Under an open modal dialog it must sit inside the dialog, or it is inert.",
-    "It opens `delay` ms (300) after the pointer enters the trigger and rests there, if it is still over it, and at once when the trigger takes focus from a key or a script; focus a pointer press gives waits for the delay as the pointer does. Leaving before the delay opens nothing. It closes when the pointer has left both the trigger and the tooltip and the trigger does not hold focus, or when focus leaves the trigger and the pointer is over neither. It takes no focus. Writing `open`, and close(), open and close it too.",
+    "It opens `delay` ms (300) after the pointer enters the trigger and rests there, if it is still over it, and at once when the trigger takes focus from a key or a script, with one exception (after a mouse or pen press of it, below); focus a pointer press gives opens nothing. Leaving before the delay opens nothing. It closes when the pointer has left both the trigger and the tooltip and the trigger does not hold focus, or when focus leaves the trigger and the pointer is over neither. It takes no focus. Writing `open`, and close(), open and close it too.",
+    "A press of the trigger closes it, whether by a mouse, a pen, Enter or Space, and drops an open that was waiting: the control has been used, and the tooltip would cover what the press opens. It stays closed until the pointer has left the trigger and come back, or the focus has. A dialog that opens over a still pointer and closes again is not the pointer leaving; after a mouse or pen press, focus that a dialog or a script hands back to the trigger opens nothing, until the focus arrives there while a key other than Escape, Enter or Space is down, or the pointer comes over it again. After Enter or Space it is focus coming back, and opens it. A finger's press closes nothing: a touch screen has no hover, so a tap on the trigger opens the tooltip after its delay. Known limit: a tap elsewhere does not close it; Escape and close() do.",
+    "Tooltips read one after the other wait once: a pointer that enters a trigger while another tooltip is open, or within 300 ms of the pointer or the focus leaving one, opens this one with no delay. The 300 ms is an input: about what a pointer takes to cross to the next control. A tooltip closed by a press, Escape, a script or a modal dialog does not count, so after pressing one button its neighbour waits its full delay: the person is acting, not reading. Going back to the same trigger waits too. ui-hover-card has neither rule.",
     "It is hoverable: it stays open while the pointer is over the trigger's box, its rounded corners included, or within one --tooltip-offset of the tooltip on any side, so the pointer crosses from the trigger into it on whichever side it opened. It also stays open while the pointer is that close to it elsewhere. Nothing covers its text: the pointer selects it.",
     "A tooltip whose trigger leaves the document while it is open closes at the next pointer move or press.",
     "Escape closes it, and only it: the key is cancelled, so an open modal dialog or ui-popover around the trigger stays open; the next Escape reaches them. It stays closed until the pointer enters the trigger again or the trigger takes focus again.",
@@ -99,6 +104,6 @@ export default defineComponent({
     "It opens one --control-margin above the trigger, its start edge at the trigger's, and flips below when it does not fit above and does fit below; when it fits neither it takes the side with more room, one gap off its trigger, capped to the viewport's edge, and scrolls inside (:state(capped); never over its trigger, D236). Start and end flip to the other side. It is as wide as its text, at most the viewport less two page margins, wrapping past it. Its text is the label role (--type-label, --type-line-label), one step under the body text around it; its padding, radius and offset are the scope's. It has the over-2 ground (the dialog level's), an edge border, the control radius, and no shadow under Flat.",
     "The browser can close a popover with no toggle event (WebKit on a modal dialog's showModal()); each hover and focus reads the live state first, so it opens again. A modal dialog that opens elsewhere, which takes focus into itself, closes it, so the dialog's first Escape closes the dialog.",
     "The trigger is found by id when `for` changes, at connection, and once more when the document finishes parsing. A trigger whose id changes later is not followed, and a trigger added or replaced by script after the tooltip connected is not found; set `for` again.",
-    "Under dir=\"rtl\" every side is mirrored (from the trigger's right edge, flush with the viewport's left edge where it would run past it, flipped as in ltr), placed by one anchor() inset per axis (core/popup.js); a `direction` set by CSS alone, with no dir attribute, is not seen. Known limits: touch and pen were not driven.",
+    "Under dir=\"rtl\" every side is mirrored (from the trigger's right edge, flush with the viewport's left edge where it would run past it, flipped as in ltr), placed by one anchor() inset per axis (core/popup.js); a `direction` set by CSS alone, with no dir attribute, is not seen. Known limits: a pen was not driven.",
   ],
 });

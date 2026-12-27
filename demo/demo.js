@@ -4,6 +4,7 @@ import { UIElement, define } from '../kit/core/element.js';
 import { UIFormElement } from '../kit/core/form.js';
 import { html, repeat } from '../kit/core/html.js';
 import { openDialog } from '../kit/core/dialog.js';
+import { revealPassword } from '../kit/core/password.js';
 import { startLens } from '../kit/core/lens.js';
 import '../kit/components/icon/icon.define.js';
 import '../kit/components/button/button.define.js';
@@ -123,6 +124,9 @@ document.querySelector('#scheme').addEventListener('change', (e) => {
   const mode = e.target.value;
   if (mode === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', mode);
 });
+
+/* The password pattern: the button shows the password and hides it again. */
+revealPassword(document.querySelector('input.password'), document.querySelector('#show-password'));
 
 /* The dialog pattern: openDialog resolves to the button pressed, or '' on Escape. */
 document.querySelector('#open-dialog').addEventListener('click', async () => {

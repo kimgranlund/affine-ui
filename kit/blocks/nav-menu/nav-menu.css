@@ -71,4 +71,10 @@
   @position-try --block-nav-menu-from-left { inset: auto; top: anchor(bottom); left: anchor(left); margin: var(--_block-nav-menu-panel-offset) 0 0 0; }
   @position-try --block-nav-menu-at-left { inset: auto; top: anchor(bottom); left: 0; margin: var(--_block-nav-menu-panel-offset) 0 0 0; }
   block-nav-menu > :is(ul, ol) > li > ui-disclosure > [data-part="panel"][popover]:not(:popover-open) { display: none; }
+  /* Forced colours drop the current page's tint: its link has a line along its top and its bottom, in the text's colour. */
+  @media (forced-colors: active) {
+    block-nav-menu a[href][aria-current="page"] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; box-shadow: inset 0 2px 0 currentcolor, inset 0 -2px 0 currentcolor; }
+    block-nav-menu a[href][aria-current="page"]:focus-visible { outline-color: currentcolor; }
+    block-nav-menu :where(a[href][aria-current="page"] > *) { forced-color-adjust: auto; }
+  }
 }

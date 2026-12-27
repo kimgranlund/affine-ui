@@ -23,7 +23,7 @@
 // validate(markup, catalog, { fragment, upgraded }) → { errors, advice }, each { id, tag, at, message }.
 //   Errors (fail check): parse, unknown-tag (a ui-* tag the catalog lacks), unknown-attribute (on a kit element: not a prop and not one of GLOBAL, aria-* or data-*, nor `form` on
 //   one of kind form-control; every on* is one), enum-value, boolean-value ("" or the attribute's own name), number-value, missing-prop (a prop marked required),
-//   unknown-part, part-twice, accepts (interactive content a part does not accept: a direct child, or, in an interactive kit element, one held at any depth by elements that are
+//   unknown-part, part-twice (not for a part whose manifest says `repeats: true`), accepts (interactive content a part does not accept: a direct child, or, in an interactive kit element, one held at any depth by elements that are
 //   neither kit elements nor interactive), count, within, context (not reported where `within` already is), native-control (a native input, select, textarea or button inside a kit
 //   element that is not layout-only; not where `accepts` or `nested-interactive` already is), nested-interactive (interactive content in a native <a> or <button>, at any depth through
 //   elements that are not kit elements), created-part (upgraded mode only: a data-created element whose part its kit parent does not declare by "element"), pattern-not-loaded (a document, not a fragment,
@@ -619,7 +619,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
       for (const x of partsOf(n, c)) {
         const part = attr(x, 'data-part'), decl = c.children.find((ch) => ch.part === part && part !== '');
         if (!decl) err('unknown-part', x, `data-part="${part}" is not a part of ${n.tag}${c.children.some((ch) => ch.part) ? ` (its parts: ${c.children.filter((ch) => ch.part).map((ch) => ch.part).join(', ')})` : ''}`);
-        else if (seen.has(part)) err('part-twice', x, `${n.tag} has two data-part="${part}"`);
+        else if (seen.has(part) && !decl.repeats) err('part-twice', x, `${n.tag} has two data-part="${part}"`);
         seen.set(part, x);
         if (created(x) && decl?.by !== 'element') err('created-part', x, `${n.tag} created data-part="${part}", which its manifest does not declare by "element"`);
       }
