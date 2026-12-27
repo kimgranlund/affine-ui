@@ -40,6 +40,11 @@ const ANSWER = [
   '| `1h30m` | 5400 | 90 |',
   '| `2h` | 7200 | 7200 |',
   '| `45s` | 45 | 45 |',
+  '',
+  '### What is left',
+  '',
+  '- [x] Reproduce it on Node 22',
+  '- [ ] Add the units, and ~~pin Node~~ test on both versions',
 ].join('\n');
 renderProse($('answer'), ANSWER, { idPrefix: 'answer' });
 
