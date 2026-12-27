@@ -1067,7 +1067,7 @@ if (!process.argv.includes('--static')) {
           }
           check(!same.length, line, `${same.join('; ')}. The component's own stylesheet needs a rule inside @media (forced-colors: active): a line or a ring in currentcolor with forced-color-adjust: none, then preserve-parent-color, for a state told by a ground, and visibility: hidden for a mark hidden by colour`);
           const twice = [await take(btn('', true), null), await take(btn('', true), null)];
-          check(twice[0].png.equals(twice[1].png), `${name}: the forced-colours pictures of one element drawn twice are the same, so a difference is the state's, on fixtures${caveat}`, 'two pictures of one pressed button differ: the comparison would pass any pair');
+          check(twice[0].png.equals(twice[1].png), `${name}: the forced-colours pictures of one element drawn twice are the same, so a difference is the state's, on fixtures${name === 'webkit' ? ' (Playwright\'s WebKit forces no colour)' : ''}`, 'two pictures of one pressed button differ: the comparison would pass any pair');
           if (!partial || only.has('otp')) {
             // The text part lies over the slots: a plate painted behind its text cuts their borders and the active one's ring, so a filled code is the same picture with the part hidden.
             const shown = await take(code, inCell('12'), 'ui-otp [data-part="cells"]');
