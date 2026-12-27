@@ -176,4 +176,15 @@
     ui-combobox[multiple] > [data-part="list"] ui-option:state(selected):state(active) { box-shadow: inset 0 0 0 2px currentcolor, inset 0 calc(2 * 2px) 0 currentcolor, inset 0 calc(-2 * 2px) 0 currentcolor; }
     ui-combobox:where([multiple]) > :where([data-part="list"] ui-option:state(selected)) > * { forced-color-adjust: auto; }
   }
+  /* Forced colours draw every border alike: an invalid box has a 2px line all round, its border and an inset line, in the text's colour. No box moves. */
+  @media (forced-colors: active) {
+    ui-combobox:state(user-invalid) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 0 0 calc(2px - var(--_combobox-border-width)) currentcolor; backdrop-filter: none; }
+    ui-combobox:state(user-invalid):focus-within { outline-color: currentcolor; }
+    ui-combobox:where(:state(user-invalid)) > :where([data-part="list"], [data-part="chips"]) { forced-color-adjust: auto; }
+    ui-combobox:state(user-invalid) > :is(ui-icon, [data-part="chevron"]) { color: inherit; border-color: currentcolor; }
+  }
+  /* Forced colours replace the disabled ink: a disabled option of the list takes this element's disabled opacity. */
+  @media (forced-colors: active) {
+    ui-combobox > [data-part="list"] ui-option:state(disabled) { opacity: var(--_combobox-disabled-opacity); }
+  }
 }

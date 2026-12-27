@@ -14,7 +14,7 @@ export default definePattern({
   children: [
     { part: "", by: "author", what: "A ul of li, each holding an a or a button (or a span for a gap marker); the current one has aria-current=\"page\", a disabled one aria-disabled=\"true\"." },
   ],
-  tokens: ["--control-gutter","--control-height","--control-text-edge","--control-border","--radius-control"],
+  tokens: ["--control-gutter","--control-height","--control-text-edge","--control-border","--radius-control", "--control-disabled-opacity"],
   colors: ["--color-ink", "--color-track", "--color-edge", "--color-hover", "--color-press", "--color-disabled"],
   properties: [
     { name: "--pattern-pagination-gap", default: "var(--control-gutter, 0.4375em)" },
@@ -30,6 +30,7 @@ export default definePattern({
     { name: "--pattern-pagination-current-bg", default: "var(--color-track, gainsboro)" },
     { name: "--pattern-pagination-current-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--pattern-pagination-disabled-fg", default: "var(--color-disabled, lightgray)" },
+    { name: "--pattern-pagination-disabled-opacity", default: "var(--control-disabled-opacity, 0.45)", note: "Read under forced colours, where the disabled ink is replaced." },
     { name: "--pattern-pagination-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)" },
     { name: "--pattern-pagination-focus-offset", default: "0px" },
   ],
@@ -49,5 +50,6 @@ export default definePattern({
     "A disabled link keeps aria-disabled and is muted; the pattern has no script, so the page stops its click.",
     "A span in the list is a gap marker: not a stop, not hoverable.",
     "Under forced colours the current page has a line along its top and its bottom.",
+    "Under forced colours a disabled page link is drawn at the disabled opacity (--control-disabled-opacity, 0.45), since its disabled ink is replaced there.",
   ],
 });

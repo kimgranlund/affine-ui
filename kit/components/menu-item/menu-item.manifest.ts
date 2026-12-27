@@ -60,7 +60,7 @@ export default defineComponent({
   ],
   provides: [],
   consumes: [],
-  tokens: ["--control-height", "--control-margin", "--control-icon-md", "--control-icon-sm", "--radius-nested"],
+  tokens: ["--control-height", "--control-margin", "--control-icon-md", "--control-icon-sm", "--radius-nested", "--control-disabled-opacity"],
   colors: ["--color-ink", "--color-tint", "--color-disabled", "--color-faint"],
   properties: [
     { name: "--menu-item-height", default: "var(--control-height, 2.375em)" },
@@ -70,6 +70,7 @@ export default defineComponent({
     { name: "--menu-item-fg", default: "var(--color-ink, black)" },
     { name: "--menu-item-active-bg", default: "var(--color-tint, paleturquoise)", note: "The focused row, and the row whose submenu is open." },
     { name: "--menu-item-disabled-fg", default: "var(--color-disabled, lightgray)" },
+    { name: "--menu-item-disabled-opacity", default: "var(--control-disabled-opacity, 0.45)", note: "Read under forced colours, where the disabled ink is replaced." },
     { name: "--menu-item-glyph-size", default: "var(--control-icon-md, 1.25em)", note: "The tick and the dash; the dot is half of it." },
     { name: "--menu-item-chevron-glyph-size", default: "var(--control-icon-sm, 1em)", note: "The submenu chevron's glyph: the small icon size (sm, L-117), centred in its cell." },
     { name: "--menu-item-chevron-fg", default: "var(--color-faint, darkgray)" },
@@ -115,5 +116,6 @@ export default defineComponent({
     "It has a tab index from its menu (one of the items is 0, the others -1, core/roving.js), but the menu is not shown while closed, so the menu adds no Tab stop. The focused row draws the tint, not an outline.",
     "Keys are its menu's: see menu.manifest.ts. The rows above put the items of a menu in a fieldset only so that the gate's disabled pass disables the trigger.",
     "Under forced colours the active item and one whose submenu is open have an inset ring.",
+    "Under forced colours a disabled item is drawn at the disabled opacity (--control-disabled-opacity, 0.45), since its disabled ink is replaced there.",
   ],
 });

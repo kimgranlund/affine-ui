@@ -981,8 +981,8 @@ if (!process.argv.includes('--static')) {
     // A state a page tells by a ground or an ink alone is lost under forced colours, where the browser replaces both: each pair below (off, on) is one element in one place, its state flipped, and the two
     // pictures must differ (the clip's text must not, so a wrong label cannot pass it). The fixture sets two inputs that would tell a state by shape (a selected row's weight, a calendar day's corner), so only
     // the forced-colours rules can. Chromium and Firefox force the palette; Playwright's WebKit matches the query and forces none, so most pairs differ there by the author's own colours.
-    const forcedTags = ['checkbox', 'button', 'toggle-group', 'tab', 'tabs', 'option', 'listbox', 'select', 'combobox', 'menu', 'menu-item', 'menubar', 'calendar', 'upload', 'otp'];
-    if (!partial || [...forcedTags, 'pattern-pagination', 'pattern-nav-item', 'block-nav-menu', 'block-index'].some((n) => only.has(n))) {
+    const forcedTags = ['checkbox', 'button', 'toggle-group', 'tab', 'tabs', 'option', 'listbox', 'select', 'combobox', 'menu', 'menu-item', 'menubar', 'calendar', 'upload', 'otp', 'input', 'textarea', 'number', 'date-picker', 'tree', 'tree-item'];
+    if (!partial || [...forcedTags, 'pattern-pagination', 'pattern-nav-item', 'block-nav-menu', 'block-index', 'pattern-password'].some((n) => only.has(n))) {
       const cb = (a = '') => `<ui-checkbox ${a}>Wifi</ui-checkbox>`;
       const btn = (v, on, a = '') => `<ui-button ${v ? `variant="${v}"` : ''} aria-pressed="${on}" ${a}>Bold</ui-button>`;
       const tg = (v) => `<ui-toggle-group aria-label="s" ${v ? `value="${v}"` : ''}><ui-button value="a">One</ui-button><ui-button value="b">Two</ui-button></ui-toggle-group>`;
@@ -1015,7 +1015,54 @@ if (!process.argv.includes('--static')) {
       };
       const second = { clip: 'ui-option >> nth=1' }, firstRow = { clip: 'ui-option >> nth=0', pad: 3 }, list = { clip: '[data-part="list"]' }, popup = { clip: 'ui-menu >> nth=0' };
       // [names that run it, label, off, on, { offAct, act, clip }]
+      // A disabled part is told by an ink, an invalid box by its border's colour: forced colours replace both.
+      const off = (on) => (on ? 'disabled' : '');
+      const bulk = (d, a = '') => `<ui-listbox aria-label="l" ${a}><ui-option value="a">Apple</ui-option><ui-option value="b" ${off(d)}>Berry</ui-option></ui-listbox>`;
+      const inList = (t, d) => `<ui-${t} aria-label="s" multiple><div data-part="list"><ui-option value="a">Apple</ui-option><ui-option value="b" ${off(d)}>Berry</ui-option></div></ui-${t}>`;
+      const items = (d, a = '') => `<ui-button id="mb">Menu</ui-button><ui-menu for="mb"><ui-menu-item value="a">Grid</ui-menu-item><ui-menu-item value="b" ${a} ${off(d)}>Rulers</ui-menu-item></ui-menu>`;
+      const tree = (d, a = '', kid = false, all = '') => `<ui-tree aria-label="t" ${a} ${all}><ui-tree-item value="p" ${off(d)} expanded>Parent<div data-part="group"><ui-tree-item value="c" ${off(kid)}>Child</ui-tree-item></div></ui-tree-item></ui-tree>`;
+      const leaf = (d, a = '') => `<ui-tree aria-label="t" ${a}><ui-tree-item value="l" ${off(d)}>Leaf</ui-tree-item></ui-tree>`;
+      const link = (d) => `<nav class="pagination" aria-label="p"><ul><li><a href="#1" ${d ? 'aria-disabled="true"' : ''}>Previous</a></li></ul></nav>`;
+      const enter = async (p) => { await p.focus('ui-select'); await p.keyboard.press('Enter'); };
+      const down = async (p) => { await p.focus('[data-part="text"]'); await p.keyboard.press('ArrowDown'); };
+      const row = (n, more = {}) => ({ clip: `ui-option >> nth=${n}`, ...more });
+      // [the name that runs it, its markup, where focus goes, what marks it invalid]
+      const FIELDS = [
+        ['input', '<ui-input aria-label="f" value="abc"></ui-input>', 'ui-input [data-part="text"]', 'ui-input'],
+        ['textarea', '<ui-textarea aria-label="f" value="abc"></ui-textarea>', 'ui-textarea [data-part="text"]', 'ui-textarea'],
+        ['number', '<ui-number aria-label="f" value="2" unit="px"></ui-number>', 'ui-number [data-part="text"]', 'ui-number'],
+        ['select', sel(), 'ui-select', 'ui-select'],
+        ['combobox', combo, 'ui-combobox [data-part="text"]', 'ui-combobox'],
+        ['date-picker', '<ui-date-picker aria-label="f" value="2026-12-10"></ui-date-picker>', 'ui-date-picker [data-part="text"]', 'ui-date-picker'],
+        ['listbox', lb(), 'ui-listbox', 'ui-listbox'],
+        ['upload', '<ui-upload aria-label="u"></ui-upload>', 'ui-upload [data-part="button"]', 'ui-upload'],
+        ['otp', code, 'ui-otp [data-part="text"]', 'ui-otp'],
+        ['pattern-password', '<input class="password" type="password" aria-label="f" value="abc">', 'input.password', 'input.password'],
+      ];
+      const marked = (s) => async (p) => p.evaluate((s) => { const e = document.querySelector(s); if (e.markInvalid) e.markInvalid(true); else e.setAttribute('aria-invalid', 'true'); }, s);
+      const both = (at, s) => async (p) => { await marked(s)(p); await p.focus(at); };
+      // The whole control with the room its focus ring takes.
+      const ringed = { clip: '#c > *', pad: 3 };
       const PAIRS = [
+        ...FIELDS.flatMap(([id, markup, at, s]) => [
+          [id, `${id} invalid`, markup, markup, { act: marked(s), ...ringed }],
+          [id, `${id} invalid against focused`, markup, markup, { offAct: focus(at), act: marked(s), ...ringed, min: 200 }],
+          [id, `${id} invalid and focused against focused`, markup, markup, { offAct: focus(at), act: both(at, s), ...ringed }],
+        ]),
+        ['otp', 'otp active slot against an invalid one', code, code, { offAct: inCell(''), act: marked('ui-otp'), clip: 'ui-otp [data-part="cell"] >> nth=0' }],
+        ['otp', 'otp active and invalid slot against an invalid one', code, code, { offAct: marked('ui-otp'), act: both('ui-otp [data-part="text"]', 'ui-otp'), clip: 'ui-otp [data-part="cell"] >> nth=0' }],
+        ['listbox option', 'option disabled', bulk(false), bulk(true), row(1)],
+        ['listbox option', 'option disabled on a selected row', bulk(false, 'value="b"'), bulk(true, 'value="b"'), row(1)],
+        ['listbox option', 'option disabled on a selected row of a flush list', bulk(false, 'flush value="b"'), bulk(true, 'flush value="b"'), row(1)],
+        ['select option', 'select disabled option', inList('select', false), inList('select', true), row(1, { offAct: enter, act: enter })],
+        ['combobox option', 'combobox disabled option', inList('combobox', false), inList('combobox', true), row(1, { offAct: down, act: down })],
+        ['menu menu-item', 'menu item disabled', items(false), items(true), { offAct: opened(), act: opened(), clip: 'ui-menu-item[value="b"]' }],
+        ['menu menu-item', 'menu item disabled while checked', items(false, 'type="checkbox" checked'), items(true, 'type="checkbox" checked'), { offAct: opened(), act: opened(), clip: 'ui-menu-item[value="b"]' }],
+        ['tree tree-item', 'tree item disabled', leaf(false), leaf(true)],
+        ['tree tree-item', 'tree item disabled on a selected row', leaf(false, 'value="l"'), leaf(true, 'value="l"')],
+        ['tree tree-item', 'tree item disabled, a parent', tree(false), tree(true)],
+        ['tree tree-item', 'tree disabled as a whole', tree(false), tree(false, '', false, 'disabled')],
+        ['pattern-pagination', 'pagination link disabled', link(false), link(true)],
         ['checkbox', 'checkbox checked', cb(), cb('checked')], ['checkbox', 'checkbox mixed', cb(), cb('indeterminate')], ['checkbox', 'checkbox disabled checked', cb('disabled'), cb('checked disabled')],
         ...['', 'primary', 'quiet', 'text'].map((v) => ['button', `button ${v || 'default'} pressed`, btn(v, false), btn(v, true)]),
         ['button', 'button sm pressed', btn('', false, 'size="sm"'), btn('', true, 'size="sm"')], ['button', 'button disabled pressed', btn('', false, 'disabled'), btn('', true, 'disabled')],
@@ -1056,11 +1103,11 @@ if (!process.argv.includes('--static')) {
       const caveat = name === 'webkit' ? ' (Playwright\'s WebKit forces no colour, so the old CSS passes this here too)' : '';
       try {
         const url = `${base}/__forced-states.html`;
-        const css = ['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css', ...['button', 'toggle-group', 'toggle', 'checkbox', 'tab', 'tab-panel', 'tabs', 'option', 'listbox', 'text-field/text-field', 'select', 'combobox', 'popover', 'menu', 'menu-item', 'menubar', 'calendar', 'upload', 'otp']
-          .map((c) => `kit/components/${c.includes('/') ? c : `${c}/${c}`}.css`), 'kit/patterns/pagination/pagination.css', 'kit/patterns/index/index.css', 'kit/blocks/index/index.css', 'kit/patterns/nav-item/nav-item.css', 'kit/blocks/nav-menu/nav-menu.css'];
-        const tags = ['ui-otp', 'block-nav-menu', 'ui-button', 'ui-toggle-group', 'ui-checkbox', 'ui-tab', 'ui-tab-panel', 'ui-tabs', 'ui-option', 'ui-listbox', 'ui-select', 'ui-combobox', 'ui-menu', 'ui-menu-item', 'ui-menubar', 'ui-calendar', 'ui-upload'];
+        const css = ['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css', ...['button', 'toggle-group', 'toggle', 'checkbox', 'tab', 'tab-panel', 'tabs', 'option', 'listbox', 'text-field/text-field', 'select', 'combobox', 'popover', 'menu', 'menu-item', 'menubar', 'calendar', 'upload', 'otp', 'input', 'textarea', 'number', 'date-picker', 'tree', 'tree-item']
+          .map((c) => `kit/components/${c.includes('/') ? c : `${c}/${c}`}.css`), 'kit/patterns/pagination/pagination.css', 'kit/patterns/index/index.css', 'kit/blocks/index/index.css', 'kit/patterns/nav-item/nav-item.css', 'kit/blocks/nav-menu/nav-menu.css', 'kit/patterns/password/password.css'];
+        const tags = ['ui-input', 'ui-textarea', 'ui-number', 'ui-date-picker', 'ui-tree', 'ui-tree-item', 'ui-otp', 'block-nav-menu', 'ui-button', 'ui-toggle-group', 'ui-checkbox', 'ui-tab', 'ui-tab-panel', 'ui-tabs', 'ui-option', 'ui-listbox', 'ui-select', 'ui-combobox', 'ui-menu', 'ui-menu-item', 'ui-menubar', 'ui-calendar', 'ui-upload'];
         await fp.route(url, (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8">' + css.map((c) => `<link rel="stylesheet" href="${base}/${c}">`).join('')
-          + '<style>body { margin: 0; padding: 8px; background: Canvas; } #c { width: 300px; min-height: 40px; } ui-option { --option-selected-font-weight: 400; } a.nav-item { --pattern-nav-item-current-font-weight: 400; } block-nav-menu { --block-nav-menu-current-font-weight: 400; } ui-calendar { --calendar-radius: 0px; }</style><div id="c" class="scope" style="font-size:14px"></div>'
+          + '<style>body { margin: 0; padding: 8px; background: Canvas; } #c { width: 300px; min-height: 40px; } ui-option { --option-selected-font-weight: 400; } a.nav-item { --pattern-nav-item-current-font-weight: 400; } block-nav-menu { --block-nav-menu-current-font-weight: 400; } ui-option { --option-disabled-fg: var(--color-ink); } ui-menu-item { --menu-item-disabled-fg: var(--color-ink); } ui-tree-item { --tree-item-disabled-fg: var(--color-ink); } nav.pagination { --pattern-pagination-disabled-fg: var(--color-ink); } ui-calendar { --calendar-radius: 0px; }</style><div id="c" class="scope" style="font-size:14px"></div>'
           + `<script type="module">${tags.map((t) => `import '${base}/${defineOf[t]}';`).join(' ')}</script>` }));
         await fp.setViewportSize({ width: 400, height: 500 });
         await fp.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' }).catch(() => {});
@@ -1077,17 +1124,34 @@ if (!process.argv.includes('--static')) {
             const png = box ? await fp.screenshot({ ...shot, clip: { x: box.x - pad, y: box.y - pad, width: box.width + 2 * pad, height: box.height + 2 * pad } }) : await at.screenshot(shot);
             return { png, text: await at.textContent() };
           };
+          // How many pixels of two pictures of one size differ.
+          const differing = (a, b) => fp.evaluate(async (pngs) => {
+            const [x, y] = await Promise.all(pngs.map(async (png) => { const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob()); const cx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d'); cx.drawImage(bmp, 0, 0); return cx.getImageData(0, 0, bmp.width, bmp.height).data; }));
+            let n = x.length === y.length ? 0 : Infinity;
+            for (let i = 0; i < x.length && n < Infinity; i += 4) if (x[i] !== y[i] || x[i + 1] !== y[i + 1] || x[i + 2] !== y[i + 2]) n++;
+            return n;
+          }, [a.toString('base64'), b.toString('base64')]);
           const same = [];
           for (const [, label, off, on, o = {}] of PAIRS) {
             try {
               const a = await take(off, o.offAct, o.clip, o.pad), b = await take(on, o.act, o.clip, o.pad);
               if (a.text !== b.text) same.push(`${label}: its text is "${a.text}" off and "${b.text}" on, so the fixture compares two things`);
               else if (a.png.equals(b.png)) same.push(`${label}: off and on are one picture`);
+              else if (o.min && await differing(a.png, b.png) < o.min) same.push(`${label}: off and on differ by fewer than ${o.min} pixels`);
             } catch (e) { same.push(`${label}: threw ${first(e)}`); }
           }
           check(!same.length, line, `${same.join('; ')}. The component's own stylesheet needs a rule inside @media (forced-colors: active): a line or a ring in currentcolor with forced-color-adjust: none, then preserve-parent-color, for a state told by a ground, and visibility: hidden for a mark hidden by colour`);
           const twice = [await take(btn('', true), null), await take(btn('', true), null)];
           check(twice[0].png.equals(twice[1].png), `${name}: the forced-colours pictures of one element drawn twice are the same, so a difference is the state's, on fixtures${name === 'webkit' ? ' (Playwright\'s WebKit forces no colour)' : ''}`, 'two pictures of one pressed button differ: the comparison would pass any pair');
+          if (!partial || only.has('listbox') || only.has('tree-item')) {
+            // A disabled part in a disabled whole is dimmed once.
+            const once = [];
+            const same = async (what, a, b, clip) => { const x = await take(a, null, clip), y = await take(b, null, clip); if (!x.png.equals(y.png)) once.push(what); };
+            await same('an option of a disabled listbox', bulk(false, 'disabled'), bulk(true, 'disabled'), 'ui-option >> nth=1');
+            await same('a tree item under a disabled one', tree(false, '', true), tree(true, '', true), 'ui-tree-item >> nth=1');
+            await same('an enabled tree item under a disabled one', tree(false), tree(true), 'ui-tree-item >> nth=1');
+            check(!once.length, `${name}: under forced colours a disabled part in a disabled whole is dimmed once${caveat}`, `${once.join(' and ')} is drawn dimmer than the whole: kit/components/listbox/listbox.css dims its disabled option only when the list is not, and kit/components/tree-item/tree-item.css draws the letters of a disabled row's group whole again`);
+          }
           if (!partial || only.has('otp')) {
             // The text part lies over the slots: a plate painted behind its text cuts their borders and the active one's ring, so a filled code is the same picture with the part hidden.
             const shown = await take(code, inCell('12'), 'ui-otp [data-part="cells"]');
@@ -2306,6 +2370,14 @@ if (!process.argv.includes('--static')) {
         let res;
         const end = await bounded((async () => {
           res = await rp.evaluate(reachPage, reachArgs(item)).catch((e) => ({ error: first(e) }));
+          // A property a stylesheet reads only under forced colours changes nothing outside them: an item with one left is measured again there.
+          if (!res.error && (Object.values(res.inline).some((ok) => !ok) || Object.values(res.wrap).some((ok) => ok !== block))) {
+            await rp.emulateMedia({ forcedColors: 'active' });
+            const forced = await rp.evaluate(reachPage, reachArgs(item)).catch((e) => ({ error: first(e) }));
+            await rp.emulateMedia({ forcedColors: null });
+            if (forced.error) res = forced;
+            else for (const way of ['inline', 'wrap']) for (const [n, ok] of Object.entries(forced[way])) if (way === 'inline' ? ok : ok === block) res[way][n] = ok;
+          }
         })(), REACH_BOUND_MS);
         if (end === TIMED_OUT || end?.error) {
           abandoned = true;

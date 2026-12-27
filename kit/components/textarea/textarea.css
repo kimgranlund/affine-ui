@@ -60,4 +60,9 @@
   @media (hover: hover) { ui-textarea:where(:not(:state(disabled), :state(user-invalid))):hover { border-color: var(--_textarea-hover-border-color); background: var(--_textarea-hover-bg); } }
   ui-textarea:state(user-invalid) { border-color: var(--_textarea-user-invalid-border-color); }
   ui-textarea:state(disabled) { opacity: var(--_textarea-disabled-opacity); cursor: default; }
+  /* Forced colours draw every border alike: an invalid box has a 2px line all round, its border and an inset line, in the text's colour. No box moves. */
+  @media (forced-colors: active) {
+    ui-textarea:state(user-invalid) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 0 0 calc(2px - var(--_textarea-border-width)) currentcolor; backdrop-filter: none; }
+    ui-textarea:state(user-invalid):focus-within { outline-color: currentcolor; }
+  }
 }

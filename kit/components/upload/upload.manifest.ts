@@ -126,5 +126,6 @@ export default defineComponent({
     "A copy of an upgraded element (cloneNode(true), or its markup parsed again) keeps the words it was copied with and no longer follows multiple or the locale, since the memory that they are the kit's is not copied: make a new element instead (D131).",
     "Picked, not confirmed: without `multiple` the first file a pick or drop takes is kept, not the whole drop refused; a new pick replaces the list; the required messages are English; a click on the box outside the two parts does nothing.",
     "Under forced colours the drop target under dragged files has a solid border.",
+    "Under forced colours an invalid upload field has a 2px line all round, its border and an inset line, in the text's colour.",
   ],
 });
