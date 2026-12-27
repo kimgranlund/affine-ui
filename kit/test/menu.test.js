@@ -808,3 +808,84 @@ await test('ui-menu: a group\'s label is no item: Down from the trigger lands on
   eq(['o', 's', 'a', 'b', 'i', 'z'].includes(document.activeElement.id), true, 'the pointer over a label focuses no label');
   eq(document.activeElement === $('l1'), false, 'the label never takes focus');
 });
+
+// align="end": the menu's inline end at its trigger's.
+const ending = (dir, at, label = 'Duplicate this item') => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-button id="t" style="position:fixed;${at}">Edit</ui-button><ui-menu id="m" for="t" align="end"><ui-menu-item value="a">${label}</ui-menu-item><ui-menu-item value="b">Paste</ui-menu-item></ui-menu></div>`;
+const up = async () => { const m = $('m'); m.open = true; await settle($('t').parentElement); await frames(); return m; };
+
+await test('ui-menu align="end": its inline end is its trigger\'s, ltr and rtl, below and flipped above; where that would leave the viewport it stays inside, off its trigger', async () => {
+  const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  for (const dir of ['ltr', 'rtl']) {
+    const end = (el) => (dir === 'rtl' ? r(el).left : r(el).right);
+    for (const [at, what] of [['top:60px;left:400px', 'below'], ['bottom:12px;left:400px', 'above']]) {
+      await mount(ending(dir, at));
+      const m = await up(), t = $('t');
+      eq(r(m).width > r(t).width + 20, true, `${dir} ${what}: wider than its trigger`);
+      near(end(m), end(t), `${dir} ${what}: end at end`);
+      eq(what === 'below' ? r(m).top > r(t).bottom : r(m).bottom < r(t).top, true, `${dir}: ${what} it`);
+      m.open = false;
+    }
+    for (const at of [dir === 'rtl' ? 'top:60px;right:4px' : 'top:60px;left:4px', dir === 'rtl' ? 'bottom:8px;right:4px' : 'bottom:8px;left:4px']) {
+      await mount(ending(dir, at));
+      const m = await up(), b = r(m), t = r($('t'));
+      eq([b.left >= -0.05, b.right <= vw + 0.05, b.top >= -0.05, b.bottom <= vh + 0.05, b.bottom <= t.top + 0.05 || b.top >= t.bottom - 0.05], [true, true, true, true, true], `${dir} at ${at}: inside, off the trigger (${b.left}, ${b.right})`);
+      m.open = false;
+    }
+    await mount(ending(dir, dir === 'rtl' ? 'top:60px;left:4px' : 'top:60px;right:4px'));
+    let m = await up();
+    near(end(m), end($('t')), `${dir}: at the end edge`);
+    m.align = 'start'; await frames();
+    eq(Math.abs(end(m) - end($('t'))) > 1, true, `${dir}: start again while open`);
+    m.open = false;
+    if (dir === 'rtl') {
+      // Flush at the right edge, then start again while open: the mark is read again, or it would jump to the left edge.
+      await mount(ending(dir, 'top:60px;right:4px'));
+      m = await up();
+      eq(m.matches(':state(flush)'), true, 'rtl at the right edge: ending at the trigger\'s left would cross it, flush');
+      m.align = 'start'; await frames();
+      near(r(m).right, r($('t')).right, 'rtl: start at start');
+      eq(m.matches(':state(flush)'), false, 'rtl: no longer flush');
+      m.open = false;
+      // Flush by its own rule, with no fallback in use: a submenu is placed from where it is (WebKit places it from the base place otherwise).
+      await mount(ending(dir, 'top:60px;right:4px').replace('>Paste</ui-menu-item>', '>Paste<ui-menu id="sub"><ui-menu-item>As plain text</ui-menu-item></ui-menu></ui-menu-item>'));
+      m = await up();
+      const item = $('sub').parentElement;
+      item.focus();
+      await press('ArrowLeft');
+      await settle($('t').parentElement); await frames();
+      const gap = parseFloat(getComputedStyle(m).paddingRight) + parseFloat(getComputedStyle(m).borderRightWidth);
+      near(r($('sub')).right, r(item).left - gap, 'the submenu stands beside its item');
+      m.open = false;
+      await mount(ending(dir, `top:${Math.round(vh / 2) - 20}px;right:4px`));
+      $('m').insertAdjacentHTML('beforeend', '<ui-menu-item>More</ui-menu-item>'.repeat(60));
+      m = await up();
+      eq([m.matches(':state(capped)'), m.matches(':state(flush)')], [true, true], 'rtl capped at the right edge: flush');
+      near(r(m).right, vw, 'rtl: flush with the right edge');
+      m.open = false;
+    }
+    await mount(ending(dir, 'top:100px;left:400px'));
+    m = await up();
+    $('t').style.left = '500px';
+    window.dispatchEvent(new Event('resize'));
+    await frames(); await frames();
+    near(end(m), end($('t')), `${dir}: the trigger moved while open: end at end`);
+    m.open = false;
+    // Capped: more rows than either side holds.
+    await mount(ending(dir, `top:${Math.round(vh / 2) - 20}px;left:400px`));
+    $('m').insertAdjacentHTML('beforeend', '<ui-menu-item>More</ui-menu-item>'.repeat(60));
+    m = await up();
+    eq([m.matches(':state(capped)'), m.matches(':state(flush)')], [true, false], `${dir}: capped, not flush`);
+    near(end(m), end($('t')), `${dir} capped: end at end`);
+    m.open = false;
+  }
+});
+
+// `align` is also an old presentational attribute, which the browser turns into a text-align.
+await test('ui-menu align: the attribute places the menu and leaves its rows\' text where it was', async () => {
+  for (const [dir, align] of [['ltr', 'end'], ['rtl', 'end'], ['ltr', 'start'], ['rtl', 'start']]) {
+    await mount(ending(dir, 'top:60px;left:400px').replace('align="end"', `align="${align}"`));
+    const m = await up();
+    eq([...m.querySelectorAll('ui-menu-item')].map((i) => getComputedStyle(i).textAlign), ['start', 'start'], `${dir} align ${align}`);
+    m.open = false;
+  }
+});

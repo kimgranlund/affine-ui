@@ -30,7 +30,8 @@
  * pinRoom(host, popup, anchor), pinRoom(host, null)   (popover, hover card, tooltip, the date picker's calendar; ui-menu does the same in #pin; D236)
  *   - At the open, after showPopup and stepWidth: when the popup covers its anchor, or runs past the viewport's top or bottom (no try fit, so the
  *     fallbacks slid it or left it at its base), marks the host :state(capped), :state(capped-above) where the room above the anchor is the larger,
- *     and, under rtl, :state(capped-flush) where it is not at its anchor's right edge or is wider than the room left of it. Else clears them; with no popup it only clears (call it at the close).
+ *     and, under rtl, :state(capped-flush) where it is not at its anchor's right edge or is wider than the room left of it (with align="end" on the
+ *     popup: not at its left edge, or wider than the room right of it; it is then flush with the viewport's right edge). Else clears them; with no popup it only clears (call it at the close).
  *   - Not a position try: Chromium tries five fallbacks at most (an rtl family already has five), and WebKit places a box anchored inside a popup as
  *     if that popup stood where a tried place would put it, even where none fits.
  *   - Never marked while its anchor is wholly above or below the viewport.
@@ -291,7 +292,9 @@ function readRoom(host, popup, anchor) {
   host.state('capped', true);
   host.state('capped-above', a.top > h - a.bottom);
   // From its width, not only from where the fallbacks left it: taller than the viewport no try fits, and its base place runs past the left edge (L-519).
-  host.state('capped-flush', popup.matches(':dir(rtl)') && (Math.abs(m.right - a.right) > 0.5 || m.width > a.right + 0.5));
+  // With align="end" the edge it keeps is the left one, and it is flush with the right.
+  const end = popup.getAttribute('align') === 'end', w = popup.ownerDocument.documentElement.clientWidth;
+  host.state('capped-flush', popup.matches(':dir(rtl)') && (end ? Math.abs(m.left - a.left) > 0.5 || m.width > w - a.left + 0.5 : Math.abs(m.right - a.right) > 0.5 || m.width > a.right + 0.5));
 }
 
 /**

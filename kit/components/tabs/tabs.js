@@ -27,6 +27,8 @@
  * `direction: rtl`) move to the previous and next enabled drawn tab, wrapping; Home and End to the first and last. A move
  * selects the tab it lands on (automatic activation); a refused move leaves focus on that tab and the selection, its panel and
  * the tab stop where they were. Tab from the selected tab goes to its panel (ui-tab-panel is a tab stop).
+ * `orientation="vertical"`: the list is a column before the panel (tabs.css), Up and Down move in place of Left and Right, and the list gets
+ * aria-orientation="vertical" unless the author wrote one.
  * `activation="manual"`: a move only moves the focus, and proposes nothing; Enter, Space or a click selects the tab. While focus is on a tab that tab
  * is the tab stop, so Tab goes on to the panel and not to the selected tab again; once focus has left, the stop is the selected tab, where Tab comes back in.
  * Every way the selected tab changes scrolls it into view inside the list, by the least that shows it and the list's scroll padding (room for the
@@ -72,7 +74,8 @@ const disabledOf = (el) => el.hasAttribute('disabled');
 const labelOf = (tab) => (tab.textContent ?? '').trim();
 
 export class UITabs extends UIElement {
-  static props = { value: String, disabled: Boolean, activation: { type: String, values: ['automatic', 'manual'], default: 'automatic' } };
+  static props = { value: String, disabled: Boolean, activation: { type: String, values: ['automatic', 'manual'], default: 'automatic' },
+    orientation: { type: String, values: ['horizontal', 'vertical'], default: 'horizontal' } };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
   static agent = Object.freeze({ component: 'tabs', key: 'value', state: Object.freeze(['disabled']), actions: Object.freeze(['setValue', 'select']), items: 'items' });
 
@@ -134,15 +137,17 @@ export class UITabs extends UIElement {
     // The list is the tablist, named as the element is: aria-labelledby or aria-label copied, unless the author named the list.
     // The list may arrive after connect, or be replaced: the observer below runs `claim` at each change, which takes a list
     // that has none of ours and gives back what it wrote on the one it had.
-    /** @type {{ list: HTMLElement, role: boolean, name: boolean } | null} */
+    /** @type {{ list: HTMLElement, role: boolean, name: boolean, way: boolean } | null} */
     let mine = null;
     const copy = () => {
       if (!mine?.name) return;
       attr(mine.list, 'aria-labelledby', this.getAttribute('aria-labelledby'));
       attr(mine.list, 'aria-label', this.getAttribute('aria-labelledby') ? null : this.getAttribute('aria-label'));
     };
+    const orient = () => { if (mine?.way) attr(mine.list, 'aria-orientation', this.orientation === 'vertical' ? 'vertical' : null); };
     const release = () => {
       if (!mine) return;
+      if (mine.way) mine.list.removeAttribute('aria-orientation');
       if (mine.role) mine.list.removeAttribute('role');
       if (mine.name) { mine.list.removeAttribute('aria-label'); mine.list.removeAttribute('aria-labelledby'); }
       mine = null;
@@ -154,14 +159,16 @@ export class UITabs extends UIElement {
       if (!list) return;
       const role = !list.hasAttribute('role');
       if (role) list.setAttribute('role', 'tablist');
-      mine = { list, role, name: !list.hasAttribute('aria-label') && !list.hasAttribute('aria-labelledby') };
+      mine = { list, role, name: !list.hasAttribute('aria-label') && !list.hasAttribute('aria-labelledby'), way: !list.hasAttribute('aria-orientation') };
       copy();
+      untracked(orient);
     };
 
     this.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'value', 'disabled', 'data-part'] }, claim, { count: this.#tick });
     this.observe(this, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] }, copy);
     claim();
     this.use(() => release);
+    this.effect(() => { this.orientation; untracked(orient); });
     const selected = this.computed(() => this.#selected());
     const shown = this.computed(() => {
       const s = selected.value;
@@ -215,14 +222,18 @@ export class UITabs extends UIElement {
     this.listen(this, 'focusout', () => { held.value = null; });
     const stop = () => { const t = this.activation === 'manual' ? held.value : null; return t && this.#drawn().includes(t) && !this.#off(t) ? t : selected.value; };
 
-    this.use(roving, {
-      items: () => this.#drawn(),
-      orientation: 'horizontal', wrap: true, page: 0,
-      disabled: (/** @type {HTMLElement} */ t) => this.#off(t),
-      active: { get: stop },
-      onMove: (/** @type {HTMLElement} */ t, /** @type {KeyboardEvent} */ event) => {
-        if (this.activation === 'automatic') this.proposeChange('value', valueOf(t), { reason: 'list-navigation', event });
-      },
+    // The arrows follow `orientation`, which roving reads once: a change mounts it again.
+    this.effect(() => {
+      const { orientation } = this;
+      return untracked(() => roving(this, {
+        items: () => this.#drawn(),
+        orientation, wrap: true, page: 0,
+        disabled: (/** @type {HTMLElement} */ t) => this.#off(t),
+        active: { get: stop },
+        onMove: (/** @type {HTMLElement} */ t, /** @type {KeyboardEvent} */ event) => {
+          if (this.activation === 'automatic') this.proposeChange('value', valueOf(t), { reason: 'list-navigation', event });
+        },
+      }));
     });
 
     /** The drawn tab of this element an event is on, or null. @param {Event} event */

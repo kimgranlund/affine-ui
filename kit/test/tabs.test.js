@@ -490,3 +490,65 @@ await test('ui-tabs manual: the keys move focus and leave the selection; Enter a
   el.activation = 'automatic'; await el.settled;
   tabOf(el, 'billing').focus(); await press('ArrowLeft'); await el.settled; eq(shape(el), at('privacy'), 'made automatic: a key selects again');
 });
+
+const column = (f, attrs = '', dir = '') => `<div class="scope"${dir} style="font-size:${f}px;width:40em">${tabs(` value="general" orientation="vertical"${attrs}`)}</div>`;
+
+await test('ui-tabs vertical geometry at 10, 14 and 22px: a column at max-content before the panel, a line on its inside edge, the panel one margin past it; mirrored under rtl', async () => {
+  for (const f of [10, 14, 22]) {
+    for (const rtl of [false, true]) {
+      const wrap = await mount(column(f, '', rtl ? ' dir="rtl"' : ''));
+      const el = wrap.firstElementChild, list = el.querySelector('[data-part="list"]'), what = `${f}px${rtl ? ' rtl' : ''}`;
+      const M = token(wrap, '--control-margin'), G = token(wrap, '--control-gutter'), B = token(wrap, '--control-border'), H = token(wrap, '--control-height');
+      const [a, b, c] = ['general', 'privacy', 'billing'].map((v) => tabOf(el, v).getBoundingClientRect()), l = list.getBoundingClientRect(), p = panelOf(el, 'general').getBoundingClientRect(), box = el.getBoundingClientRect();
+      const room = parseFloat(getComputedStyle(el).getPropertyValue('--_tabs-list-ring-room'));
+      near(b.top - a.bottom, G, `${what}: a gutter between two tabs, down`);
+      near(a.left, b.left, `${what}: one column`);
+      near(a.width, c.width, `${what}: every tab as wide as the widest`);
+      near(a.height, H, `${what}: a tab is H tall`);
+      const widest = Math.max(...[...list.querySelectorAll('ui-tab')].map((t) => { const i = t.cloneNode(true); i.style.cssText = 'position:absolute;width:max-content'; list.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; }));
+      near(a.width, widest, `${what}: at max-content`);
+      near(l.width, a.width + room + Math.max(M, room) + B, `${what}: the list is its tabs, the ring room, the margin and the line`);
+      near(rtl ? box.right - l.right : l.left - box.left, 0, `${what}: the list at the inline start`);
+      near(rtl ? l.left - p.right : p.left - l.right, M, `${what}: the panel one margin past the line`);
+      near(p.top, l.top, `${what}: tops level`);
+      const s = getComputedStyle(list);
+      near(parseFloat(rtl ? s.borderLeftWidth : s.borderRightWidth), B, `${what}: the line is on the inside edge`);
+      eq([s.borderBottomStyle, rtl ? s.borderRightStyle : s.borderLeftStyle], ['none', 'none'], `${what}: and no other`);
+      near(rtl ? a.left - l.left : l.right - a.right, Math.max(M, room) + B, `${what}: one margin between the tabs and the line`);
+      eq([el.scrollWidth <= el.clientWidth, list.scrollHeight <= list.clientHeight], [true, true], `${what}: nothing overflows`);
+    }
+  }
+});
+
+await test('ui-tabs vertical: aria-orientation is written on the list and follows the attribute; Up, Down, Home and End move and select; Left and Right do not', async () => {
+  const wrap = await mount(column(14));
+  const el = wrap.firstElementChild, list = el.querySelector('[data-part="list"]');
+  await el.settled;
+  eq(list.getAttribute('aria-orientation'), 'vertical', 'written');
+  tabOf(el, 'general').focus();
+  await press('ArrowDown'); await el.settled; eq(shape(el), at('privacy'), 'Down: the next');
+  await press('ArrowRight', 'ArrowLeft'); await el.settled; eq(shape(el), at('privacy'), 'Right and Left: nothing');
+  await press('ArrowUp'); await el.settled; eq(shape(el), at('general'), 'Up: the one before');
+  await press('ArrowUp'); await el.settled; eq(shape(el), at('billing'), 'Up wraps');
+  await press('Home'); await el.settled; eq(shape(el), at('general'), 'Home');
+  await press('End'); await el.settled; eq(shape(el), at('billing'), 'End');
+  el.orientation = 'horizontal'; await el.settled;
+  eq(list.hasAttribute('aria-orientation'), false, 'horizontal writes none');
+  await press('ArrowRight'); await el.settled; eq(shape(el), at('general'), 'and Right moves again');
+  await press('ArrowDown'); await el.settled; eq(shape(el), at('general'), 'Down does not');
+  el.orientation = 'vertical'; await el.settled;
+  eq(list.getAttribute('aria-orientation'), 'vertical', 'written again');
+  list.remove(); await el.settled;
+  eq(list.hasAttribute('aria-orientation'), false, 'a list that leaves gives it back');
+});
+
+await test('ui-tabs vertical manual, under rtl: Down and Up move focus alone and Enter selects', async () => {
+  const wrap = await mount(column(14, ' activation="manual"', ' dir="rtl"'));
+  const el = wrap.firstElementChild;
+  await el.settled;
+  tabOf(el, 'general').focus();
+  await press('ArrowDown'); await el.settled;
+  eq([el.value, document.activeElement.value], ['general', 'privacy'], 'focus alone');
+  await press('Enter'); await el.settled;
+  eq(shape(el), at('privacy'), 'Enter selects');
+});

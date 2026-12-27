@@ -102,4 +102,15 @@
   ui-menu:has(> ui-menu-item:is([type="checkbox"], [type="radio"], :state(icon-start)), > [role="group"] > ui-menu-item:is([type="checkbox"], [type="radio"], :state(icon-start))) > [role="group"] > [data-part="label"] { padding-inline-start: var(--_menu-label-marked-start); }
   ui-menu:has(> ui-menu-item:is([type="checkbox"], [type="radio"]):state(icon-start), > [role="group"] > ui-menu-item:is([type="checkbox"], [type="radio"]):state(icon-start)) > [role="group"] > [data-part="label"] { padding-inline-start: calc(2 * var(--_menu-label-marked-start)); }
   ui-menu > [role="group"] > [data-part="label"][hidden] { display: none !important; }
+  /* align="end": under its trigger, the end edges line up (not a submenu, not at a point). Left to right an area that spans left; right to left one inset from the
+     trigger's left edge, with flushes towards the viewport's right edge, five tries as the start list has; flush and capped above keep it. */
+  ui-menu[align="end"]:dir(ltr):not(:state(end), :state(point)) { position-area: bottom span-left; }
+  ui-menu[align="end"]:dir(ltr):not(:state(end), :state(point)):state(capped):state(above) { position-area: top span-left; }
+  ui-menu[align="end"]:dir(rtl):not(:state(end), :state(point)) { right: auto; left: anchor(left);
+    position-try-fallbacks: flip-block, --ui-menu-flush-end, --ui-menu-flush-end flip-block, --ui-menu-slide, --ui-menu-slide-flush-end; }
+  @position-try --ui-menu-flush-end { left: auto; right: 0; }
+  @position-try --ui-menu-slide-flush-end { top: auto; bottom: 0; left: auto; right: 0; }
+  ui-menu[align="end"]:dir(rtl):not(:state(end), :state(point)):state(flush) { left: auto; right: 0; }
+  /* `align` is also an old presentational attribute, from which Chromium and WebKit set a text-align; the text keeps the one it inherits. */
+  ui-menu[align] { text-align: inherit; }
 }
