@@ -271,6 +271,14 @@ for (const [what, then, stays] of [
   await test(`ui-context-menu: long press: ${what} ${stays ? 'still opens it' : 'cancels it'}`, async () => {
     const w = await mount(ctx());
     const t = $('t'), p = at();
+    // First the same press undisturbed: it opens, so what follows is the disturbance's doing.
+    finger(t, 'pointerdown', p);
+    await hold();
+    await settle(w);
+    eq(shown($('m')), true, 'a plain long press opens');
+    finger(t, 'pointerup', p);
+    await press('Escape');
+    await settle(w);
     finger(t, 'pointerdown', p);
     await wait(100);
     then(t, p);
