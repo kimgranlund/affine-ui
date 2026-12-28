@@ -12,9 +12,11 @@
     },
     {
       "name": "affine-serve",
-      "runtimeExecutable": "node",
+      "runtimeExecutable": "npm",
       "runtimeArgs": [
-        "scripts/serve.mjs",
+        "run",
+        "serve",
+        "--",
         "8097"
       ],
       "port": 8097

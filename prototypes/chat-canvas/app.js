@@ -194,7 +194,7 @@ async function send(text, model, thinking) {
   extras = []; draw();
   if (pending) keep();
   busy = new AbortController(); comp.setAttribute('busy', '');
-  const wait = turn('agent', `<p class="cc-note">${live ? `Asking ${model === 'opus' ? 'Opus' : model === 'haiku' ? 'Haiku' : 'Sonnet'}…` : 'The stand-in is answering…'}</p>`);
+  const wait = turn('agent', `<p class="cc-note">${live ? `Asking ${model === 'haiku' ? 'Haiku' : 'Sonnet'}…` : 'The stand-in is answering…'}</p>`);
   let r;
   try { r = await answer({ world, s: v.s, text, ctx, model, thinking, history, signal: busy.signal, live }); }
   catch (error) {
@@ -234,7 +234,7 @@ try {
   const res = await fetch('/api/model');
   const json = res.ok ? await res.json() : null;
   live = Boolean(json?.ready);
-  status(json ? (live ? '' : 'no Anthropic API key where npm run serve runs: put ANTHROPIC_API_KEY in .env and restart it') : 'this server has no model route; open the page from npm run serve');
+  status(json ? (live ? '' : 'this server was started without an Anthropic API key: with AFFINE_ANTHROPIC_API_KEY in .env, start it again with npm run serve') : 'this server has no model route; open the page from npm run serve');
 } catch { status('this server has no model route'); }
 turn('person', `<p>${esc(FIRST_ASK)}</p>`);
 sayProse('agent', FIRST_SAY, folded(FIXTURE.split('\n'), '15 commands, one screen'));

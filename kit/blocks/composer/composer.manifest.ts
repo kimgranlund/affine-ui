@@ -5,14 +5,14 @@ const MODEL = (value: string, label: string, note: string) => `<ui-menu-item typ
 /** A caret is written at the small size; the other icons take the button's. */
 const ICON = (name: string) => `<ui-icon name="${name}"${name.startsWith("caret") ? " size=\"sm\"" : ""}></ui-icon>`;
 const CHIP = (name: string, size: string) => `<span class="chip"><ui-icon data-part="media" name="file"></ui-icon><span data-part="name">${name}</span><span data-part="meta">${size}</span><button type="button" data-part="remove" aria-label="Remove ${name}"><ui-icon name="x"></ui-icon></button></span>`;
-const COMPOSER = (attrs = ' model="opus" effort="1" efforts="Low,Medium,High"', attached = '') => `<block-composer${attrs}>`
+const COMPOSER = (attrs = ' model="sonnet" effort="1" efforts="Low,Medium,High"', attached = '') => `<block-composer${attrs}>`
   + attached
   + `<ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything" rows="1"></ui-textarea>`
   + `<div data-part="bar">`
   + `<ui-button data-part="add" variant="quiet" aria-label="Add">${ICON('plus')}</ui-button>`
   + `<ui-menu data-part="tools" aria-label="Tools">${TOOL('files', 'paperclip', 'Add files', 'Upload from your computer')}${TOOL('search', 'globe', 'Web search', 'Find current information')}${TOOL('image', 'image', 'Create image', 'Describe what you want')}${TOOL('sketch', 'pencil-simple', 'Sketch', 'Draw an idea')}</ui-menu>`
-  + `<ui-button data-part="model" variant="text">Claude Opus 5.5${ICON('caret-down')}</ui-button>`
-  + `<ui-menu data-part="models" aria-label="Model"><div role="group"><span data-part="label">Claude</span>${MODEL('opus', 'Opus 5.5', 'Most capable')}${MODEL('sonnet', 'Sonnet 5.5', 'Everyday work')}${MODEL('haiku', 'Haiku 5.5', 'Fastest')}${MODEL('fable', 'Fable 5.2', 'Long form')}</div></ui-menu>`
+  + `<ui-button data-part="model" variant="text">Claude Sonnet 5.6${ICON('caret-down')}</ui-button>`
+  + `<ui-menu data-part="models" aria-label="Model"><div role="group"><span data-part="label">Claude</span>${MODEL('sonnet', 'Sonnet 5.6', 'Everyday work')}${MODEL('haiku', 'Haiku 5.5', 'Fastest')}${MODEL('fable', 'Fable 5.2', 'Long form')}</div></ui-menu>`
   + `<ui-button data-part="effort" variant="text">Medium</ui-button>`
   + `<ui-popover data-part="effort-panel" for="" aria-label="Effort"><div><span data-part="effort-name"></span><ui-button data-part="effort-reset" variant="quiet" size="sm">Reset</ui-button><ui-slider data-part="effort-slider" min="0" max="2" step="1" value="1" aria-label="Effort"></ui-slider></div></ui-popover>`
   + `<ui-button data-part="dictate" variant="quiet" aria-label="Dictate" aria-pressed="false">${ICON('microphone')}</ui-button>`
@@ -22,8 +22,8 @@ const COMPOSER = (attrs = ' model="opus" effort="1" efforts="Low,Medium,High"', 
   + `</div></block-composer>`;
 const BARE = `<block-composer><ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything" rows="1"></ui-textarea><div data-part="bar"><ui-button data-part="send" variant="primary" aria-label="Send" hidden>${ICON('arrow-up')}</ui-button></div></block-composer>`;
 
-const ATTACHED = COMPOSER(' model="opus" effort="1" efforts="Low,Medium,High"', `<div data-part="attachments">${CHIP('report.pdf', '2 MB')}${CHIP('notes.txt', '4 KB')}</div>`);
-const BUSY = COMPOSER(' model="opus" effort="1" efforts="Low,Medium,High" busy');
+const ATTACHED = COMPOSER(' model="sonnet" effort="1" efforts="Low,Medium,High"', `<div data-part="attachments">${CHIP('report.pdf', '2 MB')}${CHIP('notes.txt', '4 KB')}</div>`);
+const BUSY = COMPOSER(' model="sonnet" effort="1" efforts="Low,Medium,High" busy');
 const KEYS = [
   "Enter in the text sends it when there is text: `submit` fires and, unless it was cancelled, the text is cleared and focus stays on the text; with no text it does nothing. Shift+Enter, like any Enter during a composition, is a line break or the composition's own, and a held Enter sends once",
   "Shift+Enter starts a new line in the text, and the box grows with it",
@@ -66,7 +66,7 @@ export default defineBlock({
     { part: "add", by: "author", what: "Optional: an icon-only quiet ui-button with an aria-label that opens the tools menu, drawn round (D120)." },
     { part: "tools", by: "author", what: "Optional: a ui-menu with an aria-label of ui-menu-item rows (value, an icon, a label and, after it, a plain span of one quiet description). A click on an item fires `tool`." },
     { part: "model", by: "author", what: "Optional: a text-variant ui-button (D165) that opens the models menu, at ink at rest. The block writes its first text, the chosen model's label (the item's data-label when it has one, else its text); write an icon after it (a ui-icon caret-down, size sm). When the row has no room the label is dropped (and a leading icon with it); a button whose row is then its caret alone is round, one H wide; it is named by an aria-label the block writes unless the author wrote one (D124). A button with no caret keeps its label." },
-    { part: "models", by: "author", what: "Optional: a ui-menu with an aria-label holding one div[role=group] of ui-menu-item type=\"radio\" rows, each with a value, its label, an optional data-label (the full name the model button shows, \"Claude Opus 5.5\" over the row \"Opus 5.5\") and a plain span of one description. The group starts with a span data-part=\"label\" (\"Claude\"), the menu's kicker that names it (D166)." },
+    { part: "models", by: "author", what: "Optional: a ui-menu with an aria-label holding one div[role=group] of ui-menu-item type=\"radio\" rows, each with a value, its label, an optional data-label (the full name the model button shows, \"Claude Sonnet 5.6\" over the row \"Sonnet 5.6\") and a plain span of one description. The group starts with a span data-part=\"label\" (\"Claude\"), the menu's kicker that names it (D166)." },
     { part: "effort", by: "author", what: "Optional: a text-variant ui-button (D165) that opens the effort panel. The block writes its first text, the name of the chosen stop, in the muted text colour (--block-composer-effort-fg), quieter than the model's." },
     { part: "effort-panel", by: "author", what: "Optional: a ui-popover with an aria-label and an empty for (for=\"\", which the block fills with the button's id), holding one plain div that holds, in order, the effort-name span, the effort-reset button and the effort-slider." },
     { part: "effort-name", by: "author", what: "In the panel: an empty span; the block writes the chosen stop's name." },
@@ -157,7 +157,7 @@ export default defineBlock({
       { says: KEYS[2], start: EFFORT, keys: ["Enter"], expect: { states: { "ui-popover[data-part=\"effort-panel\"]:popover-open": true } } },
       { says: KEYS[2], start: EFFORT, before: ["Enter"], keys: ["Escape"], expect: { focus: EFFORT, states: { "ui-popover[data-part=\"effort-panel\"]:popover-open": false } } },
       { says: KEYS[5], markup: BUSY, start: TEXT, before: ["h", "i"], keys: ["Enter"], expect: { focus: TEXT, states: { queued: true } } },
-      { says: KEYS[3], start: MODELB, before: ["Enter", "ArrowDown"], keys: ["Enter"], expect: { states: { "ui-menu[data-part=\"models\"]:popover-open": false, "ui-menu-item[value=\"sonnet\"]:state(checked)": true } } },
+      { says: KEYS[3], start: MODELB, before: ["Enter", "ArrowDown"], keys: ["Enter"], expect: { states: { "ui-menu[data-part=\"models\"]:popover-open": false, "ui-menu-item[value=\"haiku\"]:state(checked)": true } } },
     ],
   },
   example: COMPOSER(),
@@ -165,7 +165,7 @@ export default defineBlock({
     { title: "A composer with every part: the text, the add menu of tools, the model list, the effort panel, the dictate toggle and the voice button, which the send button replaces once there is text", markup: COMPOSER() },
     { title: "With attachments: two chips above the text, each with its remove button, which the page wires; with none the part takes no space", markup: ATTACHED },
     { title: "A reply running (busy): the stop button takes the place of send and voice, and Enter queues the text", markup: BUSY },
-    { title: "Disabled: the text area and every button of the row are disabled", markup: COMPOSER(' model="opus" effort="1" efforts="Low,Medium,High" disabled') },
+    { title: "Disabled: the text area and every button of the row are disabled", markup: COMPOSER(' model="sonnet" effort="1" efforts="Low,Medium,High" disabled') },
     { title: "The least it takes: the text and the send button, shown once there is text", markup: BARE },
   ],
   counterExamples: [],
