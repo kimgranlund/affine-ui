@@ -47,6 +47,8 @@ jobs:
       - run: npm run check:static
 
       - name: Lay out the pages, and print each one's hash (compare with docs/registry.ts and the batch)
+        env:
+          AFFINE_CHAT_PROXY: ${{ vars.AFFINE_CHAT_PROXY }}   # the public chat's Worker (D253); unset, the public chat says that no model answers
         run: node scripts/public-pages.mjs _pages
 
       - uses: actions/configure-pages@v6

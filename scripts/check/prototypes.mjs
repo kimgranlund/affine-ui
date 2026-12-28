@@ -144,5 +144,12 @@ section('prototypes');
   const route = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at('scripts/test/model-route.test.mjs')], { encoding: 'utf8' });
   const passed = /^# pass (\d+)/m.exec(route.stdout)?.[1] ?? '0';
   check(route.status === 0 && passed !== '0', `serve's model route: the key is read from the environment at each request and never answered, Fable and any other model refused, another origin refused, thinking None to High mapped per model (${passed} Node tests)`, `node --test scripts/test/model-route.test.mjs: ${(route.stdout + route.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join(' | ')}`);
+  // the public chat's Worker (scripts/proxy/, D253): the same, with a fake API and a fake store
+  const proxy = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at('scripts/test/proxy.test.mjs')], { encoding: 'utf8' });
+  const held = /^# pass (\d+)/m.exec(proxy.stdout)?.[1] ?? '0';
+  check(proxy.status === 0 && held !== '0', `the public chat's Worker: the key and a failure's text never reach the page, another origin or a body the page would not send is refused, the caps hold for one visitor and for the day, together and past midnight, and a missing setting refuses every call (${held} Node tests)`, `node --test scripts/test/proxy.test.mjs: ${(proxy.stdout + proxy.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join(' | ')}`);
+  // the Worker takes the token editor's tools by name, and nothing else ties the two: a tool renamed there would be refused only once it is live
+  const [{ TOOL, SHOW }, { TOOLS }] = await Promise.all([import(at(PROTOTYPES, 'token-editor/chat-design.js')), import(at('scripts/proxy/worker.mjs'))]);
+  check([TOOL, SHOW].join() === TOOLS.join(), `the public chat's Worker takes the token editor's two tools, ${TOOLS.join(' and ')}`, `the token editor sends ${TOOL} and ${SHOW}, and TOOLS in scripts/proxy/worker.mjs lists ${TOOLS.join(', ')}: make them the same`);
 }
 }
