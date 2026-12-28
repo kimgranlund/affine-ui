@@ -8,7 +8,7 @@
 //   requestFor({ model, thinking, system, messages, tools }) → { body, beta }   the body sent upstream; throws a RouteError for a request it refuses
 
 /** The models a page may ask for, by the composer's value. Fable is left out: the user's rule keeps it from this key. */
-export const MODELS = { opus: 'claude-opus-5-5', sonnet: 'claude-sonnet-5-5', haiku: 'claude-haiku-5-5' };
+export const MODELS = { opus: 'claude-opus-5-6', sonnet: 'claude-sonnet-5-6', haiku: 'claude-haiku-5-5' };
 /** The composer's thinking stops, in order. */
 export const THINKING = ['none', 'low', 'medium', 'high'];
 export const UPSTREAM = 'https://api.anthropic.com/v1/messages';
@@ -27,16 +27,13 @@ export class RouteError extends Error {
 }
 
 /**
- * The thinking setting per model, as the Messages API documents it (read 2026-12-15): Opus 5.5 cannot turn thinking off at any effort, so None is its
- * lowest effort; Sonnet 5.5 turns it off with `between_tools` (accepted at effort high or below, with no other field); Haiku 5.5 with `disabled`
- * (at high or below). Low, Medium and High are adaptive thinking at that effort.
+ * The thinking setting per model, as the Messages API documents it (read 2026-12-27): Opus 5.6 and Sonnet 5.6 cannot turn thinking off at any effort,
+ * so None is their lowest effort; Haiku 5.5, the newest Haiku, turns it off with `disabled` (at high or below). Low, Medium and High are adaptive thinking at that effort.
  * @param {string} id @param {string} level
  */
 export function thinkingFor(id, level) {
   if (level !== 'none') return { thinking: { type: 'adaptive' }, output_config: { effort: level } };
-  if (id === MODELS.opus) return { output_config: { effort: 'low' } };
-  if (id === MODELS.sonnet) return { thinking: { type: 'between_tools' }, output_config: { effort: 'low' } };
-  return { thinking: { type: 'disabled' }, output_config: { effort: 'low' } };
+  return { ...(id === MODELS.haiku ? { thinking: { type: 'disabled' } } : {}), output_config: { effort: 'low' } };
 }
 
 /** @param {any} input @returns {{ body: Record<string, any>, beta: string | null }} */
@@ -49,8 +46,8 @@ export function requestFor(input) {
   if (tools !== undefined && !Array.isArray(tools)) throw new RouteError(400, 'tools is a list');
   if (system !== undefined && typeof system !== 'string') throw new RouteError(400, 'system is a string');
   const body = { model: id, max_tokens: 16000, ...(system ? { system } : {}), messages, ...(tools?.length ? { tools, tool_choice: { type: 'auto' } } : {}), ...thinkingFor(id, thinking) };
-  // A refusal falls back on the server where it may: Opus and Sonnet take the "default" form; not with Sonnet's between_tools, nor Haiku, which has none.
-  const fallback = id !== MODELS.haiku && body.thinking?.type !== 'between_tools';
+  // A refusal falls back on the server where it may: Opus and Sonnet take the "default" form; Haiku has none.
+  const fallback = id !== MODELS.haiku;
   if (fallback) body.fallbacks = 'default';
   return { body, beta: fallback ? FALLBACK_BETA : null };
 }

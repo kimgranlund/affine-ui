@@ -5,6 +5,7 @@
 import { COLORS as COLOUR_NAMES, GREYS, IMPORT, MASTERS as SETS, SIZE as F, STEPS, designSystem, emptyDesign, isHex, readPair } from '../../tokens/design.js';
 import { hexOf } from '../../tokens/scale.js';
 import { startChat } from './chat.js';
+import { chatWindow } from './chat-window.js';
 const ROOT = '../../';
 const $ = (id) => document.getElementById(id);
 const kit = $('kit');
@@ -191,6 +192,7 @@ function applyAll() {
   $('ed-none').hidden = !only || state.masters.size > 0 || state.colors.size > 0 || [...$('ed-groups').children].some((d) => !d.hidden);
   $('ed-reset').disabled = !changed.size && !state.masters.size && !state.colors.size && !state.scheme && !state.theme && state.F === F.start && ![...fields.values()].some((f) => f.bad);
   if (!$('ed-json').matches(':focus-within')) $('ed-json').value = JSON.stringify(sys.json(state), null, 2);
+  drawCss();
   if (!$('ed-f').matches(':focus-within')) $('ed-f').value = String(state.F);
   if ($('ed-f-slider').value !== String(state.F)) $('ed-f-slider').value = String(state.F);
   if ($('ed-scheme').value !== (state.scheme || 'system')) $('ed-scheme').value = state.scheme || 'system';
@@ -526,7 +528,7 @@ function drawKit({ layers, failed }) {
   for (const [title, list, name] of layers) {
     const drawn = list.filter((it) => !SKIP[name(it)]);
     const grid = el('div', { class: 'kit-grid' });
-    for (const it of drawn) grid.append(el('ui-card', { heading: name(it), 'data-find': `${name(it)} ${it.id ?? ''}`.toLowerCase() }, ...(it.examples ?? []).map((ex) => exampleOf(name(it), ex))));
+    for (const it of drawn) grid.append(el('ui-card', { heading: name(it), 'data-find': `${name(it)} ${it.id ?? ''}`.toLowerCase(), 'data-item': name(it) }, ...(it.examples ?? []).map((ex) => exampleOf(name(it), ex))));
     const count = el('span', { class: 'count' }, String(drawn.length));
     const section = el('section', { class: 'kit-layer', 'aria-label': title }, el('header', {}, el('ui-text', { variant: 'heading' }, title), count), grid);
     const jump = el('ui-button', { variant: 'quiet' }, title);
@@ -534,12 +536,12 @@ function drawKit({ layers, failed }) {
     $('kit-jump').append(jump);
     items.append(section);
     grids.push(grid);
-    Object.assign(grid, { section, count, jump });
+    Object.assign(grid, { section, count, jump, title });
     for (const card of grid.children) sizes.observe(card);
     widths.observe(grid);
   }
   items.append(el('ui-text', { id: 'kit-none', variant: 'caption', hidden: true }, 'No item has that name.'));
-  if (failed.length) { say(`Could not load: ${failed.join(', ')}`, 'critical'); document.querySelector('.ed-json').open = true; }
+  if (failed.length) { say(`Could not load: ${failed.join(', ')}`, 'critical'); $('ed-views').value = 'tokens'; }
 }
 
 function filterKit() {
@@ -592,14 +594,22 @@ $('ed-copy').addEventListener('click', async () => {
   catch { say('The clipboard was refused: select the text and copy it by hand.', 'warning'); }
 });
 $('ed-agent').addEventListener('click', () => copyBrief($('ed-msg'), $('ed-brief')));
-$('ed-css').addEventListener('click', async () => {
-  const name = String($('ed-name').value ?? '').trim(), out = $('ed-css-text'), box = $('ed-css-msg');
-  const wrong = sys.nameFault(name);
-  if (wrong) { $('ed-name-field').setAttribute('error', wrong); return; }
+/** The stylesheet as it stands, written while its tab is shown; a name that cannot be used is said at the name and leaves the last one standing. */
+function drawCss() {
+  if ($('ed-views').value !== 'tokens') return false;
+  const name = String($('ed-name').value ?? '').trim(), wrong = sys.nameFault(name);
+  if (wrong) { $('ed-name-field').setAttribute('error', wrong); return false; }
   $('ed-name-field').removeAttribute('error');
-  out.value = sys.css(state, name, 'made in the token editor');
-  try { await navigator.clipboard.writeText(out.value); out.hidden = true; say(`Copied. Save it as ${name}.css, link it after the token files, and write <html ${sys.rootAttributes(state, name)}>.`, 'success', box); }
-  catch { out.hidden = false; say(`The clipboard was refused: copy the text below by hand into ${name}.css, link it after the token files, and write <html ${sys.rootAttributes(state, name)}>.`, 'warning', box); }
+  $('ed-css-text').value = sys.css(state, name, 'made in the token editor');
+  return true;
+}
+$('ed-name').addEventListener('input', drawCss);
+$('ed-css').addEventListener('click', async () => {
+  if (!drawCss()) return;
+  const name = String($('ed-name').value).trim(), box = $('ed-css-msg');
+  const how = `Save it as ${name}.css, link it after the token files, and write <html ${sys.rootAttributes(state, name)}>.`;
+  try { await navigator.clipboard.writeText($('ed-css-text').value); say(`Copied. ${how}`, 'success', box); }
+  catch { say(`The clipboard was refused: select the text and copy it by hand. ${how}`, 'warning', box); }
 });
 $('kit-filter').addEventListener('input', filterKit);
 // an example's links and forms go nowhere, and a dialog closed by its own button is drawn open again
@@ -607,8 +617,51 @@ kit.addEventListener('click', (e) => { if (e.target.closest?.('a[href^="#"]')) e
 kit.addEventListener('submit', (e) => { if (e.target.getAttribute('method') !== 'dialog') e.preventDefault(); });
 kit.addEventListener('close', (e) => { const d = e.target; if (d.parentElement?.dataset.part === 'specimen' && d.matches('dialog')) setTimeout(() => d.setAttribute('open', ''), 400); }, true);
 
-// the chat is the sidebar's second view; a phone then splits the screen between the kit and the chat
-$('ed-views').addEventListener('change', (e) => { if (e.target === $('ed-views')) document.querySelector('shell-app').dataset.view = $('ed-views').value; });
+// the sidebar's second view is what the design comes to, to take away; the help at its foot belongs to the first
+const viewed = () => { document.querySelector('shell-app').dataset.view = $('ed-views').value; drawCss(); };
+$('ed-views').addEventListener('change', (e) => { if (e.target === $('ed-views')) viewed(); });
+
+const win = chatWindow();
+
+/** Marks one thing on the page as the one just shown. */
+function mark(e) {
+  for (const old of document.querySelectorAll('[data-shown]')) delete old.dataset.shown;
+  e.dataset.shown = '';
+}
+/** What the chat may show, by name. */
+const places = () => ({ items: grids.flatMap((g) => [...g.children].map((c) => c.dataset.item)), sections: grids.map((g) => g.title), constants: [...fields.keys()] });
+/** The chat's hand on the page: a tab, a constant's row, the filter, then a place in the kit. It changes no design. */
+function showOnPage(input) {
+  const shown = [], skipped = [], ask = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+  const { item, section, filter, view, constant } = ask;
+  if (view === 'controls' || view === 'tokens') { $('ed-views').value = view; viewed(); shown.push(`the ${view} tab`); }
+  else if (view !== undefined) skipped.push(`view ${view} (controls or tokens)`);
+  const row = fields.get(constant)?.row;
+  if (row) {
+    $('ed-views').value = 'controls';
+    viewed();
+    if (row.hidden) { $('ed-changed').checked = false; applyAll(); }
+    document.querySelector('shell-app-sidebar').setAttribute('data-open', '');
+    $('ed-open').setAttribute('aria-expanded', 'true');
+    row.closest('ui-disclosure').open = true;
+    mark(row);
+    setTimeout(() => row.scrollIntoView({ block: 'center' }), 400); // once its group has opened
+    shown.push(constant);
+  } else if (constant !== undefined) skipped.push(`constant ${constant} (no such constant)`);
+  if (typeof filter === 'string') { $('kit-filter').value = filter; filterKit(); shown.push(filter ? `items named ${filter}` : 'the whole kit'); }
+  const card = grids.flatMap((g) => [...g.children]).find((c) => c.dataset.item === item), part = grids.find((g) => g.title === section)?.section;
+  if (item !== undefined && !card) skipped.push(`item ${item} (not in the kit shown here)`);
+  if (section !== undefined && !part) skipped.push(`section ${section} (no such part)`);
+  const to = card ?? part;
+  if (to) {
+    if (to.hidden || to.closest('.kit-layer').hidden) { $('kit-filter').value = ''; filterKit(); }
+    if (card) mark(card);
+    requestAnimationFrame(() => to.scrollIntoView({ block: 'start' }));
+    shown.push(card ? item : section);
+  }
+  if (!shown.length && !skipped.length) skipped.push('the input (name at least one place)');
+  return { shown, skipped };
+}
 
 drawKit(await kitFiles);
 startChat({
@@ -620,4 +673,7 @@ startChat({
   sizes: chatSizes,
   colours: accentColours,
   copyBrief,
+  status: win.status,
+  places,
+  show: showOnPage,
 });

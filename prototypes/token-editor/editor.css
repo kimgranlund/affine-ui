@@ -22,16 +22,27 @@ shell-app {
 :is(#ed-groups, #ed-colours) [data-part="panel"] > ui-stack { padding-block-start: var(--control-margin); }
 .ed-size { display: grid; grid-template-columns: minmax(0, 1fr) calc(2.75 * var(--control-height)); gap: var(--control-row-gap); align-items: center; }
 .ed-size > ui-field { min-width: 0; --slider-width: 100%; }
+#ed-tokens { padding-block-start: var(--control-margin); display: grid; gap: var(--levels-dialog-padding); align-content: start; flex: 1 1 auto; min-height: 0; overflow: auto; }
+#ed-tokens h3 { margin: 0; font-size: var(--type-title); }
+.ed-actions { flex-wrap: wrap; }
 #ed-body { display: grid; gap: var(--levels-group-gap); align-content: start; flex: 1 1 auto; min-height: 0; overflow: auto; }
 
-/* The chat: the turns scroll, the composer stays under them. */
+/* The chat: a window over the page, moved by its bar and minimized to a button. chat-window.js sets left and top; scroll-margin holds the least
+   distance to the window's edge, which it reads. It stands outside main, so the edited constants do not reach it. */
+#chat { position: fixed; z-index: 10; box-sizing: border-box; scroll-margin: var(--levels-group-gap); display: flex; flex-direction: column; gap: var(--control-row-gap);
+  width: min(26em, 100vw - 2 * var(--levels-group-gap)); height: min(40em, 100dvh - 2 * var(--levels-group-gap)); padding: var(--levels-surface-padding);
+  border: var(--control-border) solid var(--color-line); border-radius: var(--radius-surface); background: var(--color-over-1); color: var(--color-ink); box-shadow: var(--elevation-h3); font-family: var(--type-font-body); }
+#chat[hidden], #chat-open[hidden] { display: none; }
+#chat-bar { flex: none; display: flex; align-items: center; gap: var(--control-margin); cursor: grab; touch-action: none; user-select: none; }
+#chat-bar[data-moving] { cursor: grabbing; }
+#chat-bar > ui-text { flex: 1 1 auto; }
+#chat-open { position: fixed; z-index: 10; inset: auto var(--levels-group-gap) var(--levels-group-gap) auto; box-shadow: var(--elevation-h3); }
 .chat-scroll { display: flex; flex-direction: column; gap: var(--levels-group-gap); flex: 1 1 auto; min-height: 0; overflow: auto; }
 .chat-scroll > * { flex: none; }
-#chat-composer { flex: none; margin: var(--control-row-gap) var(--levels-region-padding) 0; }
-#chat-composer:not([hidden]) { display: flex; }
-#chat-empty { --pattern-empty-padding: var(--levels-surface-padding); margin-inline: var(--levels-region-padding); }
-#chat-empty [data-part="actions"] { flex-direction: column; align-items: stretch; align-self: stretch; }
-#chat-none, #chat-brief-msg, #chat-brief { margin-inline: var(--levels-region-padding); }
+#chat-composer { flex: none; }
+#chat-feed .prose:empty { display: none; }
+#chat-empty { --pattern-empty-padding: var(--levels-surface-padding); }
+#chat-empty [data-part="actions"] { flex-flow: column nowrap; align-items: stretch; align-self: stretch; }
 #chat-feed .turn p { overflow-wrap: anywhere; }
 #chat-feed .turn > [data-part="body"] { min-width: 0; }
 .chat-note { margin: 0; color: var(--color-muted); }
@@ -84,6 +95,9 @@ shell-app > main#kit { position: relative; align-self: stretch; overflow: auto; 
 .kit-ex > [data-part="specimen"]:has(> .toasts) { height: calc(var(--control-height) * 4); --pattern-toast-max-width: calc(100% - 2 * var(--page-margin)); }
 .kit-ex > [data-part="specimen"]:has(> hr) { padding-block: var(--control-margin); }
 
+/* What the chat last showed the person. */
+[data-shown] { outline: var(--color-focus-ring); outline-offset: 2px; scroll-margin: var(--levels-group-gap); }
+
 /* A phone: one column that scrolls as a page, the pinned controls first and the constants behind a button. */
 @media (width < 48em) {
   shell-app, shell-app:has(> shell-app-sidebar) { display: block; height: auto; }
@@ -91,12 +105,12 @@ shell-app > main#kit { position: relative; align-self: stretch; overflow: auto; 
   shell-app-sidebar > [data-part="head"] { padding-block-end: var(--levels-group-gap); }
   shell-app-sidebar:not([data-open]) #ed-body, .ed-help { display: none; }
   shell-app > main#kit { overflow: clip; }
-  /* The chat takes the lower part of the screen, the composer at its foot, and the kit is seen changing above it. */
-  shell-app[data-view="chat"], shell-app[data-view="chat"]:has(> shell-app-sidebar) { display: flex; flex-direction: column; height: 100dvh; }
-  shell-app[data-view="chat"] > shell-app-sidebar { order: 2; flex: none; height: 68dvh; max-height: none; border-block-start: var(--control-border) solid var(--color-line); }
-  shell-app[data-view="chat"] > header, shell-app[data-view="chat"] .ed-narrow, shell-app[data-view="chat"] shell-app-sidebar > [data-part="head"] { display: none; }
-  shell-app[data-view="chat"] > main#kit { order: 1; flex: 1 1 0; min-height: 0; overflow: auto; }
+  /* The chat docks along the bottom, the kit above it, and the page can scroll clear of it. */
+  #chat { inset: auto 0 0; width: auto; height: 60dvh; border-width: var(--control-border) 0 0; border-radius: 0; }
+  #chat-move { display: none; }
+  #chat-bar { cursor: auto; }
+  body:has(#chat:not([hidden])) { padding-block-end: 60dvh; }
 }
 @media (width >= 48em) { .ed-narrow { display: none; } }
 @media (height < 40em) { .ed-help { display: none; } }
-shell-app[data-view="chat"] .ed-help { display: none; }
+shell-app[data-view="tokens"] :is(.ed-help, #ed-open) { display: none; }

@@ -20,7 +20,7 @@ const counter = () => { let n = 0; return () => (n++ % 1000) / 1000 + 0.0001; };
 let files = 0;
 const fresh = () => join(dir, `d${files++}.compose.json`);
 const use = (id, name, input) => ({ type: 'tool_use', id, name, input });
-const turn = (content, stop_reason = 'tool_use') => ({ status: 200, json: { model: 'claude-sonnet-5-5', content, stop_reason } });
+const turn = (content, stop_reason = 'tool_use') => ({ status: 200, json: { model: 'claude-sonnet-5-6', content, stop_reason } });
 /** A stand-in for the Messages API: answers in order, and keeps every request it was sent. A `wait` promise holds one answer back. */
 function upstream(answers) {
   const sent = [];
