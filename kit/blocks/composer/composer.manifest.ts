@@ -157,7 +157,7 @@ export default defineBlock({
       { says: KEYS[2], start: EFFORT, keys: ["Enter"], expect: { states: { "ui-popover[data-part=\"effort-panel\"]:popover-open": true } } },
       { says: KEYS[2], start: EFFORT, before: ["Enter"], keys: ["Escape"], expect: { focus: EFFORT, states: { "ui-popover[data-part=\"effort-panel\"]:popover-open": false } } },
       { says: KEYS[5], markup: BUSY, start: TEXT, before: ["h", "i"], keys: ["Enter"], expect: { focus: TEXT, states: { queued: true } } },
-      { says: KEYS[3], start: MODELB, before: ["Enter", "ArrowDown"], keys: ["Enter"], expect: { states: { "ui-menu[data-part=\"models\"]:popover-open": false, "ui-menu-item[value=\"sonnet\"]:state(checked)": true } } },
+      { says: KEYS[3], start: MODELB, before: ["Enter", "ArrowDown"], keys: ["Enter"], expect: { states: { "ui-menu[data-part=\"models\"]:popover-open": false, "ui-menu-item[value=\"haiku\"]:state(checked)": true } } },
     ],
   },
   example: COMPOSER(),
