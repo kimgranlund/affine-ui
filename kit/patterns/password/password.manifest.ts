@@ -56,5 +56,6 @@ export default definePattern({
     "It hides the password again when the form is submitted or reset, when the page is put away and when the function it returned is called. A script's form.submit() fires no submit event, so it hides nothing: use requestSubmit(). While it is shown the input has autocapitalize=\"off\" and spellcheck=\"false\", unless you wrote your own.",
     "It holds no icon and no button inside its box, as a ui-input does: a native input has no children.",
     "A value the browser filled in is drawn on the browser's own ground, its sign that it did.",
+    "Under forced colours an invalid password input has a 2px line all round, its border and an inset line, in the text's colour, 1px more than the border where that is thicker than 1px.",
   ],
 });

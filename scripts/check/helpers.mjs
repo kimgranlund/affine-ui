@@ -125,8 +125,8 @@ const linksOf = (page, html) => [...html.replace(/<!--[\s\S]*?-->/g, '').matchAl
   .filter((a) => a.rel?.toLowerCase().split(/\s+/).includes('stylesheet') && a.href && a.media?.trim().toLowerCase() !== 'print').map((a) => landsAt(page, a.href.startsWith('/') || /^\w+:/.test(a.href) ? a.href : './' + a.href.replace(/^\.\//, ''))).filter((p) => typeof p === 'string');
 /** Folder entry files (D230): a folder's INDEX.md (what is in it) and CONTEXT.md (how to use and change it). Only the root holds CLAUDE.md and AGENTS.md. */
 const FOLDER_ENTRIES = ['INDEX.md', 'CONTEXT.md'], ROOT_ENTRIES = ['AGENTS.md', 'CLAUDE.md'];
-/** The folders a walk of the repo's entry files enters: not node_modules, .git, dist or .claude/worktrees, where other checkouts live. */
-const skipEntryDir = (p) => /(^|\/)(node_modules|\.git|dist)$/.test(p) || p === '.claude/worktrees';
+/** The folders a walk of the repo's entry files enters: not node_modules, .git, dist, .worktrees or .claude/worktrees, where other checkouts live. */
+const skipEntryDir = (p) => /(^|\/)(node_modules|\.git|dist)$/.test(p) || p === '.claude/worktrees' || p === '.worktrees';
 /** Every file of `names` in a folder below the root, by path, walked as entryFiles walks. */
 async function folderFiles(fs, names) {
   const out = [];
@@ -151,7 +151,7 @@ async function entryLayoutProblems(fs, agents) {
   }
   return out;
 }
-/** Every entry file inside the budget: the root AGENTS.md and CLAUDE.md, every folder INDEX.md and CONTEXT.md at any depth (not under node_modules, .git, dist or .claude/worktrees), each agent, each skill's
+/** Every entry file inside the budget: the root AGENTS.md and CLAUDE.md, every folder INDEX.md and CONTEXT.md at any depth (not under node_modules, .git, dist, .worktrees or .claude/worktrees), each agent, each skill's
  *  SKILL.md and the other .md files beside it (the build-loop's briefs.md), and docs/loops/README.md, which every lane reads. */
 async function entryFiles(fs) {
   const here = await fs.files('');

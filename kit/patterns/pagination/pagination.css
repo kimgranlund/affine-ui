@@ -17,6 +17,7 @@
     --_pattern-pagination-current-bg: var(--pattern-pagination-current-bg, var(--color-track, gainsboro));
     --_pattern-pagination-current-border-color: var(--pattern-pagination-current-border-color, var(--color-edge, lightgray));
     --_pattern-pagination-disabled-fg: var(--pattern-pagination-disabled-fg, var(--color-disabled, lightgray));
+    --_pattern-pagination-disabled-opacity: var(--pattern-pagination-disabled-opacity, var(--control-disabled-opacity, 0.45));
     --_pattern-pagination-focus-ring: var(--pattern-pagination-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_pattern-pagination-focus-offset: var(--pattern-pagination-focus-offset, 0px);
   }
@@ -36,5 +37,9 @@
     nav.pagination li > [aria-current="page"] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 2px 0 currentcolor, inset 0 -2px 0 currentcolor; }
     nav.pagination li > [aria-current="page"]:focus-visible { outline-color: currentcolor; }
     nav.pagination :where(li > [aria-current="page"] > *) { forced-color-adjust: auto; }
+  }
+  /* Forced colours replace the disabled ink: a disabled page link is drawn at the kit's disabled opacity, as a disabled button is. */
+  @media (forced-colors: active) {
+    nav.pagination li > [aria-disabled="true"] { opacity: var(--_pattern-pagination-disabled-opacity); }
   }
 }

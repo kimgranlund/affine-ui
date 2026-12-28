@@ -75,4 +75,8 @@
   /* The effort panel: its name and the reset button over the slider. */
   block-composer ui-popover > div { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--_block-composer-panel-gap); }
   block-composer ui-popover > div > ui-slider { grid-column: 1 / -1; }
+  /* The composer's text area has no border, so an invalid one draws none here either, as outside forced colours. */
+  @media (forced-colors: active) {
+    block-composer > ui-textarea:state(user-invalid) { box-shadow: none; }
+  }
 }

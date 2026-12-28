@@ -177,5 +177,6 @@ export default defineComponent({
     "Mode range: the value, and what the form submits, is yyyy-mm-dd/yyyy-mm-dd, the first date not after the last; the text shows the two with an en dash between, as ISO or in the language's form under its dates. Typed text reads with a dash of any kind, a tilde or a slash between two whole dates. A last date before the first, or one date alone, is kept and invalid (badInput). In the calendar the first day chosen leaves it open and the second closes it and writes both; min and max hold for both days. The popup and the button are named by the phrase chooseDates.",
     "Not in this version: a range with times, other formats, a clock face. The calendar part is created with createElement, not ensurePart, which makes plain elements only.",
     "A copy of an upgraded element (cloneNode(true), or its markup parsed again) keeps the words it was copied with and no longer follows the locale, since the memory that they are the kit's is not copied: make a new element instead (D131).",
+    "Under forced colours an invalid date picker has a 2px line all round, its border and an inset line, in the text's colour, 1px more than the border where that is thicker than 1px.",
   ],
 });

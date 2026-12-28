@@ -14,5 +14,5 @@
     "unicorn/no-thenable": "off",
     "unicorn/no-unnecessary-await": "off"
   },
-  "ignorePatterns": ["**/dist/**", "node_modules/**", "artifacts/**", "examples/**", "_pages/**", ".green/**", ".cache/**", ".claude/**", "docs/**", "compose/api.js", "tokens/*.data.js"]
+  "ignorePatterns": ["**/dist/**", "node_modules/**", "artifacts/**", "examples/**", "_pages/**", ".green/**", ".cache/**", ".claude/**", ".worktrees/**", "docs/**", "compose/api.js", "tokens/*.data.js"]
 }

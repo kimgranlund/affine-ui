@@ -16,7 +16,7 @@ export const QUERIES = {
   'Prop.role (code that reads it)': /\bp\.role\b/g,
 };
 const skipFile = (f) => f.startsWith('docs/loops/') || /^kit\/catalog\./.test(f) || /^tokens\/tokens\.[a-z]+\.css$/.test(f) || f === 'docs/vocabulary.json';
-const skipDir = (d) => ['node_modules', 'dist', '.git'].includes(d) || d === '.claude/worktrees';
+const skipDir = (d) => ['node_modules', 'dist', '.git'].includes(d) || d === '.claude/worktrees' || d === '.worktrees';
 async function walk(root, dir = '') {
   const out = [];
   for (const e of await readdir(join(root, dir), { withFileTypes: true })) {

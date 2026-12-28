@@ -25,6 +25,7 @@
     --_tree-item-selected-bg: var(--tree-item-selected-bg, var(--color-tint, paleturquoise));
     --_tree-item-selected-fg: var(--tree-item-selected-fg, var(--color-ink, black));
     --_tree-item-disabled-fg: var(--tree-item-disabled-fg, var(--color-disabled, lightgray));
+    --_tree-item-disabled-opacity: var(--tree-item-disabled-opacity, var(--control-disabled-opacity, 0.45));
   }
   ui-tree-item { box-sizing: border-box; position: relative; isolation: isolate; display: block; padding-inline-start: var(--_tree-item-toggle-margin);
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
@@ -57,5 +58,13 @@
   @media (forced-colors: active) {
     ui-tree-item:state(selected)::before { box-sizing: border-box; border: thin solid currentcolor; }
     ui-tree-item > [data-part="toggle"]::before { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: currentcolor; }
+  }
+  /* Forced colours replace the disabled ink. Opacity on the item would dim the items under it too, so a disabled row dims its own parts: its letters, drawn at the disabled opacity of the text's colour, its caret and its icons. Its group's
+     letters are whole again. */
+  @media (forced-colors: active) {
+    ui-tree-item:state(disabled) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; -webkit-text-fill-color: color-mix(in srgb, currentcolor calc(var(--_tree-item-disabled-opacity) * 100%), transparent); }
+    ui-tree-item:state(disabled) > [data-part="group"] { forced-color-adjust: auto; -webkit-text-fill-color: currentcolor; }
+    ui-tree-item:state(disabled)::before { background: none; }
+    ui-tree-item:state(disabled) > :not([data-part="group"]) { forced-color-adjust: auto; -webkit-text-fill-color: currentcolor; opacity: var(--_tree-item-disabled-opacity); }
   }
 }
