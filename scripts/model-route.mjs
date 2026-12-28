@@ -7,8 +7,8 @@
 //   GET answers { ready, models, thinking }: whether a key is set, never any of it
 //   requestFor({ model, thinking, system, messages, tools }) → { body, beta }   the body sent upstream; throws a RouteError for a request it refuses
 
-/** The models a page may ask for, by the composer's value. Fable is left out: the user's rule keeps it from this key. */
-export const MODELS = { opus: 'claude-opus-5-6', sonnet: 'claude-sonnet-5-6', haiku: 'claude-haiku-5-5' };
+/** The models a page may ask for, by the composer's value. Fable is left out: the user's rule keeps it from this key. So is Opus (D255). */
+export const MODELS = { sonnet: 'claude-sonnet-5-6', haiku: 'claude-haiku-5-5' };
 /** The composer's thinking stops, in order. */
 export const THINKING = ['none', 'low', 'medium', 'high'];
 export const UPSTREAM = 'https://api.anthropic.com/v1/messages';
@@ -27,8 +27,8 @@ export class RouteError extends Error {
 }
 
 /**
- * The thinking setting per model, as the Messages API documents it (read 2026-12-27): Opus 5.6 and Sonnet 5.6 cannot turn thinking off at any effort,
- * so None is their lowest effort; Haiku 5.5, the newest Haiku, turns it off with `disabled` (at high or below). Low, Medium and High are adaptive thinking at that effort.
+ * The thinking setting per model, as the Messages API documents it (read 2026-12-27): Sonnet 5.6 cannot turn thinking off at any effort,
+ * so None is its lowest effort; Haiku 5.5, the newest Haiku, turns it off with `disabled` (at high or below). Low, Medium and High are adaptive thinking at that effort.
  * @param {string} id @param {string} level
  */
 export function thinkingFor(id, level) {
@@ -46,7 +46,7 @@ export function requestFor(input) {
   if (tools !== undefined && !Array.isArray(tools)) throw new RouteError(400, 'tools is a list');
   if (system !== undefined && typeof system !== 'string') throw new RouteError(400, 'system is a string');
   const body = { model: id, max_tokens: 16000, ...(system ? { system } : {}), messages, ...(tools?.length ? { tools, tool_choice: { type: 'auto' } } : {}), ...thinkingFor(id, thinking) };
-  // A refusal falls back on the server where it may: Opus and Sonnet take the "default" form; Haiku has none.
+  // A refusal falls back on the server where it may: Sonnet takes the "default" form; Haiku has none.
   const fallback = id !== MODELS.haiku;
   if (fallback) body.fallbacks = 'default';
   return { body, beta: fallback ? FALLBACK_BETA : null };

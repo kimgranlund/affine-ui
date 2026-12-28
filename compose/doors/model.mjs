@@ -9,13 +9,13 @@
  *
  * One `ask` is one turn of the conversation, which the chat keeps (each answer's whole content, so thinking blocks go back as they came). A
  * refusal ends the turn with the words "The model declined this request."; an answer the API refuses throws a ChatError with its message.
- * The request (Messages API, read 2026-12-27): adaptive thinking at an effort, server-side fallbacks on Opus and Sonnet, `tool_choice` auto.
+ * The request (Messages API, read 2026-12-27): adaptive thinking at an effort, a server-side fallback on Sonnet, `tool_choice` auto.
  */
 import { open, keep } from './store.mjs';
 import { TOOLS, render } from '../session.js';
 import { Refusal } from '../document.js';
 
-export const MODELS = { sonnet: 'claude-sonnet-5-6', opus: 'claude-opus-5-6', haiku: 'claude-haiku-5-5' };
+export const MODELS = { sonnet: 'claude-sonnet-5-6', haiku: 'claude-haiku-5-5' };
 export const EFFORTS = ['low', 'medium', 'high'];
 export const UPSTREAM = 'https://api.anthropic.com/v1/messages';
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';

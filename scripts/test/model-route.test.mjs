@@ -31,14 +31,14 @@ test('with no key the route answers 503 and calls nothing', async () => {
   assert.equal(seen.length, 0);
 });
 
-test('a model off the list, Fable among them, is refused before anything is sent', async () => {
-  for (const model of ['fable', 'claude-fable-5-2', 'claude-opus-5-6', undefined]) {
+test('a model off the list, Fable and Opus among them, is refused before anything is sent', async () => {
+  for (const model of ['fable', 'claude-fable-5-2', 'opus', 'claude-opus-5-6', undefined]) {
     const { f, seen } = fake();
     const r = await handleModel(post({ ...ask, model }), { env: { AFFINE_ANTHROPIC_API_KEY: KEY }, fetch: f });
     assert.equal(r.status, 400, String(model));
     assert.equal(seen.length, 0);
   }
-  assert.ok(!Object.values(MODELS).some((id) => id.includes('fable')));
+  assert.deepEqual(Object.keys(MODELS), ['sonnet', 'haiku']);
 });
 
 test('another origin is refused; a request with no origin (a same-origin GET-less tool) passes', async () => {
@@ -66,18 +66,16 @@ test('a PUT, a body that is not JSON and a thinking level off the list are refus
   assert.equal((await handleModel(post({ ...ask, thinking: 'max' }), { env, fetch: f })).status, 400);
 });
 
-test('thinking None turns thinking off where the model allows it, and is the lowest effort on Opus and Sonnet', () => {
+test('thinking None turns thinking off where the model allows it, and is the lowest effort on Sonnet', () => {
   const h = requestFor({ ...ask, model: 'haiku', thinking: 'none' });
   assert.deepEqual([h.body.model, h.body.thinking, h.body.output_config], ['claude-haiku-5-5', { type: 'disabled' }, { effort: 'low' }]);
   assert.equal(h.beta, null);
-  for (const [model, id] of [['opus', 'claude-opus-5-6'], ['sonnet', 'claude-sonnet-5-6']]) {
-    const { body } = requestFor({ ...ask, model, thinking: 'none' });
-    assert.deepEqual([body.model, body.thinking, body.output_config, body.fallbacks], [id, undefined, { effort: 'low' }, 'default']);
-  }
+  const { body } = requestFor({ ...ask, thinking: 'none' });
+  assert.deepEqual([body.model, body.thinking, body.output_config, body.fallbacks], ['claude-sonnet-5-6', undefined, { effort: 'low' }, 'default']);
 });
 
-test('Low, Medium and High are adaptive thinking at that effort, with the server-side fallback on Opus and Sonnet', () => {
-  for (const level of ['low', 'medium', 'high']) for (const model of ['opus', 'sonnet', 'haiku']) {
+test('Low, Medium and High are adaptive thinking at that effort, with the server-side fallback on Sonnet', () => {
+  for (const level of ['low', 'medium', 'high']) for (const model of ['sonnet', 'haiku']) {
     const { body, beta } = requestFor({ ...ask, model, thinking: level });
     assert.deepEqual([body.thinking, body.output_config], [{ type: 'adaptive' }, { effort: level }]);
     assert.equal(beta, model === 'haiku' ? null : 'server-side-fallback-2026-07-01');
