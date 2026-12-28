@@ -88,7 +88,7 @@ test('a refusal ends the turn in plain words; an API error is a ChatError and le
   const haiku = upstream([turn([{ type: 'text', text: 'hi' }], 'end_turn')]);
   await createChat({ file, world, key: KEY, model: 'haiku', effort: 'low', fetch: haiku }).ask('x');
   assert.equal(haiku.sent[0].body.model, MODELS.haiku); assert.equal(haiku.sent[0].body.fallbacks, undefined); assert.equal(haiku.sent[0].headers['anthropic-beta'], undefined);
-  assert.throws(() => createChat({ file, world, key: KEY, model: 'gpt' }), /none of sonnet, opus, haiku/);
+  for (const model of ['gpt', 'opus']) assert.throws(() => createChat({ file, world, key: KEY, model }), /none of sonnet, haiku/); // no Opus: D255
 });
 
 test('the CLI: no key is a refusal naming the two variables; a wrong model a refusal; the terminal runs words through the model and /lines as the person\'s', async () => {
@@ -211,6 +211,6 @@ test('a body over 64 KiB is a 413; a misspelt chat flag is named (Fable\'s revie
     assert.equal(r.status, 413);
   } finally { input.end(); }
   assert.equal((await done).code, 0);
-  const typo = await run([fresh(), 'chat', '--modle=opus'], { env: { ANTHROPIC_API_KEY: KEY } });
-  assert.equal(typo.code, 2); assert.ok(typo.err.includes('--modle=opus') && typo.err.includes('--model='), typo.err);
+  const typo = await run([fresh(), 'chat', '--modle=haiku'], { env: { ANTHROPIC_API_KEY: KEY } });
+  assert.equal(typo.code, 2); assert.ok(typo.err.includes('--modle=haiku') && typo.err.includes('--model='), typo.err);
 });

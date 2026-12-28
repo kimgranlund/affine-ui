@@ -81,7 +81,7 @@ npx affine-ui-compose design.json preview
 
 The first line gives Claude Code (or any MCP client, with its own command) the four tools on `design.json`; the second serves a page on this machine, port 4180 (it prints the address), that draws every screen of the file in every state and redraws whenever the file changes, whoever changed it. Then ask in words: "a sign-up screen with email, password and a primary button, and an error state". Each edit the agent makes is checked against the kit before it is kept, and the page shows it at once, with who made it and why. `--port=N` serves on another port; Ctrl+C stops it.
 
-Without an agent, the chat brings its own: with an Anthropic API key in the shell (`ANTHROPIC_API_KEY`), `affine-ui-compose design.json chat` serves the same page with a chat panel and takes your words in the terminal too. The model (Sonnet at medium effort; `--model=opus|haiku`, `--effort=low|high`) edits as an agent, so its large edits wait for you; a message that starts with `/` is your own line, such as `/undo` or `/accept p1`. The key is read by that process alone and never reaches the page.
+Without an agent, the chat brings its own: with an Anthropic API key in the shell (`ANTHROPIC_API_KEY`), `affine-ui-compose design.json chat` serves the same page with a chat panel and takes your words in the terminal too. The model (Sonnet at medium effort; `--model=haiku`, `--effort=low|high`) edits as an agent, so its large edits wait for you; a message that starts with `/` is your own line, such as `/undo` or `/accept p1`. The key is read by that process alone and never reaches the page.
 
 ## For a program: the typed API
 

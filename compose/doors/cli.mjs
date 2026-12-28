@@ -8,7 +8,7 @@
  *   node compose/doors/cli.mjs <file> -               lines from the standard input, each its own transaction; stops at the first refused
  *   node compose/doors/cli.mjs <file> mcp             serve the file to an agent over stdio (caller: agent), until the input ends
  *   node compose/doors/cli.mjs <file> preview [--port=N]   a live page of every screen in every state on 127.0.0.1 (4180), redrawn on each change, until stopped
- *   node compose/doors/cli.mjs <file> chat [--model=sonnet|opus|haiku] [--effort=low|medium|high] [--port=N]   the preview with a chat, and a prompt here (D233)
+ *   node compose/doors/cli.mjs <file> chat [--model=sonnet|haiku] [--effort=low|medium|high] [--port=N]   the preview with a chat, and a prompt here (D233)
  *   node compose/doors/cli.mjs diff <before> <after>   what differs between two files' documents, whole; exit 0 whether they differ or not
  *   node compose/doors/cli.mjs describe [topic]       the commands, with no file
  *
