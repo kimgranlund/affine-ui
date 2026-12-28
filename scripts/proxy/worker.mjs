@@ -153,7 +153,7 @@ export const worker = ({ fetch: up = (...a) => fetch(...a), now = Date.now } = {
       const res = await store.fetch('https://usage/', { method: 'POST', body: JSON.stringify({ day: new Date(now()).toISOString().slice(0, 10), visitor: await visitorOf(request, key), perVisitor, perDay }) });
       ({ over } = await res.json());
       if (!res.ok || over === undefined) throw new Error('no count');
-    } catch { return no(503, 'setup', 'the proxy could not count this request'); }
+    } catch { return no(503, 'count', 'the proxy could not count this request'); }
     if (over === 'visitor') return no(429, 'limit', 'You have reached today\'s limit for this chat. It starts again at midnight UTC.');
     if (over) return no(429, 'limit', 'This public chat has reached its limit for today. It starts again at midnight UTC.');
 

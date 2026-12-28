@@ -2,7 +2,7 @@ name: chat-proxy
 
 # Deploys the public chat's Worker (scripts/proxy/, D253) to Cloudflare. By hand and from main only: it goes live and spends on the model key.
 # Its three secrets live in the environment `chat-proxy`, whose deployment branch is main alone, so no other branch's workflow reads them.
-# The steps before a first run are in scripts/proxy/README.md. Only Wrangler sees a secret, at one exact version.
+# The steps before a first run are in scripts/proxy/README.md. Only the step that tests they are set and Wrangler see a secret; Wrangler is at one exact version.
 
 on:
   workflow_dispatch:
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
-          node-version: 22.18
+          node-version: 24   # Wrangler's own floor is above this repo's 22.18
       - name: The three secrets are set
         env:
           A: ${{ secrets.CLOUDFLARE_API_TOKEN }}

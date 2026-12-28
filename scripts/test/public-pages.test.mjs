@@ -65,10 +65,11 @@ test('the token sources the token editor reads as text are in it: the registry, 
   assert.ok(groups.length > 5 && themes.length > 2, `${groups.length} groups, ${themes.length} themes`);
   for (const f of [...groups.map((g) => `tokens/${g}`), ...themes.map((t) => `tokens/themes/${t}`)]) assert.ok(existsSync(join(dir, f)), f);
 });
-test('the chat server\'s address is given only when set, and only as a bare https address', async () => {
-  assert.deepEqual(JSON.parse(await readFile(join(dir, 'chat-proxy.json'), 'utf8')), { url: 'https://chat.example.workers.dev/v1/messages' });
-  assert.equal(chatProxy(''), null);
-  assert.equal(chatProxy(undefined), null);
+test('the chat server\'s address is written into the one page that asks for it when set, and only a bare https address is taken', async () => {
+  const tags = (await Promise.all(list.map(async (p) => /<meta name="chat-server" content="([^"]*)">/.exec(await readFile(join(dir, fileOf(p.path)), 'utf8'))?.[1]))).filter((t) => t !== undefined);
+  assert.deepEqual(tags, ['https://chat.example.workers.dev/v1/messages']);
+  assert.equal(chatProxy(''), '');
+  assert.equal(chatProxy(undefined), '');
   for (const bad of ['http://chat.example', 'https://chat.example/v1/messages', 'https://chat.example/?key=x', 'https://me:key@chat.example', 'chat.example']) assert.throws(() => chatProxy(bad), undefined, bad);
 });
 test('no source, test or secret is in it', async () => {

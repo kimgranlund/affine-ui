@@ -4,8 +4,9 @@ The token editor on GitHub Pages sends its chat here, because a public page can 
 
 ## Set it up, once
 
-1. On GitHub: Settings, Environments, New environment, named `chat-proxy`. Under "Deployment branches and tags" choose "Selected branches and tags" and add `main`.
-2. Add three environment secrets to it:
+1. On Cloudflare: open Workers & Pages once, and choose the account's workers.dev subdomain if it has none. A first deploy fails without it.
+2. On GitHub: Settings, Environments, New environment, named `chat-proxy`. Under "Deployment branches and tags" choose "Selected branches and tags" and add `main`.
+3. Add three environment secrets to it:
 
    | Secret | What |
    |---|---|
@@ -13,9 +14,9 @@ The token editor on GitHub Pages sends its chat here, because a public page can 
    | `CLOUDFLARE_ACCOUNT_ID` | the account id on Cloudflare's Workers page |
    | `AFFINE_ANTHROPIC_API_KEY` | a key made for this alone, in a Claude Console workspace of its own with a monthly spend limit |
 
-3. Run the workflow `chat-proxy` from `main` (Actions, chat-proxy, Run workflow). Its log prints the Worker's address, `https://affine-chat-proxy.<account>.workers.dev`.
-4. Add the repository variable `AFFINE_CHAT_PROXY` with that address and no path (Settings, Secrets and variables, Actions, Variables).
-5. The next release publishes the page with the address, and the chat appears.
+4. Run the workflow `chat-proxy` from `main` (Actions, chat-proxy, Run workflow). Its log prints the Worker's address, `https://affine-chat-proxy.<subdomain>.workers.dev`.
+5. Add the repository variable `AFFINE_CHAT_PROXY` with that address and no path (Settings, Secrets and variables, Actions, Variables).
+6. The next release publishes the page with the address, and the chat appears.
 
 To turn the chat off at once, disable the Worker on Cloudflare or delete its key there; the page then says that no model answers. To change a cap, edit `wrangler.toml`, merge, and run the workflow again.
 
@@ -23,7 +24,7 @@ To turn the chat off at once, disable the Worker on Cloudflare or delete its key
 
 - One message takes one to six calls. A visitor has 40 calls a day and everyone together 200 (`wrangler.toml`), counted by UTC day.
 - The worst day, all 200 calls at the full 96 KB in and 8,000 tokens out on Sonnet 5.6 ($2 in, $2.50 written to the cache and $10 out per million tokens): about $30 at four bytes a token, and about $65 if every byte were a token. A usual message is far less.
-- The origin check stops other websites, not scripts, which can send any origin. The caps and the workspace's spend limit are what hold the cost.
+- The origin check stops other websites, not scripts, which can send any origin. The caps and the workspace's spend limit are what hold the cost. A script can still use up the day's calls, or Cloudflare's free daily requests, and the chat then rests until midnight UTC.
 
 ## Rules
 
@@ -32,4 +33,4 @@ To turn the chat off at once, disable the Worker on Cloudflare or delete its key
 - It stores no address (a keyed hash counts a visitor, cleared within two days) and logs a failure's status alone.
 - An origin has no path: every page under the same github.io account passes the check.
 
-Run it here: `npx wrangler@4.176.0 dev` in this folder, with `AFFINE_ANTHROPIC_API_KEY=…` and `ALLOWED_ORIGINS=http://localhost:8080` in `.dev.vars`, which git ignores.
+Run it here: `npx wrangler@4.176.0 dev` in this folder, with `AFFINE_ANTHROPIC_API_KEY=…` and `ALLOWED_ORIGINS=http://localhost:8080` in `.dev.vars`, which git ignores. It is for a request made by hand with that Origin: the page on this machine uses the route of `npm run serve`.

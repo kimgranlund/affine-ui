@@ -1,13 +1,19 @@
 // The chat, in the window chat-window.js moves: the transcript, the composer and the tool loop. The model is reached through a server that holds the key:
-// /api/model on `npm run serve`, or on GitHub Pages the public one, whose address chat-proxy.json gives. With neither, or no key there, the view says so
+// /api/model on `npm run serve`, or on GitHub Pages the public one, whose address the page's chat-server tag holds. With neither, or no key there, the view says so
 // and there is no stand-in. editor.js owns the design.
 import { renderProse } from '../../kit/core/prose.js';
 import { SHOW, TOOL, applyInput, contrast, moved, record, showSchema, snapshot, systemPrompt, toolSchema, undo, userMessage } from './chat-design.js';
 
 /** Requests one answer may take: a change, a correction of what was skipped, and the closing words, twice over. */
 const MAX_TURNS = 6;
-/** Earlier messages the public server is sent, since it takes a short request: ten questions and their answers. */
-const PUBLIC_HISTORY = 20;
+/** Characters of earlier messages the public server is sent, since it takes a short request. */
+const PUBLIC_HISTORY = 20000;
+/** The latest questions with their answers that fit. Settled once an answer starts: the model signs its thinking for the messages before it. */
+function latest(history) {
+  let from = history.length, size = 0;
+  while (from > 0 && (size += history[from - 1].content.length + history[from - 2].content.length) <= PUBLIC_HISTORY) from -= 2;
+  return history.slice(from);
+}
 const $ = (id) => document.getElementById(id);
 
 function el(tag, attrs = {}, ...children) {
@@ -25,8 +31,9 @@ class Failed extends Error {
 /** Where a model answers: { url, models (the values it takes), open (on the public server) }, or null. A GET says whether a key is set and spends nothing. */
 async function findModel() {
   const ask = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const open = !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-  const url = open ? (await ask(new URL('../../chat-proxy.json', location.href)))?.url : '/api/model';
+  const given = document.querySelector('meta[name="chat-server"]')?.getAttribute('content'); // empty in the repo, written when the page is published
+  const open = Boolean(given) || !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  const url = given || (open ? '' : '/api/model');
   const said = url ? await ask(url) : null;
   return said?.ready ? { url, open, models: Array.isArray(said.models) ? said.models : Object.keys(said.models) } : null;
 }
@@ -40,9 +47,10 @@ async function call(server, body, signal) {
     if (signal.aborted) throw e;
     throw new Failed(server.open ? 'The model could not be reached: check that you are online and send again.' : 'The model could not be reached: check that npm run serve is still running and that you are online.');
   }
+  if (json?.error?.type === 'count') throw new Failed('The chat could not answer just now: send again in a moment.');
   if (res.status === 404 || res.status === 405 || res.status === 503) throw new Failed('The model route or its key is gone.', true);
   if (json?.error?.type === 'limit') throw new Failed(json.error.message);
-  if (res.status === 413) throw new Failed('That message is too long for this chat: send a shorter one.');
+  if (res.status === 413) throw new Failed('This grew too long for the public chat: send a shorter message.');
   if (res.status === 429) throw new Failed('The model is rate limited: wait a moment and send again.');
   if (res.status === 529) throw new Failed('The model is overloaded: wait a moment and send again.');
   if (!res.ok) throw new Failed(`The model could not answer (${res.status}): ${String(json?.error?.message ?? 'no reason given').split('\n')[0].slice(0, 200)}`);
@@ -136,7 +144,7 @@ export async function startChat(editor) {
 
     const now = snapshot(sys, editor.design()), hand = seen && moved(seen, now);
     const system = systemPrompt(editor.brief()), tools = [toolSchema(sys), showSchema(editor.places())];
-    const messages = [...(server.open ? history.slice(-PUBLIC_HISTORY) : history), { role: 'user', content: userMessage(text, sys.json(editor.design()), hand) }];
+    const messages = [...(server.open ? latest(history) : history), { role: 'user', content: userMessage(text, sys.json(editor.design()), hand) }];
     const changes = new Map(), said = [];
     let failed = '', gone = false, read = now, unread = false;
     try {

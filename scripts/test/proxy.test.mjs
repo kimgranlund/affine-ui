@@ -7,15 +7,15 @@ import { UPSTREAM } from '../model-route.mjs';
 
 const KEY = 'sk-test-not-a-real-key', PAGE = 'https://kimgranlund.github.io', DAY = Date.parse('2026-12-28T10:00:00Z');
 const storage = () => {
-  const m = new Map();
-  return { m, get: async (k) => m.get(k), put: async (k, v) => { m.set(k, v); }, deleteAll: async () => { m.clear(); }, setAlarm: async () => {} };
+  const m = new Map(), s = { m, alarm: 0 }, tick = () => new Promise((r) => { setImmediate(r); }); // a real store answers later, so calls sent together can cross
+  return Object.assign(s, { get: async (k) => { await tick(); return m.get(k); }, put: async (k, v) => { await tick(); m.set(k, v); }, deleteAll: async () => { m.clear(); }, setAlarm: async (t) => { s.alarm = t; } });
 };
 /** The USAGE binding over the real Usage object, which takes one request at a time as Cloudflare's does. */
 const usage = () => {
   const s = storage();
   let last = Promise.resolve();
   const object = new Usage({ storage: s, blockConcurrencyWhile: (f) => { const r = last.then(f); last = r.catch(() => {}); return r; } });
-  return { s, idFromName: (n) => n, get: () => ({ fetch: (url, init) => object.fetch(new Request(url, init)) }) };
+  return { s, object, idFromName: (n) => n, get: () => ({ fetch: (url, init) => object.fetch(new Request(url, init)) }) };
 };
 const reply = { id: 'msg_1', model: 'x', usage: { input_tokens: 9 }, stop_reason: 'end_turn', content: [{ type: 'text', text: 'hi', citations: null }] };
 const setup = ({ status = 200, json = reply, env = {}, at = () => DAY, fail = false } = {}) => {
@@ -36,6 +36,7 @@ test('the key goes upstream and never to the page, and the page gets the answer 
   assert.deepEqual(JSON.parse(text), { content: [{ type: 'text', text: 'hi' }], stop_reason: 'end_turn' });
   assert.equal(sent[0].url, UPSTREAM);
   assert.equal(sent[0].init.headers['x-api-key'], KEY);
+  assert.equal(sent[0].init.redirect, 'manual', 'the key follows no redirect');
   assert.ok(!text.includes(KEY));
 });
 
@@ -46,6 +47,7 @@ test('the server sets the model, the effort, the length and its own rules first,
   assert.equal(b.output_config.effort, 'medium');
   assert.equal(b.fallbacks, undefined);
   assert.deepEqual(b.system.map((s) => s.text), [RULES, 'Guide']);
+  assert.ok(b.cache_control && b.system[1].cache_control, 'the guide and the messages are cached');
 });
 
 test('another origin, or none, is refused before anything is counted or sent', async () => {
@@ -60,7 +62,10 @@ test('another origin, or none, is refused before anything is counted or sent', a
 
 test('a preflight and a GET answer without a call, and GET says ready only when everything is set', async () => {
   const { go, sent } = setup();
-  assert.equal((await go(null, { method: 'OPTIONS' })).status, 204);
+  const pre = await go(null, { method: 'OPTIONS' });
+  assert.equal(pre.status, 204);
+  assert.equal(pre.headers.get('access-control-allow-headers'), 'content-type');
+  assert.match(pre.headers.get('access-control-allow-methods'), /POST/);
   assert.deepEqual(await (await go(null, { method: 'GET' })).json(), { ready: true, models: ['sonnet'] });
   assert.equal(sent.length, 0);
   assert.equal((await go(null, { method: 'PUT' })).status, 405);
@@ -75,7 +80,9 @@ test('a missing key or store, or a cap that is no whole number, refuses every ca
     assert.equal(sent.length, 0);
   }
   const broken = setup({ env: { USAGE: { idFromName: (n) => n, get: () => ({ fetch: async () => { throw new Error('down'); } }) } } });
-  assert.equal((await broken.go(ask)).status, 503);
+  const lost = await broken.go(ask);
+  assert.equal(lost.status, 503);
+  assert.equal((await lost.json()).error.type, 'count', 'a page tells it from a proxy that is not set up');
   assert.equal(broken.sent.length, 0);
 });
 
@@ -85,6 +92,7 @@ test('a visitor\'s cap holds for that visitor, the day\'s for everyone, and midn
   for (let i = 0; i < 3; i++) assert.equal((await go(ask)).status, 200);
   const over = await go(ask);
   assert.equal(over.status, 429);
+  assert.equal(over.headers.get('access-control-allow-origin'), PAGE, 'the page can read why');
   assert.match((await over.json()).error.message, /^You have reached/);
   assert.equal((await go(ask, { headers: { 'x-forwarded-for': '198.51.100.1', 'x-real-ip': '198.51.100.1' } })).status, 429, 'a header the caller writes makes no new visitor');
   for (let i = 0; i < 2; i++) assert.equal((await go(ask, { ip: '198.51.100.9' })).status, 200);
@@ -115,6 +123,9 @@ test('the store holds no address, and an IPv6 host counts by its /64', async () 
   await go(ask, { ip: '2001:0db8:0001:0002:ffff::1' });
   assert.ok(![...store.s.m.keys()].join().includes('2001'));
   assert.equal([...store.s.m.keys()].filter((k) => k.startsWith('v:')).length, 1);
+  assert.equal(store.s.alarm, Date.parse('2026-12-30T00:00:00Z'));
+  await store.object.alarm();
+  assert.equal(store.s.m.size, 0, 'the last day is cleared');
   const at = (ip) => addressOf(new Request('https://x.example', { headers: { 'cf-connecting-ip': ip } }));
   assert.equal(at('2001:db8::1'), '2001:db8:0:0');
   assert.equal(at('203.0.113.7'), '203.0.113.7');
@@ -167,4 +178,9 @@ test('the settings name what the Worker reads', async () => {
   const toml = await readFile(new URL('../proxy/wrangler.toml', import.meta.url), 'utf8');
   for (const line of ['ALLOWED_ORIGINS = "https://kimgranlund.github.io"', 'CALLS_PER_VISITOR = "40"', 'CALLS_PER_DAY = "200"', 'name = "USAGE"', `class_name = "${Usage.name}"`]) assert.ok(toml.includes(line), line);
   assert.ok(!/api_key\s*=/i.test(toml));
+  assert.match(toml, /\[\[migrations\]\]\ntag = "v1"\nnew_sqlite_classes = \["Usage"\]/);
+  assert.match(toml, /^main = "index\.mjs"$/m);
+  const entry = await import('../proxy/index.mjs');
+  assert.deepEqual(Object.keys(entry).sort(), ['Usage', 'default']);
+  assert.equal(typeof entry.default.fetch, 'function');
 });
