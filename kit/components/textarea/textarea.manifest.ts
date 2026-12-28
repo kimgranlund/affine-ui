@@ -94,5 +94,6 @@ export default defineComponent({
     "While the control is disabled, by its own disabled or a fieldset's, every element child except the text part is made inert, as a disabled fieldset does its controls: a nested ui-button or ui-switch takes no press, key or Tab and fires nothing, and leaves the accessibility tree. The kit writes inert only on a child that has none, follows children added meanwhile, and removes only its own when the control is enabled again.",
     "Each line break in the value is exactly one \"\\n\", whatever the browser built (a \"\\n\" in text, a br or a div). A br that is the last child, or alone in an empty part, is not a line break. A script write sets one text node, plus a closing br when the value ends in \"\\n\".",
     "A pasted CRLF becomes \"\\n\" and its line breaks are kept. The border, radius, focus ring and vertical resize are the element's. Geometry at 14px: 60 tall at rows 2, 110 at rows 5, the control's corner.",
+    "Under forced colours an invalid textarea has a 2px line all round, its border and an inset line, in the text's colour, 1px more than the border where that is thicker than 1px; in a composer, whose text area has no border, none.",
   ],
 });

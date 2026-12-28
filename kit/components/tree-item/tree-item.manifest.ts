@@ -39,7 +39,7 @@ export default defineComponent({
   ],
   provides: [],
   consumes: ["TreeContext"],
-  tokens: ["--control-height", "--radius-control", "--control-gutter", "--control-icon-sm", "--control-margin", "--control-slot"],
+  tokens: ["--control-height", "--radius-control", "--control-gutter", "--control-icon-sm", "--control-margin", "--control-slot", "--control-disabled-opacity"],
   colors: ["--color-hover", "--color-ink", "--color-muted", "--color-press", "--color-tint", "--color-disabled"],
   properties: [
     { name: "--tree-item-min-height", default: "var(--control-height, 2.375em)", note: "The row's height; its ground is this less two --tree-item-ground-inset." },
@@ -60,6 +60,7 @@ export default defineComponent({
     { name: "--tree-item-selected-bg", default: "var(--color-tint, paleturquoise)" },
     { name: "--tree-item-selected-fg", default: "var(--color-ink, black)" },
     { name: "--tree-item-disabled-fg", default: "var(--color-disabled, lightgray)" },
+    { name: "--tree-item-disabled-opacity", default: "var(--control-disabled-opacity, 0.45)", note: "Read under forced colours, where the disabled ink is replaced." },
   ],
   a11y: {
     role: "treeitem (on the element)",
@@ -89,5 +90,6 @@ export default defineComponent({
     "In Chromium's accessibility tree an open parent's name is its own label, without its child items' text (a reviewer's probe, once); Firefox's and WebKit's trees were not read, and no test reads it.",
     "A label wider than its row stays on one line and is cut with an ellipsis; the whole label is still its text and its name.",
     "Before the script runs, a group is drawn by the `expanded` attribute, and the toggle's room is kept.",
+    "Under forced colours a disabled row's letters are drawn at the disabled opacity (--tree-item-disabled-opacity, 0.45) of the text's colour, its caret, icons and any other part of the row too, and a selected disabled row has no tint; the items under it are not dimmed by it.",
   ],
 });

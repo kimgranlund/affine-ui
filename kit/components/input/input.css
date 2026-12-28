@@ -100,4 +100,13 @@
   @media (hover: hover) { ui-input:where(:not(:state(disabled), :state(user-invalid))):hover { border-color: var(--_input-hover-border-color); background: var(--_input-hover-bg); } }
   ui-input:state(user-invalid) { border-color: var(--_input-user-invalid-border-color); }
   ui-input:state(disabled) { opacity: var(--_input-disabled-opacity); cursor: default; }
+  /* Forced colours draw every border alike: an invalid box has a 2px line all round, its border and an inset line, in the text's colour. No box moves. */
+  @media (forced-colors: active) {
+    ui-input:state(user-invalid) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 0 0 max(1px, calc(2px - var(--_input-border-width))) currentcolor; backdrop-filter: none; }
+    ui-input:state(user-invalid):focus-within { outline-color: currentcolor; }
+    ui-input:state(user-invalid) > kbd { background: none; }
+    ui-input:state(user-invalid) > [data-part="text"]::before { color: inherit; }
+    ui-input:where(:state(user-invalid)) > :where(ui-button, ui-switch, ui-checkbox) { forced-color-adjust: auto; }
+    ui-input:state(user-invalid) > :is(ui-icon, span, kbd) { color: inherit; border-color: currentcolor; }
+  }
 }
