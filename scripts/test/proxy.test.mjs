@@ -43,6 +43,9 @@ test('the key goes upstream and never to the page, and the page gets the answer 
 test('the server sets the model, the effort, the length and its own rules first, with no fallback model', () => {
   const b = bodyFor(ask);
   assert.equal(b.model, 'claude-sonnet-5-6');
+  assert.equal(bodyFor({ ...ask, model: 'haiku' }).model, 'claude-haiku-5-5');
+  assert.equal(bodyFor({ ...ask, model: undefined }).model, 'claude-sonnet-5-6', 'the first of the list when the page names none');
+  assert.equal(bodyFor({ ...ask, model: 'haiku' }).fallbacks, undefined);
   assert.equal(b.max_tokens, LIMITS.maxTokens);
   assert.equal(b.output_config.effort, 'medium');
   assert.equal(b.fallbacks, undefined);
@@ -66,7 +69,7 @@ test('a preflight and a GET answer without a call, and GET says ready only when 
   assert.equal(pre.status, 204);
   assert.equal(pre.headers.get('access-control-allow-headers'), 'content-type');
   assert.match(pre.headers.get('access-control-allow-methods'), /POST/);
-  assert.deepEqual(await (await go(null, { method: 'GET' })).json(), { ready: true, models: ['sonnet'] });
+  assert.deepEqual(await (await go(null, { method: 'GET' })).json(), { ready: true, models: ['sonnet', 'haiku'] });
   assert.equal(sent.length, 0);
   assert.equal((await go(null, { method: 'PUT' })).status, 405);
   assert.equal((await go(ask, { path: '/v1/files' })).status, 404);
@@ -134,7 +137,7 @@ test('the store holds no address, and an IPv6 host counts by its /64', async () 
 test('a body the page would not send is refused, and spends nothing', async () => {
   const user = (content) => ({ ...ask, messages: [{ role: 'user', content }] });
   const bad = [
-    { ...ask, model: 'opus' }, { ...ask, max_tokens: 64000 }, { ...ask, system: [{ type: 'text', text: 'x' }] }, { ...ask, messages: [] },
+    { ...ask, model: 'opus' }, { ...ask, model: 'claude-haiku-5-5' }, { ...ask, model: ['haiku'] }, { ...ask, max_tokens: 64000 }, { ...ask, system: [{ type: 'text', text: 'x' }] }, { ...ask, messages: [] },
     { ...ask, messages: [{ role: 'assistant', content: 'x' }] }, { ...ask, messages: [{ role: 'system', content: 'x' }] }, { ...ask, messages: Array(LIMITS.maxMessages + 1).fill(ask.messages[0]) },
     user([{ type: 'image', source: { type: 'url', url: 'https://example.com/x.png' } }]), user([{ type: 'document', source: { type: 'url', url: 'https://example.com/x.pdf' } }]),
     user([{ type: 'tool_result', tool_use_id: 'a', content: [{ type: 'image' }] }]), user([{ type: 'text', text: 'x', cache_control: { type: 'ephemeral', ttl: '1h' } }]), user([]), user([null]),

@@ -1,13 +1,13 @@
 // The public chat's server (D253): a Cloudflare Worker that adds the key to a Messages API request from the token editor on GitHub Pages, which can hold no key.
 // `npm run serve` has its own route on this machine (../model-route.mjs), whose request this one starts from. Deployed by .github/workflows/chat-proxy.yml; the steps are in README.md.
 //   GET  /v1/messages → { ready, models }       whether a key is set, never any of it; it calls no model
-//   POST /v1/messages { system, messages, tools } → { content, stop_reason }       one model call; the page runs the tool loop
+//   POST /v1/messages { model, system, messages, tools } → { content, stop_reason }       one model call; the page runs the tool loop
 // A page's origin is checked, which stops other sites in a browser and no script: a script sends any Origin. So the caps bound the spend. They are counted before
 // the call, in one place, and a cap, a key or a store that is missing or wrong refuses the request (it never lets one through).
 import { requestFor, UPSTREAM } from '../model-route.mjs';
 
-/** What a page may not choose. A longer request or answer costs more, so each is an input to the worst day's cost in README.md. */
-export const LIMITS = { model: 'sonnet', effort: 'medium', maxTokens: 8000, maxBytes: 96 * 1024, maxMessages: 60 };
+/** What a page may not choose, but for a model of the list (the first, when it names none). A dearer model, a longer request or answer costs more, so each is an input to the worst day's cost in README.md. */
+export const LIMITS = { models: ['sonnet', 'haiku'], effort: 'medium', maxTokens: 8000, maxBytes: 96 * 1024, maxMessages: 60 };
 /** The only tools a request may name: the token editor's two. */
 export const TOOLS = ['change_design', 'show_on_page'];
 /** Read before the page's own instructions, which a script could replace. */
@@ -39,7 +39,7 @@ const cut = (content) => content.flatMap((b) => {
 export function faultIn(input) {
   if (!plain(input)) return 'the body is a JSON object';
   if (!only(input, ['model', 'system', 'messages', 'tools'])) return 'the body holds only model, system, messages and tools';
-  if (input.model !== undefined && input.model !== LIMITS.model) return `the model here is ${LIMITS.model}`;
+  if (input.model !== undefined && !LIMITS.models.includes(input.model)) return `the model is one of ${LIMITS.models.join(', ')}`;
   if (typeof input.system !== 'string') return 'system is a string';
   const { messages, tools = [] } = input;
   if (!Array.isArray(messages) || !messages.length || messages.length > LIMITS.maxMessages) return `messages is a list of 1 to ${LIMITS.maxMessages}`;
@@ -55,8 +55,8 @@ export function faultIn(input) {
 }
 
 /** The request sent upstream. No fallback model: a refused answer would be asked again of another, at its price. */
-export function bodyFor({ system, messages, tools }) {
-  const { body } = requestFor({ model: LIMITS.model, thinking: LIMITS.effort, messages, tools });
+export function bodyFor({ model = LIMITS.models[0], system, messages, tools }) {
+  const { body } = requestFor({ model, thinking: LIMITS.effort, messages, tools });
   delete body.fallbacks;
   return { ...body, max_tokens: LIMITS.maxTokens, system: [{ type: 'text', text: RULES }, { type: 'text', text: system || '(none)', cache_control: { type: 'ephemeral' } }], cache_control: { type: 'ephemeral' } };
 }
@@ -136,7 +136,7 @@ export const worker = ({ fetch: up = (...a) => fetch(...a), now = Date.now } = {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, vary: 'origin', 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
     const key = env.AFFINE_ANTHROPIC_API_KEY, perVisitor = cap(env.CALLS_PER_VISITOR), perDay = cap(env.CALLS_PER_DAY);
     const ready = Boolean(key && env.USAGE && perVisitor !== null && perDay !== null);
-    if (request.method === 'GET') return say(200, { ready, models: [LIMITS.model] }, cors);
+    if (request.method === 'GET') return say(200, { ready, models: LIMITS.models }, cors);
     if (request.method !== 'POST') return no(405, 'method', 'GET or POST only');
     if (!ready) return no(503, 'setup', 'the proxy is not set up');
 
