@@ -94,7 +94,7 @@
   @media (forced-colors: active) { ui-menu > hr { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; background: currentcolor; } }
   ui-menu > [role="group"] { display: block; }
   /* A group's label (D166), set as a kicker as ui-field-group's heading is: the label size, capitals, spaced, muted; one line-label tall, with the first item right after it. Its text starts where
-     the rows' text starts: after one margin in a menu of plain rows (a flush menu's empty end for them), and after the mark's or the icon's cell in a menu with a row that holds one, so it stands over "Opus"
+     the rows' text starts: after one margin in a menu of plain rows (a flush menu's empty end for them), and after the mark's or the icon's cell in a menu with a row that holds one, so it stands over "Sonnet"
      and not over the radio dot. Not an item: no focus, roving or typeahead. */
   ui-menu > [role="group"] > [data-part="label"] { box-sizing: border-box; display: block; height: var(--_menu-label-line-height); padding-inline: var(--_menu-label-start) 0; overflow: clip; text-overflow: ellipsis; white-space: nowrap;
     font-size: var(--_menu-label-font-size); line-height: var(--_menu-label-line-height); font-weight: var(--_menu-label-font-weight); letter-spacing: var(--_menu-label-tracking); text-transform: var(--_menu-label-text-transform); color: var(--_menu-label-fg); cursor: default; }
