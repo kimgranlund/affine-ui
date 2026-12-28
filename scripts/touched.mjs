@@ -13,8 +13,8 @@ import { onlyNames } from './check/only-names.mjs';
 import { esbuild } from './build/bundles.mjs';
 import { waitForMachine } from './load-wait.mjs';
 
-/** Paths no browser test reads: records, the agents' files, GitHub's, and the scripts the static check alone runs (the stack's bookkeeping and the gates), with their Node tests. */
-export const STATIC = [/^docs\/(?!registry\.ts$)/, /\.md$/, /^artifacts\//, /^\.claude\//, /^\.github\//, /^INSTRUCTIONS\.md$/, /^scripts\/(stack|loop|lane-gate|renumber|board|state-digest|touched|load-wait|stack-worktree-fixtures)\.mjs$/, /^scripts\/test\//, /^\.gitignore$/];
+/** Paths no browser test reads: records, the agents' files, GitHub's, and the scripts the static check alone runs (the stack's bookkeeping and the gates) or that only the public chat's Worker runs (D253), with their Node tests. */
+export const STATIC = [/^docs\/(?!registry\.ts$)/, /\.md$/, /^artifacts\//, /^\.claude\//, /^\.github\//, /^INSTRUCTIONS\.md$/, /^scripts\/(stack|loop|lane-gate|renumber|board|state-digest|touched|load-wait|stack-worktree-fixtures)\.mjs$/, /^scripts\/proxy\//, /^scripts\/test\//, /^\.gitignore$/];
 
 /** What one changed path maps to, by itself: its `check --only` names, or none. */
 function namesOf(f, names) {

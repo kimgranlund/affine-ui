@@ -11,6 +11,10 @@ const names = { files: ['button', 'select', 'templates', 'beforechange', 'block-
 const plan = (...files) => touchedFrom(files, names);
 
 test('records, agents, GitHub and the stack scripts need the static check alone', () => assert.deepEqual(plan('docs/STATE.md', 'AGENTS.md', '.claude/skills/x/SKILL.md', '.github/workflows/check.yml', 'scripts/stack.mjs', 'scripts/test/renumber.test.mjs'), { mode: 'static', names: [], why: [] }));
+test("the public chat's server needs the static check alone, which runs its tests; the model route it starts from, which serve.mjs imports, asks for the full check", () => {
+  assert.deepEqual(plan('scripts/proxy/worker.mjs', 'scripts/proxy/entry.mjs', 'scripts/proxy/wrangler.toml', 'scripts/test/proxy.test.mjs'), { mode: 'static', names: [], why: [] });
+  assert.deepEqual(plan('scripts/proxy/worker.mjs', 'scripts/model-route.mjs').why, ['scripts/model-route.mjs']);
+});
 test("a component's files run it and its own test file; a manifest adds the site", () => {
   assert.deepEqual(plan('kit/components/button/button.css', 'kit/components/upload/upload.js').names, ['button', 'upload']);
   assert.deepEqual(plan('kit/components/upload/upload.manifest.ts').names, ['site', 'upload']);
