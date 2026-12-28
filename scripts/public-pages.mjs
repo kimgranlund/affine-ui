@@ -68,22 +68,33 @@ ${list.filter((p) => p.group === g).map((p) => `    <div class="item"><div data-
 const RUNTIME = ['kit', 'tokens', 'compose', 'dist/packages/kit', 'dist/packages/tokens', 'demo', PROTOTYPES, 'examples/pages'];
 const SERVED = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.png', '.woff2']);
 const SKIP = new Set(['test', 'node_modules']);
+/** The token editor reads the constants, their notes and the themes from the token sources as text, by names it computes: tokens/ alone keeps its `.ts` files. */
+const served = (dir, ext) => SERVED.has(ext) || (dir === 'tokens' && ext === '.ts');
+/** The public chat's server (scripts/proxy/, D253) for a page to find: its address, or no file, and then a page shows no chat. @param {string | undefined} url */
+export const chatProxy = (url) => {
+  if (!url) return null;
+  const u = new URL(url);
+  if (u.protocol !== 'https:' || u.pathname !== '/' || u.search || u.hash || u.username) throw new Error(`AFFINE_CHAT_PROXY is ${url}: give the Worker's https address alone, with no path`);
+  return { url: `${u.origin}/v1/messages` };
+};
 
-/** Writes the whole folder anew at `out`. @param {string} out an absolute path outside every folder it copies */
-export async function layPages(out) {
+/** Writes the whole folder anew at `out`, with the chat server's address if one is given. @param {string} out an absolute path outside every folder it copies @param {{ proxy?: string }} [opts] */
+export async function layPages(out, { proxy = process.env.AFFINE_CHAT_PROXY } = {}) {
+  const chat = chatProxy(proxy);
   if (root.startsWith(join(out, '/')) || resolve(out) === resolve(root)) throw new Error(`${out} holds the repo: name a folder of its own`);
   const there = await readdir(out).catch(() => []);
   if (there.length && !there.includes('.nojekyll')) throw new Error(`${out} holds other files: name an empty folder, or one this script wrote`);
   const list = await publicPages();
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
-  for (const dir of RUNTIME) await cp(at(dir), join(out, dir), { recursive: true, filter: (f) => { const name = basename(f), ext = extname(name); return !SKIP.has(name) && !(dir === 'demo' && name === 'dist') && (!ext || SERVED.has(ext)) && !name.startsWith('.'); } });
+  for (const dir of RUNTIME) await cp(at(dir), join(out, dir), { recursive: true, filter: (f) => { const name = basename(f), ext = extname(name); return !SKIP.has(name) && !(dir === 'demo' && name === 'dist') && (!ext || served(dir, ext)) && !name.startsWith('.'); } });
   for (const f of ['scripts/validate.mjs']) await cp(at(f), join(out, f)); // the one exception of D215 loads it
   const put = async (from, path) => { const to = join(out, path.endsWith('/') || !path ? `${path}index.html` : path); await mkdir(dirname(to), { recursive: true }); await cp(at(from), to); };
   await put('site/dist/site.html', '');
   for (const p of list) await put(p.from, p.path);
   await mkdir(join(out, 'pages'), { recursive: true });
   await writeFile(join(out, 'pages/index.html'), indexHtml(list, JSON.parse(await read('package.json')).version));
+  if (chat) await writeFile(join(out, 'chat-proxy.json'), JSON.stringify(chat));
   await writeFile(join(out, '.nojekyll'), '');
   return list;
 }

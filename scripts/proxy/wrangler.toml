@@ -1,0 +1,21 @@
+# The public chat's Worker (worker.mjs, D253), deployed by .github/workflows/chat-proxy.yml. No secret belongs here.
+name = "affine-chat-proxy"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+# An origin has no path: this is every page under the account's github.io, this repo's among them.
+ALLOWED_ORIGINS = "https://kimgranlund.github.io"
+# Model calls a day (UTC). One message takes one to six; most take two. README.md works out the worst day's cost.
+CALLS_PER_VISITOR = "40"
+CALLS_PER_DAY = "200"
+
+[[durable_objects.bindings]]
+name = "USAGE"
+class_name = "Usage"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Usage"]

@@ -6,11 +6,11 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
-import { layPages } from '../public-pages.mjs';
+import { chatProxy, layPages } from '../public-pages.mjs';
 import { stripCss, stripJs } from '../strip.mjs';
 
 let dir, list;
-before(async () => { dir = await mkdtemp(join(tmpdir(), 'affine-pages-')); list = await layPages(dir); });
+before(async () => { dir = await mkdtemp(join(tmpdir(), 'affine-pages-')); list = await layPages(dir, { proxy: 'https://chat.example.workers.dev' }); });
 after(() => rm(dir, { recursive: true, force: true }));
 const fileOf = (path) => (path === '' || path.endsWith('/') ? `${path}index.html` : path);
 
@@ -58,6 +58,18 @@ test('each page has its own address, and the index links every one', async () =>
   assert.equal(new Set(list.map((p) => p.path)).size, list.length);
   const index = await readFile(join(dir, 'pages/index.html'), 'utf8');
   for (const p of list) assert.ok(index.includes(`href="../${p.path}"`), p.path);
+});
+test('the token sources the token editor reads as text are in it: the registry, and each group\'s and theme\'s manifest', async () => {
+  const names = async (file, form) => [...(await readFile(join(dir, file), 'utf8')).matchAll(form)].map((m) => m[1]);
+  const groups = await names('tokens/registry.ts', /from '\.\/([^']+\.manifest\.ts)'/g), themes = await names('tokens/themes/registry.ts', /from '\.\/([^']+\.theme\.ts)'/g);
+  assert.ok(groups.length > 5 && themes.length > 2, `${groups.length} groups, ${themes.length} themes`);
+  for (const f of [...groups.map((g) => `tokens/${g}`), ...themes.map((t) => `tokens/themes/${t}`)]) assert.ok(existsSync(join(dir, f)), f);
+});
+test('the chat server\'s address is given only when set, and only as a bare https address', async () => {
+  assert.deepEqual(JSON.parse(await readFile(join(dir, 'chat-proxy.json'), 'utf8')), { url: 'https://chat.example.workers.dev/v1/messages' });
+  assert.equal(chatProxy(''), null);
+  assert.equal(chatProxy(undefined), null);
+  for (const bad of ['http://chat.example', 'https://chat.example/v1/messages', 'https://chat.example/?key=x', 'https://me:key@chat.example', 'chat.example']) assert.throws(() => chatProxy(bad), undefined, bad);
 });
 test('no source, test or secret is in it', async () => {
   for (const f of ['kit/test', 'kit/registry.ts', 'kit/components/button/button.manifest.ts', '.env', 'demo/dist', 'node_modules']) assert.ok(!existsSync(join(dir, f)), f);
