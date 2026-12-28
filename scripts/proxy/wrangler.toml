@@ -1,6 +1,6 @@
 # The public chat's Worker (worker.mjs, D253), deployed by .github/workflows/chat-proxy.yml. No secret belongs here.
 name = "affine-chat-proxy"
-main = "index.mjs"
+main = "entry.mjs"
 compatibility_date = "2026-12-01"
 workers_dev = true
 preview_urls = false

@@ -4,13 +4,15 @@ The token editor on GitHub Pages sends its chat here, because a public page can 
 
 ## Set it up, once
 
+Claude Code's `/chat-server` skill walks through these steps and does those that need no secret.
+
 1. On Cloudflare: open Workers & Pages once, and choose the account's workers.dev subdomain if it has none. A first deploy fails without it.
 2. On GitHub: Settings, Environments, New environment, named `chat-proxy`. Under "Deployment branches and tags" choose "Selected branches and tags" and add `main`.
 3. Add three environment secrets to it:
 
    | Secret | What |
    |---|---|
-   | `CLOUDFLARE_API_TOKEN` | a Cloudflare API token from the template "Edit Cloudflare Workers" |
+   | `CLOUDFLARE_API_TOKEN` | a Cloudflare token: Account API tokens, Create Token, "Edit Cloudflare Workers", for this one account |
    | `CLOUDFLARE_ACCOUNT_ID` | the account id on Cloudflare's Workers page |
    | `AFFINE_ANTHROPIC_API_KEY` | a key made for this alone, in a Claude Console workspace of its own with a monthly spend limit |
 
