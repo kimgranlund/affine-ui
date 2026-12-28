@@ -40,7 +40,7 @@ Only the root holds `AGENTS.md` and `CLAUDE.md` (D230). A folder with its own ru
 | `artifacts/` | The bytes of every claude.ai page the repo publishes, one folder per `docs/registry.ts` row: the publish source (D213) | `artifacts/INDEX.md` | `artifacts/CONTEXT.md` |
 | `prototypes/` | Trials of an idea on the kit, before it is decided: a page and a registry entry each, never part of the system; nothing points in, so the folder can move | `prototypes/INDEX.md` | `prototypes/CONTEXT.md` |
 | `scripts/` | build, check (with the site's lines), serve, validate, and the build-loop's bookkeeping | `scripts/INDEX.md` | `scripts/CONTEXT.md` |
-| `.claude/` | The main session's agent (orchestrator), four subagents (planner, builder, reviewer, context-engineer) and the skills `build-loop` (goals as lanes, merged one gate at a time), `review-cycle`, `publish` and `add-component` | `.claude/INDEX.md` | `.claude/CONTEXT.md` |
+| `.claude/` | The main session's agent (orchestrator), four subagents (planner, builder, reviewer, context-engineer) and the skills `build-loop` (goals as lanes, merged one gate at a time), `review-cycle`, `publish`, `add-component` and `chat-server` | `.claude/INDEX.md` | `.claude/CONTEXT.md` |
 | `.github/` | The workflows, the PR template and the lane gate that merges `main` by pull request (D226) | `.github/INDEX.md` | `.github/CONTEXT.md` |
 
 `examples/` (one complete page or file per way in, each held equal to its block in `README.md`; `pages/`, whole pages by kind) is routed by `README.md`; `docs/` (`STATE.md` where work stands, `model.md` the geometry, `decisions.md` why, `code-rubric.md` and `language-rubric.md`, `loops/` each run's record, `registry.ts` every document's status, `lineage.md`) by `docs/loops/README.md`.
