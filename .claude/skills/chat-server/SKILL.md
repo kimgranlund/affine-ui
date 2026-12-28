@@ -1,6 +1,6 @@
 ---
 name: chat-server
-description: Sets up, checks, changes or turns off the public chat's server (scripts/proxy/, a Cloudflare Worker that holds the Claude key), with the Cloudflare connector and gh; the user enters every secret. Use for "set up the chat server", "add the API keys", "deploy the chat Worker", "is the public chat up", "raise the chat's limit", "rotate the key" or "turn the chat off". Not for the chat on npm run serve, the chat's own design, or a release (publish).
+description: Sets up, checks, changes or turns off the public chat's server (scripts/proxy/, a Cloudflare Worker that holds the Claude key), with the Cloudflare connector and gh; the user enters every secret. Use for "set up the chat server", "add the API keys", "deploy the chat Worker", "is the public chat up", "rotate the key" or "turn the chat off". Not for the local chat or a release (publish).
 ---
 
 # chat-server
