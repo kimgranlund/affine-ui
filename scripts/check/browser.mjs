@@ -1046,8 +1046,8 @@ if (!process.argv.includes('--static')) {
       const PAIRS = [
         ...FIELDS.flatMap(([id, markup, at, s]) => [
           [id, `${id} invalid`, markup, markup, { act: marked(s), ...ringed }],
-          // Listbox, upload and otp draw focus on another box (the active row, the button, the active slot), so this pair could not fail there.
-          ...(['listbox', 'upload', 'otp'].includes(id) ? [] : [[id, `${id} invalid against focused`, markup, markup, { offAct: focus(at), act: marked(s), ...ringed, min: 200 }]]),
+          // Listbox and otp ring the control and, inside it, a row or a slot: only its end edge is compared, where the ring is alone. No such pair for upload: it rings its button, never itself, so an invalid box drawn as a ring could not look focused and the pair could not fail.
+          ...(id === 'upload' ? [] : [[id, `${id} invalid against focused`, markup, markup, { offAct: focus(at), act: marked(s), ...ringed, ...(['listbox', 'otp'].includes(id) ? { edge: true, min: 40 } : { min: 200 }) }]]),
           [id, `${id} invalid and focused against focused`, markup, markup, { offAct: focus(at), act: both(at, s), ...ringed }],
         ]),
         ['otp', 'otp active slot against an invalid one', code, code, { offAct: inCell(''), act: marked('ui-otp'), clip: 'ui-otp [data-part="cell"] >> nth=0' }],
@@ -1115,14 +1115,14 @@ if (!process.argv.includes('--static')) {
         await fp.goto(url, { waitUntil: 'load' });
         await fp.waitForFunction((tags) => tags.every((t) => customElements.get(t)), tags);
         if (await fp.evaluate(() => matchMedia('(forced-colors: active)').matches)) {
-          const take = async (markup, act, clip = '#c', pad = 0) => {
+          const take = async (markup, act, clip = '#c', pad = 0, edge = false) => {
             await fp.evaluate(async (m) => { const c = document.getElementById('c'); c.innerHTML = m; for (const e of c.querySelectorAll('*')) if (e.localName.includes('-')) await e.settled; }, markup);
             if (act) await act(fp);
             await fp.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
             const at = fp.locator(clip).first();
             // With a pad, the room around the box too: a row's ring is drawn outside it.
             const box = pad ? await at.boundingBox() : null, shot = { animations: 'disabled', timeout: 5000 };
-            const png = box ? await fp.screenshot({ ...shot, clip: { x: box.x - pad, y: box.y - pad, width: box.width + 2 * pad, height: box.height + 2 * pad } }) : await at.screenshot(shot);
+            const png = box ? await fp.screenshot({ ...shot, clip: edge ? { x: box.x + box.width - 1, y: box.y - pad, width: pad + 1, height: box.height + 2 * pad } : { x: box.x - pad, y: box.y - pad, width: box.width + 2 * pad, height: box.height + 2 * pad } }) : await at.screenshot(shot);
             return { png, text: await at.textContent() };
           };
           // How many pixels of two pictures of one size differ.
@@ -1135,7 +1135,7 @@ if (!process.argv.includes('--static')) {
           const same = [];
           for (const [, label, off, on, o = {}] of PAIRS) {
             try {
-              const a = await take(off, o.offAct, o.clip, o.pad), b = await take(on, o.act, o.clip, o.pad);
+              const a = await take(off, o.offAct, o.clip, o.pad, o.edge), b = await take(on, o.act, o.clip, o.pad, o.edge);
               if (a.text !== b.text) same.push(`${label}: its text is "${a.text}" off and "${b.text}" on, so the fixture compares two things`);
               else if (a.png.equals(b.png)) same.push(`${label}: off and on are one picture`);
               else if (o.min && await differing(a.png, b.png) < o.min) same.push(`${label}: off and on differ by fewer than ${o.min} pixels`);
@@ -1165,7 +1165,7 @@ if (!process.argv.includes('--static')) {
               ['upload', '<ui-upload aria-label="u" placeholder="PNG or JPEG"><span>Images</span></ui-upload>', marked('ui-upload')]];
             for (const [ids, markup, act] of LOOKS) if (!partial || ids.split(' ').some((n) => only.has(n))) { const x = await themed('light', markup, act), y = await themed(name === 'webkit' ? 'light' : 'dark', markup, act); if (!x.png.equals(y.png)) pinned.push(ids); }
             await fp.evaluate(() => document.documentElement.removeAttribute('data-theme'));
-            check(!pinned.length, `${name}: under forced colours a marked part shows no colour of the page's (a page pinned light and one pinned dark are one picture)${name === 'webkit' ? ' (Playwright\'s WebKit forces no colour: there each is drawn twice pinned light)' : ''}`, `${[...new Set(pinned)].join(', ')}: a part drawn with forced-color-adjust: none keeps an author colour; give it color: inherit, background: none or forced-color-adjust: auto inside @media (forced-colors: active)`);
+            check(!pinned.length, `${name}: under forced colours a marked part shows no colour of the page's (a page pinned light and one pinned dark are one picture)${name === 'chromium' ? '' : ' (a line that can fail only in Chromium)'}`, `${[...new Set(pinned)].join(', ')}: a part drawn with forced-color-adjust: none keeps an author colour; give it color: inherit, background: none or forced-color-adjust: auto inside @media (forced-colors: active)`);
           }
           if (!partial || only.has('otp')) {
             // The text part lies over the slots: a plate painted behind its text cuts their borders and the active one's ring, so a filled code is the same picture with the part hidden.

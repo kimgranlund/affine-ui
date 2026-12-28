@@ -121,7 +121,7 @@
   }
   /* Forced colours draw every border alike: an invalid box has a 2px line all round, its border and an inset line, in the text's colour. No box moves. */
   @media (forced-colors: active) {
-    ui-select:state(user-invalid) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 0 0 calc(2px - var(--_select-border-width)) currentcolor; backdrop-filter: none; }
+    ui-select:state(user-invalid) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 0 0 max(1px, calc(2px - var(--_select-border-width))) currentcolor; backdrop-filter: none; }
     ui-select:state(user-invalid):focus-visible { outline-color: currentcolor; }
     ui-select:state(user-invalid) > [data-part="value"] { color: inherit; }
     ui-select:where(:state(user-invalid)) > :where([data-part="list"]) { forced-color-adjust: auto; }

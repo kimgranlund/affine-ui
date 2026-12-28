@@ -116,6 +116,6 @@ export default defineComponent({
     "It has a tab index from its menu (one of the items is 0, the others -1, core/roving.js), but the menu is not shown while closed, so the menu adds no Tab stop. The focused row draws the tint, not an outline.",
     "Keys are its menu's: see menu.manifest.ts. The rows above put the items of a menu in a fieldset only so that the gate's disabled pass disables the trigger.",
     "Under forced colours the active item and one whose submenu is open have an inset ring.",
-    "Under forced colours a disabled item is drawn at the disabled opacity (--control-disabled-opacity, 0.45), since its disabled ink is replaced there.",
+    "Under forced colours a disabled item is drawn at the disabled opacity (--menu-item-disabled-opacity, 0.45), since its disabled ink is replaced there.",
   ],
 });

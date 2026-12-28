@@ -86,7 +86,7 @@
   ui-date-picker:state(capped-flush) > [data-part="calendar"]:dir(rtl) { right: auto; left: 0; }
   /* Forced colours draw every border alike: an invalid box has a 2px line all round, its border and an inset line, in the text's colour. No box moves. */
   @media (forced-colors: active) {
-    ui-date-picker:state(user-invalid) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 0 0 calc(2px - var(--_date-picker-border-width)) currentcolor; backdrop-filter: none; }
+    ui-date-picker:state(user-invalid) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 0 0 max(1px, calc(2px - var(--_date-picker-border-width))) currentcolor; backdrop-filter: none; }
     ui-date-picker:state(user-invalid):focus-within { outline-color: currentcolor; }
     ui-date-picker:state(user-invalid) > [data-part="text"]::before { color: inherit; }
     ui-date-picker:where(:state(user-invalid)) > :where([data-part="calendar"]) { forced-color-adjust: auto; }

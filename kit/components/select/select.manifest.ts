@@ -176,6 +176,6 @@ export default defineComponent({
     "In a ui-join it grows to fill the row, and its corners follow --radius-start and --radius-end, so only the row's outer corners are round.",
     "Under forced colours the active option of the list has a 2px inset ring; a selected one is told by its weight, and a chosen one of a multiple list has a 2px line along its top and its bottom too, 4px with the ring when it is active.",
     "Under forced colours a disabled option of the list is drawn at --select-disabled-opacity (0.45).",
-    "Under forced colours an invalid select has a 2px line all round, its border and an inset line, in the text's colour.",
+    "Under forced colours an invalid select has a 2px line all round, its border and an inset line, in the text's colour, 1px more than the border where that is thicker than 1px.",
   ],
 });

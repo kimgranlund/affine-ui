@@ -127,6 +127,6 @@ export default defineComponent({
     "email and url are submitted without the spaces around them; the value property and the text keep what was typed.",
     "A press anywhere in the box that is not on a control of its own moves the focus to the text, as a native input's padding does: before the text (its empty start, a leading icon or text affix) the caret goes to the start, after it to the end, and above or below the line to under the press; the start is on the right under rtl. A <label for> puts it at the end.",
     "There is no password type: use the password pattern (input.password), a native input, so the browser and password managers protect it.",
-    "Under forced colours an invalid input has a 2px line all round, its border and an inset line, in the text's colour.",
+    "Under forced colours an invalid input has a 2px line all round, its border and an inset line, in the text's colour, 1px more than the border where that is thicker than 1px.",
   ],
 });

@@ -217,6 +217,6 @@ export default defineComponent({
     "Groups: the filter, the keys and the choice read the options as if there were no group. A group's label is drawn while an option of the group is shown: with all of them left out by the filter, or hidden by a rule of yours, the group gets data-empty and is not drawn. Moving to a group's first option scrolls its label into view with it, when both fit.",
     "Under forced colours the active option of the list has a 2px inset ring; a selected one is told by its weight, and a chosen one of a multiple list has a 2px line along its top and its bottom too, 4px with the ring when it is active.",
     "Under forced colours a disabled option of the list is drawn at --combobox-disabled-opacity (0.45).",
-    "Under forced colours an invalid combobox has a 2px line all round, its border and an inset line, in the text's colour.",
+    "Under forced colours an invalid combobox has a 2px line all round, its border and an inset line, in the text's colour, 1px more than the border where that is thicker than 1px.",
   ],
 });

@@ -142,6 +142,6 @@ export default defineComponent({
     "A disabled listbox, its own or a fieldset's, takes no key, no click and no focus by a press, and shows no active option.",
     "A selected option that becomes disabled stays selected and is still submitted; keys and clicks cannot change it. A selected row has weight 500 and the listbox is as wide as its widest row at that weight, selected or not (measured by the element; a page's --listbox-width sets it instead), so selecting a row never widens it.",
     "Under forced colours a selected option has a line along its top and its bottom; the active option keeps its ring, or its line when flush.",
-    "Under forced colours a disabled option is drawn at the listbox's disabled opacity (--listbox-disabled-opacity, 0.45), once in a disabled listbox, and an invalid listbox has a 2px line all round, its border and an inset line, in the text's colour.",
+    "Under forced colours a disabled option is drawn at the listbox's disabled opacity (--listbox-disabled-opacity, 0.45), once in a disabled listbox, and an invalid listbox has a 2px line all round, its border and an inset line, in the text's colour, 1px more than the border where that is thicker than 1px.",
   ],
 });

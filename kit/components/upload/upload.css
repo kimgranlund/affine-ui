@@ -68,10 +68,9 @@
   @media (forced-colors: active) { ui-upload:state(over) { border-style: solid; } }
   /* Forced colours draw every border alike: an invalid field has a 2px line all round, its border and an inset line, in the text's colour. No box moves. */
   @media (forced-colors: active) {
-    ui-upload:state(user-invalid) { border-style: solid; forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 0 0 calc(2px - var(--_upload-border-width)) currentcolor; backdrop-filter: none; }
+    ui-upload:state(user-invalid) { border-style: solid; forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 0 0 max(1px, calc(2px - var(--_upload-border-width))) currentcolor; backdrop-filter: none; }
     ui-upload:state(user-invalid) > :is([data-part="button"], [data-part="clear"]):focus-visible { outline-color: currentcolor; }
     ui-upload:state(user-invalid) > [data-part="list"]::before { color: inherit; }
     ui-upload:where(:state(user-invalid)) > :where([data-part="button"], [data-part="clear"]) { forced-color-adjust: auto; }
-    ui-upload:state(user-invalid) > :is(span) { color: inherit; border-color: currentcolor; }
   }
 }

@@ -50,6 +50,6 @@ export default definePattern({
     "A disabled link keeps aria-disabled and is muted; the pattern has no script, so the page stops its click.",
     "A span in the list is a gap marker: not a stop, not hoverable.",
     "Under forced colours the current page has a line along its top and its bottom.",
-    "Under forced colours a disabled page link is drawn at the disabled opacity (--control-disabled-opacity, 0.45), since its disabled ink is replaced there.",
+    "Under forced colours a disabled page link is drawn at the disabled opacity (--pattern-pagination-disabled-opacity, 0.45), since its disabled ink is replaced there.",
   ],
 });
