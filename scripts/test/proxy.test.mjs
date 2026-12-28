@@ -179,8 +179,8 @@ test('the settings name what the Worker reads', async () => {
   for (const line of ['ALLOWED_ORIGINS = "https://kimgranlund.github.io"', 'CALLS_PER_VISITOR = "40"', 'CALLS_PER_DAY = "200"', 'name = "USAGE"', `class_name = "${Usage.name}"`]) assert.ok(toml.includes(line), line);
   assert.ok(!/api_key\s*=/i.test(toml));
   assert.match(toml, /\[\[migrations\]\]\ntag = "v1"\nnew_sqlite_classes = \["Usage"\]/);
-  assert.match(toml, /^main = "index\.mjs"$/m);
-  const entry = await import('../proxy/index.mjs');
+  assert.match(toml, /^main = "entry\.mjs"$/m);
+  const entry = await import('../proxy/entry.mjs');
   assert.deepEqual(Object.keys(entry).sort(), ['Usage', 'default']);
   assert.equal(typeof entry.default.fetch, 'function');
 });
