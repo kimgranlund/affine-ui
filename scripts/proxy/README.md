@@ -25,12 +25,12 @@ To turn the chat off at once, disable the Worker on Cloudflare or delete its key
 ## What it costs
 
 - One message takes one to six calls. A visitor has 40 calls a day and everyone together 200 (`wrangler.toml`), counted by UTC day.
-- The worst day, all 200 calls at the full 96 KB in and 8,000 tokens out on Sonnet 5.6 ($2 in, $2.50 written to the cache and $10 out per million tokens): about $30 at four bytes a token, and about $65 if every byte were a token. A usual message is far less.
+- The worst day, all 200 calls at the full 96 KB in and 8,000 tokens out on Sonnet 5.6, the dearer of the two models ($2 in, $2.50 written to the cache and $10 out per million tokens): about $30 at four bytes a token, and about $65 if every byte were a token. A usual message is far less. On Haiku 5.5 ($0.10 in, $0.125 written to the cache, $0.50 out up to 100,000 tokens in) it is about a twentieth.
 - The origin check stops other websites, not scripts, which can send any origin. The caps and the workspace's spend limit are what hold the cost. A script can still use up the day's calls, or Cloudflare's free daily requests, and the chat then rests until midnight UTC.
 
 ## Rules
 
-- The Worker sets the model, the effort, the answer's length and its first instructions. It refuses any other field, tool or kind of content, so nobody can have it fetch an address, a file or an image.
+- A page may choose Sonnet 5.6 (the default) or Haiku 5.5. The Worker sets the effort, the answer's length and its first instructions. It refuses any other field, tool or kind of content, so nobody can have it fetch an address, a file or an image.
 - With a setting missing or wrong, or no way to count, it calls nothing.
 - It stores no address (a keyed hash counts a visitor, cleared within two days) and logs a failure's status alone.
 - An origin has no path: every page under the same github.io account passes the check.
