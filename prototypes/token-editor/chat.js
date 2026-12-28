@@ -1,7 +1,7 @@
-// The chat in the editor's sidebar: the transcript, the composer and the tool loop. The model is reached only through /api/model on `npm run serve`
+// The chat, in the window chat-window.js moves: the transcript, the composer and the tool loop. The model is reached only through /api/model on `npm run serve`
 // (scripts/model-route.mjs), which holds the key; with no route or no key the view says so and there is no stand-in. editor.js owns the design.
 import { renderProse } from '../../kit/core/prose.js';
-import { TOOL, applyInput, contrast, moved, record, snapshot, systemPrompt, toolSchema, undo, userMessage } from './chat-design.js';
+import { SHOW, TOOL, applyInput, contrast, moved, record, showSchema, snapshot, systemPrompt, toolSchema, undo, userMessage } from './chat-design.js';
 
 /** Requests one answer may take: a change, a correction of what was skipped, and the closing words, twice over. */
 const MAX_TURNS = 6;
@@ -37,7 +37,7 @@ async function call(body, signal) {
 }
 
 /**
- * `editor`: { sys, design(), draw(keys), brief(), sizes(), colours(), copyBrief(box, field) }.
+ * `editor`: { sys, design(), draw(keys), brief(), sizes(), colours(), copyBrief(box, field), status(state), places(), show(input) }.
  */
 export async function startChat(editor) {
   const { sys } = editor;
@@ -91,7 +91,11 @@ export async function startChat(editor) {
 
   /** One tool call, on the design as it stands now, drawn at once. `unread`: told when the input is no object at all, which the person is told too. */
   function runTool(use, changes, unread) {
-    if (use.name !== TOOL) return { is_error: true, content: `There is no tool ${use.name}; the one tool is ${TOOL}.` };
+    if (use.name === SHOW) {
+      const { shown, skipped } = editor.show(use.input);
+      return { content: JSON.stringify({ shown, skipped }), ...(shown.length ? {} : { is_error: true }) };
+    }
+    if (use.name !== TOOL) return { is_error: true, content: `There is no tool ${use.name}; the tools are ${TOOL} and ${SHOW}.` };
     const design = editor.design(), { applied, skipped, notes } = applyInput(sys, design, use.input);
     record(changes, applied);
     if (!use.input || typeof use.input !== 'object' || Array.isArray(use.input)) unread();
@@ -113,9 +117,10 @@ export async function startChat(editor) {
     composer.setAttribute('busy', '');
     transcript.setAttribute('busy', '');
     lockUndo(true);
+    editor.status('working');
 
     const now = snapshot(sys, editor.design()), hand = seen && moved(seen, now);
-    const system = systemPrompt(editor.brief()), tools = [toolSchema(sys)];
+    const system = systemPrompt(editor.brief()), tools = [toolSchema(sys), showSchema(editor.places())];
     const messages = [...history, { role: 'user', content: userMessage(text, sys.json(editor.design()), hand) }];
     const changes = new Map(), said = [];
     let failed = '', gone = false, read = now, unread = false;
@@ -149,6 +154,7 @@ export async function startChat(editor) {
     listChanges(body, changes);
     lockUndo(false);
     composer.removeAttribute('busy');
+    editor.status(failed ? 'failed' : 'done');
     transcript.end(signal.aborted ? 'stopped' : failed ? 'failed' : 'done');
     // words alone go on: the next message carries the design itself
     history.push({ role: 'user', content: text }, { role: 'assistant', content: said.join('\n\n') || failed || '(no words)' });

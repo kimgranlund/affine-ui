@@ -2,7 +2,7 @@
 // A design is tokens/design.js's own ({ F, scheme, theme, colors, masters, values }), and every limit is its `read`'s: nothing here tests a value itself.
 import { COLORS, MASTERS, SCHEMES, SIZE } from '../../tokens/design.js';
 
-export const TOOL = 'change_design';
+export const TOOL = 'change_design', SHOW = 'show_on_page';
 const NAMED = ['F', 'scheme', 'theme'];
 
 /** Every key a design takes, in the order a file lists them. */
@@ -124,6 +124,24 @@ export function toolSchema(sys) {
   };
 }
 
+/** The tool that works the page and changes no design. `places`: { items, sections, constants }, the names the page can go to. */
+export function showSchema({ items, sections, constants }) {
+  return {
+    name: SHOW,
+    description: 'Shows the person a place on the page; it changes nothing in the design. Give one key, or several to do them together.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        item: { type: 'string', enum: items, description: 'Scrolls the kit to this component, pattern, block or shell and marks it' },
+        section: { type: 'string', enum: sections, description: 'Scrolls the kit to the start of this part' },
+        filter: { type: 'string', description: 'Shows only the items whose name holds this text; "" shows the whole kit again' },
+        view: { type: 'string', enum: ['controls', 'tokens'], description: 'The sidebar\'s tab: the constants to edit by hand, or the finished CSS and JSON to copy' },
+        constant: { type: 'string', enum: constants, description: 'Opens the controls at this constant and marks its row' },
+      },
+    },
+  };
+}
+
 /** The system prompt: `body` is the editor's own account of keys, colors, themes and constants (its agent instructions less the parts written for a paste). */
 export const systemPrompt = (body) => `# Change the design in the Affine UI token editor
 
@@ -136,6 +154,10 @@ The input is one flat object: every key is one listed below, and every value is 
 Make an answer's changes in one call where you can. Read the result: if a key was skipped, correct it and call again with that key alone. Check the sizes and the contrasts it reports (4.5 or more for text on the accent, 3 or more for the accent against the page), and put right what you broke.
 
 Then answer in one to three short plain sentences on what you changed and why. The page already lists every old and new value, so do not repeat them. Change nothing when the person only asks a question.
+
+## How to show it
+
+With the ${SHOW} tool you can scroll the kit to an item or a part, filter it by name, switch the sidebar between its controls and its tokens, and open a constant's row. Use it when the person asks to see, find, open or go to something ("scroll to ui-select", "show the controls", "where are my tokens?"), and after a change to one kind of item, to show it. Never say you cannot scroll or show a part of the page these reach. After only showing something, answer in one short sentence.
 
 ${body}`;
 

@@ -32,7 +32,7 @@ test('with no key the route answers 503 and calls nothing', async () => {
 });
 
 test('a model off the list, Fable among them, is refused before anything is sent', async () => {
-  for (const model of ['fable', 'claude-fable-5-2', 'claude-opus-5-5', undefined]) {
+  for (const model of ['fable', 'claude-fable-5-2', 'claude-opus-5-6', undefined]) {
     const { f, seen } = fake();
     const r = await handleModel(post({ ...ask, model }), { env: { AFFINE_ANTHROPIC_API_KEY: KEY }, fetch: f });
     assert.equal(r.status, 400, String(model));
@@ -66,14 +66,14 @@ test('a PUT, a body that is not JSON and a thinking level off the list are refus
   assert.equal((await handleModel(post({ ...ask, thinking: 'max' }), { env, fetch: f })).status, 400);
 });
 
-test('thinking None turns thinking off where the model allows it, and is the lowest effort on Opus', () => {
+test('thinking None turns thinking off where the model allows it, and is the lowest effort on Opus and Sonnet', () => {
   const h = requestFor({ ...ask, model: 'haiku', thinking: 'none' });
   assert.deepEqual([h.body.model, h.body.thinking, h.body.output_config], ['claude-haiku-5-5', { type: 'disabled' }, { effort: 'low' }]);
   assert.equal(h.beta, null);
-  const s = requestFor({ ...ask, model: 'sonnet', thinking: 'none' });
-  assert.deepEqual([s.body.thinking, s.body.output_config, s.body.fallbacks], [{ type: 'between_tools' }, { effort: 'low' }, undefined]);
-  const o = requestFor({ ...ask, model: 'opus', thinking: 'none' });
-  assert.deepEqual([o.body.thinking, o.body.output_config, o.body.fallbacks], [undefined, { effort: 'low' }, 'default']);
+  for (const [model, id] of [['opus', 'claude-opus-5-6'], ['sonnet', 'claude-sonnet-5-6']]) {
+    const { body } = requestFor({ ...ask, model, thinking: 'none' });
+    assert.deepEqual([body.model, body.thinking, body.output_config, body.fallbacks], [id, undefined, { effort: 'low' }, 'default']);
+  }
 });
 
 test('Low, Medium and High are adaptive thinking at that effort, with the server-side fallback on Opus and Sonnet', () => {
