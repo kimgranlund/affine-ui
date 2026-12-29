@@ -6,7 +6,7 @@ import '../../kit/components/button/button.define.js';
 
 const SIZES = [10, 14, 22];
 // Each density is a theme input on the margin, M = max(mg · (S − F + offset), B), with S = 2F − 8 and B = 1px: the control height H = S + 2M,
-// an end with an icon is H − 2B wide, an empty end H / 2 − B. The values are the inputs a theme file would carry.
+// an end with an icon is H − 2B wide, an empty end 2M − B (D256). The values are the inputs a theme file would carry.
 const DENSITIES = [
   { id: 'tight', name: 'Tight: the margin at the border', inputs: { '--control-mg': '0' }, why: '--control-mg: 0. The margin falls to its floor, the border, so the icon cell is the icon slot itself and the icon touches the cell\'s edge: your first two rows. A theme may set it today.' },
   { id: 'dense', name: 'Square and Dense\'s margin', inputs: { '--control-margin-offset': '-3px' }, why: '--control-margin-offset: −3px, as the Square and Dense theme ships: M = F − 11, two pixels under Affine at every size.' },

@@ -75,7 +75,7 @@ export default defineTokens({
       use: "Change one only to retune the control at every size, in `control.css` and this manifest together. No stylesheet outside the tokens reads them." },
     { tokens: ["--control-end-cell-share", "--control-end-empty-share"], layer: "primitive", kind: "factor", scales: "none",
       what: "The share of H a button's end takes: an end with an icon or a chevron, default 1 (a square cell, less two borders), and the least share an empty end takes, default 0 (it is two margins, less one border, until the share is more): inputs.",
-      use: "Set in a theme or on a scope to make a button's ends wider or narrower, in steps of 0.5 (H is always even, so the width stays whole). Only the button reads them; the other end-cell controls keep H and two margins." },
+      use: "Set in a theme or on a scope to make a button's icon end wider or narrower, and its empty end wider than two margins, in steps of 0.5 (H is always even, so the width stays whole). Only the button reads them; the other end-cell controls keep H and two margins." },
     { tokens: ["--control-end-cell", "--control-end-empty"], layer: "semantic", kind: "length", scales: "F",
       what: "A button's icon end and empty end: H and two margins by default (14, 30 and 62px, and 2, 10 and 26px, at 10, 14 and 22px text, before the borders).",
       use: "Read by no stylesheet: the button reads the shares against its own height, so a set height is followed. They exist so that a theme's share is held whole." },

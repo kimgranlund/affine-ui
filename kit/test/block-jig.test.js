@@ -95,16 +95,16 @@ await test('the jig schematic equals a real ui-button at 10, 14 and 22px: icon c
     const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: the drawing says ${a}, the button is ${b}`); };
     const SHARES = { '/end/cell-share': 1, '/end/empty-share': 0 };
     /** Draws the schematic for these ends, label and constants, and returns the real button's boxes beside the drawing's dimensions. */
-    async function both(F, lead, trail, shares, editorial, what) {
+    async function both(F, lead, trail, shares, editorial, what, word = 'Alerts') {
       host.style.setProperty('--type-label-case', editorial ? 'uppercase' : 'none');
       host.style.setProperty('--type-label-tracking', editorial ? '0.12em' : '0em');
       const cs = win.jig.changeSet();
-      Object.assign(cs.context, { fontSize: F, leading: lead, trailing: trail, label: 'Alerts' });
+      Object.assign(cs.context, { fontSize: F, leading: lead, trailing: trail, label: word });
       cs.changes = Object.entries(shares).filter(([p, v]) => v !== SHARES[p]).map(([path, to]) => ({ path, from: SHARES[path], to }));
       eq(win.jig.importSet(JSON.stringify(cs)), [], `${what}: the jig accepts the set`);
       await wait(50);
       const icon = (e, n) => (e === 'none' ? '' : `<ui-icon name="${n}" size="${e}"></ui-icon>`);
-      host.insertAdjacentHTML('beforeend', `<div id="l160w" style="position:absolute;display:flex"><ui-button id="l160">${icon(lead, 'bell')}Alerts${icon(trail, 'plus')}</ui-button></div>`);
+      host.insertAdjacentHTML('beforeend', `<div id="l160w" style="position:absolute;display:flex"><ui-button id="l160">${icon(lead, 'bell')}${word}${icon(trail, 'plus')}</ui-button></div>`);
       const btn = doc.querySelector('#l160');
       await until(() => btn.matches(':defined'));
       await wait(100);
@@ -137,6 +137,8 @@ await test('the jig schematic equals a real ui-button at 10, 14 and 22px: icon c
     const c = await both(14, 'none', 'none', {}, false, 'end share 0');
     const d = await both(14, 'none', 'none', { '/end/empty-share': 1.5 }, false, 'end share 1.5');
     near(d.drawn.lead - c.drawn.lead, 35, 'an empty end of 1.5 H (45px at 14px text) against two margins (10px) is 35px wider');
+    // One letter: the button is as wide as it is tall and the letter centred (D256), and so is the drawing.
+    for (const F of [10, 14, 22]) await both(F, 'none', 'none', {}, false, `one letter ${F}px`, 'I');
     // The inside height is drawn as the cell's height, and two end cells are drawn.
     await both(14, 'md', 'sm', {}, false, 'cell height');
     const svg = doc.querySelector('#sheet svg');
@@ -351,7 +353,7 @@ await test('switching theme keeps a moved dial and the overrides, gives an unmov
   } finally { frame.remove(); }
 });
 
-// L-169, L-170: a dial the user touched keeps its value across a switch there and back, even when the value equals the other theme's base. Four tests read the dial where the touched set decides it, on the other theme and back, with Affine's 0.5 and Editorial's 1 for the empty end share; the export test reads text and the Reset test reads Soft and Roomy's card factor. Each mutation the record lists is red on a line here.
+// L-169, L-170: a dial the user touched keeps its value across a switch there and back, even when the value equals the other theme's base. Four tests read the dial where the touched set decides it, on the other theme and back, with Affine's 0 and Editorial's 1 for the empty end share; the export test reads text and the Reset test reads Soft and Roomy's card factor. Each mutation the record lists is red on a line here.
 const EMPTY = '/end/empty-share', CELL = '/end/cell-share';
 /** Runs one scenario in a jig of its own. */
 const scenario = async (fn) => {

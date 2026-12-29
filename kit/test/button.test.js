@@ -190,6 +190,18 @@ await test('ui-button: at 10, 14, 16 and 22px a text button beside an input star
   }
 });
 
+// The review of D256: the least width must not reach one icon alone. In a join a child has no border on its joint side, so its box is H − B wide with the cell at its border.
+await test('ui-button: an icon-only button in a join is its cell and the borders it has, the icon on whole pixels, at 10, 14 and 22px', async () => {
+  if (![...document.styleSheets].some((x) => /join\.css/.test(x.href ?? ''))) throw new Error('join.css is not linked');
+  for (const F of [10, 14, 22]) {
+    const H = 4 * F - 26, one = '<ui-button aria-label="A"><ui-icon name="plus"></ui-icon></ui-button>';
+    const el = await mount(`<div class="scope" style="font-size:${F}px;display:flex"><ui-join>${one}${one}${one}</ui-join></div>`);
+    await frames(2);
+    const got = [...el.querySelectorAll('ui-button')].map((b) => { const r = b.getBoundingClientRect(), i = b.querySelector('ui-icon').getBoundingClientRect(), l = parseFloat(getComputedStyle(b).borderLeftWidth), e = parseFloat(getComputedStyle(b).borderRightWidth); return [Math.round((r.width - l - e) * 100) / 100, Math.round((i.left - r.left - l) * 100) / 100]; });
+    eq(got, [[H - 2, 0], [H - 2, 0], [H - 2, 0]], `${F}px: each is its cell inside its borders, the cell at the border`);
+  }
+});
+
 // L-114: size sm is the same layout at its own height, one slot S = 2F − 8: a cell S − 2B, an empty end S / 2 − B (label at S / 2, or S − B beside an icon),
 // no padding. Red on the padded layout, where a text-only label started one margin (M) in and an icon end was a box with no cell.
 await test('ui-button: geometry at 10, 14 and 22px: size sm lays out its ends as cells of one slot, in ltr and rtl', async () => {

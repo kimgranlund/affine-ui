@@ -550,6 +550,8 @@ function jig(block, homes, themes, again) {
     var inside = height - 2 * B;
     var cellW = Math.max(0, probeLength("calc(var(--control-end-cell-share) * " + height + "px - " + 2 * B + "px)")), endW = Math.max(0, probeLength("calc(max(var(--control-end-empty-share) * " + height + "px, var(--control-text-edge)) - " + B + "px)"));
     function endPart(pick, dim) { return pick === "none" ? { name: "end", w: endW, dim: dim, kind: "end" } : { name: "cell", w: cellW, dim: dim, kind: "cell", pick: pick }; }
+    /* A button is never narrower than it is tall (D256): between two empty ends a short label is centred, so each end takes half of what is left. */
+    if (ctx.leading === "none" && ctx.trailing === "none") endW = Math.max(endW, (height - 2 * B - labelW) / 2);
     var parts = [{ name: "border", w: B }, endPart(ctx.leading, "lead"), { name: "label", w: labelW, dim: "label" }, endPart(ctx.trailing, "trail"), { name: "border", w: B }];
     var W = parts.reduce(function (a, p) { return a + p.w; }, 0);
     var mL = 104, mR = 170, mT = 78, mB = 112, bw = W * Z, bh = height * Z, x0 = mL, y0 = mT, o = [];

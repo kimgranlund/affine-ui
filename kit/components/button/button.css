@@ -133,6 +133,8 @@
   ui-button[variant="quiet"][aria-pressed="true"] { background: var(--_button-quiet-pressed-bg); border-color: var(--_button-quiet-pressed-border-color); color: var(--_button-quiet-pressed-fg); }
   /* Size sm is the same layout at its own height, --small-nested-height (L-114): the cell is that height less two borders, an empty end half of it
      less the border, no padding and no gap. Its text is the label's size, so these lengths are over that height and not the button's. */
+  /* One icon alone is its cell and the borders the button has, one fewer in a join, so the least width is not for it (before the script, for one named by an attribute, as below). */
+  ui-button:not([size="sm"]):state(icon-only), ui-button:is([aria-label], [aria-labelledby]):not(:defined, [size="sm"]):has(> ui-icon:only-child:not([hidden])) { min-width: 0; }
   ui-button[size="sm"] { height: var(--_button-sm-height); min-width: var(--_button-sm-min-width); font-size: var(--_button-sm-font-size); border-radius: var(--_button-sm-radius); }
   ui-button[size="sm"]::before, ui-button[size="sm"]::after { unicode-bidi: isolate; line-height: calc(var(--_button-sm-height) - 2 * var(--_button-border-width)); }
   ui-button[size="sm"]::before { content: ""; padding-inline-start: var(--_button-sm-end-width); }
