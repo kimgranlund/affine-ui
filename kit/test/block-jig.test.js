@@ -93,7 +93,7 @@ await test('the jig schematic equals a real ui-button at 10, 14 and 22px: icon c
     const num = (el, what) => { if (!el) throw new Error(`${what}: the drawing has no such dimension`); return parseFloat(el.textContent.match(/-?[\d.]+$/)[0]); };
     // A layout box is a multiple of 1/64px, so a measured length is within that of the exact one; the drawing adds its own rounding to 0.01.
     const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: the drawing says ${a}, the button is ${b}`); };
-    const SHARES = { '/end/cell-share': 1, '/end/empty-share': 0.5 };
+    const SHARES = { '/end/cell-share': 1, '/end/empty-share': 0 };
     /** Draws the schematic for these ends, label and constants, and returns the real button's boxes beside the drawing's dimensions. */
     async function both(F, lead, trail, shares, editorial, what) {
       host.style.setProperty('--type-label-case', editorial ? 'uppercase' : 'none');
@@ -134,9 +134,9 @@ await test('the jig schematic equals a real ui-button at 10, 14 and 22px: icon c
     const a = await both(14, 'md', 'md', {}, false, 'cell share 1');
     const b = await both(14, 'md', 'md', { '/end/cell-share': 1.5 }, false, 'cell share 1.5');
     near(b.drawn.lead - a.drawn.lead, 15, 'a cell of 1.5 H is half an H (15px at 14px text) wider');
-    const c = await both(14, 'none', 'none', {}, false, 'end share 0.5');
+    const c = await both(14, 'none', 'none', {}, false, 'end share 0');
     const d = await both(14, 'none', 'none', { '/end/empty-share': 1.5 }, false, 'end share 1.5');
-    near(d.drawn.lead - c.drawn.lead, 30, 'an empty end of 1.5 H against 0.5 H is one H wider');
+    near(d.drawn.lead - c.drawn.lead, 35, 'an empty end of 1.5 H (45px at 14px text) against two margins (10px) is 35px wider');
     // The inside height is drawn as the cell's height, and two end cells are drawn.
     await both(14, 'md', 'sm', {}, false, 'cell height');
     const svg = doc.querySelector('#sheet svg');
@@ -294,7 +294,7 @@ await test('the jig offers every theme of the registry, Affine first; a theme re
     await wait(80);
     equal('Editorial, cell share 1.5');
     eq(win.jig.changeSet().changes.map((c) => [c.path, c.from, c.to]), [['/end/cell-share', 1, 1.5]], 'the change set holds the dial against the theme');
-    eq(setContext(win, {}, [{ path: '/end/empty-share', from: 0.5, to: 1.5 }]).length > 0, true, 'a change from Affine\'s value is refused under Editorial');
+    eq(setContext(win, {}, [{ path: '/end/empty-share', from: 0, to: 1.5 }]).length > 0, true, 'a change from Affine\'s value is refused under Editorial');
     // An import names a theme; an unknown one is refused and applies nothing.
     const before = win.jig.changeSet().context.theme;
     eq(setContext(win, { theme: 'no-such-theme' }).length > 0, true, 'an unknown theme is refused');
@@ -330,7 +330,7 @@ await test('switching theme keeps a moved dial and the overrides, gives an unmov
     cs0.overrides = [{ target: "--levels-surface-padding", to: 37, at: 'x', reason: 'roomier' }];
     eq(win.jig.importSet(JSON.stringify(cs0)), [], 'the edits on Affine are accepted');
     await wait(80);
-    eq([dial('/end/cell-share'), dial('/end/empty-share')], [1.5, 0.5], 'Affine: the moved dial and the unmoved one');
+    eq([dial('/end/cell-share'), dial('/end/empty-share')], [1.5, 0], 'Affine: the moved dial and the unmoved one');
     const mine = override();
     await pick('editorial');
     eq([dial('/end/cell-share'), dial('/end/empty-share')], [1.5, 1], 'the moved dial keeps its value, the unmoved one reads Editorial\'s');
@@ -339,7 +339,7 @@ await test('switching theme keeps a moved dial and the overrides, gives an unmov
     eq([undo.disabled, redo.disabled], [false, true], 'Undo is enabled after the switch');
     undo.click(); await wait(100);
     eq([picker.value, win.jig.changeSet().context.theme, doc.documentElement.hasAttribute('data-affine-theme')], ['affine', 'affine', false], 'one Undo is back on Affine');
-    eq([dial('/end/cell-share'), dial('/end/empty-share')], [1.5, 0.5], 'with the moved dial still moved and the other Affine\'s');
+    eq([dial('/end/cell-share'), dial('/end/empty-share')], [1.5, 0], 'with the moved dial still moved and the other Affine\'s');
     eq(override(), mine, 'and the override');
     eq(win.jig.changeSet().changes.map((c) => [c.path, c.from, c.to]), [['/end/cell-share', 1, 1.5]], 'Affine\'s changes again');
     eq(redo.disabled, false, 'Redo is enabled');
@@ -372,51 +372,51 @@ const scenario = async (fn) => {
 await test('a dial typed to Editorial\'s base value survives Affine, Editorial, Affine', async () => {
   await scenario(async ({ dial, pick, type, click, changes }) => {
     await type(EMPTY, 1);
-    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0.5, 1]]], 'typed 1 on Affine (default 0.5)');
+    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0, 1]]], 'typed 1 on Affine (default 0)');
     await pick('editorial');
     eq([dial(EMPTY), changes()], [1, [[EMPTY, 1, 1]]], 'on Editorial it is Editorial\'s own value and still a change, from equal to to (D103)');
     await pick('affine');
-    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0.5, 1]]], 'back on Affine the touched dial is still 1 and still a change');
+    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0, 1]]], 'back on Affine the touched dial is still 1 and still a change');
     await pick('editorial'); await pick('affine');
     eq(dial(EMPTY), 1, 'and again');
     // Undo of the last two switches lands on the state before the first, where the dial is touched: Undo restores the set with the values.
     await click('#undo'); await click('#undo');
     eq(dial(EMPTY), 1, 'Undo twice: the dial still reads 1');
     await pick('editorial'); await pick('affine');
-    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0.5, 1]]], 'after Undo, there and back: the dial is still touched');
+    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0, 1]]], 'after Undo, there and back: the dial is still touched');
   });
 });
 
 await test('Undo and Redo give back the touched set they stamped, and a dial left untouched follows the theme', async () => {
   await scenario(async ({ dial, pick, type, click, changes }) => {
     await type(EMPTY, 0.75); await click('#undo');
-    eq(dial(EMPTY), 0.5, 'edit, Undo: the dial reads Affine\'s');
+    eq(dial(EMPTY), 0, 'edit, Undo: the dial reads Affine\'s');
     await pick('editorial');
     eq([dial(EMPTY), changes()], [1, []], 'Undo restored the empty set: the dial follows Editorial');
     await pick('affine');
-    eq([dial(EMPTY), changes()], [0.5, []], 'and Affine again');
+    eq([dial(EMPTY), changes()], [0, []], 'and Affine again');
   });
   await scenario(async ({ dial, pick, type, click, changes }) => {
     await type(EMPTY, 1); await click('#undo'); await click('#redo');
     await pick('editorial'); await pick('affine');
-    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0.5, 1]]], 'edit, Undo, Redo, there and back: Redo restored the touched dial');
+    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0, 1]]], 'edit, Undo, Redo, there and back: Redo restored the touched dial');
   });
 });
 
 await test('Reset all clears the touched set, and Undo of it gives the set back', async () => {
   await scenario(async ({ dial, pick, type, click, changes }) => {
     await type(EMPTY, 0.75); await click('#reset-all');
-    eq(dial(EMPTY), 0.5, 'Reset all: Affine\'s');
+    eq(dial(EMPTY), 0, 'Reset all: Affine\'s');
     await pick('editorial');
-    eq([dial(EMPTY), changes()], [1, []], 'after Reset all no dial is touched: the dial reads Editorial\'s 1, not a kept 0.5');
+    eq([dial(EMPTY), changes()], [1, []], 'after Reset all no dial is touched: the dial reads Editorial\'s 1, not a kept 0');
     await pick('affine');
-    eq([dial(EMPTY), changes()], [0.5, []], 'and Affine\'s on the way back');
+    eq([dial(EMPTY), changes()], [0, []], 'and Affine\'s on the way back');
   });
   await scenario(async ({ dial, pick, type, click, changes }) => {
     await type(EMPTY, 1); await click('#reset-all'); await click('#undo');
     eq(dial(EMPTY), 1, 'edit, Reset all, Undo: the dial is back');
     await pick('editorial'); await pick('affine');
-    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0.5, 1]]], 'and still touched: Undo restored the set');
+    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0, 1]]], 'and still touched: Undo restored the set');
   });
 });
 
@@ -426,11 +426,11 @@ await test('an import replaces the touched set with its own changes', async () =
     const cs = win.jig.changeSet(); cs.changes = [{ path: CELL, from: 1, to: 1.5 }];
     eq(win.jig.importSet(JSON.stringify(cs)), [], 'an import with one change');
     await wait(100);
-    eq([dial(EMPTY), dial(CELL)], [0.5, 1.5], 'the import went onto the base: the typed dial is gone, the imported one is set');
+    eq([dial(EMPTY), dial(CELL)], [0, 1.5], 'the import went onto the base: the typed dial is gone, the imported one is set');
     await pick('editorial');
     eq([dial(EMPTY), dial(CELL), changes()], [1, 1.5, [[CELL, 1, 1.5]]], 'the earlier touched dial is cleared (it follows Editorial), the imported one is kept');
     await pick('affine');
-    eq([dial(EMPTY), dial(CELL), changes()], [0.5, 1.5, [[CELL, 1, 1.5]]], 'and on the way back');
+    eq([dial(EMPTY), dial(CELL), changes()], [0, 1.5, [[CELL, 1, 1.5]]], 'and on the way back');
   });
 });
 
@@ -445,13 +445,13 @@ await test('a dial set to the picked theme\'s own value has a row, a Reset and a
     await type(EMPTY, 1);
     eq([wasText(doc, EMPTY), changes()], ['was 1, now 1', [[EMPTY, 1, 1]]], 'typing the same value again does not hide it');
     await pick('affine'); await pick('editorial'); await pick('affine');
-    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0.5, 1]]], 'and it is touched still');
+    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0, 1]]], 'and it is touched still');
   });
   await scenario(async ({ doc, dial, pick, type, changes }) => {
-    await type(EMPTY, 1); await type(EMPTY, 0.5);
-    eq([wasText(doc, EMPTY), changes()], ['was 0.5, now 0.5', [[EMPTY, 0.5, 0.5]]], 'a dial typed back to the base is a set too: only a Reset untouches it');
+    await type(EMPTY, 1); await type(EMPTY, 0);
+    eq([wasText(doc, EMPTY), changes()], ['was 0, now 0', [[EMPTY, 0, 0]]], 'a dial typed back to the base is a set too: only a Reset untouches it');
     await pick('editorial');
-    eq([dial(EMPTY), changes()], [0.5, [[EMPTY, 1, 0.5]]], 'so it keeps 0.5 on Editorial');
+    eq([dial(EMPTY), changes()], [0, [[EMPTY, 1, 0]]], 'so it keeps 0 on Editorial');
   });
 });
 
@@ -462,7 +462,7 @@ await test('a dial\'s own Reset and Reset all untouch a dial at the theme\'s own
     doc.querySelector(`[data-jig-constant="${EMPTY}"]`).closest('.k').querySelector('.was ui-button').click(); await wait(100);
     eq([wasText(doc, EMPTY), changes()], [null, []], 'its Reset takes the row and the entry away');
     await pick('affine');
-    eq(dial(EMPTY), 0.5, 'and the dial follows the theme again');
+    eq(dial(EMPTY), 0, 'and the dial follows the theme again');
     await click('#undo'); await click('#undo');
     eq([wasText(doc, EMPTY), changes()], ['was 1, now 1', [[EMPTY, 1, 1]]], 'two Undos (the switch back, the Reset): the touched dial is back');
     await click('#undo');
@@ -473,7 +473,7 @@ await test('a dial\'s own Reset and Reset all untouch a dial at the theme\'s own
     await type(EMPTY, 1); await pick('editorial'); await click('#reset-all');
     eq([wasText(doc, EMPTY), changes()], [null, []], 'Reset all takes the row away');
     await pick('affine');
-    eq(dial(EMPTY), 0.5, 'and the dial follows the theme');
+    eq(dial(EMPTY), 0, 'and the dial follows the theme');
     await click('#undo');
     await click('#undo');
     eq(changes(), [[EMPTY, 1, 1]], 'Undo of the Reset all gives it back');
@@ -492,12 +492,12 @@ await test('the export lists a change whose from equals its to, the import bring
     await click('#copy-prompt');
     eq(JSON.parse(/```json\n([\s\S]*?)```/.exec(got)[1]).changes.map((c) => [c.path, c.from, c.to]), [[EMPTY, 1, 1]], 'the prompt carries it');
     await click('#reset-all'); await pick('affine');
-    eq([dial(EMPTY), changes()], [0.5, []], 'cleared, on Affine');
+    eq([dial(EMPTY), changes()], [0, []], 'cleared, on Affine');
     eq(win.jig.importSet(JSON.stringify(cs)), [], 'the import accepts it');
     await wait(100);
     eq([win.jig.changeSet().context.theme, dial(EMPTY), wasText(doc, EMPTY), changes()], ['editorial', 1, 'was 1, now 1', [[EMPTY, 1, 1]]], 'it is back, on Editorial, as a change');
     await pick('affine');
-    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0.5, 1]]], 'and touched: it kept its value to Affine');
+    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0, 1]]], 'and touched: it kept its value to Affine');
   });
 });
 
@@ -512,7 +512,7 @@ await test('an import that switches theme keeps the history, and is one Undo ste
     await click('#undo');
     eq([win.jig.changeSet().context.theme, doc.querySelector('#c-theme').value, changes(), dial(CELL), dial(EMPTY)], ['affine', 'affine', was, 1.5, 0.75], 'one Undo restores the theme, the dials and the touched set');
     await click('#undo');
-    eq([changes(), dial(EMPTY)], [[[CELL, 1, 1.5]], 0.5], 'the history below the import is kept: a second Undo undoes the edit before it');
+    eq([changes(), dial(EMPTY)], [[[CELL, 1, 1.5]], 0], 'the history below the import is kept: a second Undo undoes the edit before it');
     await click('#redo'); await click('#redo');
     eq([win.jig.changeSet().context.theme, changes()], ['editorial', [[EMPTY, 1, 1.5]]], 'Redo twice is the import again');
   });
@@ -588,8 +588,8 @@ await test('an import that names a theme reads from against that theme, makes it
     eq(setContext(win, {}, [{ path: '/end/cell-share', from: 1, to: 1.5 }]), [], 'an edit on Affine');
     await wait(60);
     eq(undo.disabled, false, 'it is a step of history');
-    // Editorial's empty end is 1, Affine's 0.5.
-    eq(importAs(win, 'editorial', [{ path: '/end/empty-share', from: 0.5, to: 1.5 }]).length > 0, true, 'a from that is Affine\'s value is refused under Editorial');
+    // Editorial's empty end is 1, Affine's 0.
+    eq(importAs(win, 'editorial', [{ path: '/end/empty-share', from: 0, to: 1.5 }]).length > 0, true, 'a from that is Affine\'s value is refused under Editorial');
     eq(win.jig.changeSet().context.theme, 'affine', 'and the refusal switched nothing');
     eq(importAs(win, 'editorial', [{ path: '/end/empty-share', from: 1, to: 1.5 }]), [], 'a from that is Editorial\'s value is accepted');
     await wait(80);
@@ -646,7 +646,7 @@ await test('the picker\'s sentence is the picked theme\'s, and a block that star
     await reconnect(doc, doc.querySelector('[data-part="themes"]').textContent);
     const host = doc.querySelector('#host');
     eq([host.hasAttribute('data-affine-theme'), doc.documentElement.hasAttribute('data-affine-theme'), doc.querySelector('#c-theme').value, win.jig.changeSet().context.theme], [false, false, 'affine', 'affine'], 'Affine again');
-    eq([dialOf(doc, '/end/empty-share'), dialOf(doc, '/end/cell-share'), win.jig.changeSet().changes], [0.5, 1, []], 'the base was read as Affine\'s: no theme\'s constants, no moved dial');
+    eq([dialOf(doc, '/end/empty-share'), dialOf(doc, '/end/cell-share'), win.jig.changeSet().changes], [0, 1, []], 'the base was read as Affine\'s: no theme\'s constants, no moved dial');
   } finally { frame.remove(); }
 });
 
@@ -1125,18 +1125,18 @@ const PANEL_SNAPSHOT = `
 </div>
 <div class="k">
 <label for="k-end-empty-share" title="Drag to scrub">Button end ƒ</label>
-<ui-slider id="k-end-empty-share-range" min="0" max="2" step="0.5" aria-label="Control proportions, Button end ƒ slider" data-tabindex="kit" tabindex="0" style="--pn: 0.25;">
+<ui-slider id="k-end-empty-share-range" min="0" max="2" step="0.5" aria-label="Control proportions, Button end ƒ slider" data-tabindex="kit" tabindex="0" style="--pn: 0;">
 <span data-part="track" data-created="" aria-hidden="true">
 </span>
 <span data-part="thumb" data-created="" aria-hidden="true">
 </span>
 </ui-slider>
 <ui-number class="num" id="k-end-empty-share" min="0" max="2" step="0.5" unit="" aria-label="Control proportions, Button end ƒ" data-jig-constant="/end/empty-share">
-<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Control proportions, Button end ƒ" aria-valuemin="0" aria-valuemax="2" inputmode="decimal" aria-valuenow="0.5">0.5</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Control proportions, Button end ƒ" aria-valuemin="0" aria-valuemax="2" inputmode="decimal" aria-valuenow="0">0</span>
 </ui-number>
-<div class="hint">× height · a button's empty end; steps of 0.5 keep it whole</div>
+<div class="hint">× height · a button's empty end, two margins at the least; steps of 0.5 keep it whole</div>
 <div class="was" hidden="">
-<span>was 0.5, now 0.5</span>
+<span>was 0, now 0</span>
 <ui-button aria-label="Reset Control proportions, Button end ƒ" data-tabindex="kit" tabindex="0">Reset</ui-button>
 </div>
 </div>
@@ -2904,7 +2904,7 @@ const CANVAS_SNAPSHOT = `<div class="tabs" role="tablist" aria-label="Showcases"
 </div>
 <span class="jig-probe" id="probe-text" style="white-space:pre;font-weight:500;line-height:1;text-transform:var(--type-label-case,none);letter-spacing:var(--type-label-tracking,0em)">
 </span>`;
-const LIST_SNAPSHOT = {"theme":["<ui-option value=\"affine\">Affine</ui-option>","<ui-option value=\"mauve-violet\">Mauve and Violet</ui-option>","<ui-option value=\"sage-teal\">Sage and Teal</ui-option>","<ui-option value=\"square-dense\">Square and Dense</ui-option>","<ui-option value=\"soft-roomy\">Soft and Roomy</ui-option>","<ui-option value=\"editorial\">Editorial</ui-option>","<ui-option value=\"glass\">Glass</ui-option>"],"target":["<ui-option value=\"--control-slot\">Slot (S)</ui-option>","<ui-option value=\"--control-margin\">Margin (edge to slot)</ui-option>","<ui-option value=\"--control-inset\">Inset (I)</ui-option>","<ui-option value=\"--control-gutter\">Gutter</ui-option>","<ui-option value=\"--control-row-gap\">Gap between controls</ui-option>","<ui-option value=\"--control-height\">Control height (H)</ui-option>","<ui-option value=\"--control-icon-sm\">Icon sm</ui-option>","<ui-option value=\"--control-icon-md\">Icon md</ui-option>","<ui-option value=\"--control-icon-lg\">Icon lg</ui-option>","<ui-option value=\"--control-text-edge\">Edge to text</ui-option>","<ui-option value=\"--type-label\">Label size</ui-option>","<ui-option value=\"--type-title\">Title size</ui-option>","<ui-option value=\"--type-subheading\">Sub-heading size</ui-option>","<ui-option value=\"--type-heading\">Heading size</ui-option>","<ui-option value=\"--type-display\">Display size</ui-option>","<ui-option value=\"--type-leading\">Leading</ui-option>","<ui-option value=\"--small-mark-sm\">Mark sm</ui-option>","<ui-option value=\"--small-mark-md\">Mark md, the default</ui-option>","<ui-option value=\"--small-mark-lg\">Mark lg</ui-option>","<ui-option value=\"--small-switch-width-lg\">Switch width lg</ui-option>","<ui-option value=\"--small-nested-height\">Nested control height</ui-option>","<ui-option value=\"--radius-nested\">Nested control radius</ui-option>","<ui-option value=\"--radius-control\">Radius</ui-option>","<ui-option value=\"--levels-field-gap\">Field gap</ui-option>","<ui-option value=\"--levels-group-gap\">Group gap</ui-option>","<ui-option value=\"--radius-surface\">Card radius</ui-option>","<ui-option value=\"--radius-dialog\">Dialog radius</ui-option>","<ui-option value=\"--levels-dialog-padding\">Dialog padding</ui-option>","<ui-option value=\"--levels-region-padding\">Sidebar padding</ui-option>","<ui-option value=\"--page-margin\">Page margin</ui-option>","<ui-option value=\"--levels-surface-padding\">Card padding</ui-option>"],"contract":"<li data-state=\"pass\">Holds: R1 H = S + 2 × I + 2 × B</li>\n<li data-state=\"pass\">Holds: R2 Icon sizes ascend and icon-lg is the slot</li>\n<li data-state=\"pass\">Holds: R3 The slot is never smaller than the text, from 10px to 22px</li>","proposed":"<li data-state=\"pass\">Holds: P2 H, S and I are whole pixels at every whole font size</li>\n<li data-state=\"pass\">Holds: P5 Leading text in an input sits at its end's edge (a prefix one margin in), and help text lines up with an input's text, two margins in</li>\n<li data-state=\"pass\">Holds: P7 A mark never outgrows the slot, from 10px to 22px</li>\n<li data-state=\"pass\">Holds: P8 A nested control sits one margin from the top, side and bottom of its host</li>\n<li data-state=\"pass\">Holds: P9 No two type roles share a size within sm, md or lg, from 12px to 22px</li>\n<li data-state=\"pass\">Holds: P10 Tier multipliers are whole or half numbers and ascend from 1</li>\n<li data-state=\"note\">Note: N1 8 of 13 sizes are under a 44px touch target</li>","cross":"<li data-state=\"note\">Note: Padding reaches zero at 10px text</li>\n<li data-state=\"note\">Note: The slot equals the text at 8px text</li>\n<li data-state=\"note\">Note: Controls reach a 44px touch target at 17.5px text, so from 18px up</li>\n<li data-state=\"note\">Note: Label text reaches 10px at 12px text; below that it is smaller</li>\n<li data-state=\"note\">Note: Sub-heading equals Title at 12px text; below that the heading roles bunch up</li>\n<li data-state=\"note\">Note: A medium mark fills the slot at 8px text</li>\n<li data-state=\"note\">Note: The radius equals a pill at 7px text; smaller sizes are capped at a pill</li>","solve":{"--control-height|40":"<li>\n<span>Slot, Slope<span class=\"m\">2 → 2.238</span>\n</span>\n<button class=\"b\" type=\"button\" aria-label=\"Set Slot, Slope to 2.238\">Apply</button>\n</li>\n<li>\n<span>Slot, Offset<span class=\"m\">-8 → -4.667</span>\n</span>\n<button class=\"b\" type=\"button\" aria-label=\"Set Slot, Offset to -4.667\">Apply</button>\n</li>\n<li>\n<span>Margins &amp; gutters, Amount<span class=\"m\">1 → 2</span>\n</span>\n<button class=\"b\" type=\"button\" aria-label=\"Set Margins &amp; gutters, Amount to 2\">Apply</button>\n</li>\n<li>\n<span>Margins &amp; gutters, Offset<span class=\"m\">-1 → 4</span>\n</span>\n<button class=\"b\" type=\"button\" aria-label=\"Set Margins &amp; gutters, Offset to 4\">Apply</button>\n</li>","--type-label|40":"<li>\n<span>Type roles, Label<span class=\"m warn\">needs 26, outside its range</span>\n</span>\n</li>","--control-icon-sm|40":"<li>No constant moves this value at this view.</li>","--control-slot|":"<li>\n<span>Slot, Slope<span class=\"m\">+14 px per 1</span>\n</span>\n</li>\n<li>\n<span>Slot, Offset<span class=\"m\">+1 px per 1px</span>\n</span>\n</li>"},"lint":{"ok":"<li data-state=\"pass\">Z = 0.5F − 4. 3 of 3 rows are on the line. Fractional slope or offset: not whole at every size.</li>","mixed":"<li data-state=\"pass\">H = 2F. 4 of 4 rows are on the line. The jig has 4F − 26.</li>\n<li data-state=\"pass\">S = 2F − 8. 4 of 4 rows are on the line. Same as the jig.</li>\n<li data-state=\"fail\">Q = 0.5F. 3 of 4 rows are on the line; off it: F 14 has 99, the line gives 7. Fractional slope or offset: not whole at every size.</li>","none":"<li data-state=\"fail\">No column named F. Name the font size column F in the header row.</li>","few":"<li data-state=\"pass\">H = 0.5F − 4. 2 of 2 rows are on the line. The jig has 4F − 26. Fractional slope or offset: not whole at every size.</li>"},"imp":"<li>Not a jig change set: $schema is not jig.changeset/1.</li>"};
+const LIST_SNAPSHOT = {"theme":["<ui-option value=\"affine\">Affine</ui-option>","<ui-option value=\"mauve-violet\">Mauve and Violet</ui-option>","<ui-option value=\"sage-teal\">Sage and Teal</ui-option>","<ui-option value=\"square-dense\">Square and Dense</ui-option>","<ui-option value=\"soft-roomy\">Soft and Roomy</ui-option>","<ui-option value=\"editorial\">Editorial</ui-option>","<ui-option value=\"glass\">Glass</ui-option>"],"target":["<ui-option value=\"--control-slot\">Slot (S)</ui-option>","<ui-option value=\"--control-margin\">Margin (edge to slot)</ui-option>","<ui-option value=\"--control-inset\">Inset (I)</ui-option>","<ui-option value=\"--control-gutter\">Gutter</ui-option>","<ui-option value=\"--control-row-gap\">Gap between controls</ui-option>","<ui-option value=\"--control-height\">Control height (H)</ui-option>","<ui-option value=\"--control-icon-sm\">Icon sm</ui-option>","<ui-option value=\"--control-icon-md\">Icon md</ui-option>","<ui-option value=\"--control-icon-lg\">Icon lg</ui-option>","<ui-option value=\"--control-text-edge\">Edge to text</ui-option>","<ui-option value=\"--type-label\">Label size</ui-option>","<ui-option value=\"--type-title\">Title size</ui-option>","<ui-option value=\"--type-subheading\">Sub-heading size</ui-option>","<ui-option value=\"--type-heading\">Heading size</ui-option>","<ui-option value=\"--type-display\">Display size</ui-option>","<ui-option value=\"--type-leading\">Leading</ui-option>","<ui-option value=\"--small-mark-sm\">Mark sm</ui-option>","<ui-option value=\"--small-mark-md\">Mark md, the default</ui-option>","<ui-option value=\"--small-mark-lg\">Mark lg</ui-option>","<ui-option value=\"--small-switch-width-lg\">Switch width lg</ui-option>","<ui-option value=\"--small-nested-height\">Nested control height</ui-option>","<ui-option value=\"--radius-nested\">Nested control radius</ui-option>","<ui-option value=\"--radius-control\">Radius</ui-option>","<ui-option value=\"--levels-field-gap\">Field gap</ui-option>","<ui-option value=\"--levels-group-gap\">Group gap</ui-option>","<ui-option value=\"--radius-surface\">Card radius</ui-option>","<ui-option value=\"--radius-dialog\">Dialog radius</ui-option>","<ui-option value=\"--levels-dialog-padding\">Dialog padding</ui-option>","<ui-option value=\"--levels-region-padding\">Sidebar padding</ui-option>","<ui-option value=\"--page-margin\">Page margin</ui-option>","<ui-option value=\"--levels-surface-padding\">Card padding</ui-option>"],"contract":"<li data-state=\"pass\">Holds: R1 H = S + 2 × I + 2 × B</li>\n<li data-state=\"pass\">Holds: R2 Icon sizes ascend and icon-lg is the slot</li>\n<li data-state=\"pass\">Holds: R3 The slot is never smaller than the text, from 10px to 22px</li>","proposed":"<li data-state=\"pass\">Holds: P2 H, S and I are whole pixels at every whole font size</li>\n<li data-state=\"pass\">Holds: P5 Leading text in an input sits at its end's edge (a prefix one margin in), and help text lines up with the input's outer edge</li>\n<li data-state=\"pass\">Holds: P7 A mark never outgrows the slot, from 10px to 22px</li>\n<li data-state=\"pass\">Holds: P8 A nested control sits one margin from the top, side and bottom of its host</li>\n<li data-state=\"pass\">Holds: P9 No two type roles share a size within sm, md or lg, from 12px to 22px</li>\n<li data-state=\"pass\">Holds: P10 Tier multipliers are whole or half numbers and ascend from 1</li>\n<li data-state=\"note\">Note: N1 8 of 13 sizes are under a 44px touch target</li>","cross":"<li data-state=\"note\">Note: Padding reaches zero at 10px text</li>\n<li data-state=\"note\">Note: The slot equals the text at 8px text</li>\n<li data-state=\"note\">Note: Controls reach a 44px touch target at 17.5px text, so from 18px up</li>\n<li data-state=\"note\">Note: Label text reaches 10px at 12px text; below that it is smaller</li>\n<li data-state=\"note\">Note: Sub-heading equals Title at 12px text; below that the heading roles bunch up</li>\n<li data-state=\"note\">Note: A medium mark fills the slot at 8px text</li>\n<li data-state=\"note\">Note: The radius equals a pill at 7px text; smaller sizes are capped at a pill</li>","solve":{"--control-height|40":"<li>\n<span>Slot, Slope<span class=\"m\">2 → 2.238</span>\n</span>\n<button class=\"b\" type=\"button\" aria-label=\"Set Slot, Slope to 2.238\">Apply</button>\n</li>\n<li>\n<span>Slot, Offset<span class=\"m\">-8 → -4.667</span>\n</span>\n<button class=\"b\" type=\"button\" aria-label=\"Set Slot, Offset to -4.667\">Apply</button>\n</li>\n<li>\n<span>Margins &amp; gutters, Amount<span class=\"m\">1 → 2</span>\n</span>\n<button class=\"b\" type=\"button\" aria-label=\"Set Margins &amp; gutters, Amount to 2\">Apply</button>\n</li>\n<li>\n<span>Margins &amp; gutters, Offset<span class=\"m\">-1 → 4</span>\n</span>\n<button class=\"b\" type=\"button\" aria-label=\"Set Margins &amp; gutters, Offset to 4\">Apply</button>\n</li>","--type-label|40":"<li>\n<span>Type roles, Label<span class=\"m warn\">needs 26, outside its range</span>\n</span>\n</li>","--control-icon-sm|40":"<li>No constant moves this value at this view.</li>","--control-slot|":"<li>\n<span>Slot, Slope<span class=\"m\">+14 px per 1</span>\n</span>\n</li>\n<li>\n<span>Slot, Offset<span class=\"m\">+1 px per 1px</span>\n</span>\n</li>"},"lint":{"ok":"<li data-state=\"pass\">Z = 0.5F − 4. 3 of 3 rows are on the line. Fractional slope or offset: not whole at every size.</li>","mixed":"<li data-state=\"pass\">H = 2F. 4 of 4 rows are on the line. The jig has 4F − 26.</li>\n<li data-state=\"pass\">S = 2F − 8. 4 of 4 rows are on the line. Same as the jig.</li>\n<li data-state=\"fail\">Q = 0.5F. 3 of 4 rows are on the line; off it: F 14 has 99, the line gives 7. Fractional slope or offset: not whole at every size.</li>","none":"<li data-state=\"fail\">No column named F. Name the font size column F in the header row.</li>","few":"<li data-state=\"pass\">H = 0.5F − 4. 2 of 2 rows are on the line. The jig has 4F − 26. Fractional slope or offset: not whole at every size.</li>"},"imp":"<li>Not a jig change set: $schema is not jig.changeset/1.</li>"};
 const plain = (markup) => tidy(markup).replace(/ id="ui-option-\d+"/g, '');
 const firstDiff = (got, want) => { const at = got.findIndex((line, i) => line !== want[i]); return at < 0 && got.length === want.length ? 'same' : `line ${at < 0 ? want.length : at}: ${got[at < 0 ? want.length : at]} (wanted ${want[at < 0 ? want.length : at]})`; };
 

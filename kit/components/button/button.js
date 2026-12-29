@@ -4,7 +4,7 @@
  * The element is the button: it has the button role, a tab stop, and Enter and Space activate it.
  * Its children are the label and any <ui-icon>, in the order written. With an icon and no text it is an icon
  * button: give it aria-label. A toggle button: set aria-pressed on it.
- * Geometry (button.css, D85, D86): H tall; an end that holds an icon is a cell square at its own height (H at md, one slot at sm, L-114), an empty end half the height, the label one line of inline content between.
+ * Geometry (button.css, D85, D86): H tall; an end that holds an icon is a cell square at its own height (H at md, one slot at sm, L-114), an empty end two margins at md (D256) and half its height at sm, the label one line of inline content between.
  * CSS cannot see a text node, so the element marks which edge an icon holds: :state(icon-start) when the first child in its
  * row (text that is not white space, or an element in flow) is a ui-icon, :state(icon-end) when the last is (the submit part
  * aside). That end is a cell. :state(icon-only) is set when the row is exactly one ui-icon (a second icon that is hidden or out of

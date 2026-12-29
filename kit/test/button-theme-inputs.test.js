@@ -1,4 +1,4 @@
-// Two theme inputs read by the button (L-135): how wide its ends are, as shares of H (--control-end-cell-share, --control-end-empty-share in the control group), and its label's case and tracking
+// Two theme inputs read by the button (L-135): how wide its ends are, as shares of H (--control-end-cell-share, and --control-end-empty-share, which an empty end takes when it is more than two margins, D256, in the control group), and its label's case and tracking
 // (--type-label-case, --type-label-tracking in the type group). Set on a scope, read at 10, 14 and 22px; the button's own properties still win; the defaults draw what the button drew before.
 import { eq, test, mount } from './harness.js';
 
@@ -16,11 +16,11 @@ const read = (f) => {
 const sp = (v) => parseFloat(v) || 0; // zero spacing computes as `normal`
 const near = (a, b, what) => { if (Math.abs(a - b) > 0.01) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
-await test('button inputs: with no input the cells are H − 2B and the empty end H / 2 − B, at md and sm, and the label is as written, untracked', async () => {
+await test('button inputs: with no input the cells are H − 2B and the empty end 2M − B at md and half the height less B at sm, and the label is as written, untracked', async () => {
   await mount(markup(''));
   for (const f of SIZES) {
     const r = read(f);
-    eq([r.height, r.cell, r.empty], [H[f], H[f] - 2, H[f] / 2 - 1], `md at ${f}px`);
+    eq([r.height, r.cell, r.empty], [H[f], H[f] - 2, 2 * (f - 9) - 1], `md at ${f}px`);
     near(r.smCell, r.smHeight - 2, `sm cell at ${f}px`); near(r.smEmpty, r.smEHeight / 2 - 1, `sm empty at ${f}px`);
     const b = document.getElementById('e' + f), s = getComputedStyle(b);
     eq([s.textTransform, sp(s.letterSpacing), sp(s.textIndent)], ['none', 0, 0], `label at ${f}px`);
@@ -34,6 +34,13 @@ await test('button inputs: --control-end-cell-share and --control-end-empty-shar
     eq([r.cell, r.empty], [1.5 * H[f] - 2, H[f] - 1], `md at ${f}px`);
     near(r.smCell, 1.5 * r.smHeight - 2, `sm cell at ${f}px`); near(r.smEmpty, r.smEHeight - 1, `sm empty at ${f}px`);
     if (r.cell % 1 || r.empty % 1) throw new Error(`a fractional end at ${f}px`);
+  }
+});
+
+await test('button inputs: a share of 0.5 is the H / 2 end of before D256, and a share under two margins changes nothing, at md; sm is never under half its height', async () => {
+  for (const [share, want] of [[0.5, (f) => H[f] / 2 - 1], [0.1, (f) => Math.max(0.1 * H[f], 2 * (f - 9)) - 1]]) {
+    await mount(markup(`--control-end-empty-share:${share}`));
+    for (const f of SIZES) { const r = read(f); near(r.empty, want(f), `share ${share} md at ${f}px`); near(r.smEmpty, r.smEHeight / 2 - 1, `share ${share} sm at ${f}px`); }
   }
 });
 
