@@ -237,10 +237,10 @@ await test('ui-button: geometry at 10, 14 and 22px: size sm lays out its ends as
         row.push(r1(ib.width), r1(ib.height), r1((g.top + g.bottom) / 2 - bb.top), r1((g.left + g.right) / 2 - bb.left));
         const alone = i === 5, left = (b.matches(':state(icon-start)') && dir === 'ltr') || (b.matches(':state(icon-end)') && dir === 'rtl'), center = alone ? bb.width / 2 : (left ? S / 2 : bb.width - S / 2);
         rowWant.push(S - 2 * B, S - 2 * B, S / 2, r1(center)); }
-      if (i === 0 || i === 1) { row.push(r1(bb.width)); rowWant.push(r1(text ? tr.width + S : 0)); }
+      if (i === 0 || i === 1) { row.push(r1(bb.width)); rowWant.push(r1(text ? tr.width + 2 * Math.min(S / 2, 2 * (F - 9)) : 0)); }
       got.push(row); want.push(rowWant);
     });
-    eq(got, want, `${F}px: sm is one slot tall, its label S / 2 (2M when less) from an empty end and S − B from an end icon, its icon a cell S − 2B square with its glyph on S / 2, a text-only button the label and one slot wide`);
+    eq(got, want, `${F}px: sm is one slot tall, its label S / 2 (2M when less) from an empty end and S − B from an end icon, its icon a cell S − 2B square with its glyph on S / 2, a text-only button the label and its two ends wide`);
   }
 });
 

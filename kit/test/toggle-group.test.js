@@ -17,7 +17,7 @@ const changes = (el) => { const log = []; el.addEventListener('change', (e) => {
 const stops = (el) => [...el.querySelectorAll('ui-button')].filter((b) => b.tabIndex === 0).map((b) => b.getAttribute('value'));
 const settle = async (el) => { await el.settled; await wait(0); await el.settled; };
 
-await test('ui-toggle-group: geometry at 10, 14 and 22px: a group of size sm buttons has each one slot tall, its label S / 2 in from each end, one row gap apart (L-114)', async () => {
+await test('ui-toggle-group: geometry at 10, 14 and 22px: a group of size sm buttons has each one slot tall, its label S / 2 (2M when less, D256) in from each end, one row gap apart (L-114)', async () => {
   for (const F of [10, 14, 22]) {
     const S = 2 * F - 8, H = 4 * F - 26, M = (H - S) / 2, gap = Math.max(2 * M, 4);
     const root = await mount(`<div class="scope" style="font-size:${F}px">${group(' value="c"').replace(/<ui-button /g, '<ui-button size="sm" ')}</div>`);
@@ -27,8 +27,8 @@ await test('ui-toggle-group: geometry at 10, 14 and 22px: a group of size sm but
     bs.forEach((b, i) => {
       const range = document.createRange(); range.selectNodeContents(b.firstChild); const tr = range.getBoundingClientRect();
       near(rects[i].height, S, 'a button is one slot');
-      near(tr.left - rects[i].left, S / 2, 'the label starts S / 2 in');
-      near(rects[i].right - tr.right, S / 2, 'the label ends S / 2 from the edge');
+      near(tr.left - rects[i].left, Math.min(S / 2, 2 * (F - 9)), 'the label starts S / 2 in, or 2M when less');
+      near(rects[i].right - tr.right, Math.min(S / 2, 2 * (F - 9)), 'the label ends as far from the edge');
       if (i) near(rects[i].left - rects[i - 1].right, gap, 'the gap');
     });
   }
