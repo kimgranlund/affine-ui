@@ -116,7 +116,7 @@
 }
 
 /* Type role classes for plain markup: <h1 class="ty t-heading">, <p class="ty t-body lg">.
-   Part of the type group. Not included in the jig build, which has its own canvas styles. */
+   Part of the type group. The jig build takes these rules at its TOKENS:type-roles mark (scripts/build/pages.mjs). */
 .ty { display: block; margin: 0; font-size: var(--_s); line-height: calc(var(--_s) + var(--type-leading)); }
 .t-display { --_s: var(--type-display); font-weight: 600; letter-spacing: -0.01em; }
 .t-display.sm { --_s: var(--type-display-sm); } .t-display.lg { --_s: var(--type-display-lg); }
@@ -488,6 +488,7 @@ ui-tier { display: block; }
   --color-faint: var(--color-neutral-8);
   --color-disabled: var(--color-neutral-7);
   --color-line: var(--color-neutral-6);
+  --color-surface-line: transparent;
   --color-edge: var(--color-neutral-7);
   --color-accent: var(--color-accent-9);
   --color-on-accent: var(--color-accent-contrast);
@@ -753,6 +754,20 @@ ui-tier { display: block; }
     }
   }
 }
+/* Where the reader asks for less transparency, a glass surface is solid: its face is the whole of its rung and nothing behind it is filtered. Its rim, its sheen and its cast stay, since they are paint on it.
+   kit/core/lens.js takes its lens back by the same query. */
+@media (prefers-reduced-transparency: reduce) {
+  @scope ([data-material="frosted-glass"], [data-material="liquid-glass"]) to ([data-material]) {
+    :scope, .scope, ui-tier {
+      --materials-relief-lifted-ground: var(--color-over-2);
+      --materials-relief-lifted-face: 100%;
+      --materials-relief-lifted-face-dark: 100%;
+      --materials-relief-lifted-filter: initial;
+      --materials-relief-floating-ground: var(--color-over-2);
+      --materials-relief-floating-filter: initial;
+    }
+  }
+}
 
 /* The page base. Loadable alone: every token has a fallback. */
 :root { font-family: var(--type-font-body, system-ui, sans-serif); background: var(--color-mid, whitesmoke); color: var(--color-ink, black); }
@@ -766,7 +781,9 @@ body { line-height: var(--type-line-body, 1.5em); }
    A nested scope is skipped: its own children take its line. Bare text directly inside a scope still inherits the old length. */
 @layer base { :where(:is(.scope, ui-tier) > :not(.scope, ui-tier)) { line-height: var(--type-line-body, 1.5em); } }
 /* The kit's live regions (kit/core/live.js): in the accessibility tree, not drawn; one pixel at the start corner of what contains it, so it adds no scroll extent. */
-[data-kit-live] { position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 1px; block-size: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The same for a page: .visually-hidden is text a screen reader reads and the page does not show, such as a table's caption, or a word that finishes an icon's meaning.
+   Not while it or something in it has focus: a skip link (<a class="visually-hidden" href="#main">) then shows where it was written, as it is styled without the class, so a person on the keyboard sees where they are. */
+[data-kit-live], .visually-hidden:not(:focus-within) { position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 1px; block-size: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* <table class="table">: the table pattern. A ruled sheet: a rule in the line colour under every cell, cells padded --control-margin above and below and
    --control-text-edge at the sides, a figure column (data-figure) end-aligned in the mono face with tabular numerals, a Phosphor caret beside the button of a sortable heading (up, down, or up and down when not sorted) and a grabber on a movable one, each a mask of the glyph's own path.
@@ -824,11 +841,14 @@ body { line-height: var(--type-line-body, 1.5em); }
   }
 }
 
-/* <div class="prose">: the prose pattern (D152). A container of plain HTML that a page or a renderer writes (D154's subset): paragraphs, lists nested, h3 to h6, block quotes, rules, links, inline code, strong and em,
+/* <div class="prose">: the prose pattern (D152). A container of plain HTML that a page or a renderer writes (D154's subset): paragraphs, lists nested, task items, h1 to h6, block quotes, rules, links, inline code, strong, em and del,
    with a figure.code and a table.table in a scroll part nested as they are. Every block is a body line of --type-line-body; the blocks are spaced by the group gap, a heading takes the section gap above it, and a list's text starts one slot in
    (S, the room an icon takes in a row, so a marker takes the room an icon would; a nested list one slot more). A quote's text starts at the text edge, 2M (D112), its rule inside it.
    Only a top margin is set, on every block but the first, so the first child's top and the last child's bottom are the container's and the prose sits flush in a turn's body. The prose sets no width: the turn does.
-   The sizes of h3 and h4 differ from the body's, so each fallback that is a length in em is divided by its size over 16 (kit/patterns/CONTEXT.md, 6).
+   A heading's look is its rank, 1 to 6: its element's number, or `data-heading` where a renderer moved the element down the page's outline (D247). A step is the title role less the body: 1 to 3 are the body
+   plus three, two and one steps, 4 and 5 the body's size (5 muted), 6 the label's, muted; so a heading stays close to the text at every size.
+   The sizes of 1, 2, 3 and 6 differ from the body's, so the em fallbacks of their section gaps and lines are divided by the size over 16 (kit/patterns/CONTEXT.md, 6). The gap and the item gap are one property for every rank, so a page's own value reaches them all; the code size is one for ranks 4 to 6 and --pattern-prose-heading-code-size for 1 to 3.
+   With no token file, a heading of rank 1, 2, 3 or 6 takes these fallbacks at its own size: its gap in a quote or an item, and its code anywhere (D247).
    Source of this pattern's look. Contract: prose.manifest.ts. A page links this file after the CSS of the components inside it (figure.code, table.table); see kit/patterns/CONTEXT.md. */
 
 @layer kit {
@@ -837,12 +857,18 @@ body { line-height: var(--type-line-body, 1.5em); }
     --_pattern-prose-line: var(--pattern-prose-line, var(--type-line-body, 1.5em));
     --_pattern-prose-gap: var(--pattern-prose-gap, var(--levels-group-gap, 1.1875em));
     --_pattern-prose-section-gap: var(--pattern-prose-section-gap, var(--levels-section-gap, 1.5em));
-    --_pattern-prose-h3-section-gap: var(--pattern-prose-h3-section-gap, var(--levels-section-gap, calc(1.5em / 1.375)));
-    --_pattern-prose-h4-section-gap: var(--pattern-prose-h4-section-gap, var(--levels-section-gap, calc(1.5em / 1.125)));
-    --_pattern-prose-h3-size: var(--pattern-prose-h3-size, var(--type-subheading, 1.375em));
-    --_pattern-prose-h4-size: var(--pattern-prose-h4-size, var(--type-title, 1.125em));
-    --_pattern-prose-h3-line: var(--pattern-prose-h3-line, calc(var(--type-subheading, 1em) + var(--type-leading, calc(0.5em / 1.375))));
-    --_pattern-prose-h4-line: var(--pattern-prose-h4-line, calc(var(--type-title, 1em) + var(--type-leading, calc(0.5em / 1.125))));
+    --_pattern-prose-h1-section-gap: var(--pattern-prose-h1-section-gap, var(--levels-section-gap, calc(1.5em / 1.375)));
+    --_pattern-prose-h2-section-gap: var(--pattern-prose-h2-section-gap, var(--levels-section-gap, calc(1.5em / 1.25)));
+    --_pattern-prose-h3-section-gap: var(--pattern-prose-h3-section-gap, var(--levels-section-gap, calc(1.5em / 1.125)));
+    --_pattern-prose-h6-section-gap: var(--pattern-prose-h6-section-gap, var(--levels-section-gap, calc(1.5em / 0.875)));
+    --_pattern-prose-h1-size: var(--pattern-prose-h1-size, calc(3 * var(--type-title, 1.125em) - 2 * var(--type-body, 1em)));
+    --_pattern-prose-h2-size: var(--pattern-prose-h2-size, calc(2 * var(--type-title, 1.125em) - var(--type-body, 1em)));
+    --_pattern-prose-h3-size: var(--pattern-prose-h3-size, var(--type-title, 1.125em));
+    --_pattern-prose-h6-size: var(--pattern-prose-h6-size, var(--type-label, 0.875em));
+    --_pattern-prose-h1-line: var(--pattern-prose-h1-line, calc(1em + var(--type-leading, calc(0.5em / 1.375))));
+    --_pattern-prose-h2-line: var(--pattern-prose-h2-line, calc(1em + var(--type-leading, calc(0.5em / 1.25))));
+    --_pattern-prose-h3-line: var(--pattern-prose-h3-line, calc(1em + var(--type-leading, calc(0.5em / 1.125))));
+    --_pattern-prose-h6-line: var(--pattern-prose-h6-line, calc(1em + var(--type-leading, calc(0.5em / 0.875))));
     --_pattern-prose-heading-weight: var(--pattern-prose-heading-weight, 600);
     --_pattern-prose-strong-weight: var(--pattern-prose-strong-weight, 600);
     --_pattern-prose-list-indent: var(--pattern-prose-list-indent, var(--control-slot, 1.5em));
@@ -852,6 +878,7 @@ body { line-height: var(--type-line-body, 1.5em); }
     --_pattern-prose-border-color: var(--pattern-prose-border-color, var(--color-line, gainsboro));
     --_pattern-prose-code-font: var(--pattern-prose-code-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_pattern-prose-code-size: var(--pattern-prose-code-size, var(--type-label, 0.875em));
+    --_pattern-prose-heading-code-size: var(--pattern-prose-heading-code-size, calc(1em - var(--type-body, 1em) + var(--type-label, 0.875em)));
     --_pattern-prose-code-padding: var(--pattern-prose-code-padding, var(--control-inset, calc(0.375em / 0.875)));
     --_pattern-prose-code-radius: var(--pattern-prose-code-radius, var(--radius-nested, calc(0.4375em / 0.875)));
     --_pattern-prose-code-bg: var(--pattern-prose-code-bg, var(--color-field, gainsboro));
@@ -865,20 +892,28 @@ body { line-height: var(--type-line-body, 1.5em); }
   /* The container: block text on the body line, never wider than what holds it (a flex item shrinks to its content, and a wide table's minimum must not widen it); a long word or address wraps. */
   div.prose { box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%; margin: 0; padding: 0; color: var(--_pattern-prose-fg); line-height: var(--_pattern-prose-line); overflow-wrap: anywhere; }
   /* No margin of the UA's: only a block's top is set, below, so a first child has none and a last child has no bottom one. */
-  div.prose :is(p, ul, ol, li, h3, h4, h5, h6, blockquote, hr, figure, pre) { margin: 0; }
+  div.prose :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6, blockquote, hr, figure, pre) { margin: 0; }
   div.prose > :not(:first-child), div.prose blockquote > :not(:first-child) { margin-block-start: var(--_pattern-prose-gap); }
-  /* Headings: a role's size, one line of its size plus the leading (its fallback in em of its own size, 1em being the heading's), the section gap above and the group gap below (the next block's top). h5 and h6 are the body's size, so they need no division. */
-  div.prose :is(h3, h4, h5, h6) { font-weight: var(--_pattern-prose-heading-weight); color: var(--_pattern-prose-heading-fg); text-wrap: balance; }
-  div.prose h3 { font-size: var(--_pattern-prose-h3-size); line-height: var(--_pattern-prose-h3-line); }
-  div.prose h4 { font-size: var(--_pattern-prose-h4-size); line-height: var(--_pattern-prose-h4-line); }
-  div.prose :is(h5, h6) { font-size: inherit; line-height: var(--_pattern-prose-line); }
-  div.prose h6 { color: var(--_pattern-prose-muted-fg); }
-  div.prose > h3:not(:first-child) { margin-block-start: var(--_pattern-prose-h3-section-gap); }
-  div.prose > h4:not(:first-child) { margin-block-start: var(--_pattern-prose-h4-section-gap); }
-  div.prose > :is(h5, h6):not(:first-child) { margin-block-start: var(--_pattern-prose-section-gap); }
-  /* Lists: the text one slot in, a nested list one slot more; the bullet or number hangs in that room, outside the text. Items are one margin apart, and so is a list from the text of its item. */
+  /* Headings, by rank: one line of the size plus the leading (1em is the heading's own size), the section gap above and the group gap below (the next block's top). An element with `data-heading` is left out of its own number's rule, so only the mark's rank matches. */
+  div.prose :is(h1, h2, h3, h4, h5, h6) { font-weight: var(--_pattern-prose-heading-weight); color: var(--_pattern-prose-heading-fg); text-wrap: balance; }
+  div.prose :is(h1:not([data-heading]), [data-heading="1"]) { font-size: var(--_pattern-prose-h1-size); line-height: var(--_pattern-prose-h1-line); }
+  div.prose > :is(h1:not([data-heading]), [data-heading="1"]):not(:first-child) { margin-block-start: var(--_pattern-prose-h1-section-gap); }
+  div.prose :is(h2:not([data-heading]), [data-heading="2"]) { font-size: var(--_pattern-prose-h2-size); line-height: var(--_pattern-prose-h2-line); }
+  div.prose > :is(h2:not([data-heading]), [data-heading="2"]):not(:first-child) { margin-block-start: var(--_pattern-prose-h2-section-gap); }
+  div.prose :is(h3:not([data-heading]), [data-heading="3"]) { font-size: var(--_pattern-prose-h3-size); line-height: var(--_pattern-prose-h3-line); }
+  div.prose > :is(h3:not([data-heading]), [data-heading="3"]):not(:first-child) { margin-block-start: var(--_pattern-prose-h3-section-gap); }
+  div.prose :is(h4:not([data-heading]), [data-heading="4"]) { font-size: inherit; line-height: var(--_pattern-prose-line); }
+  div.prose > :is(h4:not([data-heading]), [data-heading="4"]):not(:first-child) { margin-block-start: var(--_pattern-prose-section-gap); }
+  div.prose :is(h5:not([data-heading]), [data-heading="5"]) { font-size: inherit; line-height: var(--_pattern-prose-line); color: var(--_pattern-prose-muted-fg); }
+  div.prose > :is(h5:not([data-heading]), [data-heading="5"]):not(:first-child) { margin-block-start: var(--_pattern-prose-section-gap); }
+  div.prose :is(h6:not([data-heading]), [data-heading="6"]) { font-size: var(--_pattern-prose-h6-size); line-height: var(--_pattern-prose-h6-line); color: var(--_pattern-prose-muted-fg); }
+  div.prose > :is(h6:not([data-heading]), [data-heading="6"]):not(:first-child) { margin-block-start: var(--_pattern-prose-h6-section-gap); }
+  /* Lists: the text one slot in, a nested list one slot more; the bullet or number hangs in that room, outside the text. Items are one margin apart, and so is a list, a code block, a quote or a table from the text of its item (text is no element, so the block after it is still a first child); an item whose text is followed by a paragraph, a heading or a rule holds it in a p. */
   div.prose :is(ul, ol) { padding: 0; padding-inline-start: var(--_pattern-prose-list-indent); list-style-position: outside; }
-  div.prose li + li, div.prose li > :not(:first-child), div.prose li > :is(ul, ol) { margin-block-start: var(--_pattern-prose-item-gap); }
+  div.prose li + li, div.prose li > :not(:first-child), div.prose li > :is(ul, ol, figure, blockquote, [data-part="scroll"]) { margin-block-start: var(--_pattern-prose-item-gap); }
+  /* A task item: its mark, a named icon, takes the marker's room, against the start of the text. */
+  div.prose li[data-task] { position: relative; list-style-type: none; }
+  div.prose li > [data-part="task"] { position: absolute; inset-inline-end: 100%; margin: 0; color: var(--_pattern-prose-muted-fg); }
   /* A quote: its rule on the inline start, its text at the text edge (D112). */
   div.prose blockquote { padding: 0; padding-inline-start: var(--_pattern-prose-quote-padding); border: 0 solid var(--_pattern-prose-border-color); border-inline-start-width: var(--_pattern-prose-border-width); color: var(--_pattern-prose-muted-fg); }
   div.prose hr { height: 0; border: 0 solid var(--_pattern-prose-border-color); border-block-start-width: var(--_pattern-prose-border-width); }
@@ -886,12 +921,15 @@ body { line-height: var(--type-line-body, 1.5em); }
   div.prose strong { font-weight: var(--_pattern-prose-strong-weight); }
   div.prose :not(pre) > code { padding-inline: var(--_pattern-prose-code-padding); border-radius: var(--_pattern-prose-code-radius); background: var(--_pattern-prose-code-bg);
     font-family: var(--_pattern-prose-code-font); font-size: var(--_pattern-prose-code-size); line-height: 0; }
+  /* In a heading larger than the body, code is as much smaller than the heading as it is than the body. */
+  div.prose :is(h1:not([data-heading]), h2:not([data-heading]), h3:not([data-heading]), [data-heading="1"], [data-heading="2"], [data-heading="3"]) code { font-size: var(--_pattern-prose-heading-code-size); }
   div.prose a { color: var(--_pattern-prose-link-fg); text-decoration-line: underline; }
   div.prose a:focus-visible { outline: var(--_pattern-prose-focus-ring); outline-offset: var(--_pattern-prose-focus-offset); }
-  /* A figure.code keeps its own look and takes only the gap. A table's scroll part reaches the container's edge and scrolls sideways, a tab stop with its ring on its own edge; a word in a cell does not wrap, so a wide table scrolls. */
-  div.prose > [data-part="scroll"] { overflow-x: auto; overflow-y: hidden; overflow-wrap: normal; }
-  div.prose > [data-part="scroll"]:focus-visible { outline: var(--_pattern-prose-focus-ring); outline-offset: var(--_pattern-prose-focus-offset); }
-  div.prose[hidden], div.prose > [data-part][hidden] { display: none; }
+  /* A figure.code keeps its own look and takes only the gap. A table's scroll part, at any depth, reaches its block's edge and scrolls sideways, a tab stop with its ring on its own edge; a word in a cell does not wrap, so a wide table scrolls. */
+  div.prose [data-part="scroll"] { box-sizing: border-box; max-inline-size: 100%; overflow-x: auto; overflow-y: hidden; overflow-wrap: normal; }
+  div.prose table :is(th, td)[data-align="center"] { text-align: center; }
+  div.prose [data-part="scroll"]:focus-visible { outline: var(--_pattern-prose-focus-ring); outline-offset: var(--_pattern-prose-focus-offset); }
+  div.prose[hidden], div.prose [data-part][hidden] { display: none; }
 }
 
 @layer page {
@@ -920,10 +958,10 @@ body { line-height: var(--type-line-body, 1.5em); }
 <p>How Affine UI is planned, built and reviewed by agents: the roles, the skills, the rules that load by path, and the stack and lanes they run, generated from .claude/ and the loop records.</p>
 <dl class="figures">
 <div><dt>Agents</dt><dd>5</dd></div>
-<div><dt>Skills</dt><dd>4</dd></div>
+<div><dt>Skills</dt><dd>5</dd></div>
 <div><dt>Path rules</dt><dd>7</dd></div>
-<div><dt>Stack layers</dt><dd>509</dd></div>
-<div><dt>Lanes run</dt><dd>105</dd></div>
+<div><dt>Stack layers</dt><dd>514</dd></div>
+<div><dt>Lanes run</dt><dd>118</dd></div>
 </dl>
 </header>
 <section>
@@ -946,10 +984,11 @@ body { line-height: var(--type-line-body, 1.5em); }
 <caption>From each SKILL.md in .claude/skills/</caption>
 <thead><tr><th scope="col">Skill</th><th scope="col">What it is for</th></tr></thead>
 <tbody>
-<tr><td><code>/add-component</code></td><td>Adds one new component (a ui-* tag) to the kit as a stack layer - a checklist naming every file it touches, routed to kit/CONTEXT.md's Author steps. Use for &quot;add a &lt;name&gt; component&quot; or &quot;build ui-&lt;name&gt;&quot;. Not for a pattern, block, shell or token group (their own CLAUDE.md), changing an existing component, or choosing which component a page uses (kit/choices.ts).</td></tr>
+<tr><td><code>/add-component</code></td><td>Adds one new component (a ui-* tag) to the kit as a stack layer - a checklist naming every file it touches, routed to kit/CONTEXT.md's Author steps. Use for &quot;add a &lt;name&gt; component&quot; or &quot;build ui-&lt;name&gt;&quot;. Not for a pattern, block, shell or token group (their own CONTEXT.md), changing an existing component, or choosing which component a page uses (kit/choices.ts).</td></tr>
 <tr><td><code>/build-loop</code></td><td>Runs one or several goals for the Affine UI repo in parallel lanes, each owned end to end by one agent, with the orchestrator as a merge queue. Use for &quot;run the loop on …&quot;, a roadmap of goals, or any goal of more than one file. Not for a question or a jig change set.</td></tr>
+<tr><td><code>/chat-server</code></td><td>Sets up, checks, changes or turns off the public chat's server (scripts/proxy/, a Cloudflare Worker that holds the Claude key), with the Cloudflare connector and gh; the user enters every secret. Use for &quot;set up the chat server&quot;, &quot;add the API keys&quot;, &quot;deploy the chat Worker&quot;, &quot;is the public chat up&quot;, &quot;rotate the key&quot; or &quot;turn the chat off&quot;. Not for the local chat or a release (publish).</td></tr>
 <tr><td><code>/publish</code></td><td>Publishes from a green batch - the generated pages (site, demo, jig, roadmap, agent system) to their artifacts with their hashes in docs/registry.ts, and the npm packages, which the user releases. Use for &quot;republish the site&quot;, &quot;publish the pages&quot;, &quot;publish the packages&quot; or &quot;release 0.x&quot;. Not for a snapshot page (republished only at the user's word, from the repo), building or checking (stack.mjs batch), or pushing to GitHub (review-cycle).</td></tr>
-<tr><td><code>/review-cycle</code></td><td>Runs one review of a built stack layer through to its push - the reviewer, the verdict in docs/STATE.md, a fix stack layer for blocking findings, its batch, then the local code review and the user's push. Use for &quot;review L-&lt;n&gt;&quot; or &quot;build the review's fixes&quot;. Not for building a goal (build-loop), a lane's review (build-loop, Review by risk), or a code review alone (the built-in /code-review).</td></tr>
+<tr><td><code>/review-cycle</code></td><td>Runs one review of a built stack layer through to its pull request - the reviewer, the verdict, its blocking findings fixed inside the same stack layer before done, then the push. Use for &quot;review L-&lt;n&gt;&quot; or &quot;build the review's fixes&quot;. Not for building a goal (build-loop), a lane's review (build-loop, Review by risk), or a code review alone (the built-in /code-review).</td></tr>
 </tbody>
 </table></div>
 </section>
@@ -989,25 +1028,29 @@ body { line-height: var(--type-line-body, 1.5em); }
 <ul>
 <li><strong>Run the loop:</strong> <code>/build-loop &lt;goal&gt;</code>; the main session is the orchestrator. Each goal is a lane, owned by one agent, in <code>.claude/worktrees/lane-&lt;slug&gt;</code> on a branch <code>loop/&lt;slug&gt;</code>. Every step of the bookkeeping is <code>node scripts/loop.mjs</code>, never git by hand (<code>scripts/CONTEXT.md</code> lists the commands). The shared checkout is never switched.
 </li>
-<li><strong>The queue</strong> is the branch <code>loop/next</code>, in <code>.claude/worktrees/next</code>. <code>start</code> makes a lane from it; <code>gate</code> builds, runs the full check and commits only if it is green.
+<li><strong>The queue</strong> is the branch <code>loop/next</code>, in <code>.claude/worktrees/next</code>. <code>start</code> makes a lane from it; <code>gate</code> builds, runs what <code>scripts/touched.mjs</code> plans against <code>loop/next</code> (D243), first waiting for the machine's load to fall when that runs browsers (D244), and commits only if it is green.
 </li>
-<li><code>finish</code> merges the gated commit into <code>loop/next</code>, runs the static check (which builds first) and removes the lane; <code>land</code> fast-forwards <code>main</code> to <code>loop/next</code> when <code>main</code> has no uncommitted change. A lane behind the queue runs <code>sync</code>, then gates again. Merging is at the user's word.
+<li><strong>After a green <code>gate</code></strong> a lane reaches main by pull request (D226): push its tip as <code>HEAD:refs/heads/claude/&lt;slug&gt;</code>, never the <code>loop/*</code> branch, and turn on auto-merge (<code>.github/CONTEXT.md</code>). The lane's worktree then stays until the user agrees to the cleanup. A lane behind the queue runs <code>sync</code>, then gates again.
 </li>
-<li><strong>What a lane writes:</strong> its own files and <code>docs/loops/&lt;slug&gt;/result.md</code>, never a shared file (<code>docs/STATE.md</code>, <code>docs/decisions.md</code>, a registry, a guide at its budget). The orchestrator folds the result into those before <code>finish</code>; <code>scripts/loop.mjs</code> writes the lane's log. <code>checkpoint</code> commits a lane without a gate, for a review of work that is red on purpose; <code>finish</code> still needs a gate.
+<li><strong>Before a <code>start</code>,</strong> bring the queue up to main, since a merged pull request does not: <code>git -C .claude/worktrees/next merge --ff-only origin/main</code>, or, when that worktree does not exist, <code>git fetch origin main:loop/next</code>. <code>finish</code> (merge into <code>loop/next</code>, static check, remove the lane's worktree and branch) and <code>land</code> (move the local <code>main</code> to it) serve lanes that build on each other before a pull request.
 </li>
-<li><strong>Review, by risk:</strong> <code>review &lt;slug&gt;</code> makes a detached worktree at the lane's tip for the <code>reviewer</code>, and <code>reported</code> removes it. Findings go to a fix lane (named <code>…-fix</code>), each proven by a test that fails first; a false sentence is fixed at once.
+<li><strong>What a lane writes:</strong> its own files and <code>docs/loops/&lt;slug&gt;/result.md</code>, never a shared file (<code>docs/STATE.md</code>, <code>docs/decisions.md</code>, a registry, a guide at its budget). The orchestrator folds the result into those before the pull request; <code>scripts/loop.mjs</code> writes the lane's log. <code>checkpoint</code> commits a lane without a gate, for a review of work that is red on purpose; <code>finish</code> still needs a gate.
+</li>
+<li><strong>Review, by risk:</strong> <code>review &lt;slug&gt;</code> makes a detached worktree at the lane's tip for the <code>reviewer</code>, and <code>reported</code> removes it. Findings go to a fix lane (named <code>…-fix</code>), each proven by a test that fails first, in Chromium unless the fault is one engine's (D238); a false sentence is fixed at once.
 </li>
 <li><strong>Published pages:</strong> the generated files are not in git (D63); what is published is, in <code>artifacts/</code> (D213). When a build changes <code>site/dist/site.html</code>, <code>demo/dist/demo.html</code> or <code>jig/dist/jig.html</code>, <code>check</code> prints <code>stale</code>. <code>/publish</code> copies the green batch's page into <code>artifacts/</code>, writes its hash into <code>docs/registry.ts</code> and uploads from there (GitHub Pages follows the release tag, D205); the packages too.
 </li>
 <li><strong>Work the user is waiting on</strong> runs as stack layers in the main checkout, the tree the dev server serves, through <code>node scripts/stack.mjs</code> (its header lists the commands; D48): <code>done</code> gates several together, <code>test &lt;id&gt;</code> checks one alone in a copy. A stack layer has a folder under <code>docs/loops/stack/</code>, a declared scope and one commit; two are active together only when their scopes do not overlap.
 </li>
-<li><strong>A stack layer's review:</strong> <code>/review-cycle</code> (review, verdict, fix stack layer, batch, push). <strong>A new component:</strong> <code>/add-component</code>.
+<li><strong>A stack layer's review:</strong> <code>/review-cycle</code>. A <code>/code-review</code> finding is fixed inside the stack layer it reviews, before <code>done</code>, never as a new stack layer (D238). Quick and Standard work takes no stack layer: one commit, its message the record. <strong>A new component:</strong> <code>/add-component</code>.
 </li>
 <li><strong>A prototype, not a stack layer or a lane:</strong> an idea not yet decided, or one the user asks to see before deciding, is a folder in <code>prototypes/</code> (<code>prototypes/CONTEXT.md</code>). It changes nothing in the system; once decided, the item is built as a stack layer or a lane.
 </li>
-<li><code>batch</code> runs the full check on a clean snapshot of HEAD (the check builds first) and tags it <code>green-&lt;n&gt;</code>. It keeps the pages it checked in .green/green-&lt;n&gt;/ and prints each one's hash: publish only those. Lanes remain for work the user is not waiting on.
+<li><code>batch</code> runs the full check on a clean snapshot of HEAD (the check builds first) and tags it <code>green-&lt;n&gt;</code>. It keeps the pages it checked in .green/green-&lt;n&gt;/ and prints each one's hash: publish only those. It is for a release or a publish, not each pull request (D237). Lanes remain for work the user is not waiting on.
 </li>
 <li><strong>In a Claude Code session on the web</strong> (environment setup: <code>scripts/cloud-setup.sh</code>, Full network): build, <code>check</code>, stack layers and <code>batch</code> run; <code>batch</code> tags nothing (the proxy refuses a tag push) and <code>.github/workflows/green-tag.yml</code> tags the record's commit once <code>main</code> is pushed. Artifact pages (<code>/publish</code>) and the user's <code>v&lt;version&gt;</code> tag stay on the desktop.
+</li>
+<li><strong>A worktree for work that is no lane or stack layer</strong> goes inside the repo: <code>.worktrees/&lt;name&gt;</code> on <code>claude/&lt;name&gt;</code>, made from the main checkout with <code>git worktree add .worktrees/&lt;name&gt; -b claude/&lt;name&gt; origin/main</code>, <code>node_modules</code> linked to the main checkout's (Kim, D252). Never beside the repo. The scripts keep theirs in <code>.claude/worktrees/</code>. Remove one only when it is clean and landed, at the user's word.
 </li>
 <li><strong>Use one agent alone:</strong> ask for it by name, for example &quot;have the reviewer look at the last commit&quot;. A new session finds open lanes with <code>git worktree list</code>.
 </li>
@@ -1036,6 +1079,8 @@ body { line-height: var(--type-line-body, 1.5em); }
 <li>Each agent ends with a fixed report block. The orchestrator reads those blocks and acts on them; no table or script parses them, so a changed block needs no other file.
 </li>
 <li>A new kind of work or risk needs a row in one of the skill's tables.
+</li>
+<li>When a decision changes how work is checked or reaches main, search every agent, skill and folder guide for the old command in the same change, because D226, D237 and D238 each left it standing in files the change did not open.
 </li></ul>
 </div>
 </section>
@@ -1048,7 +1093,7 @@ body { line-height: var(--type-line-body, 1.5em); }
 </li>
 <li>Push (D226, amending D191): a session pushes its own <code>claude/…</code> branch and opens a pull request into main with auto-merge on; GitHub merges it when <code>static</code> and <code>lane</code> pass (<code>.github/CONTEXT.md</code>). Never a push to main, a tag (the proxy refuses them), a merge by hand or <code>--no-verify</code>.
 </li>
-<li>Gate with <code>node scripts/stack.mjs batch --no-tag</code> as the branch's last code commit: <code>lane</code> reads its record, and <code>.github/workflows/green-tag.yml</code> tags it once the pull request merges.
+<li>No batch per pull request (D237): run <code>node scripts/touched.mjs</code>, the tests of what you touched. The full check runs nightly on main in a scheduled session; <code>batch --no-tag</code> is for a release or a publish.
 </li>
 <li>Local-only inputs, absent in the cloud: artifact publishing, the user's <code>v&lt;version&gt;</code> tag and the kept copies of green batches (<code>/publish</code> needs them). Ask for them; do not guess.
 </li>
