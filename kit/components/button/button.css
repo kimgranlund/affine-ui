@@ -59,7 +59,7 @@
     --_button-quiet-press-bg: var(--button-quiet-press-bg, var(--color-press, silver));
     --_button-sm-height: var(--button-sm-height, var(--small-nested-height, calc(24em / 14)));
     --_button-sm-cell-width: var(--button-sm-cell-width, calc(var(--control-end-cell-share, 1) * var(--_button-sm-height) - 2 * var(--_button-border-width)));
-    --_button-sm-end-width: var(--button-sm-end-width, calc(max(var(--control-end-empty-share, 0), 0.5) * var(--_button-sm-height) - var(--_button-border-width)));
+    --_button-sm-end-width: var(--button-sm-end-width, calc(max(var(--control-end-empty-share, 0) * var(--_button-sm-height), min(0.5 * var(--_button-sm-height), var(--control-text-edge, 1em))) - var(--_button-border-width)));
     --_button-sm-radius: var(--button-sm-radius, var(--radius-nested, calc(7em / 14)));
     --_button-sm-icon-glyph-size: var(--button-sm-icon-glyph-size, var(--type-label, 1em));
     --_button-font-weight: var(--button-font-weight, 500);
@@ -131,8 +131,8 @@
   ui-button[variant="quiet"]:not(:state(disabled), [aria-pressed="true"]):active { background: var(--_button-quiet-press-bg); }
   ui-button[aria-pressed="true"] { background-color: var(--_button-pressed-bg); border-color: var(--_button-pressed-border-color); }
   ui-button[variant="quiet"][aria-pressed="true"] { background: var(--_button-quiet-pressed-bg); border-color: var(--_button-quiet-pressed-border-color); color: var(--_button-quiet-pressed-fg); }
-  /* Size sm is the same layout at its own height, --small-nested-height (L-114): the cell is that height less two borders, an empty end half of it
-     less the border, no padding and no gap. Its text is the label's size, so these lengths are over that height and not the button's. */
+  /* Size sm is the same layout at its own height, --small-nested-height (L-114): the cell is that height less two borders, an empty end half of it, or an
+     md button's two margins when that is less (D256), less the border, no padding and no gap. Its text is the label's size, so these lengths are over that height and not the button's. */
   /* One icon alone is its cell and the borders the button has, one fewer in a join, so the least width is not for it (before the script, for one named by an attribute, as below). */
   ui-button:not([size="sm"]):state(icon-only), ui-button:is([aria-label], [aria-labelledby]):not(:defined, [size="sm"]):has(> ui-icon:only-child:not([hidden])) { min-width: 0; }
   ui-button[size="sm"] { height: var(--_button-sm-height); min-width: var(--_button-sm-min-width); font-size: var(--_button-sm-font-size); border-radius: var(--_button-sm-radius); }

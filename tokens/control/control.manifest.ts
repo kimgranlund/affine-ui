@@ -17,7 +17,7 @@ export default defineTokens({
     { name: "--control-row-gap-floor", default: "4px", note: "side-by-side controls never sit closer than this" },
     { name: "--control-icon-md-blend", default: "0.5", note: "the medium icon is halfway between the small (F) and the large (the slot): 1.5F - 4" },
     { name: "--control-end-cell-share", default: "1", note: "x H: the width of a button's end that holds an icon or a chevron, less two borders (D85); share x H must be whole at every size, and H is always even, so a multiple of 0.5 keeps it whole (a share of 0.25 is fractional at 14px text); a theme may set it (L-135). Read by the button (md and sm) only: input, number, select, combo box, date picker and the option and menu-item rows keep H" },
-    { name: "--control-end-empty-share", default: "0", note: "x H: a button's empty end is two margins, the text edge, or this share of H when that is more, less one border (D256); a multiple of 0.5, since H is always even, so it stays whole; a theme may set it (L-135). Read by the button only (at sm a half is the least): the other end-cell controls keep the text edge" },
+    { name: "--control-end-empty-share", default: "0", note: "x H: a button's empty end is two margins, the text edge, or this share of H when that is more, less one border (D256); a multiple of 0.5, since H is always even, so it stays whole; a theme may set it (L-135). Read by the button only (at sm, of its own height): the other end-cell controls keep the text edge" },
     { name: "--control-disabled-opacity", default: "0.45", note: "a disabled control's opacity (D176): every component's --<id>-disabled-opacity falls back to it, so one value dims them all" },
   ],
   derived: [
