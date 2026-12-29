@@ -4,8 +4,8 @@
 /* The label is the author's children as they are, in normal inline flow (L-093): text and inline elements mixed in any order on one line,
    the spaces between them kept, as in a paragraph. A grid or a flex box would make each text run and each element an item of its own and drop
    the spaces beside them, so the button is a block container: the line is centred in the inline axis by text-align, and in the block axis it
-   is the content box, H less two borders tall (L-095). An end that holds nothing is an empty inline pseudo-element padded half the height less the border, on every corner (pill,
-   rounded or square): the label starts at H / 2; white space beside it is at the line's edge and not drawn. It is isolated so that bidi
+   is the content box, H less two borders tall (L-095). An end that holds nothing is an empty inline pseudo-element padded two margins less the border, on every corner (pill,
+   rounded or square): the label starts 2M in, where a text control's text does (D256), and a button is never narrower than it is tall; white space beside it is at the line's edge and not drawn. It is isolated so that bidi
    reordering keeps it at its own end in a right-to-left line. An end that holds an icon (the class marks it, :state(icon-start) and
    :state(icon-end), since CSS cannot see a text node) puts that icon in a cell at its end, H less two borders, a square inside the border (a start icon
    floats; an end icon is pinned, since a float after a too-wide label drops below the line, L-094), so the label starts at H − B and the
@@ -20,7 +20,8 @@
   ui-button {
     --_button-height: var(--button-height, var(--control-height, 2.375em));
     --_button-cell-width: var(--button-cell-width, calc(var(--control-end-cell-share, 1) * var(--_button-height) - 2 * var(--_button-border-width)));
-    --_button-end-width: var(--button-end-width, calc(var(--control-end-empty-share, 0.5) * var(--_button-height) - var(--_button-border-width)));
+    --_button-end-width: var(--button-end-width, calc(max(var(--control-end-empty-share, 0) * var(--_button-height), var(--control-text-edge, 0.875em)) - var(--_button-border-width)));
+    --_button-min-width: var(--button-min-width, var(--_button-height));
     --_button-radius: var(--button-radius, var(--radius-control, 0.625em));
     --_button-corner-shape: var(--button-corner-shape, var(--radius-corner-style, round));
     --_button-border-width: var(--button-border-width, var(--control-border, 1px));
@@ -58,7 +59,7 @@
     --_button-quiet-press-bg: var(--button-quiet-press-bg, var(--color-press, silver));
     --_button-sm-height: var(--button-sm-height, var(--small-nested-height, calc(24em / 14)));
     --_button-sm-cell-width: var(--button-sm-cell-width, calc(var(--control-end-cell-share, 1) * var(--_button-sm-height) - 2 * var(--_button-border-width)));
-    --_button-sm-end-width: var(--button-sm-end-width, calc(var(--control-end-empty-share, 0.5) * var(--_button-sm-height) - var(--_button-border-width)));
+    --_button-sm-end-width: var(--button-sm-end-width, calc(max(var(--control-end-empty-share, 0), 0.5) * var(--_button-sm-height) - var(--_button-border-width)));
     --_button-sm-radius: var(--button-sm-radius, var(--radius-nested, calc(7em / 14)));
     --_button-sm-icon-glyph-size: var(--button-sm-icon-glyph-size, var(--type-label, 1em));
     --_button-font-weight: var(--button-font-weight, 500);
@@ -75,7 +76,7 @@
     --_button-sm-rim: var(--button-sm-rim, linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2)), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2))) border-box border-area no-repeat,);
     --_button-sm-primary-rim: var(--button-sm-primary-rim, linear-gradient(to bottom right, var(--materials-relief-lifted-solid-lit) calc(50% - var(--materials-relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2)), var(--materials-relief-lifted-solid-shade) calc(50% + var(--materials-relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2))) border-box border-area no-repeat,);
   }
-  ui-button { box-sizing: border-box; display: inline-block; align-content: center; text-align: center; vertical-align: middle; height: var(--_button-height); padding-inline: 0;
+  ui-button { box-sizing: border-box; display: inline-block; align-content: center; text-align: center; vertical-align: middle; height: var(--_button-height); min-width: var(--_button-min-width); padding-inline: 0;
     border: var(--_button-border-width) solid; border-color: var(--_button-border-color);
     border-radius: var(--radius-start, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-start, var(--_button-radius)); corner-shape: var(--_button-corner-shape);
     background: var(--_button-rim,) var(--_button-bg); color: var(--_button-fg); font-weight: var(--_button-font-weight); line-height: var(--_button-line-height); white-space: nowrap;
@@ -106,7 +107,7 @@
   ui-button:not([size="sm"]):state(icon-end), ui-button:not(:defined, [size="sm"]):has(> ui-icon:last-child:not(:only-child)) { position: relative; padding-inline-end: var(--_button-cell-width); }
   ui-button:not([size="sm"]):state(pinned) > ui-icon:last-of-type, ui-button:not(:defined, [size="sm"]) > ui-icon:last-child:not(:only-child) { position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--_button-cell-width); height: auto; }
   /* An icon pinned in its end cell takes the label beside it: with one icon end and a set width the label starts at its edge (H after the icon,
-     H / 2 before one), as a row's does, and the free space goes to the far side. A text-only label, and one icon alone, stay centred. */
+     2M before one), as a row's does, and the free space goes to the far side. A text-only label, and one icon alone, stay centred. */
   ui-button:not([size="sm"]):is(:state(icon-start):not(:state(icon-end)), :state(icon-end):not(:state(icon-start))),
   ui-button:not(:defined, [size="sm"]):is(:has(> ui-icon:first-child:not(:only-child)), :has(> ui-icon:last-child:not(:only-child))):not(:has(> ui-icon:first-child ~ ui-icon:last-child)) { text-align: start; }
   ui-button:not([size="sm"]):state(icon-start):state(icon-end):state(icon-only) { padding-inline-end: 0; text-indent: 0; }
@@ -132,6 +133,8 @@
   ui-button[variant="quiet"][aria-pressed="true"] { background: var(--_button-quiet-pressed-bg); border-color: var(--_button-quiet-pressed-border-color); color: var(--_button-quiet-pressed-fg); }
   /* Size sm is the same layout at its own height, --small-nested-height (L-114): the cell is that height less two borders, an empty end half of it
      less the border, no padding and no gap. Its text is the label's size, so these lengths are over that height and not the button's. */
+  /* One icon alone is its cell and the borders the button has, one fewer in a join, so the least width is not for it (before the script, for one named by an attribute, as below). */
+  ui-button:not([size="sm"]):state(icon-only), ui-button:is([aria-label], [aria-labelledby]):not(:defined, [size="sm"]):has(> ui-icon:only-child:not([hidden])) { min-width: 0; }
   ui-button[size="sm"] { height: var(--_button-sm-height); min-width: var(--_button-sm-min-width); font-size: var(--_button-sm-font-size); border-radius: var(--_button-sm-radius); }
   ui-button[size="sm"]::before, ui-button[size="sm"]::after { unicode-bidi: isolate; line-height: calc(var(--_button-sm-height) - 2 * var(--_button-border-width)); }
   ui-button[size="sm"]::before { content: ""; padding-inline-start: var(--_button-sm-end-width); }
@@ -170,6 +173,7 @@
     color: var(--_button-text-fg); text-align: start; text-indent: 0; }
   ui-button[variant="text"]::before { padding-inline-start: var(--_button-text-end-width); }
   ui-button[variant="text"]::after { padding-inline-end: var(--_button-text-end-width); }
+  ui-button[variant="text"]:not([size="sm"]) { min-width: 0; }
   ui-button[variant="text"]:state(icon-only) { aspect-ratio: 1; }
   /* Before the script a lone icon element is taken for the whole row, centred between half an end each side (above); the text variant has no border to start the line one below the box's top, so the row is centred and its icon is the box's whole height, as the pinned cell is, and its ends hold nothing. */
   ui-button[variant="text"]:not(:defined):has(> ui-icon:only-child:not([hidden])) { align-items: center; }

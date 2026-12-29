@@ -7,6 +7,7 @@ export const EXTRA = [
   { title: "A label element, then an icon", markup: "<ui-button><span>Sort by</span> <ui-icon name=\"caret-down\"></ui-icon></ui-button>" },
   { title: "An icon before a label element, in a set width", markup: "<ui-button style=\"width: 12em\"><ui-icon name=\"plus\"></ui-icon><span>Add</span></ui-button>" },
   { title: "An icon button, named by aria-labelledby", markup: "<ui-button aria-labelledby=\"pre-name\"><ui-icon name=\"plus\"></ui-icon></ui-button>" },
+  { title: "Icon buttons in a join, each named by an attribute", markup: "<ui-join><ui-button aria-label=\"Remove one\"><ui-icon name=\"minus\"></ui-icon></ui-button><ui-button aria-label=\"Add one\"><ui-icon name=\"plus\"></ui-icon></ui-button></ui-join>" },
   { title: "An icon hidden", markup: "<ui-button><ui-icon name=\"plus\" hidden></ui-icon>Add</ui-button>" },
   { title: "An icon between two words", markup: "<ui-button>From <ui-icon name=\"plus\"></ui-icon> to</ui-button>" },
   { title: "A tracked label and an icon", markup: "<ui-button style=\"--button-letter-spacing: 1px\"><ui-icon name=\"plus\"></ui-icon>Add</ui-button>" },

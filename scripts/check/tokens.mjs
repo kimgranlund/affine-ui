@@ -254,7 +254,7 @@ if (!THEME_ERRORS.length) {
     if (themeBuiltProblems(t, themeCss(t, { groups, src }), src).length) jigMissed.push(`its built file: ${themeBuiltProblems(t, themeCss(t, { groups, src }), src).slice(0, 2).join('; ')}`);
   } catch (e) { jigMissed.push(`themeFromChangeSet threw: ${e.message}`); }
   try { themeFromChangeSet({ ...set, overrides: [{ target: '--control-height', to: 31 }] }, { id: 'pin', name: 'Pin', sentence: 'x' }, groups); jigMissed.push('a change set with overrides was accepted'); } catch (e) { if (!/inputs only/.test(e.message)) jigMissed.push(`a change set with overrides: ${e.message}`); }
-  // D101: a set made under a theme is that theme's file with the changes over it, never the changes alone; its from is the theme's value (Editorial's --control-end-empty-share is 1, Affine's 0.5)
+  // D101: a set made under a theme is that theme's file with the changes over it, never the changes alone; its from is the theme's value (Editorial's --control-end-empty-share is 1, Affine's 0)
   {
     const ed = THEMES.find((t) => t.id === 'editorial'), edBefore = JSON.stringify(ed);
     const home = (prop) => `tokens/themes/editorial.theme.ts ${prop}`;
@@ -262,7 +262,7 @@ if (!THEME_ERRORS.length) {
     const run = (set) => { try { return themeFromChangeSet(set, { id: 'ignored', name: 'Ignored', sentence: 'Ignored.' }, groups); } catch (e) { return e; } };
     const moved = run(under([{ path: '/end/empty-share', label: 'Empty', from: 1, to: 1.5, home: home('--control-end-empty-share') }]));
     const added = run(under([{ path: '/end/cell-share', label: 'Cell', from: 1, to: 1.5, home: home('--control-end-cell-share') }]));
-    const back = run(under([{ path: '/end/empty-share', label: 'Empty', from: 1, to: 0.5, home: home('--control-end-empty-share') }]));
+    const back = run(under([{ path: '/end/empty-share', label: 'Empty', from: 1, to: 0, home: home('--control-end-empty-share') }]));
     const none = run(under([]));
     const elevated = run(under([{ path: '/elevation/ratio', label: 'Ratio', from: 0, to: 3, home: home('--elevation-ratio') }]));
     const fix = (name, ok) => { if (!ok) jigMissed.push(`a set made under Editorial: ${name}`); };
@@ -278,11 +278,11 @@ if (!THEME_ERRORS.length) {
     const unknown = run(under([{ path: '/end/empty-share', from: 1, to: 1.5, home: home('--control-end-empty-share') }], 'no-such-theme'));
     fix('a theme that is none is refused, naming it', unknown instanceof Error && /no-such-theme/.test(unknown.message));
     const fixAffine = (name, ok) => { if (!ok) jigMissed.push(`a set made under Affine: ${name}`); };
-    const aff = run({ $schema: 'jig.changeset/1', note: 'wider empty ends', context: { theme: 'affine' }, changes: [{ path: '/end/empty-share', from: 0.5, to: 1.5, home: 'tokens/control/control.css --control-end-empty-share' }], overrides: [] });
+    const aff = run({ $schema: 'jig.changeset/1', note: 'wider empty ends', context: { theme: 'affine' }, changes: [{ path: '/end/empty-share', from: 0, to: 1.5, home: 'tokens/control/control.css --control-end-empty-share' }], overrides: [] });
     fixAffine('a set made on Affine is as before: a theme of the given id with the changes alone', aff?.id === 'ignored' && Object.keys(aff.constants ?? {}).join() === '--control-end-empty-share');
     fixAffine('a set with no change made on Affine is still refused', run({ $schema: 'jig.changeset/1', note: 'x', context: { theme: 'affine' }, changes: [], overrides: [] }) instanceof Error);
-    // D105: a change whose from equals its to writes nothing, under every theme. The entries are as the jig writes them: ArrowUp then ArrowDown on Affine's empty share ("was 0.5, now 0.5"), and Editorial's empty share typed to its own 1 ("was 1, now 1").
-    const same = { path: '/end/empty-share', label: 'Empty end', from: 0.5, to: 0.5, home: 'tokens/control/control.css --control-end-empty-share' };
+    // D105: a change whose from equals its to writes nothing, under every theme. The entries are as the jig writes them: ArrowUp then ArrowDown on Affine's empty share ("was 0, now 0"), and Editorial's empty share typed to its own 1 ("was 1, now 1").
+    const same = { path: '/end/empty-share', label: 'Empty end', from: 0, to: 0, home: 'tokens/control/control.css --control-end-empty-share' };
     const sameEd = { path: '/end/empty-share', label: 'Empty end', from: 1, to: 1, home: home('--control-end-empty-share') };
     const mk = (note, theme, changes) => ({ $schema: 'jig.changeset/1', ...(note === undefined ? {} : { note }), context: { theme }, changes, overrides: [] });
     const affMixed = run(mk('rounder', 'affine', [same, { path: '/radius/slope', label: 'Slope', from: 1, to: 2, home: 'tokens/radius/radius.css --radius-slope' }]));

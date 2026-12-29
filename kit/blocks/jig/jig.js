@@ -93,7 +93,7 @@ function jig(block, homes, themes, again) {
     { group: "surface", path: "/surface/card-factor", prop: "--levels-surface-factor", label: "Card ƒ", hint: "× slot", min: 0, max: 3, step: 0.05 },
     { group: "surface", path: "/surface/dialog-factor", prop: "--levels-dialog-factor", label: "Dialog ƒ", hint: "× height", min: 0, max: 3, step: 0.05 },
     { group: "control", path: "/end/cell-share", prop: "--control-end-cell-share", label: "Button cell ƒ", hint: "× height · a button's icon end; steps of 0.5 keep it whole", min: 0, max: 2, step: 0.5 },
-    { group: "control", path: "/end/empty-share", prop: "--control-end-empty-share", label: "Button end ƒ", hint: "× height · a button's empty end; steps of 0.5 keep it whole", min: 0, max: 2, step: 0.5 },
+    { group: "control", path: "/end/empty-share", prop: "--control-end-empty-share", label: "Button end ƒ", hint: "× height · a button's empty end, two margins at the least; steps of 0.5 keep it whole", min: 0, max: 2, step: 0.5 },
     { group: "radius", path: "/surface/radius-factor", prop: "--radius-surface-factor", label: "Card corner ƒ", hint: "× height · 0.5 is H ÷ 2; share × H must be whole", min: 0, max: 1, step: 0.5 },
     { group: "radius", path: "/surface/corner-factor", prop: "--radius-corner-factor", label: "Corner step", hint: "× margin · a dialog's corner over a card's", min: 0, max: 3, step: 0.25 },
     { group: "outer", path: "/region/padding-factor", prop: "--levels-region-factor", label: "Region ƒ", hint: "× slot", min: 0, max: 3, step: 0.25 },
@@ -307,15 +307,14 @@ function jig(block, homes, themes, again) {
     { id: "P2", text: "H, S and I are whole pixels at every whole font size", fails: function (v) {
         var L = lines(v), bad = [["H", L.H], ["S", L.S], ["I", L.I]].filter(function (x) { return !whole(x[1].a) || !whole(x[1].b); });
         return bad.length && bad.map(function (x) { return x[0] + " = " + fmtLine(x[1]); }).join(", ") + " has a fractional slope or offset"; } },
-    /* D85, D86: a text affix's content sits one margin from the outer edge; an empty start is two margins (D112), so an input's own text starts
-       2M in, and the field's help starts there too, under the text of a field whose input has nothing before it. */
-    { id: "P5", text: "Leading text in an input sits at its end's edge (a prefix one margin in), and help text lines up with an input's text, two margins in", fails: function (v, d) {
+    /* D85, D86: a text affix's content sits one margin from the outer edge; the field's help starts at the box's outer edge (D256). */
+    { id: "P5", text: "Leading text in an input sits at its end's edge (a prefix one margin in), and help text lines up with the input's outer edge", fails: function (v, d) {
         var box = $("f-url-box"), field = $("nest-field"); if (!box || !field) return "";
         var affix = box.querySelector(".affix"), help = field.querySelector(':scope > [data-part="help"]'); if (!help) return "";
         var a = affix.getBoundingClientRect().left + parseFloat(getComputedStyle(affix).paddingLeft) - box.getBoundingClientRect().left;
         var h = help.getBoundingClientRect().left + parseFloat(getComputedStyle(help).paddingLeft) - box.getBoundingClientRect().left;
         if (Math.abs(a - d["--control-margin"]) > 0.05) return "the prefix starts " + round(a) + "px in, and the margin is " + d["--control-margin"];
-        return Math.abs(h - 2 * d["--control-margin"]) > 0.05 && "the help text starts " + round(h) + "px in, and two margins are " + round(2 * d["--control-margin"]); } },
+        return Math.abs(h) > 0.05 && "the help text starts " + round(h) + "px in from the input's edge"; } },
     { id: "P7", text: "A mark never outgrows the slot, from 10px to 22px", fails: function (v) {
         var L = lines(v), bad = [LO, HI].filter(function (n) { return val(L.md, n) > val(L.S, n) + 1e-9; });
         return bad.length && "at " + bad[0] + "px the medium mark (icon md) is " + round(val(L.md, bad[0])) + " and the slot is " + round(val(L.S, bad[0])); } },
@@ -547,10 +546,12 @@ function jig(block, homes, themes, again) {
     var lr = document.createRange(); lr.selectNodeContents(probeText);
     var labelW = lr.getBoundingClientRect().width + track;
     /* The end-cell box model (D85, D86, D94): no padding. An end with an icon is a cell, --control-end-cell-share x H less two borders wide and the inside height tall, its glyph centred both ways;
-       an empty end is --control-end-empty-share x H less one border. Both widths are probed from the host's own tokens, as the button computes them. */
+       an empty end is two margins, or --control-end-empty-share x H when that is more, less one border (D256). Both widths are probed from the host's own tokens, as the button computes them. */
     var inside = height - 2 * B;
-    var cellW = Math.max(0, probeLength("calc(var(--control-end-cell-share) * " + height + "px - " + 2 * B + "px)")), endW = Math.max(0, probeLength("calc(var(--control-end-empty-share) * " + height + "px - " + B + "px)"));
+    var cellW = Math.max(0, probeLength("calc(var(--control-end-cell-share) * " + height + "px - " + 2 * B + "px)")), endW = Math.max(0, probeLength("calc(max(var(--control-end-empty-share) * " + height + "px, var(--control-text-edge)) - " + B + "px)"));
     function endPart(pick, dim) { return pick === "none" ? { name: "end", w: endW, dim: dim, kind: "end" } : { name: "cell", w: cellW, dim: dim, kind: "cell", pick: pick }; }
+    /* A button is never narrower than it is tall (D256): between two empty ends a short label is centred, so each end takes half of what is left. */
+    if (ctx.leading === "none" && ctx.trailing === "none") endW = Math.max(endW, (height - 2 * B - labelW) / 2);
     var parts = [{ name: "border", w: B }, endPart(ctx.leading, "lead"), { name: "label", w: labelW, dim: "label" }, endPart(ctx.trailing, "trail"), { name: "border", w: B }];
     var W = parts.reduce(function (a, p) { return a + p.w; }, 0);
     var mL = 104, mR = 170, mT = 78, mB = 112, bw = W * Z, bh = height * Z, x0 = mL, y0 = mT, o = [];

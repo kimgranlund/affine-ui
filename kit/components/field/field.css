@@ -1,8 +1,7 @@
 /* <ui-field>: a label, a control and its help, one field gap apart.
    Source of this component's look. Contract: field.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md. */
 
-/* The label and the help start two margins in (D112), where a text control's text starts after its empty end (D86), so they line up
-   with it; the fallback is over 14, their own size.
+/* The label and the help start at the control's outer edge, with no padding of their own (D256): they line up with the box, not with the text in it.
    A field's layout is its own attribute, or with none the layout of the ui-field-group around it.
    Inline: every label takes one column, four control heights wide (--field-label-column, set on the field or any ancestor, overrides it), so
    controls line up, and starts at the field's own edge, under the group's title; an absent label still keeps the column.
@@ -12,7 +11,8 @@
   /* tokens */
   ui-field {
     --_field-stack-gap: var(--field-stack-gap, var(--levels-field-gap, 0.4375em));
-    --_field-label-padding-inline: var(--field-label-padding-inline, var(--control-text-edge, 1em));
+    --_field-label-padding-inline: var(--field-label-padding-inline, 0px);
+    --_field-label-inline-gap: var(--field-label-inline-gap, var(--control-text-edge, 1em));
     --_field-label-font-size: var(--field-label-font-size, var(--type-label, 0.875em));
     --_field-label-line-height: var(--field-label-line-height, var(--type-line-label, calc(22em / 14)));
     --_field-help-fg: var(--field-help-fg, var(--color-muted, dimgray));
@@ -44,7 +44,7 @@
   ui-field:state(asking) { grid-template-columns: var(--_field-label-column) minmax(var(--_field-label-column), 1fr) !important; }
   :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:is(:not([layout]), [layout="auto"])):not(:state(narrow)) > [data-part="label"],
   ui-field[label]:is([layout="inline"], ui-field-group[layout="inline"] :is(:not([layout]), [layout="auto"])):not([label=""], :defined, :has(> [data-part="label"]))::before { grid-column: 1; grid-row: 1 / span 2; align-self: start; display: flex; align-items: center;
-    min-height: var(--_field-label-inline-min-height); padding-inline-start: 0; overflow-wrap: anywhere; font-weight: var(--_field-inline-label-font-weight); color: var(--_field-label-inline-fg); }
+    min-height: var(--_field-label-inline-min-height); padding-inline: 0 var(--_field-label-inline-gap); overflow-wrap: anywhere; font-weight: var(--_field-inline-label-font-weight); color: var(--_field-label-inline-fg); }
   :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:is(:not([layout]), [layout="auto"])):not(:state(narrow)) > [data-part="label"][hidden] { display: none !important; }
   :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:is(:not([layout]), [layout="auto"])):not(:state(narrow)) > :not([data-part="label"]),
   ui-field:is([help]:not([help=""]), [error]:not([error=""])):is([layout="inline"], ui-field-group[layout="inline"] :is(:not([layout]), [layout="auto"])):not(:defined, :has(> [data-part="help"]))::after { grid-column: 2; }

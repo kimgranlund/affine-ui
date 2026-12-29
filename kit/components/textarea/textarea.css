@@ -1,4 +1,4 @@
-/* <ui-textarea>: a multi-line control with a one-line control's border, radius and empty end: its text starts 2M in (D112), inside the border, where a field's label and help start.
+/* <ui-textarea>: a multi-line control with a one-line control's border, radius and empty end: its text starts 2M in (D112), inside the border; a field's label and help start at its outer edge (D256).
    Source of this component's look. Contract: textarea.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md.
    The text part's own rules (pre-wrap, the placeholder, no outline) are in ../text-field/text-field.css. */
 
