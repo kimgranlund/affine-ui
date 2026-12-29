@@ -202,7 +202,18 @@ await test('ui-button: an icon-only button in a join is its cell and the borders
   }
 });
 
-// L-114: size sm is the same layout at its own height, one slot S = 2F − 8: a cell S − 2B, an empty end S / 2 − B (label at S / 2, or S − B beside an icon),
+// Kim, 2026-12-29: "Never wider than normal". Under 14px text half a small button's height is more than two margins.
+await test('ui-button: a small button\'s end is half its height and never wider than a normal button\'s, at 10, 12, 14, 16 and 22px', async () => {
+  const SM = { 10: 2, 12: 6, 14: 10, 16: 12, 22: 18 };
+  for (const F of [10, 12, 14, 16, 22]) {
+    const el = await mount(`<div class="scope" style="font-size:${F}px"><ui-button id="m">Send invite</ui-button><ui-button id="s" size="sm">Send invite</ui-button></div>`);
+    await frames(2);
+    const [m, s] = ['#m', '#s'].map((id) => { const b = el.querySelector(id), r = document.createRange(); r.selectNodeContents([...b.childNodes].find((n) => n.nodeType === 3)); return Math.round((r.getBoundingClientRect().left - b.getBoundingClientRect().left) * 10) / 10; });
+    eq([m, s, s <= m], [2 * (F - 9), SM[F], true], `${F}px: the normal and the small button's label, from the edge`);
+  }
+});
+
+// L-114: size sm is the same layout at its own height, one slot S = 2F − 8: a cell S − 2B, an empty end S / 2 − B, or 2M − B when that is less (D256; label at S / 2, or S − B beside an icon),
 // no padding. Red on the padded layout, where a text-only label started one margin (M) in and an icon end was a box with no cell.
 await test('ui-button: geometry at 10, 14 and 22px: size sm lays out its ends as cells of one slot, in ltr and rtl', async () => {
   const B = 1, r1 = (v) => Math.round(v * 10) / 10;
@@ -221,15 +232,15 @@ await test('ui-button: geometry at 10, 14 and 22px: size sm lays out its ends as
       if (tr) { const a = dir === 'rtl' ? bb.right - tr.right : tr.left - bb.left, z = dir === 'rtl' ? tr.left - bb.left : bb.right - tr.right;
         row.push(r1(a), r1(z), Math.abs((tr.top + tr.bottom) / 2 - bb.top - S / 2) <= 0.6);
         const afterIcon = b.matches(':state(icon-start)'), beforeIcon = b.matches(':state(icon-end)');
-        rowWant.push(afterIcon ? S - B : S / 2, beforeIcon ? S - B : S / 2, true); }
+        rowWant.push(afterIcon ? S - B : Math.min(S / 2, 2 * (F - 9)), beforeIcon ? S - B : Math.min(S / 2, 2 * (F - 9)), true); }
       if (icon) { const g = icon.querySelector('svg').getBoundingClientRect();
         row.push(r1(ib.width), r1(ib.height), r1((g.top + g.bottom) / 2 - bb.top), r1((g.left + g.right) / 2 - bb.left));
         const alone = i === 5, left = (b.matches(':state(icon-start)') && dir === 'ltr') || (b.matches(':state(icon-end)') && dir === 'rtl'), center = alone ? bb.width / 2 : (left ? S / 2 : bb.width - S / 2);
         rowWant.push(S - 2 * B, S - 2 * B, S / 2, r1(center)); }
-      if (i === 0 || i === 1) { row.push(r1(bb.width)); rowWant.push(r1(text ? tr.width + S : 0)); }
+      if (i === 0 || i === 1) { row.push(r1(bb.width)); rowWant.push(r1(text ? tr.width + 2 * Math.min(S / 2, 2 * (F - 9)) : 0)); }
       got.push(row); want.push(rowWant);
     });
-    eq(got, want, `${F}px: sm is one slot tall, its label S / 2 from an empty end and S − B from an end icon, its icon a cell S − 2B square with its glyph on S / 2, a text-only button the label and one slot wide`);
+    eq(got, want, `${F}px: sm is one slot tall, its label S / 2 (2M when less) from an empty end and S − B from an end icon, its icon a cell S − 2B square with its glyph on S / 2, a text-only button the label and its two ends wide`);
   }
 });
 
