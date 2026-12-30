@@ -16,9 +16,9 @@ export default defineTokens({
     { name: "--control-row-gap-factor", default: "2", note: "x M: the gap between controls that sit side by side" },
     { name: "--control-row-gap-floor", default: "4px", note: "side-by-side controls never sit closer than this" },
     { name: "--control-icon-md-blend", default: "0.5", note: "the medium icon is halfway between the small (F) and the large (the slot): 1.5F - 4" },
-    { name: "--control-end-cell-share", default: "1", note: "x H: the width of a button's end that holds an icon or a chevron, less two borders (D85); share x H must be whole at every size, and H is always even, so a multiple of 0.5 keeps it whole (a share of 0.25 is fractional at 14px text); a theme may set it (L-135). Read by the button (md and sm) only: input, number, select, combo box, date picker and the option and menu-item rows keep H" },
-    { name: "--control-end-empty-share", default: "0", note: "x H: a button's empty end is two margins, the text edge, or this share of H when that is more, less one border (D256); a multiple of 0.5, since H is always even, so it stays whole; a theme may set it (L-135). Read by the button only (at sm, of its own height): the other end-cell controls keep the text edge" },
-    { name: "--control-disabled-opacity", default: "0.45", note: "a disabled control's opacity (D176): every component's --<id>-disabled-opacity falls back to it, so one value dims them all" },
+    { name: "--control-end-cell-share", default: "1", note: "x H: the width of a button's end that holds an icon or a chevron, less two borders; share x H must be whole at every size, and H is always even, so a multiple of 0.5 keeps it whole (a share of 0.25 is fractional at 14px text); a theme may set it. Read by the button (md and sm) only: input, number, select, combo box, date picker and the option and menu-item rows keep H" },
+    { name: "--control-end-empty-share", default: "0", note: "x H: a button's empty end is two margins, the text edge, or this share of H when that is more, less one border; a multiple of 0.5, since H is always even, so it stays whole; a theme may set it. Read by the button only (at sm, of its own height): the other end-cell controls keep the text edge" },
+    { name: "--control-disabled-opacity", default: "0.45", note: "a disabled control's opacity: every component's --<id>-disabled-opacity falls back to it, so one value dims them all" },
   ],
   derived: [
     { name: "--F", formula: "1em", note: "the only token in em; registered, so it resolves to px on the scope" },
@@ -46,7 +46,7 @@ export default defineTokens({
   layers: [
     { id: "primitive", name: "Constants", what: "The slopes, offsets and factors of the control: inputs. `--control-border` is a constant that components read, so it is in the semantic layer.", setBy: ["kit"], readBy: ["tokens"] },
     { id: "semantic", name: "Derived lengths", what: "The control's lengths, each a line in F, re-declared on every scope: slot, margin, inset, gutter, row gap, control height, icon sizes, text edge.", setBy: ["nobody"], readBy: ["components", "pages"] },
-    { id: "implementation", name: "Component properties", what: "A component's own properties (D25), whose defaults read a token here. Described here only; each is in its component's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
+    { id: "implementation", name: "Component properties", what: "A component's own properties, whose defaults read a token here. Described here only; each is in its component's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
   ],
   guidance: [
     { tokens: ["--control-height"], layer: "semantic", kind: "length", scales: "F",
@@ -96,7 +96,14 @@ export default defineTokens({
       avoid: [{ when: "the box of a check box, a radio or a switch", instead: "--small-mark-md", why: "a mark is a control's own drawing, sized by the small group" }] },
     { tokens: ["--control-text-edge"], layer: "semantic", kind: "length", scales: "F",
       what: "A control's outer edge to its text where no icon box sits: 2M, 2F − 18.",
-      use: "The inline padding of text inside a box, less the border where the box has one: a tab, a tooltip, a disclosure's summary, the nav menu's rows, and the table, index, item, pagination and toast patterns. The gap between the alert's icon and its text (D116), and a text control's empty end is this less the border (D112).",
+      use: "The inline padding of text inside a box, less the border where the box has one: a tab, a tooltip, a disclosure's summary, the nav menu's rows, and the table, index, item, pagination and toast patterns. The gap between the alert's icon and its text, and a text control's empty end is this less the border.",
       avoid: [{ when: "the padding round a control's slot", instead: "--control-inset", why: "where an icon or a text box sits, the padding is one inset" }] },
   ],
+  decisions: {
+    "constants.--control-end-cell-share": ["D85", "L-135"],
+    "constants.--control-end-empty-share": ["D256", "L-135"],
+    "constants.--control-disabled-opacity": ["D176"],
+    "layers.Component properties": ["D25"],
+    "guidance.--control-text-edge.use": ["D116", "D112"],
+  },
 });

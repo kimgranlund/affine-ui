@@ -11,11 +11,11 @@ export default defineTheme({
     accent: { light: 'indigo', dark: 'indigo', reason: "not one of the bright scales (sky, mint, lime, yellow, amber), so its step 9 carries the white contrast text; indigo is the coolest, most formal of the blues (Radix's scale guide)" },
   },
   material: 'outline',
-  materialReason: 'a square, dense page is drawn by its edges: no ground, a line, so the control corners and the spacing carry the look; the one border (D90) is the line, and a solid button, which draws none, keeps its fill',
+  materialReason: 'a square, dense page is drawn by its edges: no ground, a line, so the control corners and the spacing carry the look; the one border is the line, and a solid button, which draws none, keeps its fill', // D90
   constants: {
     '--radius-slope': { value: '0', reason: 'the control radius is a line in F whose slope is 0, so it is the offset alone at every size, not a share of the text' },
     '--radius-offset': { value: '0px', reason: 'no corner on a control, a badge, a kbd or a tag: radius = 0 · F + 0, a whole zero at every size' },
-    '--radius-surface-factor': { value: '0', reason: 'a card, a popover, an alert or a toast is square around its square controls: its corner is 0 × H, a whole zero at every size (D92, L-129)' },
+    '--radius-surface-factor': { value: '0', reason: 'a card, a popover, an alert or a toast is square around its square controls: its corner is 0 × H, a whole zero at every size' }, // D92, L-129
     '--radius-corner-factor': { value: '0', reason: 'the dialog adds no corner step to the card\'s, so a dialog is square as a card is: 0 + 0 × M' },
     '--control-margin-offset': { value: '-3px', reason: 'M = F − 11, two pixels under Affine\'s F − 9: the one input that tightens every control, field and gap at once, still never under the border' },
     '--control-row-gap-factor': { value: '1', reason: 'side-by-side controls sit one margin apart, not two (the 4px floor stays)' },

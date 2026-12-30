@@ -44,7 +44,7 @@ export default defineComponent({
     { name: "--tab-hover-bg", default: "var(--color-hover, gainsboro)", note: "The ground under the pointer, where a pointer can hover (`@media (hover: hover)`); not while selected or disabled." },
     { name: "--tab-press-bg", default: "var(--color-press, silver)", note: "The ground while a pointer holds it (`:active`); not while selected or disabled." },
     { name: "--tab-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)" },
-    { name: "--tab-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
+    { name: "--tab-focus-offset", default: "0px", note: "On the element's own edge by default; a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
     { name: "--tab-disabled-opacity", default: "var(--control-disabled-opacity, 0.45)" },
   ],
   a11y: {
@@ -70,4 +70,7 @@ export default defineComponent({
     "A hidden tab is not drawn: it is never focused or selected.",
     "Under forced colours the selected tab has a line along its top and its bottom.",
   ],
+  decisions: {
+    "properties.--tab-focus-offset": ["D66"],
+  },
 });

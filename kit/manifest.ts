@@ -5,11 +5,11 @@
  * look is the CSS file beside it.
  * `npm run check` fails if a manifest disagrees with its class or its stylesheet on props, defaults, tokens, properties or the tag.
  */
-import type { ContainerLevel } from '../tokens/manifest.ts';
+import type { ContainerLevel, Decisions } from '../tokens/manifest.ts';
 /**
  * The schema (docs/decisions.md D30, docs/loops/manifest-schema/plan.md). Every component manifest holds `kinds`, `use`, `status`, `behaviour`, `effects`, `rules`, `examples`,
  * at least one counter-example, a `purpose` on every prop and object `states`; `level`, `notes` and any key not in this file fail `npm run check`.
- * `npm run validate` checks markup against these fields; `npm run build` writes them, without `behaviour`, `tokens`, `properties`, `file`, `class` or `view`, to kit/catalog.json and kit/catalog.md.
+ * `npm run validate` checks markup against these fields; `npm run build` writes them, without `behaviour`, `decisions`, `tokens`, `properties`, `file`, `class` or `view`, to kit/catalog.json and kit/catalog.md.
  */
 /** What a component can be. Adding one is asked of the user. */
 export const KINDS = ['form-control', 'action', 'icon', 'option', 'field', 'group', 'surface', 'part', 'control', 'page'] as const;
@@ -175,6 +175,8 @@ export type ComponentManifest = {
   counterExamples: CounterExample[];
   /** For implementers and reviewers: how it behaves. */
   behaviour: string[];
+  /** The ids behind its sentences, by place (`Decisions`, tokens/manifest.ts); never written in a sentence. */
+  decisions?: Decisions;
 };
 
 /** A block's or shell's private component (shell-app-sidebar) keeps a level and notes, like its owner; the validator knows its tag and parts (not its props, which the catalog does not carry). */
@@ -226,6 +228,8 @@ export type PatternManifest = {
   rules?: Rule[];
   counterExamples?: CounterExample[];
   notes: string[];
+  /** As a component's. */
+  decisions?: Decisions;
 };
 
 /**

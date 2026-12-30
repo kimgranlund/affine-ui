@@ -77,7 +77,7 @@ export default defineComponent({
     { name: "--carousel-control-press-bg", default: "var(--color-press, silver)", note: "The same while a pointer holds one (`:active`)." },
     { name: "--carousel-hover-dot-bg", default: "var(--color-press, silver)", note: "A dot that is not selected, under the pointer and while held: it rests on the track role, step 4, the scale's hover step, so it takes the next, the press step." },
     { name: "--carousel-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)" },
-    { name: "--carousel-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
+    { name: "--carousel-focus-offset", default: "0px", note: "On the element's own edge by default; a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
     { name: "--carousel-disabled-opacity", default: "var(--control-disabled-opacity, 0.45)" },
   ],
   a11y: {
@@ -123,4 +123,7 @@ export default defineComponent({
     "A part the author writes (prev, next, picker) keeps its content and is named by it or by its own aria-label; only a created part gets the caret and the default name, and the author's parts stay where they are written, so Tab follows the author's order. With none written the order is: slide content, prev, picker, next.",
     "An author's aria-label on a slide stays whenever it is not exactly the Slide N text the kit wrote; the pick takes it as its name.",
   ],
+  decisions: {
+    "properties.--carousel-focus-offset": ["D66"],
+  },
 });

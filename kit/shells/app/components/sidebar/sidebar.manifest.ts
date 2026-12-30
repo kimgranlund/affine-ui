@@ -31,11 +31,11 @@ export default definePrivateComponent({
     { name: "--shell-app-sidebar-bg", default: "var(--materials-relief-lifted-ground, var(--color-over-1, white))" },
     { name: "--shell-app-sidebar-border-width", default: "var(--control-border, 1px)", note: "The line on its end edge." },
     { name: "--shell-app-sidebar-border-color", default: "var(--materials-relief-lifted-edge, var(--color-surface-line, gainsboro))" },
-    { name: "--shell-app-sidebar-head-fg", default: "var(--color-strong, black)", note: "The head part's text: the strong text role (D113)." },
+    { name: "--shell-app-sidebar-head-fg", default: "var(--color-strong, black)", note: "The head part's text: the strong text role." },
     { name: "--shell-app-sidebar-max-height", default: "100dvh", note: "At most the viewport's height; the body scrolls inside it." },
     { name: "--shell-app-sidebar-shadow", default: "var(--materials-relief-lifted-shadow, none)", note: "Its shadow: the lifted relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--shell-app-sidebar-filter", default: "var(--materials-relief-lifted-filter, none)", note: "Its backdrop filter: the lifted relief's under a glass material, none otherwise." },
-    { name: "--shell-app-sidebar-rim", default: "linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * 0px), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * 0px)) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its one border, painted as one layer under a lit material by the side it is on: lit on the left, shaded on the right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
+    { name: "--shell-app-sidebar-rim", default: "linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * 0px), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * 0px)) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its one border, painted as one layer under a lit material by the side it is on: lit on the left, shaded on the right (background-clip: border-area); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
   a11y: { role: "complementary (through ElementInternals; an author's own role wins) where the shell is the page's frame; none inside an article, aside, main, nav or section, or an element with their roles, as a native header there is no banner", name: "None by default: one complementary landmark on a page needs none. Give it aria-label when the page has another. Put a named nav in the body for the navigation landmark.", keys: [] },
   example: "<shell-app-sidebar><div data-part=\"head\">Affine</div><nav data-part=\"body\">Home</nav><div data-part=\"foot\">Help</div></shell-app-sidebar>",
@@ -49,4 +49,8 @@ export default definePrivateComponent({
     "It is as tall as the shell, so its ground and line run the full height; it is sticky at the top of the shell, so it stays in view as the page scrolls.",
     "It is a complementary landmark where the shell is the page's frame, so the head (a title, a switcher) and the foot (an account) are inside a landmark, as the user asked of the shell's landmarks (picks review, shell-no-roles); the nav in its body is the navigation landmark inside it. Not navigation itself, which would double the nav. Inside an article, aside, main, nav or section it has no role, the rule a native header follows, so a shell shown inside a page's own landmark adds none. The rule is read each time it is connected. Picked by the builder, not asked.",
   ],
+  decisions: {
+    "properties.--shell-app-sidebar-head-fg": ["D113"],
+    "properties.--shell-app-sidebar-rim": ["D90"],
+  },
 });

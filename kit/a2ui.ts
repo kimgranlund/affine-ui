@@ -39,7 +39,7 @@ export type A2uiComponent = {
 export const a2uiBasicCatalog: A2uiComponent[] = [
   {
     a2ui: 'Text', affine: 'ui-text', layer: 'component', tags: ['ui-text'],
-    note: 'Built in L-081 as ui-text-role, renamed ui-text in L-088 (D87; the text-control base moved to kit/components/text-field/). The kit renders text as written; a renderer parses Markdown itself.',
+    note: 'Built as ui-text-role, renamed ui-text (the text-control base moved to kit/components/text-field/). The kit renders text as written; a renderer parses Markdown itself.', // L-081, renamed in L-088 (D87)
     props: [
       { from: 'text', to: 'the element\'s text content' },
       { from: 'variant=body', to: 'ui-text with no variant (the default)' },
@@ -126,7 +126,7 @@ export const a2uiBasicCatalog: A2uiComponent[] = [
   },
   {
     a2ui: 'Modal', affine: 'block-dialog', layer: 'block', tags: ['block-dialog', 'dialog.dialog', 'ui-button', 'ui-icon'],
-    note: 'Built in L-085: a block around dialog.dialog, a bottom sheet below the content measure (the block draws it), with an optional close part (data-part="close" in the dialog). Not ui-popover, which is not modal.',
+    note: 'A block around dialog.dialog, a bottom sheet below the content measure (the block draws it), with an optional close part (data-part="close" in the dialog). Not ui-popover, which is not modal.', // built in L-085
     props: [
       { from: 'trigger', to: 'the trigger part (data-part="trigger")', note: 'The block puts aria-haspopup="dialog" on it and returns focus to it.' },
       { from: 'content', to: 'the dialog part (data-part="dialog"), its body' },
@@ -146,7 +146,7 @@ export const a2uiBasicCatalog: A2uiComponent[] = [
       { from: 'variant=default', to: 'variant="default"' },
       { from: 'variant=primary', to: 'variant="primary"' },
       { from: 'variant=borderless', to: 'variant="quiet"', attr: 'variant', values: { borderless: 'quiet' }, note: 'The quiet button has no border or ground until hovered.' },
-      { from: 'action', to: '', none: true, note: 'An event the host handles: listen for click on the button. The kit has no action model; the agent bridge (D31) names actions of its own.' },
+      { from: 'action', to: '', none: true, note: 'An event the host handles: listen for click on the button. The kit has no action model; the agent bridge names actions of its own.' }, // D31
     ],
   },
   {
@@ -158,7 +158,7 @@ export const a2uiBasicCatalog: A2uiComponent[] = [
       { from: 'variant=shortText', to: 'ui-input' },
       { from: 'variant=longText', to: 'ui-textarea' },
       { from: 'variant=number', to: 'ui-number', note: 'min, max, step and unit when the host supplies them.' },
-      { from: 'variant=obscured', to: '', none: true, note: 'A password field is outside the kit: D22 left out the password type and autofill, since no kit control wraps a native input.' },
+      { from: 'variant=obscured', to: '', none: true, note: 'A password field is outside the kit: the password type and autofill are left out, since no kit control wraps a native input.' }, // D22
       { from: 'validationRegexp', to: 'pattern on ui-input', attr: 'pattern', note: 'ui-input only; ui-textarea and ui-number have no pattern.' },
     ],
   },
@@ -171,7 +171,7 @@ export const a2uiBasicCatalog: A2uiComponent[] = [
   },
   {
     a2ui: 'ChoicePicker', affine: 'ui-radio-group, ui-checkbox-group, ui-toggle-group or ui-combobox', layer: 'component', tags: ['ui-field', 'ui-radio-group', 'ui-radio', 'ui-checkbox-group', 'ui-checkbox', 'ui-toggle-group', 'ui-button', 'ui-combobox', 'ui-option'],
-    note: 'ui-checkbox-group is built in L-080 (min and max are A2UI\'s minAllowedSelections and maxAllowedSelections). Choose by variant, displayStyle and filterable below; kit/choices.ts holds the general choice.',
+    note: 'ui-checkbox-group is built (min and max are A2UI\'s minAllowedSelections and maxAllowedSelections). Choose by variant, displayStyle and filterable below; kit/choices.ts holds the general choice.', // L-080
     props: [
       { from: 'label', to: 'the ui-field\'s label part, or aria-label on the group' },
       { from: 'options[].label', to: 'the text of each ui-radio, ui-checkbox, ui-button (in a toggle group) or ui-option' },

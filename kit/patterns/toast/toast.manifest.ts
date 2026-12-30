@@ -49,12 +49,12 @@ export default definePattern({
     { name: "--pattern-toast-button-hover-bg", default: "var(--color-hover, gainsboro)", note: "A toast's button under the pointer, where a pointer can hover." },
     { name: "--pattern-toast-button-press-bg", default: "var(--color-press, silver)", note: "The same while a pointer holds it (`:active`)." },
     { name: "--pattern-toast-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)" },
-    { name: "--pattern-toast-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
+    { name: "--pattern-toast-focus-offset", default: "0px", note: "On the element's own edge by default; a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
     { name: "--pattern-toast-duration", default: "var(--motion-duration, 0.12s)", note: "A toast let go short of the swipe's distance eases back this long; no transition under reduced motion." },
     { name: "--pattern-toast-easing", default: "var(--motion-easing, ease)", note: "The easing of that way back." },
     { name: "--pattern-toast-shadow", default: "var(--materials-relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--pattern-toast-filter", default: "var(--materials-relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
-    { name: "--pattern-toast-rim", default: "linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * calc(var(--_pattern-toast-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-toast-radius))))), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * calc(var(--_pattern-toast-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-toast-radius)))))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
+    { name: "--pattern-toast-rim", default: "linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * calc(var(--_pattern-toast-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-toast-radius))))), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * calc(var(--_pattern-toast-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-toast-radius)))))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
   phrases: [
     { key: "dismiss", default: "Dismiss" },
@@ -85,4 +85,8 @@ export default definePattern({
     "No timeout unless one is given: a message a person must read stays until they dismiss it. A given timeout stands still while the pointer is over the toast, a finger or pen holds it, focus is in it or the window is not focused (its blur and focus events, so also while focus is in a frame on the page); it runs on only when none of these holds. A toast made while the window is not focused waits for it; in a frame (window.parent is another window) that has never had focus it does not wait, since no focus may ever come, and runs its time until that frame has had focus and lost it. How long a toast stays by default is the user's to choose (docs/loops/parity/plan.md, For the register).",
     "It sits --page-margin from the block-end, inline-end corner (bottom right in left to right; logical insets, so bottom left in right to left), newest last. Neutral, or a status tone that colours its edge: toast(content, { tone }) with 'critical' for a failure, 'warning' for a risk, 'success' for a thing done and 'information' for a notice. Only critical is read out at once (assertive); the other three are polite, as a neutral toast is.",
   ],
+  decisions: {
+    "properties.--pattern-toast-focus-offset": ["D66"],
+    "properties.--pattern-toast-rim": ["D90"],
+  },
 });

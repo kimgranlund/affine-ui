@@ -7,6 +7,15 @@
  * `system`, `layers`, `guidance` (and, in the type group, `roles`, `modifiers` and `faces`) say how to use what the stylesheet declares:
  * they sit in blocks of their own, after `rules`, so a token's line stays the stylesheet's mirror. Words: `docs/vocabulary.json`.
  */
+/**
+ * The ids of the decisions (`D165`, docs/decisions.md) and stack layers (`L-100`, docs/loops/stack/) behind what a manifest says, on every kind of manifest (D259): place → its ids.
+ * An id is never written in a sentence: the site, the catalog and the packages print those, and their readers cannot open one. No build writes this field anywhere.
+ * A place is a name, never an index, so it survives a reorder: a field (`use`), an entry of a list (`props.size`, `children.label`, `children.unmarked` for part "", `guidance.--color-mid`), a field of an entry where
+ * the entry says more than one thing (`guidance.--color-mid.what`, `props.size.valueNotes.md`), or a sentence of a list of sentences by its opening words, three or more (`behaviour.Its ends are cells`).
+ * After an id, a colon and a few words may say what is the record's and not a reader's: `L-038: a pick, not confirmed`. `npm run check` holds each place to one thing in the manifest and each id to its record (scripts/check/id-rules.mjs).
+ */
+export type Decisions = Record<string, string[]>;
+
 export type TokenConstant = {
   /** The custom property, with its leading dashes. */
   name: string;
@@ -133,8 +142,6 @@ export type TokenGuide = {
   rung?: SurfaceRung;
   /** Colour: a role kept under its old name as another role's alias until a bump; none is kept since 0.34.0 (paper and bench went, L-066): its value is exactly `var(<aliasOf>)`, it has no pair of its own, and no kit stylesheet reads it. */
   aliasOf?: string;
-  /** For an input: the decision (`D35`) that set it, when one did. Its reason stays in `note`. */
-  decision?: string;
   /** For an input picked and not confirmed: the open question (`Q14`) that holds it. */
   question?: string;
 };
@@ -245,6 +252,7 @@ export type TokenGroup = {
   faces?: TypeFace[];
   /** Levels group only: each container level once, in `CONTAINER_LEVELS` order, with its rung and its edge role. */
   containers?: ContainerTie[];
+  decisions?: Decisions;
 };
 
 export const defineTokens = (group: TokenGroup): TokenGroup => group;

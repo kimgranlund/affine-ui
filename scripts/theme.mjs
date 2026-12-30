@@ -78,7 +78,7 @@ export function themeFaces(theme, css) {
  * Throws on a set with `overrides` (a pinned derived value is not an input), on a moved change whose `home` names no constant (a change with no `from` counts as moved), on a moved change with no note or reason, on a theme that is none, and on a set made on Affine that moved nothing. Write the result to tokens/themes/<id>.theme.ts with `themeSource`.
  */
 export function themeFromChangeSet(set, { id, name, sentence, reason } = {}, groups, themes = []) {
-  if (set?.overrides?.length) throw new Error(`the change set pins ${set.overrides.length} derived values (overrides): a theme holds inputs only (D75); turn each into a constant first`);
+  if (set?.overrides?.length) throw new Error(`the change set pins ${set.overrides.length} derived values (overrides): a theme holds inputs only; turn each into a constant first`); // D75
   const under = set?.context?.theme;
   const named = under !== undefined && under !== 'affine';
   const base = named ? themes.find((t) => t.id === under) : null;

@@ -27,7 +27,7 @@ export default definePattern({
     { name: "--pattern-count-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--pattern-count-bg", default: "transparent" },
     { name: "--pattern-count-fg", default: "var(--color-muted, dimgray)" },
-    { name: "--pattern-count-letter-spacing", default: "normal", note: "Its own, never the tracking of a label it sits in (D97)." },
+    { name: "--pattern-count-letter-spacing", default: "normal", note: "Its own, never the tracking of a label it sits in." },
   ],
   a11y: { role: null, name: "Its text; a count beside a name needs the name in the same sentence.", keys: [] },
   example: "<span class=\"count\">12</span>",
@@ -35,4 +35,7 @@ export default definePattern({
     "Its padding keeps a figure of three or more digits off the edge: the pill is at least a circle and grows with its text.",
     "Each fallback is over 14, the count's own font size at 16px (as span.badge).",
   ],
+  decisions: {
+    "properties.--pattern-count-letter-spacing": ["D97"],
+  },
 });

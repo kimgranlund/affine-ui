@@ -27,8 +27,8 @@ export default definePattern({
   tokens: ["--control-border", "--control-height", "--levels-group-gap", "--type-line-body", "--control-margin", "--control-row-gap", "--layout-measure", "--levels-surface-padding", "--radius-surface", "--materials-relief-lifted-edge", "--materials-relief-lifted-ground"],
   colors: ["--color-ink", "--color-line", "--color-over-1"],
   properties: [
-    { name: "--pattern-turn-measure", default: "var(--layout-measure, 44em)", note: "The widest a body is: 44F, the shell's measure (D157)." },
-    { name: "--pattern-turn-gap", default: "var(--control-row-gap, 0.875em)", note: "Between the avatar and the body: 2M, the gap of things side by side (D7), the same as the text edge (D112)." },
+    { name: "--pattern-turn-measure", default: "var(--layout-measure, 44em)", note: "The widest a body is: 44F, the shell's measure." },
+    { name: "--pattern-turn-gap", default: "var(--control-row-gap, 0.875em)", note: "Between the avatar and the body: 2M, the gap of things side by side, the same as the text edge." },
     { name: "--pattern-turn-body-gap", default: "var(--levels-group-gap, 1.1875em)", note: "Between the parts of a body: the group gap." },
     { name: "--pattern-turn-actions-gap", default: "var(--control-margin, 0.4375em)", note: "Between the action buttons." },
     { name: "--pattern-turn-avatar-height", default: "var(--control-height, 2.375em)", note: "The avatar's side, which the body's first line is centred on. Set it with the avatar's own size." },
@@ -51,4 +51,8 @@ export default definePattern({
     "The avatar's centre is on the first line of the body: the avatar is one control tall (H), the line is one --type-line-body step, so an agent's body is padded (H − line) / 2 at its start and its first line then centres on H / 2. At 10, 14 and 22px text that is 1, 5 and 13px. The body sets its own line height, so a prose part that sets another moves the first line off the avatar. Each part's block margins are 0 (a flex column does not collapse them), so a p's browser margins neither push the first line down nor add to the gap.",
     "A person's turn sits at the inline end in both directions; an agent's starts at the inline start. The turn never spaces itself from the next: the transcript does.",
   ],
+  decisions: {
+    "properties.--pattern-turn-measure": ["D157"],
+    "properties.--pattern-turn-gap": ["D7", "D112"],
+  },
 });

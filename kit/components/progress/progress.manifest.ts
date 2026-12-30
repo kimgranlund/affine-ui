@@ -38,7 +38,7 @@ export default defineComponent({
     { name: "--progress-track-bg", default: "var(--color-track, gainsboro)", note: "The track, where it is not filled." },
     { name: "--progress-fill", default: "var(--color-accent, cornflowerblue)", note: "The fill, and the dashes while indeterminate." },
     { name: "--progress-dash", default: "var(--small-range-thumb-width, 0.375em)", note: "Indeterminate: each dash and each gap, as wide as the slider's handle." },
-    { name: "--progress-duration", default: "var(--motion-busy-duration, 1s)", note: "Indeterminate: the dashes move one dash and one gap to the inline end in this time, evenly and endlessly: the busy cycle of tokens/motion, the spinner's turn, so the two keep one pace. An input (D69)." },
+    { name: "--progress-duration", default: "var(--motion-busy-duration, 1s)", note: "Indeterminate: the dashes move one dash and one gap to the inline end in this time, evenly and endlessly: the busy cycle of tokens/motion, the spinner's turn, so the two keep one pace. An input." },
     { name: "--progress-reduced-duration", default: "var(--motion-busy-reduced-duration, 3s)", note: "The same under prefers-reduced-motion: reduce: slower, not still, as the spinner turns slower there (the user's word on the spinner, picks review). The value is the builder's pick." },
   ],
   a11y: { role: "progressbar (on the element, with aria-valuemin 0, aria-valuemax, and while it has a value aria-valuenow and aria-valuetext)", name: "aria-label or aria-labelledby on the element: what is in progress.", keys: [] },
@@ -60,4 +60,7 @@ export default defineComponent({
     "It is a block and fills the width of its container.",
     "The class writes the share as --pn on the element and removes it while indeterminate.",
   ],
+  decisions: {
+    "properties.--progress-duration": ["D69"],
+  },
 });

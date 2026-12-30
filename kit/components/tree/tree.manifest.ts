@@ -40,7 +40,7 @@ export default defineComponent({
   colors: [],
   properties: [
     { name: "--tree-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)", note: "Drawn on the active item's row while the tree has visible focus." },
-    { name: "--tree-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
+    { name: "--tree-focus-offset", default: "0px", note: "On the element's own edge by default; a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
   ],
   a11y: {
     role: "tree (on the element)",
@@ -88,4 +88,7 @@ export default defineComponent({
     "Selection does not follow the keys: Enter, Space or a click selects. A disabled item is skipped, never selected and never opened.",
     "Items added or removed after connect get their level, set size and position when the tree's settled resolves.",
   ],
+  decisions: {
+    "properties.--tree-focus-offset": ["D66"],
+  },
 });

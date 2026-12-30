@@ -55,10 +55,10 @@ export default defineComponent({
     { name: "--textarea-min-height", default: "max(calc(2 * var(--control-height, 2.375em)), calc(var(--rows, 2) * var(--_textarea-line-height) + 2 * var(--control-inset, 0.375em) + 2 * var(--control-border, 1px)))" },
     { name: "--textarea-border-width", default: "var(--control-border, 1px)" },
     { name: "--textarea-border-color", default: "var(--materials-relief-flush-edge, transparent)" },
-    { name: "--textarea-hover-border-color", default: "var(--textarea-border-color, var(--materials-relief-flush-edge-hover, transparent))", note: "The border under the pointer, where a pointer can hover (`@media (hover: hover)`); not while disabled or invalid after a submit. Under Flat it is transparent, so the hover shows on the ground (`--textarea-hover-bg`) and no line is drawn; under a material that draws an edge it is the hovered edge role, `--color-edge-hover`. A page's own `--textarea-border-color` is kept under the pointer, unless `--textarea-hover-border-color` is set too (D150)." },
+    { name: "--textarea-hover-border-color", default: "var(--textarea-border-color, var(--materials-relief-flush-edge-hover, transparent))", note: "The border under the pointer, where a pointer can hover (`@media (hover: hover)`); not while disabled or invalid after a submit. Under Flat it is transparent, so the hover shows on the ground (`--textarea-hover-bg`) and no line is drawn; under a material that draws an edge it is the hovered edge role, `--color-edge-hover`. A page's own `--textarea-border-color` is kept under the pointer, unless `--textarea-hover-border-color` is set too." },
     { name: "--textarea-hover-bg", default: "var(--textarea-bg, var(--materials-relief-flush-ground-hover, var(--color-field-hover, gainsboro)))", note: "The ground under the pointer, where a pointer can hover; under Flat the field hover ground (neutral alpha 3), so the border stays transparent; not while disabled or invalid after a submit. A page's own `--textarea-bg` is kept under the pointer, unless `--textarea-hover-bg` is set too." },
     { name: "--textarea-radius", default: "var(--radius-control, 0.625em)" },
-    { name: "--textarea-corner-shape", default: "var(--radius-corner-style, round)", note: "round or squircle (D87); an engine without corner-shape draws round" },
+    { name: "--textarea-corner-shape", default: "var(--radius-corner-style, round)", note: "round or squircle; an engine without corner-shape draws round" },
     { name: "--textarea-bg", default: "var(--materials-relief-flush-ground, var(--color-field, gainsboro))" },
     { name: "--textarea-fg", default: "var(--color-ink, black)" },
     { name: "--textarea-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)" },
@@ -96,4 +96,8 @@ export default defineComponent({
     "A pasted CRLF becomes \"\\n\" and its line breaks are kept. The border, radius, focus ring and vertical resize are the element's. Geometry at 14px: 60 tall at rows 2, 110 at rows 5, the control's corner.",
     "Under forced colours an invalid textarea has a 2px line all round, its border and an inset line, in the text's colour, 1px more than the border where that is thicker than 1px; in a composer, whose text area has no border, none.",
   ],
+  decisions: {
+    "properties.--textarea-hover-border-color": ["D150"],
+    "properties.--textarea-corner-shape": ["D87"],
+  },
 });

@@ -33,6 +33,7 @@ await (await import('./check/before-the-script.mjs')).default(S);
 await (await import('./check/conformance.mjs')).default(S);
 await (await import('./check/generated.mjs')).default(S);
 await (await import('./check/site.mjs')).default(S);
+await (await import('./check/ids.mjs')).default(S);
 await (await import('./check/prototypes.mjs')).default(S);
 await (await import('./check/agents.mjs')).default(S);
 await (await import('./check/records.mjs')).default(S);

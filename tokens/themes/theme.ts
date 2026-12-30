@@ -30,15 +30,18 @@ export type Theme = {
   status: 'experimental' | 'stable';
   /** The scales whose family changes; a scale not named keeps the colour group's. */
   colour: Partial<Record<ColourScale, FamilyChoice>>;
-  /** The material its surfaces are drawn in (D77). Flat is today's and needs no reason. */
+  // D77 (the site prints the comment below, so it holds no id)
+  /** The material its surfaces are drawn in. Flat is today's and needs no reason. */
   material: Material;
   /** Why the material is not Flat; required when it is not. */
   materialReason?: string;
   /** Elevation constants (tokens/elevation) it changes; the casts are generated again from them. */
   elevation?: Record<string, InputOverride>;
-  /** Its own faces (D76); none keeps the page's (tokens/fonts.css when linked). */
+  // D76
+  /** Its own faces; none keeps the page's (tokens/fonts.css when linked). */
   faces?: ThemeFaces;
-  /** Any other group's constant it changes (geometry, type, tiers, motion, D81), by name. */
+  // D81
+  /** Any other group's constant it changes (geometry, type, tiers, motion), by name. */
   constants?: Record<string, InputOverride>;
 };
 

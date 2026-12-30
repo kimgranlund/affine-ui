@@ -27,7 +27,7 @@ export default definePattern({
   properties: [
     { name: "--pattern-alert-padding", default: "calc(var(--levels-surface-padding, 1.5em) - var(--control-border, 1px))" },
     { name: "--pattern-alert-radius", default: "var(--radius-surface, 1.1875em)" },
-    { name: "--pattern-alert-gap", default: "var(--control-text-edge, 0.875em)", note: "Between the icon and the body: 2M, the text edge (D116)." },
+    { name: "--pattern-alert-gap", default: "var(--control-text-edge, 0.875em)", note: "Between the icon and the body: 2M, the text edge." },
     { name: "--pattern-alert-actions-gap", default: "var(--control-row-gap, 0.875em)", note: "Between the buttons of the actions part, and between the description and the row: the row gap, as the item and empty patterns space theirs." },
     { name: "--pattern-alert-icon-size", default: "calc(2 * var(--control-icon-sm, 1em))", note: "The icon's box, its glyph filling it: 2F, twice the small icon." },
     { name: "--pattern-alert-icon-offset", default: "calc((var(--type-line-title, calc(26em / 16)) - var(--_pattern-alert-icon-size)) / 2)", note: "How far the icon's top moves from the body's top so its centre is on the first line's centre: (line - icon box) / 2, the line the heading's (--type-line-title); with no heading the description's, by --pattern-alert-icon-offset-description. Negative when the icon is taller than the line (-3px at 10, 14 and 22px text): the icon is moved by position, so no box grows and the alert's height is unchanged, and it rises into the padding above, which is always wider." },
@@ -39,7 +39,7 @@ export default definePattern({
     { name: "--pattern-alert-heading-font-size", default: "var(--type-title, 1.125em)" },
     { name: "--pattern-alert-heading-line-height", default: "var(--type-line-title, calc(26em / 18))" },
     { name: "--pattern-alert-heading-font-weight", default: "600" },
-    { name: "--pattern-alert-heading-fg", default: "var(--color-strong, black)", note: "The heading's colour: the strong text role (D113). A tone on an alert's heading wins over it." },
+    { name: "--pattern-alert-heading-fg", default: "var(--color-strong, black)", note: "The heading's colour: the strong text role. A tone on an alert's heading wins over it." },
     { name: "--pattern-alert-description-fg", default: "var(--color-muted, dimgray)" },
     { name: "--pattern-alert-critical-border-color", default: "var(--color-critical, indianred)", note: "data-tone=\"critical\"." },
     { name: "--pattern-alert-critical-fg", default: "var(--color-critical, indianred)", note: "data-tone=\"critical\": the icon and the heading." },
@@ -51,7 +51,7 @@ export default definePattern({
     { name: "--pattern-alert-information-fg", default: "var(--color-information, steelblue)", note: "data-tone=\"information\": the icon and the heading." },
     { name: "--pattern-alert-shadow", default: "var(--materials-relief-lifted-shadow, none)", note: "Its shadow: the lifted relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--pattern-alert-filter", default: "var(--materials-relief-lifted-filter, none)", note: "Its backdrop filter: the lifted relief's under a glass material, none otherwise." },
-    { name: "--pattern-alert-rim", default: "linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * calc(var(--_pattern-alert-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-alert-radius))))), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * calc(var(--_pattern-alert-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-alert-radius)))))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
+    { name: "--pattern-alert-rim", default: "linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * calc(var(--_pattern-alert-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-alert-radius))))), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * calc(var(--_pattern-alert-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-alert-radius)))))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
   a11y: { role: "alert", name: "Its own text. Write role=\"alert\" for an urgent message, role=\"status\" for a polite one; neither takes focus.", keys: [] },
   example: "<div class=\"alert\" role=\"status\"><ui-icon data-part=\"icon\" name=\"info\"></ui-icon><div data-part=\"body\"><h3 data-part=\"heading\">Saved</h3><p data-part=\"description\">Your changes are in.</p></div></div>",
@@ -67,4 +67,9 @@ export default definePattern({
     "Neutral by default; data-tone=\"critical\", \"warning\", \"success\" or \"information\" draws that status role on the border, the icon and the heading, and the description stays muted. The colour is never the only carrier: the heading says what happened.",
     "The role is the author's: an alert that is on the page when it loads is not announced; one added later is."
   ],
+  decisions: {
+    "properties.--pattern-alert-gap": ["D116"],
+    "properties.--pattern-alert-heading-fg": ["D113"],
+    "properties.--pattern-alert-rim": ["D90"],
+  },
 });

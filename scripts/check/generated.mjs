@@ -34,7 +34,7 @@ section('generated');
     return out;
   };
   // a keymap's rows too (L-049): the catalog takes a11y from an allow-list, and a block's or component's a11y passed whole would carry them
-  const banned = (o, path = '', out = []) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (['behaviour', 'notes', 'tokens', 'colors', 'properties', 'file', 'class', 'view', 'note', 'keymap'].includes(k) && !(k === 'note' && (/^(components|blocks|shells)\.\d+\.props\.\d+\.$/.test(path) || /(^|\.)(phrases|phraseKeys)\.\d+\.$/.test(path)))) out.push(`kit/catalog.json has ${path}${k}`); banned(v, `${path}${k}.`, out); } return out; };
+  const banned = (o, path = '', out = []) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (['behaviour', 'notes', 'decisions', 'tokens', 'colors', 'properties', 'file', 'class', 'view', 'note', 'keymap'].includes(k) && !(k === 'note' && (/^(components|blocks|shells)\.\d+\.props\.\d+\.$/.test(path) || /(^|\.)(phrases|phraseKeys)\.\d+\.$/.test(path)))) out.push(`kit/catalog.json has ${path}${k}`); banned(v, `${path}${k}.`, out); } return out; };
   leaks.push(...banned(JSON.parse(json)));
   {
     const real = JSON.parse(json), miss = [];
@@ -192,7 +192,7 @@ section('generated');
     const fx = (edit) => { const c = structuredClone(real); edit(c); return c; }, miss = [];
     const firstLine = lineOf(w.geometry[0].entries[0]);
     const cases = [
-      ['a decision leaked into an entry', fx((c) => { c.geometry[0].guidance[0].decision = 'D35'; }), md, 'a key outside the entry\'s allow-list'],
+      ['a question leaked into an entry', fx((c) => { c.geometry[0].guidance[0].question = 'Q35'; }), md, 'a key outside the entry\'s allow-list'],
       ['the manifest\'s tokens key leaked into an entry', fx((c) => { c.motion[0].guidance[0].tokens = c.motion[0].guidance[0].names; }), md, 'a key outside the entry\'s allow-list'],
       ['an entry dropped from the json', fx((c) => { c.geometry.at(-1).guidance.pop(); }), md, `lacks the entry`],
       ['a use changed in the json', fx((c) => { c.motion[0].guidance[0].use = 'Anywhere.'; }), md, 'use is not its manifest\'s'],
@@ -206,7 +206,7 @@ section('generated');
     // and the derivation alone moved, the catalog untouched: an entry the manifests gain must be missed by the catalog
     const more = structuredClone(groups); more.find((g) => g.id === 'page').guidance.push({ tokens: ['--page-extra'], layer: 'semantic', kind: 'length', scales: 'F', what: 'x', use: 'y' });
     if (!guideProblems(real, md, wantGuides(more)).some((x) => x.includes('lacks the entry --page-extra'))) miss.push('an entry the manifests gain alone was not caught');
-    check(!miss.length, `kit/catalog.json and kit/catalog.md guidance: a leaked decision, a leaked tokens key, a dropped entry, a changed use, a missing section (motion, materials), a dropped md line (geometry, materials), a renamed md section and an entry the manifests gain alone each fail (${cases.length + 1} fixtures)`, miss.join('; '));
+    check(!miss.length, `kit/catalog.json and kit/catalog.md guidance: a leaked question, a leaked tokens key, a dropped entry, a changed use, a missing section (motion, materials), a dropped md line (geometry, materials), a renamed md section and an entry the manifests gain alone each fail (${cases.length + 1} fixtures)`, miss.join('; '));
   }
   for (const m of list) {
     // not a prop's note: a valueNote may say the same; not the hand-written `tokens` field's names, which the generated `reads` and `readBy` print (L-013), while the `tokens` key itself stays banned above

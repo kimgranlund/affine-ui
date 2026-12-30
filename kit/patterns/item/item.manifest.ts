@@ -41,7 +41,7 @@ export default definePattern({
     { name: "--pattern-item-actions-gap", default: "var(--control-row-gap, 0.875em)" },
     { name: "--pattern-item-shadow", default: "var(--materials-relief-lifted-shadow, none)", note: "Its shadow: the lifted relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--pattern-item-filter", default: "var(--materials-relief-lifted-filter, none)", note: "Its backdrop filter: the lifted relief's under a glass material, none otherwise." },
-    { name: "--pattern-item-rim", default: "linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * calc(var(--_pattern-item-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-item-radius))))), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * calc(var(--_pattern-item-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-item-radius)))))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
+    { name: "--pattern-item-rim", default: "linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * calc(var(--_pattern-item-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-item-radius))))), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * calc(var(--_pattern-item-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-item-radius)))))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
   a11y: { role: null, name: "None. Put it in a list (ul or ol with li) when there are several.", keys: [] },
   example: "<div class=\"item\"><ui-icon data-part=\"media\" name=\"file\"></ui-icon><div data-part=\"content\"><span data-part=\"title\">Report.pdf</span><p data-part=\"description\">2 pages, edited today</p></div><div data-part=\"actions\"><ui-button aria-label=\"Download report\"><ui-icon name=\"download\"></ui-icon></ui-button></div></div>",
@@ -49,4 +49,7 @@ export default definePattern({
     { title: "One line, a small button", markup: "<div class=\"item\"><ui-icon data-part=\"media\" name=\"file\"></ui-icon><div data-part=\"content\"><span data-part=\"title\">Report.pdf</span></div><div data-part=\"actions\"><ui-button size=\"sm\">Open</ui-button></div></div>" },
   ],
   notes: [],
+  decisions: {
+    "properties.--pattern-item-rim": ["D90"],
+  },
 });

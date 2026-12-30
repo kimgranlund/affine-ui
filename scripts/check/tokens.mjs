@@ -497,7 +497,6 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
 // against type-roles.css, fonts.css and reset.css; no component reads an alias or a scale step. Each rule is a function of scripts/token-schema.mjs, proved on fixtures below.
 {
   const schema = await import(at('tokens/manifest.ts'));
-  const decisions = [...(await read('docs/decisions.md')).matchAll(/^\| (D\d+) \|/gm)].map((m) => m[1]);
   const open = registerIds(await read('docs/STATE.md'));
   const typeGroup = groups.find((g) => g.id === 'type');
   const typeCss = { roles: await read('tokens/type/type-roles.css'), fonts: await read('tokens/fonts.css'), reset: await read('tokens/reset.css'), color: await read('tokens/color/color.css'), type: await read('tokens/type/type.css') };
@@ -509,9 +508,9 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   const run = (gs, css = typeCss, files = compCss) => {
     const ty = gs.find((g) => g.id === 'type'), co = gs.find((g) => g.id === 'color');
     const old = new Set((co.guidance ?? []).filter((x) => x.aliasOf).flatMap((x) => x.tokens));
-    return [...tokenSchemaProblems(gs, schema, { decisions, open }), ...colourPairProblems(co, css.color), ...typeRoleProblems(ty, css, body), ...taxonomyProblems(gs, schema), ...aliasReads(files, steps).map(([f, n, v]) => `${f} ${v} ${n}: a kit stylesheet reads roles, never an alias or a scale step`), ...aliasReads(files, [...old]).filter(([, n]) => old.has(n)).map(([f, n, v]) => `${f} ${v} ${n}, an old name kept until the bump: read the role it names`)];
+    return [...tokenSchemaProblems(gs, schema, { open }), ...colourPairProblems(co, css.color), ...typeRoleProblems(ty, css, body), ...taxonomyProblems(gs, schema), ...aliasReads(files, steps).map(([f, n, v]) => `${f} ${v} ${n}: a kit stylesheet reads roles, never an alias or a scale step`), ...aliasReads(files, [...old]).filter(([, n]) => old.has(n)).map(([f, n, v]) => `${f} ${v} ${n}, an old name kept until the bump: read the role it names`)];
   };
-  const schemaLines = tokenSchemaProblems(groups, schema, { decisions, open }), pairLines = colourPairProblems(colorGroup, typeCss.color), typeLines = typeRoleProblems(typeGroup, typeCss, body), aliasLines = aliasReads(compCss, steps);
+  const schemaLines = tokenSchemaProblems(groups, schema, { open }), pairLines = colourPairProblems(colorGroup, typeCss.color), typeLines = typeRoleProblems(typeGroup, typeCss, body), aliasLines = aliasReads(compCss, steps);
   const taxLines = taxonomyProblems(groups, schema), oldNames = new Set((colorGroup.guidance ?? []).filter((x) => x.aliasOf).flatMap((x) => x.tokens)), oldLines = aliasReads(compCss, [...oldNames]).filter(([, n]) => oldNames.has(n));
   check(!schemaLines.length, 'tokens: every group declares its layers (every one its tokens need) and a system; guidance names its tokens once, in a layer the group declares, each on a token of the group; type and colour tokens all have guidance, semantic ones what and use, and so do the thirteen of GUIDED_BY_NAME; every geometry, motion and materials token is in an entry with what, use and scales; each avoid, decision and question exists', schemaLines.slice(0, 6).join('; '));
   check(!pairLines.length, 'tokens/color: the roles and the ring are the ones color.css declares, each of the kind its name says; every role\'s pairs are entries of contrast, and every contrast pair is listed by its fg and its ground, both roles (or the ring), each ground in its fg\'s on and each ground of its on in a pair', pairLines.slice(0, 6).join('; '));
@@ -680,7 +679,6 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     ['avoid names a token of another system', edit((gs) => { guideFor(gs, 'color', '--color-ink').avoid = [{ when: 'x', instead: '--control-slot' }]; }), 'which is no token of the color system'],
     ['an on that is no token of the group', edit((gs) => { guideFor(gs, 'color', '--color-ink').on = ['--color-nowhere']; }), 'on names --color-nowhere, which is not a token of the group'],
     ['a question that is not open', edit((gs) => { guideFor(gs, 'color', '--color-mid').question = 'Q0'; }), 'question Q0 is not open'],
-    ['a decision not in docs/decisions.md', edit((gs) => { guideFor(gs, 'color', '--color-mid').decision = 'D999'; }), 'decision D999 is not in docs/decisions.md'],
     ['a kind outside TOKEN_KINDS', edit((gs) => { guideFor(gs, 'color', '--color-mid').kind = 'speed'; }), 'kind "speed" is not one of'],
     ['a layer id outside the stack', edit((gs) => { g('motion', gs).layers[0].id = 'raw'; }), 'layer "raw" is not one of'],
     ['control without its guidance (the first dozen)', edit((gs) => { g('control', gs).guidance = []; }), '--control-height needs a guidance entry with what and use'],

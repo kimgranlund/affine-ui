@@ -24,13 +24,13 @@ export default defineTokens({
     { name: "--levels-region-padding", formula: "calc(var(--levels-region-factor) * var(--control-slot))", line: "2F - 8" },
   ],
   rules: [
-    "Each container level names the rung of the surface ladder it paints and the role of its border (`containers`, D80): a surface and a region paint over-1 with a line, a dialog over-2 with an edge, the page mid with none; part, control, field and group paint none and show their host's. `npm run check` holds every surface of the kit to its level's rung, edge and fills",
+    "Each container level names the rung of the surface ladder it paints and the role of its border (`containers`): a surface and a region paint over-1 with a line, a dialog over-2 with an edge, the page mid with none; part, control, field and group paint none and show their host's. `npm run check` holds every surface of the kit to its level's rung, edge and fills",
   ],
   system: "geometry",
   layers: [
     { id: "primitive", name: "Constants", what: "The factor of each container level: inputs.", setBy: ["kit"], readBy: ["tokens"] },
     { id: "semantic", name: "Derived lengths", what: "The padding and gaps of field, group, surface, dialog, region and page, scaled by the tier where it applies.", setBy: ["nobody"], readBy: ["components", "pages"] },
-    { id: "implementation", name: "Component properties", what: "A component's own properties (D25), whose defaults read a token here. Described here only; each is in its component's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
+    { id: "implementation", name: "Component properties", what: "A component's own properties, whose defaults read a token here. Described here only; each is in its component's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
   ],
   guidance: [
     { tokens: ["--levels-field-gap-factor", "--levels-group-gap-factor", "--levels-surface-factor", "--levels-dialog-factor", "--levels-region-factor"], layer: "primitive", kind: "factor", scales: "none",
@@ -66,9 +66,14 @@ export default defineTokens({
     { level: "control", rung: null, edge: null, note: "A control paints its own face (a button over-1, a text box mid); as a container it paints none." },
     { level: "field", rung: null, edge: null, note: "A label, a control and its help sit on their host." },
     { level: "group", rung: null, edge: null, note: "Fields together sit on their host; a group's rule is a line, not an edge." },
-    { level: "surface", rung: "over-1", edge: "--color-surface-line", note: "A card, an alert, an empty, an item: one rung over the page, marked by its fill there and by a line on another surface (D245). An empty keeps its dashed line everywhere." },
+    { level: "surface", rung: "over-1", edge: "--color-surface-line", note: "A card, an alert, an empty, an item: one rung over the page, marked by its fill there and by a line on another surface. An empty keeps its dashed line everywhere." },
     { level: "dialog", rung: "over-2", edge: "--color-edge", note: "A dialog, a drawer and every popup float over the page and over surfaces: the top rung, with a control's edge." },
     { level: "region", rung: "over-1", edge: "--color-surface-line", note: "A sidebar or a stage beside the page's content: one rung over the page, as a surface." },
     { level: "page", rung: "mid", edge: null, note: "The page's ground, the middle rung; nothing borders it." },
   ],
+  decisions: {
+    "rules.Each container level": ["D80"],
+    "layers.Component properties": ["D25"],
+    "containers.surface": ["D245"],
+  },
 });
