@@ -36,7 +36,7 @@ export default defineComponent({
     { part: "list", by: "element", what: "The chosen files' names, separated by commas, cut with an ellipsis where the row ends; while none is chosen, the placeholder in the muted colour. A polite live region, so a choice is announced." },
     { part: "count", by: "element", what: "How many files are chosen, \"3 files\", after the names: shown while there are two or more, never cut, so a row too narrow for every name still says how many there are. The phrase fileCount, plural by the locale." },
     { part: "clear", by: "element", what: "A button with the word Clear, last of what is drawn, shown while files are listed and a tab stop then: it empties the list and puts focus on the button part." },
-    { part: "file", by: "element", what: "The hidden native input type file (the one exception to the rule that no kit control wraps a native one): it opens the picker and holds the chosen files. It has no name and is never drawn, focused or read." },
+    { part: "file", by: "element", what: "The hidden native input type file (the one exception to the rule that no kit control wraps a native input, select or textarea): it opens the picker and holds the chosen files. It has no name and is never drawn, focused or read." },
   ],
   effects: [],
   events: [

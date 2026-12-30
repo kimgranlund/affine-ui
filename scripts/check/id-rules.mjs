@@ -65,8 +65,13 @@ export function manifestIdProblems(manifest, known) {
   return out;
 }
 
-/** The attributes of a page a reader meets as words: read aloud, shown on hover, or copied. */
-const READ = /\s(?:aria-label|aria-description|aria-valuetext|title|alt|placeholder|label|data-label|data-title|data-source|content)="([^"]*)"/gi;
+/** The attributes of a page a reader meets as words: read aloud, shown on hover, copied, or drawn by the kit element they are on. */
+const READ = /\s(?:aria-label|aria-description|aria-valuetext|title|alt|placeholder|label|data-label|data-title|data-source|content|heading|description|help|value)="([^"]*)"/gi;
+const decoded = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+/** The documents a page embeds (`srcdoc`, or `data-srcdoc` until it is opened), decoded. @param {string} html @returns {string[]} */
+export const embeddedIn = (html) => [...html.matchAll(/\s(?:data-)?srcdoc="([^"]*)"/gi)].map((m) => decoded(m[1]));
+/** The code of a page's own scripts, not its JSON ones. @param {string} html @returns {string[]} */
+export const scriptsOf = (html) => [...html.matchAll(/<script\b(?![^>]*application\/json)[^>]*>([\s\S]*?)<\/script\s*>/gi)].map((m) => m[1]);
 /** What a page's markup says to its reader: its text, each tag's readable attributes in the tag's place. Not comments, stylesheets, scripts of code (a JSON one is data the page shows) or any other attribute (a path's `d`, a style). */
 export const wordsOf = (html) => html
   .replace(/<!--[\s\S]*?-->/g, ' ')

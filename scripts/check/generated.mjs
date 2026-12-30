@@ -206,7 +206,7 @@ section('generated');
     // and the derivation alone moved, the catalog untouched: an entry the manifests gain must be missed by the catalog
     const more = structuredClone(groups); more.find((g) => g.id === 'page').guidance.push({ tokens: ['--page-extra'], layer: 'semantic', kind: 'length', scales: 'F', what: 'x', use: 'y' });
     if (!guideProblems(real, md, wantGuides(more)).some((x) => x.includes('lacks the entry --page-extra'))) miss.push('an entry the manifests gain alone was not caught');
-    check(!miss.length, `kit/catalog.json and kit/catalog.md guidance: a leaked decision, a leaked tokens key, a dropped entry, a changed use, a missing section (motion, materials), a dropped md line (geometry, materials), a renamed md section and an entry the manifests gain alone each fail (${cases.length + 1} fixtures)`, miss.join('; '));
+    check(!miss.length, `kit/catalog.json and kit/catalog.md guidance: a leaked question, a leaked tokens key, a dropped entry, a changed use, a missing section (motion, materials), a dropped md line (geometry, materials), a renamed md section and an entry the manifests gain alone each fail (${cases.length + 1} fixtures)`, miss.join('; '));
   }
   for (const m of list) {
     // not a prop's note: a valueNote may say the same; not the hand-written `tokens` field's names, which the generated `reads` and `readBy` print (L-013), while the `tokens` key itself stays banned above

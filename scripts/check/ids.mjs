@@ -1,14 +1,22 @@
 // check.mjs's section "ids": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { readdir } from 'node:fs/promises';
+import { transform } from 'esbuild';
 import { at, read } from '../fs.mjs';
 import { section, check } from './shared.mjs';
-import { manifestIdProblems, textIdProblems, siteIdProblems } from './id-rules.mjs'; // the rules, pure
+import { idsIn, manifestIdProblems, textIdProblems, siteIdProblems, wordsOf, embeddedIn, scriptsOf } from './id-rules.mjs'; // the rules, pure
 
 export default async function run(S) {
 // ---- ids: a decision's or a stack layer's id is kept in a manifest's `decisions`, never in a sentence a reader sees (D259) ----
 section('ids');
 const { list, layerData, groups } = S;
 const some = (l) => `${l.slice(0, 12).join('; ')}${l.length > 12 ? `; and ${l.length - 12} more` : ''}`;
+/** A script as it runs, its comments gone: what is left of an id is in a string it can show. One with no id at all is not parsed. */
+const codeIdProblems = async (where, code) => (idsIn(code).length ? textIdProblems(where, (await transform(code, { minifyWhitespace: true, legalComments: 'none' })).code) : []);
+/** A whole page: its words, its scripts' strings, and the same of each document it embeds. */
+const pageIdProblems = async (where, html) => [
+  ...textIdProblems(where, wordsOf(html)), ...(await Promise.all(scriptsOf(html).map((c) => codeIdProblems(`${where}, a script,`, c)))).flat(),
+  ...(await Promise.all(embeddedIn(html).map((d) => pageIdProblems(`${where}, an embedded document,`, d)))).flat(),
+];
 const known = new Set([
   ...[...(await read('docs/decisions.md')).matchAll(/^\| (D\d+) \|/gm)].map((m) => m[1]),
   ...JSON.parse(await read('docs/loops/stack/queue.json')).layers.map((l) => l.id),
@@ -55,11 +63,15 @@ const known = new Set([
   const bad = [...textIdProblems('kit/catalog.json', await read('kit/catalog.json')), ...textIdProblems('kit/catalog.md', await read('kit/catalog.md'))];
   check(!bad.length, 'kit/catalog.json and kit/catalog.md hold no id', `${some(bad)}: take it out of the manifest's sentence and keep it in its \`decisions\``);
   const site = await read('site/dist/site.html'), shown = siteIdProblems(site), pages = site.split('<template data-route="').length - 1;
-  check(!shown.length && pages > 100, `site: no page of the ${pages}, nor the bar and dialogs around them, shows an id in its text or a label`, shown.length ? `${some(shown)}: a manifest's goes in its \`decisions\`; one of site/, prototypes/registry.ts or tokens/themes/ in a comment beside the sentence` : `only ${pages} pages were read`);
-  // The packages' data and documents: what a reader opens. Their scripts and stylesheets are the kit's own source, whose comments keep their ids.
+  check(!shown.length && pages > 100, `site: no page of the ${pages}, nor the bar and the dialogs' own markup, shows an id in its text or a label`, shown.length ? `${some(shown)}: a manifest's goes in its \`decisions\`; one of site/, prototypes/registry.ts or tokens/themes/ in a comment beside the sentence` : `only ${pages} pages were read`);
+  // The packages' data and documents: what a reader opens. Their scripts are read below; their stylesheets are the kit's own source, whose comments keep their ids.
   const files = (await readdir(at('dist/packages'), { recursive: true })).filter((f) => /\.(?:json|md|txt|d\.ts)$/.test(f)).sort(), held = [];
   for (const f of files) held.push(...textIdProblems(`dist/packages/${f}`, await read(`dist/packages/${f}`)));
   check(!held.length && files.length > 100, `packages: none of the ${files.length} data files, types and documents holds an id`, held.length ? `${some(held)}: it comes from a manifest, site/news.mjs, kit/a2ui.ts or a generator in scripts/build/` : `only ${files.length} files were read`);
+  const all = await readdir(at('dist/packages'), { recursive: true }), scripts = all.filter((f) => /\.m?js$/.test(f)), drawn = all.filter((f) => f.endsWith('.html')), said = [];
+  for (const f of scripts) said.push(...await codeIdProblems(`dist/packages/${f}`, await read(`dist/packages/${f}`)));
+  for (const f of [...drawn.map((x) => `dist/packages/${x}`), 'jig/dist/jig.html', 'demo/dist/demo.html', 'site/dist/site.html']) said.push(...await pageIdProblems(f, await read(f)));
+  check(!said.length && scripts.length > 100 && embeddedIn(site).length > 0, `scripts and embedded pages: none of the packages' ${scripts.length} scripts and ${drawn.length} pages, the jig, the demo, the site's script and the ${embeddedIn(site).length} documents it embeds holds an id outside a comment`, said.length ? `${some(said)}: keep it in a comment beside the string` : `only ${scripts.length} scripts and ${embeddedIn(site).length} embedded documents were read`);
 }
 {
   const frame = '<nav>Affine</nav>', page = (body) => `${frame}<template data-route="/a" data-title="A"><p>One.</p></template><!--/route--><template data-route="/b" data-title="B">${body}</template><!--/route-->`;
@@ -67,6 +79,7 @@ const known = new Set([
     ['an id in a cell', page('<td>Between them (D165).</td>'), '#/b shows D165'], ['an id in code', page('<code>L-100</code>'), '#/b shows L-100'],
     ['an id in a label', page('<button aria-label="Copy D165"></button>'), '#/b shows D165'], ['an id in the raw source Copy takes', page('<div data-source="a (L-100)"></div>'), '#/b shows L-100'],
     ['an id after a > in an attribute', page('<p data-x="a > b">By D165</p>'), '#/b shows D165'], ['an id outside every page', page('').replace('Affine', 'Affine D165'), 'the frame shows D165'],
+    ['an id in a heading the kit draws', page('<ui-card heading="Invite (D165)"></ui-card>'), '#/b shows D165'],
     ['an id in a JSON script', page('<script type="application/json">{"a":"by D165"}</script>'), '#/b shows D165'],
   ];
   const passes = [
@@ -78,6 +91,11 @@ const known = new Set([
     ...passes.filter(([, body]) => siteIdProblems(page(body)).length).map(([n, body]) => `${n} was refused: ${siteIdProblems(page(body)).join(', ')}`),
     ...(textIdProblems('x', '{"use":"A code (a loss D22 accepts)."}').length === 1 ? [] : ['an id in the catalog was not caught']),
   ];
-  check(!miss.length, `an id in a page's text, label, code or frame and in the catalog's text is caught, and a comment, a path, a hex colour, a stylesheet and a longer code pass, on fixtures (${caught.length + 1 + passes.length})`, miss.join('; '));
+  const inner = (body) => `<iframe data-srcdoc="${body.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}"></iframe>`;
+  for (const [name, html, n] of [
+    ['an id in an embedded page\'s text', inner('<h1 class="a">Jig (D165)</h1>'), 1], ['an id in an embedded page\'s script', inner('<script>say("x (D165)")</script>'), 1], ['an id in a string of a script', '<script>say(`x (L-100)`)</script>', 1],
+    ['an id in the comments of a script and of an embedded page', `<script>// D165\nsay("x"); /* L-100 */</script>${inner('<!-- D165 --><script>/* D165 */ say("x")</script>')}`, 0],
+  ]) { const got = await pageIdProblems('x', html); if (got.length !== n) miss.push(`${name}: ${got.length} found, not ${n}`); }
+  check(!miss.length, `an id in a page's text, label, code or frame, in a script's string, in an embedded page and in the catalog's text is caught, and a comment, a path, a hex colour, a stylesheet and a longer code pass, on fixtures (${caught.length + 5 + passes.length})`, miss.join('; '));
 }
 }
