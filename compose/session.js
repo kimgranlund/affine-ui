@@ -39,8 +39,8 @@ import { decide, actOf, missing, surfacesWith, SETTINGS } from './policy.js';
 
 /** The session's own rows: they act on the history and the proposals, not on the document through a compile. */
 const OWN = [
-  { name: 'undo', words: ['undo'], effect: 'history', summary: 'Take back the last applied transaction, whoever made it.', example: 'undo' },
-  { name: 'redo', words: ['redo'], effect: 'history', summary: 'Apply again the transaction the last undo took back.', example: 'redo' },
+  { name: 'undo', words: ['undo'], effect: 'history', summary: 'Take back the last applied transaction, whoever made it: a person\'s to run.', example: 'undo' },
+  { name: 'redo', words: ['redo'], effect: 'history', summary: 'Apply again the transaction the last undo took back: a person\'s to run.', example: 'redo' },
   { name: 'history', words: ['history'], effect: 'read', summary: 'The applied transactions, oldest first: who, why and the line.', example: 'history' },
   { name: 'script', words: ['script'], effect: 'read', summary: 'The session as a script: every applied line, with the ids it minted; it replays to the same document.', example: 'script' },
   { name: 'proposals', words: ['proposals'], effect: 'read', summary: 'The proposals waiting for a person, each with what it would change.', example: 'proposals' },
@@ -136,7 +136,7 @@ export function createSession({ world = {}, doc = empty(), caller = 'person', su
   /** @param {any} p @param {string} line @param {boolean} plan @returns {Result} */
   function ownLine(p, line, plan) {
     const act = p.row.effect, verdict = replaying ? { verdict: 'direct', reason: '' } : decide(caller, act, set);
-    if (verdict.verdict !== 'direct') refuse('policy', `refused: ${verdict.reason}${act === 'accept' ? `; ask a person to run: ${line}` : ''}`);
+    if (verdict.verdict !== 'direct') refuse('policy', `refused: ${verdict.reason}${act === 'accept' ? `; ask a person to run: ${line}` : act === 'history' ? `; make an edit that reverses it, or ask a person to run: ${line}` : ''}`);
     if (p.command === 'undo' || p.command === 'redo') {
       const undo = p.command === 'undo', entry = undo ? past.at(-1) : future.at(-1);
       if (!entry) refuse('history', undo ? 'there is nothing to undo' : 'there is nothing to redo');

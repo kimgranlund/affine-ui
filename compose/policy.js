@@ -21,7 +21,7 @@ export const ACTS = /** @type {const} */ (['read', 'edit', 'large-edit', 'remove
 /** @type {Record<Caller, Record<Act, Verdict>>} */
 export const POLICY = {
   person: { read: 'direct', edit: 'direct', 'large-edit': 'direct', 'remove-screen': 'direct', history: 'direct', accept: 'direct', reject: 'direct' },
-  agent: { read: 'direct', edit: 'direct', 'large-edit': 'propose', 'remove-screen': 'propose', history: 'direct', accept: 'refuse', reject: 'direct' },
+  agent: { read: 'direct', edit: 'direct', 'large-edit': 'propose', 'remove-screen': 'propose', history: 'refuse', accept: 'refuse', reject: 'direct' },
   ci: { read: 'direct', edit: 'direct', 'large-edit': 'direct', 'remove-screen': 'direct', history: 'direct', accept: 'refuse', reject: 'refuse' },
 };
 export const SETTINGS = { largeEdit: 40, why: /** @type {Caller[]} */ (['agent']), policy: /** @type {Partial<Record<Caller, Partial<Record<Act, Verdict>>>>} */ ({}) };
@@ -29,6 +29,7 @@ export const SETTINGS = { largeEdit: 40, why: /** @type {Caller[]} */ (['agent']
 const WHY = {
   'large-edit': (/** @type {any} */ s) => `it touches more than ${s.largeEdit} things at once`,
   'remove-screen': () => 'it removes a screen',
+  history: () => 'undo and redo are a person\'s to do',
   accept: () => 'accepting a proposal is a person\'s to do',
   reject: () => 'rejecting a proposal is not this caller\'s to do',
 };
