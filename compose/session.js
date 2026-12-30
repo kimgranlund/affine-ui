@@ -39,8 +39,8 @@ import { decide, actOf, missing, surfacesWith, SETTINGS } from './policy.js';
 
 /** The session's own rows: they act on the history and the proposals, not on the document through a compile. */
 const OWN = [
-  { name: 'undo', words: ['undo'], effect: 'history', summary: 'Take back the last applied transaction, whoever made it.', example: 'undo' },
-  { name: 'redo', words: ['redo'], effect: 'history', summary: 'Apply again the transaction the last undo took back.', example: 'redo' },
+  { name: 'undo', words: ['undo'], effect: 'history', summary: 'Take back the last applied transaction, whoever made it: a person\'s to run.', example: 'undo' },
+  { name: 'redo', words: ['redo'], effect: 'history', summary: 'Apply again the transaction the last undo took back: a person\'s to run.', example: 'redo' },
   { name: 'history', words: ['history'], effect: 'read', summary: 'The applied transactions, oldest first: who, why and the line.', example: 'history' },
   { name: 'script', words: ['script'], effect: 'read', summary: 'The session as a script: every applied line, with the ids it minted; it replays to the same document.', example: 'script' },
   { name: 'proposals', words: ['proposals'], effect: 'read', summary: 'The proposals waiting for a person, each with what it would change.', example: 'proposals' },
@@ -83,6 +83,7 @@ export function createSession({ world = {}, doc = empty(), caller = 'person', su
     if (parsed.some((p) => p.args.plan)) plan = true;
     for (const p of parsed) { delete p.args.plan; const lack = missing(surface, p.row.needs); if (lack.length) refuse('needs', `${p.command} needs ${lack.join(' and ')}, which the ${surface} surface lacks; ${surfacesWith(lack[0]).join(', ')} ${surfacesWith(lack[0]).length === 1 ? 'has' : 'have'} it`); }
     const own = parsed.filter((p) => ['history', 'accept', 'reject'].includes(p.row.effect));
+    for (const p of own) allowed(p, p.command === 'undo' || p.command === 'redo' ? p.command : line);
     if (own.length && parsed.length > 1) refuse('parse', `${own[0].command} stands alone on its line`, own[0].row.example);
     for (let i = 0, writes = 0; i < parsed.length; i++) { if (!parsed[i].pipe) writes = 0; if (parsed[i].row.effect === 'edit' && ++writes > 1) refuse('pipe', 'a pipeline holds one stage that writes: join edits with ; and pipe only reads into one', 'find @home >> ui-button | set $_ variant=quiet'); if (parsed[i].pipe && i === 0) refuse('parse', 'a line cannot start with |'); }
     if (own.length) return ownLine(own[0], line, plan);
@@ -133,10 +134,14 @@ export function createSession({ world = {}, doc = empty(), caller = 'person', su
   /** @param {(typeof past)[number]} entry @param {string[]} minted */
   function commit(entry, minted) { past.push(entry); future = []; if (entry.by !== written) { lines.push(`# by ${entry.by}`); written = entry.by; } if (minted.length) lines.push(`# ids ${minted.join(' ')}`); lines.push(entry.line); }
 
+  /** Refuses an own line this caller may not run. @param {any} p @param {string} line */
+  function allowed(p, line) {
+    const act = p.row.effect, verdict = replaying ? { verdict: 'direct', reason: '' } : decide(caller, act, set);
+    if (verdict.verdict !== 'direct') refuse('policy', `refused: ${verdict.reason}${act === 'accept' ? `; ask a person to run: ${line}` : act === 'history' ? `; make an edit that reverses it, or ask a person to run: ${line}` : ''}`);
+  }
   /** @param {any} p @param {string} line @param {boolean} plan @returns {Result} */
   function ownLine(p, line, plan) {
-    const act = p.row.effect, verdict = replaying ? { verdict: 'direct', reason: '' } : decide(caller, act, set);
-    if (verdict.verdict !== 'direct') refuse('policy', `refused: ${verdict.reason}${act === 'accept' ? `; ask a person to run: ${line}` : ''}`);
+    allowed(p, line);
     if (p.command === 'undo' || p.command === 'redo') {
       const undo = p.command === 'undo', entry = undo ? past.at(-1) : future.at(-1);
       if (!entry) refuse('history', undo ? 'there is nothing to undo' : 'there is nothing to redo');
@@ -222,12 +227,12 @@ export function createSession({ world = {}, doc = empty(), caller = 'person', su
     /** A tool call: the same lines, by name. @param {string} tool @param {any} input @returns {Result} */
     dispatch(tool, input = {}) {
       const bad = (/** @type {string} */ code, /** @type {string} */ message, /** @type {string} */ teach) => /** @type {Result} */ ({ ok: false, line: '', kind: 'refused', error: { code, message, teach } });
-      if (tool === 'describe') return run(`describe ${typeof input.topic === 'string' ? input.topic : ''}`.trim())[0];
+      if (tool === 'describe') { const topic = typeof input.topic === 'string' ? input.topic.trim() : ''; return /[\n\r;|]/.test(topic) ? bad('parse', 'a topic is one command, tag or selector, not a line', '{ "topic": "add" }') : run(`describe ${topic}`.trim())[0]; }
       const list = (Array.isArray(input.lines) ? input.lines : [input.line ?? input.lines]).filter((l) => typeof l === 'string' && l.trim()).map((l) => l.trim());
       if (!list.length) return bad('parse', `${tool} needs a line`, tool === 'read' ? '{ "line": "tree" }' : '{ "lines": ["add ui-button @save \\"Save\\" in @home"], "why": "the main action" }');
       if (list.some((l) => l.includes('\n'))) return bad('parse', 'a line holds no line break: give each line as its own item', '{ "lines": ["…", "…"] }');
       if (tool === 'read') {
-        try { const { stages } = split(list.join(' ; ')); for (const st of stages) { const p = parse(st.text, TABLE), row = TABLE.find((r) => r.name === p.command); if (row.effect !== 'read') return bad('read-only', `${p.command} changes the document, and read does not: send it to edit, or to plan to see what it would do`, '{ "lines": ["…"], "why": "…" }'); } } catch (e) { if (!(e instanceof Refusal)) throw e; return { ok: false, line: list.join(' ; '), kind: 'refused', error: { code: e.code, message: e.message, ...(e.teach ? { teach: e.teach } : {}) } }; }
+        try { const { stages } = split(list.join(' ; ')); for (const st of stages) { const p = parse(st.text, TABLE), row = TABLE.find((r) => r.name === p.command); if (row.effect !== 'read') return bad('read-only', `${p.command} changes the document, and read does not: ${row.effect === 'edit' ? 'send it to edit, or to plan to see what it would do' : 'it is a line of its own, for a person to run'}`, '{ "lines": ["…"], "why": "…" }'); } } catch (e) { if (!(e instanceof Refusal)) throw e; return { ok: false, line: list.join(' ; '), kind: 'refused', error: { code: e.code, message: e.message, ...(e.teach ? { teach: e.teach } : {}) } }; }
         return run(list.join(' ; '))[0];
       }
       if (tool !== 'edit' && tool !== 'plan') return bad('unknown-tool', `${JSON.stringify(tool)} is no tool: the tools are ${TOOLS.map((t) => t.name).join(', ')}`, 'describe');

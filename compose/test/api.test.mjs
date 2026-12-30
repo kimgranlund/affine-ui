@@ -94,11 +94,13 @@ test('transaction: the edits a function calls on t run as one line, with one why
   const [entry] = c.session.history();
   assert.match(entry.line, /^screen add @home "Home" ; add ui-stack @actions in @home ; add ui-button @save "Save" in @actions variant=primary ; set @save size=sm -- the first screen and its action$/);
   assert.equal(c.session.doc.nodes.save.attrs.size, 'sm');
-  assert.ok(c.undo().ok);
-  assert.equal(c.session.doc.screens.length, 0, 'one undo takes all four back');
+  assert.equal(c.undo().error.code, 'policy', 'undo is a person\'s (D211)');
+  const mine = createCompose({ world, caller: 'person', script: c.session.script() });
+  assert.ok(mine.undo().ok);
+  assert.equal(mine.session.doc.screens.length, 0, 'one undo takes all four back');
 
   const before = c.session.digest();
-  const bad = c.transaction((t) => { t.screenAdd({ id: 'home', name: 'Home' }); t.add({ tag: 'ui-button', id: 'loud', parent: 'home', attrs: { variant: 'loud' } }); }, { why: 'too loud' });
+  const bad = c.transaction((t) => { t.screenAdd({ id: 'late', name: 'Late' }); t.add({ tag: 'ui-button', id: 'loud', parent: 'late', attrs: { variant: 'loud' } }); }, { why: 'too loud' });
   assert.equal(bad.ok, false); assert.equal(c.session.digest(), before, 'the kit refused the second stage, so the first was not kept');
 });
 

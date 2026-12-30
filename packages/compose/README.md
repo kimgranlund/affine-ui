@@ -70,7 +70,7 @@ npx affine-ui-compose diff design.json other.json
 npx affine-ui-compose design.json mcp
 ```
 
-serves the file over stdio with four tools: `describe`, `read`, `plan` and `edit`. Every call is the `agent` caller: an edit gives its why, and one that touches more than 40 things, or removes a screen, becomes a proposal that a person accepts from the CLI (`proposals`, then `accept p1`).
+serves the file over stdio with four tools: `describe`, `read`, `plan` and `edit`. Every call is the `agent` caller: an edit gives its why, and one that touches more than 40 things, or removes a screen, becomes a proposal that a person accepts from the CLI (`proposals`, then `accept p1`). Undo and redo are yours too: an agent's is refused.
 
 ## Design by prompting: Claude Code and the live preview
 
