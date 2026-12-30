@@ -201,7 +201,7 @@ export function shadowLayer(layer) {
 const shadowsOf = (g) => new Set((g?.guidance ?? []).filter((e) => e.kind === 'shadow').flatMap((e) => e.tokens));
 /** A shadow as the site prints it (L-064): a row of the Casts table, not its formula (450 to 990 characters, which tokens/tokens.geometry.css holds as built): its far drop at 10, 14 and 22px, its count of layers and what it is for (CAST_USE in site/copy.mjs). */
 export const castRows = (g, values) => g.derived.filter((d) => shadowsOf(g).has(d.name)).map((d) => [d.name, ...SIZES.map((F) => figure(shadowDrop(d.formula, values('--control-margin', F)))), String(shadowLayers(d.formula).length), CAST_USE[d.name.replace(/^--elevation-/, '')] ?? '']);
-/** A table whose first column is a token's name, drawn as a box that never breaks inside (`td[data-tokens]`, the index pattern), so a narrow column scrolls rather than cutting `--elevation-h0` mid-word. */
+/** A table whose first column is a token's name, drawn as a box that breaks inside only where the column cannot hold it (`td[data-tokens]`, the index pattern). */
 const withTokenNames = (tb) => Object.assign(tb, { cells: tb.rows.map((r) => [`<td data-tokens><code><span data-token>${esc(r[0])}</span></code></td>`]) });
 /** Each cast as a specimen: the card's first example at 14px with its shadow property set to the cast, captioned by its height. */
 const castSpecimens = (g, card, prefix) => g.derived.filter((d) => shadowsOf(g).has(d.name)).map((d, i) => ({ markup: withAttr(card.example, 'style', `--card-shadow: var(${d.name})`), size: 14, caption: d.name.replace(/^--elevation-/, ''), suffix: `${prefix}${i + 1}` }));
@@ -402,7 +402,7 @@ function readersTable(g, { readBy, pages }) {
   const rows = [...g.derived, ...g.constants].map((d) => d.name).filter((n) => readBy[n] && ['components', 'patterns', 'blocks', 'shells'].some((l) => readBy[n][l]?.length))
     .map((n) => ({ name: n, cols: [who(readBy[n], ['components']), who(readBy[n], ['patterns']), who(readBy[n], ['blocks', 'shells'])] }));
   const tb = table('readers', rows.map((r) => [r.name, ...r.cols.map((list) => list.map((x) => x.label).join(', '))]));
-  // as a default cell is: each name a box that never breaks inside (`td[data-tokens]`, the index pattern), its comma with it, so a line breaks only after a comma
+  // as a default cell is: each name a box that breaks inside only where the cell cannot hold it (`td[data-tokens]`, the index pattern), its comma with it, so a line breaks only after a comma
   const link = (x, k, all) => `<span data-token>${x.path ? `<a href="#${x.path}">${esc(x.label)}</a>` : esc(x.label)}${k < all.length - 1 ? ',' : ''}</span>`;
   tb.cells = rows.map((r) => tb.columns.map((c) => { const i = COLUMNS.readers.indexOf(c); return i === 0 ? undefined : r.cols[i - 1].length ? `<td data-tokens><code>${r.cols[i - 1].map(link).join(' ')}</code></td>` : '<td></td>'; }));
   return tb;
@@ -484,9 +484,12 @@ const sectionHtml = ([id, label], body) => `<section data-part="part" data-secti
 const under = (id, blocks) => (blocks.length > 1 ? blocks.map(([k, title, html]) => `<h3 class="site-sub" id="site-${id}-${k}">${esc(title)}</h3>${html(`site-${id}-${k}`)}`).join('') : blocks.map(([, , html]) => html(`site-${id}`)).join(''));
 /** The links to a page's parts, one list: the router moves it under the current page in the list, and into "On this page" (site.js); an entry's own page holds it in both from the build. */
 export const sectionsHtml = (path, ids) => `<ul class="site-sections">${SECTIONS.filter(([id]) => ids.includes(id)).map(([id, label]) => `<li><a class="nav-item" href="#${path}/${id}"><span data-part="label">${esc(label)}</span></a></li>`).join('')}</ul>`;
-const ENTRY_GROUPS = [['component', 'Components'], ['pattern', 'Patterns'], ['block', 'Blocks'], ['shell', 'Shells']];
-/** The list beside an entry's page: every entry, by layer. `at` marks one as the current page, with its parts under it, as site.js does on the site. */
-export const entryListHtml = ({ routes }, at = null) => ENTRY_GROUPS.map(([kind, title]) => `<p class="ty t-label t-kicker" id="site-list-${kind}">${title}</p><ul aria-labelledby="site-list-${kind}">${routes.filter((r) => r.kind === kind).map((r) => `<li><a class="nav-item" href="#${r.path}"${r === at ? ' aria-current="page"' : ''}><span data-part="label">${esc(r.name)}</span></a>${r === at ? r.sections : ''}</li>`).join('')}</ul>`).join('');
+/** The list's groups, in order. A component is in the first one that names a kind of its manifest's `kinds`; the other layers are one group each. A component with no such kind stops the build. */
+const COMPONENT_GROUPS = [['action', 'Actions'], ['form-control', 'Form controls'], ['field', 'Fields'], ['option', 'Options and items'], ['control', 'Menus, tabs and grids'], ['surface', 'Cards and popovers'], ['group', 'Groups and layout'], ['part', 'Content and status'], ['page', 'Page settings']];
+const ENTRY_GROUPS = [...COMPONENT_GROUPS, ['pattern', 'Patterns'], ['block', 'Blocks'], ['shell', 'Shells']];
+const groupOf = (kind, m) => { if (kind !== 'component') return kind; const g = COMPONENT_GROUPS.find(([k]) => (m.kinds ?? []).includes(k)); if (!g) throw new Error(`${m.tag} has no kind the list groups by (COMPONENT_GROUPS in site/pages.mjs): ${m.kinds}`); return g[0]; };
+/** The list beside an entry's page: every entry, a component by what it is for, the rest by layer. `at` marks one as the current page, with its parts under it, as site.js does on the site. */
+export const entryListHtml = ({ routes }, at = null) => ENTRY_GROUPS.map(([kind, title]) => `<p class="ty t-label t-kicker" id="site-list-${kind}">${title}</p><ul aria-labelledby="site-list-${kind}">${routes.filter((r) => r.group === kind).map((r) => `<li><a class="nav-item" href="#${r.path}"${r === at ? ' aria-current="page"' : ''}><span data-part="label">${esc(r.name)}</span></a>${r === at ? r.sections : ''}</li>`).join('')}</ul>`).join('');
 
 /** A token sheet's tables, each a part, then its rules. */
 const tablesHtml = (sheet) => sheet.tables.map((tb) => tablePart(tb)).join('') + rulesPart(sheet.rules);
@@ -676,13 +679,13 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
       notes: listHtml(sheet.notes),
       related: related + (tb('uses') ? `<h3 class="site-sub" id="site-uses">Made from</h3>${tableHtml(tb('uses'), 'site-uses', undefined, { labels: true })}` : ''),
       // long, and read by few: folded. The browser's find still reads it and opens it at a match, and so does its link (site.js)
-      style: properties && `<ui-disclosure class="site-fold"><button type="button" data-part="summary">${properties.rows.length} ${properties.rows.length === 1 ? 'property' : 'properties'}</button><div data-part="panel" hidden="until-found">${tableHtml(properties, 'site-style', undefined, { labels: true })}</div></ui-disclosure>`,
+      style: properties && `<ui-disclosure class="site-fold"><span data-part="summary">${properties.rows.length} ${properties.rows.length === 1 ? 'property' : 'properties'}</span><div data-part="panel" hidden="until-found">${tableHtml(properties, 'site-style', undefined, { labels: true })}</div></ui-disclosure>`,
     };
     const have = SECTIONS.filter(([id]) => bodies[id]);
     // the addresses are whole: the site is also copied as one file, where a relative link leads nowhere
     const about = `<div class="site-about"><span class="status" data-status="${esc(m.status)}">${esc(m.status)}</span><a href="${esc(base + markdownPath(layer, m.id))}">This page as Markdown</a><a href="${esc(base + htmlPath(layer, m.id))}" data-site="own">A page of its own</a></div>`;
     const body = head(name, x.summary, '', about) + have.map((sec) => sectionHtml(sec, bodies[sec[0]])).join('');
-    routes.push({ ...page(path, name, kind, m.id, body, sheet.tables, [...shown.markup, ...(variants?.markup ?? [])], [...samples.map((c) => c.markup), ...counterCodes(pairs)]), name, summary: x.summary, sections: sectionsHtml(path, have.map(([id]) => id)) });
+    routes.push({ ...page(path, name, kind, m.id, body, sheet.tables, [...shown.markup, ...(variants?.markup ?? [])], [...samples.map((c) => c.markup), ...counterCodes(pairs)]), name, group: groupOf(kind, m), summary: x.summary, sections: sectionsHtml(path, have.map(([id]) => id)) });
     removedAll.push(...seen.removed.map((r) => ({ route: path, ...r })));
   };
   const sample = (markup) => [{ markup, title: 'Example, markup' }];

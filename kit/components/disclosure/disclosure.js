@@ -94,8 +94,12 @@ export class UIDisclosure extends UIElement {
       const want = this.open ? null : this.#found && !this.disabled ? 'until-found' : '';
       if (panel.getAttribute('hidden') !== want) { if (want === null) panel.removeAttribute('hidden'); else panel.setAttribute('hidden', want); }
     });
-    // The browser shows the match once this returns, unless `hidden` is plain by then: a refused opening stays shut.
-    this.listen(panel, 'beforematch', (event) => { if (event.target === panel && !this.open && !this.proposeChange('open', true, { reason: 'press', event })) panel.setAttribute('hidden', ''); });
+    // The browser shows the match once this returns. Refused, `hidden` is plain by then, which Chromium and WebKit heed; Firefox (159) takes `hidden` off all the same, after every listener and its microtasks, so it is put back before the next paint.
+    this.listen(panel, 'beforematch', (event) => { 
+      if (event.target !== panel || this.open || this.proposeChange('open', true, { reason: 'press', event })) return;
+      panel.setAttribute('hidden', '');
+      requestAnimationFrame(() => { if (!this.open && !panel.hasAttribute('hidden')) panel.setAttribute('hidden', ''); });
+    });
     this.use(() => disclosure(summary, {
       target: panel,
       open: () => this.open,

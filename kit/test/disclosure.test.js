@@ -218,3 +218,18 @@ await test('ui-disclosure: a panel written hidden="until-found" is found while c
   const off = await mount(`<ui-disclosure disabled>${markup}</ui-disclosure>`);
   eq(panelOf(off).getAttribute('hidden'), '', 'disabled: plainly hidden');
 });
+
+// The browser's own jump, not an event a test sends: what the browser does to `hidden` after `beforematch` is its own (Firefox takes it off whatever a listener wrote).
+await test('ui-disclosure: a link to an id inside a closed hidden="until-found" panel opens it; refused, it stays shut and undrawn', async () => {
+  const was = location.href, frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50))));
+  const make = (id) => mount(`<ui-disclosure><span data-part="summary">Shipping</span><div data-part="panel" hidden="until-found"><p id="${id}">Two days.</p></div></ui-disclosure>`);
+  try {
+    const el = await make('jump-open'), log = changes(el);
+    location.hash = '#jump-open'; await frames(); await el.settled;
+    eq([shape(el), panelOf(el).hasAttribute('hidden'), log], [OPEN, false, [true]], 'the jump opens it, one change');
+    const shut = await make('jump-shut'), p = panelOf(shut); let asked = 0;
+    shut.addEventListener(BEFORECHANGE, (e) => { asked++; e.preventDefault(); });
+    location.hash = '#jump-shut'; await frames(); await shut.settled;
+    eq([asked, shut.open, p.getAttribute('hidden'), p.getBoundingClientRect().height, summaryOf(shut).getAttribute('aria-expanded')], [1, false, '', 0, 'false'], 'refused: asked once, closed, hidden and not drawn');
+  } finally { history.replaceState(null, '', was); }
+});

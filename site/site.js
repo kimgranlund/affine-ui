@@ -131,6 +131,19 @@ function reveal() {
 }
 let drawn = false; // the list may be drawn long after the page is (a wider window)
 if (list) new ResizeObserver(() => { const now = list.clientHeight > 0; if (now && !drawn) reveal(); drawn = now; }).observe(list);
+/** From one entry's own page to the next: the list is another document's, so the row pressed is put back where it was pressed. A browser that refuses storage starts the list at the page's row. */
+const LIST = 'affine-site-list';
+function keepList() {
+  try {
+    const { at, y } = JSON.parse(sessionStorage.getItem(LIST) ?? '{}'), link = list?.querySelector('a[aria-current="page"]');
+    sessionStorage.removeItem(LIST);
+    if (list && link && at === location.pathname) list.scrollTop += link.getBoundingClientRect().top - y;
+  } catch { /* refused */ }
+}
+if (own) list?.addEventListener('click', (e) => {
+  const a = /** @type {HTMLAnchorElement | null} */ (e.target instanceof Element ? e.target.closest('a[href*=".html"]') : null);
+  try { if (a) sessionStorage.setItem(LIST, JSON.stringify({ at: a.pathname, y: a.getBoundingClientRect().top })); } catch { /* refused */ }
+});
 /** The list and "On this page" for the page shown: `sections` its parts' links, null for a page that is no entry. The list is never drawn again, so its scroll stays; its rows move by the parts put in and taken out, and the scroll gives that back, so the row pressed stays under the pointer.
  * @param {string} path @param {Element | null} sections */
 function beside(path, sections) {
@@ -179,8 +192,10 @@ function route(ring = null, first = false) {
   const hash = location.hash;
   release();
   if (own) {
-    if (first) { shown = own; settle(); reveal(); }
-    if (hash.length > 1) showPart(hash.slice(1), ring ?? false);
+    if (first) { shown = own; settle(); keepList(); reveal(); }
+    const id = hash.slice(1);
+    // On a first load the browser jumps to the #name again at `load` and takes the focus off, so the part is shown once more after it, unless the reader has gone elsewhere.
+    if (id && showPart(id, ring ?? false) && first && document.readyState !== 'complete') addEventListener('load', () => setTimeout(() => { if (location.hash === hash && document.activeElement === document.body) showPart(id, false); }), { once: true });
     return;
   }
   if (!first && hash && hash !== '#' && !hash.startsWith('#/')) return;

@@ -75,6 +75,9 @@ const known = new Set([
   // and the entries' HTML pages (D260), whose text is the site's under a head of their own
   const own = (await readdir(at('site/dist'), { recursive: true })).filter((f) => f.endsWith('.html') && f.includes('/')).sort(), drawnIds = [];
   for (const f of own) drawnIds.push(...await pageIdProblems(`site/dist/${f}`, await read(`site/dist/${f}`)));
+  // the stylesheet they share is served, and built without the source's comments
+  const css = await read('site/dist/site.css');
+  check(!css.includes('/*') && !textIdProblems('site/dist/site.css', css).length, 'entry pages: the stylesheet they share holds no comment, no id and no credit', css.includes('/*') ? `a comment: ${css.slice(css.indexOf('/*'), css.indexOf('/*') + 90)}` : some(textIdProblems('site/dist/site.css', css)));
   const bitten = await pageIdProblems('a planted page', (await read(`site/dist/${own.find((f) => f.startsWith('components/'))}`)).replace('</h1>', '</h1><p>As D258 says.</p>'));
   check(bitten.length === 1, 'entry pages: a decision\'s id planted in an HTML page is caught', JSON.stringify(bitten).slice(0, 200));
   check(!drawnIds.length && own.length > list.length, `entry pages: none of the ${own.length} HTML pages beside the site, their frame's document among them, holds an id or a credit`, drawnIds.length ? some(drawnIds) : `only ${own.length} files were read`);

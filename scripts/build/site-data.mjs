@@ -92,7 +92,8 @@ export async function siteAssets() {
   for (const [f, css] of sheets) if (css.includes('</style')) throw new Error(`${f} contains </style and cannot be inlined`);
   // the entries' own pages link the same script and styles as two files (entryHtml); an @import counts only at the head of a file
   const imports = /^@import [^;]*;$/gm, text = sheets.map(([, css]) => css.trimEnd()).join('\n');
-  const sheet = `${[...(text.match(imports) ?? []), text.replace(imports, '')].join('\n')}\n`;
+  const joined = [...(text.match(imports) ?? []), text.replace(imports, '')].join('\n');
+  const sheet = (await es.transform(joined, { loader: 'css', minifyWhitespace: true, legalComments: 'none' })).code; // served to a reader: no comment of the source is in it
   return { entry, sheet, styles: sheets.map(([, css]) => `<style>\n${css.trimEnd()}\n</style>`).join('\n'), jig: await siteJig(), frames: await siteFrames() };
 }
 /** Every theme's built file, to inline after the token files: `[path, css]`. A theme's faces are copied into its file (L-067), so an inlined file carries them. */

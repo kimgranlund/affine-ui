@@ -67,9 +67,21 @@ Left: `index.json` in the catalog package names no Markdown address, and one per
 - **After step 2's review:** the comment in `kit/core/loader.js` says what `with` lists now, and `index.json`'s opening says what `creates` is.
 - **What ran:** `npm run build`, `npm run check:static`, the site's lines in Chromium, Firefox and WebKit with the faults planted in the built files, and `node scripts/touched.mjs origin/main`, which is the full check in three engines, since `scripts/build/` changed. Screenshots of six pages at six widths, light and dark, on the site and alone, were looked at.
 
+After the review (at ec047007: fail, two blocking points, then five notes), and Kim's word to go on:
+
+- **A refused opening in Firefox** (blocking): Firefox takes `hidden` off after `beforematch` whatever a listener wrote, so a refused `ui-disclosure` was drawn. `hidden` is put back before the next paint. The test follows a real link to an id, opened and refused, in three engines; without the fix it fails in Firefox alone.
+- **The focus after a first load at `#style`** (blocking): the check read it before `load`, where WebKit takes it off. The page now shows the part again after `load`, and the check reads once, 400ms after it, in each engine; without the fix it fails in WebKit.
+- **The two exhibits** let off at 1280px are named, not their pages.
+- **From one entry's own page to the next** the row pressed stays where it was, by `sessionStorage`; refused, the list starts at the page's row.
+- **With scripts off** the fold's summary is plain text, and the check counts a button there as dead.
+- **The served `site.css`** holds no comment (736 KB before, 494 KB now), and the ids check reads it.
+- **The lines bite:** a list that shifts by 60px, a bar that hides what Tab reaches, a row not kept, a dead button with scripts off: one fault each, each caught. Closing "On this page" by hand when a part is chosen is not caught when taken out, since the focus leaving closes it.
+- **The components in the list are grouped by purpose**, from their manifests' `kinds`: Actions, Form controls, Fields, Options and items, Menus, tabs and grids, Cards and popovers, Groups and layout, Content and status, Page settings. The check derives the list a second time.
+- **A long default** in Style properties wraps inside its column and is whole on the page; it was cut at the column's edge. It holds for every column grid of the index pattern.
+
 Picks made alone, not confirmed:
 
-- The list is grouped by kind, in the registries' order, not by name.
+- The groups' words and order are above; inside a group, and for patterns, blocks and shells, the registries' order. `kinds` puts `ui-field-group` and `ui-context-menu` under Groups and layout, away from `ui-field` and `ui-menu`.
 - "Notes" is the word on every kind; the pages said Notes, Behaviour or Guidance before.
 - Between 88 and about 95 text sizes the list is there and a part's label stands above its body, not beside it.
 - With scripts off, under 88 text sizes, there is no list and no "On this page".
