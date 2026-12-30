@@ -36,14 +36,21 @@ Decisions: D258 and D259 (Kim, 2026-12-30). From a handoff Kim brought that day,
 - **The served `llms.txt`** is the repo's file and, after it, a line for each entry: its name, its whole address and its summary. The packages' `llms.txt` is unchanged.
 - **The generator** is `site/markdown.mjs`, pure, on the rows `site/pages.mjs` prints; `scripts/build/entry-pages.mjs` gives it the data and the files to load, and removes the file of an entry that is gone.
 - **The site** links to the file at the foot of each entry's page, "This page as Markdown", at the whole public address. The palette and the `pages/` index name `llms.txt`.
-- **The check:** the section `entry pages` reads each file as Markdown and compares its settings, values, events, states, parts, keys and style properties with the manifest; it validates the example and every Do, and holds Load it to the example's elements and patterns. The section `ids` reads the files. `scripts/test/public-pages.test.mjs` follows every public and package address. Each has planted faults; a made-up entry holds a bar, a line break, a backtick, a tag and a fence.
+- **The check:** the section `entry pages` reads each file as Markdown and compares every section with the manifest: its links, use, pairs of Do not and Do, settings, values, functions, events, states, keys, role, name, parts with their counts and order, style properties, and what it is related to. It validates the example and every Do. Load it is held to the elements and patterns of the example, to each element a script of theirs makes, to the catalog's order of stylesheets, and to a line for an element that fetches. The section `ids` reads the files for ids and for who decided a thing. `scripts/test/public-pages.test.mjs` follows every public and package address. Each has planted faults; a made-up entry holds a bar, a line break, a backtick, a tag and a fence.
 - **What ran:** `npm run build`, `node scripts/check.mjs --static`, the public-pages tests alone, and `node scripts/touched.mjs origin/main`, which is the full check in three engines, since `scripts/build/` changed. Eight files of the four kinds were read whole. A built page was opened in Chromium to see the link.
+
+After the review of the first build:
+
+- **`creates`**, a manifest field, names the kit elements a script makes (`ui-date-picker` makes `ui-calendar`; the prose pattern makes `ui-button` and `ui-icon`). `check` holds it to the scripts both ways, and a block's or shell's to its `uses`. The loader's table, the site, the catalog's index and Load it read it, so a page made by the loader now loads the calendar too.
+- **`tag`**, on a part, says that the page writes it as an element (`shell-app`'s sidebar, header and main) and not as a `data-part`. Only the App Shell has such parts.
+- **A sentence says no name or date:** who asked for a thing is in the manifest's `decisions`, or in a comment where no record has an id. `CREDIT` in `scripts/check/id-rules.mjs` finds it in every text the ids check reads.
+- **What the example holds only to be drawn** is said in one line, read from the markup: its own style property set in `style`, `open` on a dialog, and `…` for a value.
 
 Picks made alone, not confirmed:
 
 - The files sit in `site/dist/`, already ignored and denied to edits, not in a folder of their own.
 - Load it names what the first example needs, with the items the entry is written with (`ui-select` brings `ui-option`), not every element that may go inside.
 - A pattern's functions are imported in Load it and described in a section, Functions, and a private component's parts stand under its owner's.
-- An example whose text touches a tag (`A<span>ffine</span>`) keeps that element on one line. The site's own samples still break there, which adds a space.
+- An example whose text touches a tag (`A<span>ffine</span>`) keeps that element on one line. So do two such tags that touch. The site's own samples still break there, which adds a space.
 
-Left: `index.json` in the catalog package names no Markdown address, and one per entry would help an agent that starts there. Ten style-property notes name Kim or "the user" with a date, in the manifests and so on the site and in these files; the ids check does not look for names. Button's ways to write it, its A2UI table and its measured geometry are step 4's.
+Left: `index.json` in the catalog package names no Markdown address, and one per entry would help an agent that starts there. "Picked, not confirmed" stands in some 25 public sentences: it names nobody, and stays until it is asked about. The packages' stylesheets keep their comments, with ids and names. Button's ways to write it, its A2UI table and its measured geometry are step 4's.
