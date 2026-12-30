@@ -6,8 +6,8 @@ workers_dev = true
 preview_urls = false
 
 [vars]
-# An origin has no path: this is every page under the account's github.io, this repo's among them.
-ALLOWED_ORIGINS = "https://kimgranlund.github.io"
+# An origin has no path: the first is every page under the account's github.io, this repo's among them; the second is the site's own address, which it moves to.
+ALLOWED_ORIGINS = "https://kimgranlund.github.io, https://affine.nonoun.io"
 # Model calls a day (UTC). One message takes one to six; most take two. README.md works out the worst day's cost.
 CALLS_PER_VISITOR = "40"
 CALLS_PER_DAY = "200"
