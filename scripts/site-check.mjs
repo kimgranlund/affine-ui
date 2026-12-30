@@ -193,36 +193,49 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
   const others = (list) => list.map((e) => ({ size: 14, markup: e.markup }));
   const info = (title, name, summary, extra = {}) => ({ title: `${title} · Affine UI`, name, summary, specimens: [], frames: [], codes: [], ...extra });
   const keyed = (k) => (k.rows.length ? { keys: k.rows } : {});
-  components.forEach((m, n) => {
-    const c = catalog.components.find((x) => x.tag === m.tag);
-    once = printOnce();
-    once('head', m.summary);
-    const useText = once('use', c.use), avoid = (c.avoid ?? []).map((a) => once('use', `Not when ${lower(a.when)}: use ${a.instead}. ${a.why}`)).filter((t) => t.trim());
-    const counter = (m.counterExamples ?? []).map((x) => { const rule = (c.rules ?? []).find((r) => typeof r !== 'string' && r.id === x.breaks); return `${x.title}.${rule ? ` ${once('counter', rule.text)}` : ''} ${x.breaks}`; });
-    const settingsRows = settings(c.props), eventRows = events(c.events), k = a11y(c.a11y, m.a11y), partRows = parts(c.children), stateRows = states(c.states), propRows = props(m.properties);
-    const ruleList = rules(c.rules, (m.counterExamples ?? []).map((x) => x.breaks));
-    const page = info(m.tag, m.tag, m.summary, { use: useText || avoid.length ? { text: useText, avoid } : null, counter, a11y: { lines: k.lines, list: k.list }, rules: ruleList, specimens: [...atSizes(c.examples[0].markup), ...others(c.examples.slice(1))], codes: [c.examples[0].markup, ...(m.counterExamples ?? []).flatMap((x) => [x.markup, x.fix])], notes: list(m.behaviour ?? []) });
-    out[`/components/${m.id}`] = { page, tables: keep({ settings: settingsRows, events: eventRows, ...keyed(k), parts: partRows, states: stateRows, properties: propRows }) };
-    index.push({ name: m.tag, summary: m.summary, kind: 'component', status: m.status || '', path: `/components/${m.id}`, layer: 'components', preview: m.example }); // the manifest's own, not the catalog's: the catalog is built through the index (L-018), which the pages' entries now come from (L-020)
-  });
-  patterns.forEach((r, n) => {
-    const dialog = r.element === 'dialog';
-    once = printOnce(); once('head', r.summary);
-    const exportRows = (r.exports || []).map((e) => [e.name, e.signature, e.what || '']), k = a11y(r.a11y), partRows = parts(r.children), propRows = props(r.properties);
-    const op = operableSpecimens(r); // L-105: a dialog, a drawer and a toast are specimens of a trigger and the example (site/copy.mjs)
-    const shown = op ? [...op.first, ...op.more].map(({ size, markup, caption }) => ({ size, markup, caption })) : dialog ? [] : [...atSizes(r.example), ...others(r.examples ?? [])];
-    const ruleList = rules(r.rules, []); // a pattern's page prints no counter-examples, so it lists every rule
-    const page = info(r.selector, r.selector, r.summary, { notes: list(r.notes ?? []), a11y: { lines: k.lines, list: k.list }, rules: ruleList, specimens: shown, codes: dialog ? [r.example, ...(r.examples ?? []).map((e) => e.markup)] : [r.example] });
-    out[`/patterns/${r.id}`] = { page, tables: keep({ exports: exportRows, ...keyed(k), parts: partRows, properties: propRows }) };
-    index.push({ name: r.selector, summary: r.summary, kind: 'pattern', status: r.status || '', path: `/patterns/${r.id}`, layer: 'patterns', preview: dialog ? null : r.example });
-  });
-  for (const [kind, folder, items] of [['block', 'blocks', blocks], ['shell', 'shells', shells]]) items.forEach((b, n) => {
-    once = printOnce(); once('head', b.summary);
-    const settingsRows = settings(b.props), eventRows = events(b.events), k = a11y(b.a11y), regionRows = b.regions.map((r) => [r.part === '' ? 'Its children' : r.part, r.required ? 'yes' : 'no', once('regions', r.what)]), stateRows = states(b.states), propRows = props(b.properties), ruleList = rules(b.rules, []);
-    const page = info(b.tag, b.tag, b.summary, { notes: list(b.notes ?? []), a11y: { lines: k.lines, list: k.list }, rules: ruleList, specimens: kind === 'block' && FRAMED[b.id] ? [] : atSizes(b.example), frames: kind === 'block' && FRAMED[b.id] ? [b.id] : [], codes: [b.example] });
-    out[`/${folder}/${b.id}`] = { page, tables: keep({ settings: settingsRows, events: eventRows, ...keyed(k), regions: regionRows, uses: [[b.uses.components.join(', '), b.uses.patterns.join(', ')]], states: stateRows, properties: propRows }) };
-    index.push({ name: b.tag, summary: b.summary, kind, status: b.status || '', path: `/${folder}/${b.id}`, layer: folder, preview: kind === 'shell' ? b.example : null });
-  });
+  /** What an option of kit/choices.ts names, by an entry's name: `a native <dialog class="dialog">` is dialog.dialog. */
+  const every = [...components.map((m) => [m.tag, 'components', m]), ...patterns.map((m) => [m.selector, 'patterns', m]), ...blocks.map((m) => [m.tag, 'blocks', m]), ...shells.map((m) => [m.tag, 'shells', m])];
+  const named = (use) => { const n = use.match(/^a native <(\w+) class="([^"]+)">$/); return every.find(([name]) => name === (n ? `${n[1]}.${n[2]}` : use.split(/\s/)[0]))?.[0]; };
+  /** One entry's page, the four kinds alike and in the page's order (D260): head, example, variants, use, settings, functions, states, events, keyboard, parts, notes, related, style. A sentence is kept by the first that prints it, so the calls below run in that order. */
+  const entry = (folder, kind, m, x, { first, more = [], frames = [], codes, notes = [], preview }) => {
+    const name = m.selector ?? m.tag, path = `/${folder}/${m.id}`;
+    once = printOnce(); once('head', x.summary);
+    const text = once('use', x.use ?? ''), avoid = (x.avoid ?? []).map((a) => once('use', `Not when ${lower(a.when)}: use ${a.instead}. ${a.why}`)).filter((t) => t.trim());
+    const pairs = m.counterExamples ?? [], ruled = rules(x.rules, pairs.map((c) => c.breaks));
+    const ledes = pairs.map((c) => { const rule = (x.rules ?? []).find((r) => typeof r !== 'string' && r.id === c.breaks); return `${c.title}.${rule ? ` ${once('counter', rule.text)}` : ''} ${c.breaks}`; });
+    const tables = { settings: settings(x.props ?? []), exports: (x.exports ?? []).map((e) => [e.name, e.signature, e.what || '']) };
+    tables.states = states(x.states ?? []);
+    tables.events = events(x.events ?? []);
+    const k = a11y(x.a11y, m.a11y);
+    Object.assign(tables, keyed(k));
+    if (x.regions) tables.regions = x.regions.map((r) => [r.part === '' ? 'Its children' : r.part, r.required ? 'yes' : 'no', once('regions', r.what)]); else tables.parts = parts(x.children);
+    const said = list(notes);
+    if (x.regions && [...x.uses.components, ...x.uses.patterns].length) tables.uses = [[x.uses.components.join(', '), x.uses.patterns.join(', ')]];
+    tables.properties = props(m.properties);
+    const kept = keep(tables), has = (...ids) => ids.filter((id) => id in kept);
+    const related = (catalog.choices ?? []).filter((c) => c.options.some((o) => named(o.use) === name)).map((c) => ({ question: c.question, options: c.options.map((o) => { const to = named(o.use); return [`${o.when}: ${o.use}${to === name ? ', this page' : ''}`, to && to !== name ? `#/${every.find(([n]) => n === to)[1]}/${every.find(([n]) => n === to)[2].id}` : null]; }) }));
+    const specimens = [...first, ...more];
+    // each part: its word, its label, the tables in it, and whether the page has it
+    const sections = [
+      ['example', 'Example', [], true], ['variants', 'Variants and sizes', [], more.length > 0], ['use', 'Use', [], !!(text || avoid.length || ruled.length || pairs.length)], ['settings', 'Settings', has('settings')], ['functions', 'Functions', has('exports')],
+      ['states', 'States and events', has('states', 'events')], ['keyboard', 'Keyboard and accessibility', has('keys'), !!k.lines], ['parts', 'Parts', has('parts', 'regions')], ['notes', 'Notes', [], said.length > 0], ['related', 'Related', has('uses'), related.length > 0 || 'uses' in kept], ['style', 'Style properties', has('properties')],
+    ].filter(([, , ids, shown]) => shown ?? ids.length > 0).map(([id, label, ids]) => ({ id, label, tables: ids }));
+    out[path] = { page: info(name, name, m.summary, { entry: { status: m.status, sections, first: first.length, related }, use: { text, avoid, rules: ruled }, counter: ledes, a11y: { lines: k.lines, list: k.list }, specimens, frames, codes: [...codes, ...pairs.flatMap((c) => [c.markup, c.fix])], notes: said }), tables: kept };
+    index.push({ name, summary: m.summary, kind, status: m.status || '', path, layer: folder, preview });
+  };
+  /** The example at 14px, then the other examples at 14px, then the example at the two other sizes. */
+  const drawn = (example, rest = []) => { const [small, mid, large] = atSizes(example); return { first: [mid], more: [...others(rest), small, large] }; };
+  for (const m of components) { const c = catalog.components.find((x) => x.tag === m.tag); entry('components', 'component', m, c, { ...drawn(c.examples[0].markup, c.examples.slice(1)), codes: [c.examples[0].markup], notes: m.behaviour ?? [], preview: m.example }); } // the preview is the manifest's own, not the catalog's: the catalog is built through the index (L-018), which the pages' entries now come from (L-020)
+  for (const r of patterns) {
+    const dialog = r.element === 'dialog', op = operableSpecimens(r); // L-105: a dialog, a drawer and a toast are specimens of a trigger and the example (site/copy.mjs)
+    const bare = (l) => l.map(({ size, markup, caption }) => ({ size, markup, caption }));
+    const shown = op ? { first: bare(op.first.filter((x) => x.size === 14)), more: bare([...op.more, ...op.first.filter((x) => x.size !== 14)]) } : dialog ? { first: [] } : drawn(r.example, r.examples);
+    entry('patterns', 'pattern', r, r, { ...shown, codes: dialog ? [r.example, ...(r.examples ?? []).map((e) => e.markup)] : [r.example], notes: r.notes ?? [], preview: dialog ? null : r.example });
+  }
+  for (const [kind, folder, items] of [['block', 'blocks', blocks], ['shell', 'shells', shells]]) for (const b of items) {
+    const framed = kind === 'block' && FRAMED[b.id];
+    entry(folder, kind, b, b, { ...(framed ? { first: [], frames: [b.id] } : drawn(b.example)), codes: [b.example], notes: b.notes ?? [], preview: kind === 'shell' ? b.example : null });
+  }
   // Read by (L-013): each token of the group some kit stylesheet reads, from the catalog's generated readBy (held to the stylesheets by check.mjs), each reader by its page's name and link
   const pageOf = { components: (n) => { const m = components.find((x) => x.tag === n); return m && [m.tag, `/components/${m.id}`]; }, patterns: (n) => { const r = patterns.find((x) => x.id === n); return r && [r.selector, `/patterns/${r.id}`]; }, blocks: (n) => { const b = blocks.find((x) => x.tag === n); return b && [b.tag, `/blocks/${b.id}`]; }, shells: (n) => { const b = shells.find((x) => x.tag === n); return b && [b.tag, `/shells/${b.id}`]; } };
   const readerCols = [['components'], ['patterns'], ['blocks', 'shells']];
@@ -479,38 +492,52 @@ function pageProblems(r, w, out, routePaths, version) {
   if (text(h1) !== squash(w.name)) say(`h1 "${text(h1)}", expected "${w.name}"`);
   if (text(summary) !== squash(strip(w.summary))) say(`head summary "${(text(summary) ?? '').slice(0, 80)}", expected "${squash(strip(w.summary)).slice(0, 80)}"`);
   const partOf = (id) => els.find((n) => n.tag === 'section' && attr(n, 'data-part') === 'part' && attr(n, 'aria-labelledby') === `site-${id}`);
+  // an entry's page: its status and its links under the summary, then its parts, each word, label and table in the order the page's contract gives (D260)
+  const parts = els.filter((n) => n.tag === 'section' && attr(n, 'data-section') !== undefined);
+  if (w.entry) {
+    const PUBLIC_AT = 'https://kimgranlund.github.io/affine-ui';
+    const tag = inHead.find((n) => n.tag === 'span' && attr(n, 'class') === 'status'), links = inHead.filter((n) => n.tag === 'a').map((n) => `${attr(n, 'href')} ${text(n)}`);
+    if (attr(tag ?? { attrs: [] }, 'data-status') !== w.entry.status || text(tag) !== w.entry.status) say(`the head's status is ${text(tag)}, expected ${w.entry.status}`);
+    const wantLinks = [`${PUBLIC_AT}${r.path}.md This page as Markdown`, `${PUBLIC_AT}${r.path}.html A page of its own`];
+    if (JSON.stringify(links) !== JSON.stringify(wantLinks)) say(`the head's links ${JSON.stringify(links)}, expected ${JSON.stringify(wantLinks)}`);
+    const got = parts.map((n) => { const inside = elementsIn(n.children), label = inside.find((x) => x.tag === 'h2'); return { id: attr(n, 'data-section'), label: text(label), tables: inside.filter((x) => x.tag === 'table').map((x) => attr(x, 'data-table')).filter(Boolean) }; });
+    if (JSON.stringify(got) !== JSON.stringify(w.entry.sections)) { const at = w.entry.sections.findIndex((x, i) => JSON.stringify(x) !== JSON.stringify(got[i])); say(`the parts are ${got.map((x) => x.id).join(', ')}, expected ${w.entry.sections.map((x) => x.id).join(', ')}${at >= 0 ? `; part ${at + 1} is ${JSON.stringify(got[at] ?? null)}, expected ${JSON.stringify(w.entry.sections[at])}` : ''}`); }
+    if (els.some((n) => n.tag === 'section' && attr(n, 'data-part') === 'part' && attr(n, 'data-section') === undefined && (attr(n, 'aria-labelledby') ?? '').startsWith('site-'))) say('a part has no address (data-section)');
+    for (const n of parts) if (attr(elementsIn(n.children).find((x) => x.tag === 'h2') ?? { attrs: [] }, 'tabindex') !== '-1') say(`the label of ${attr(n, 'data-section')} takes no focus from its link`);
+    const toc = els.find((n) => attr(n, 'class') === 'site-sections'), rows = toc ? elementsIn(toc.children).filter((n) => n.tag === 'a').map((a) => `${attr(a, 'href')} ${text(a)}`) : [];
+    const wantRows = w.entry.sections.map((x) => `#${r.path}/${x.id} ${x.label}`);
+    if (JSON.stringify(rows) !== JSON.stringify(wantRows)) say(`the links to its parts ${JSON.stringify(rows).slice(0, 160)}, expected ${JSON.stringify(wantRows).slice(0, 160)}`);
+    const example = parts.find((n) => attr(n, 'data-section') === 'example'), inFirst = example ? elementsIn(example.children).filter((n) => attr(n, 'data-specimen') !== undefined && attr(n, 'data-part') === undefined).length : 0;
+    if (inFirst !== w.entry.first) say(`the example shows ${inFirst} specimens, expected ${w.entry.first}: the others are variants`);
+    const style = parts.find((n) => attr(n, 'data-section') === 'style');
+    if (style) { const inside = elementsIn(style.children), fold = inside.find((n) => n.tag === 'ui-disclosure'), panel = inside.find((n) => attr(n, 'data-part') === 'panel'); if (!fold || attr(fold, 'open') !== undefined || attr(panel ?? { attrs: [] }, 'hidden') !== 'until-found' || !elementsIn(panel.children).some((n) => n.tag === 'table')) say('the style properties are not folded where the browser\'s find reads them'); }
+    const rel = partOf('related'), inside = rel ? elementsIn(rel.children) : [], asked = inside.filter((n) => n.tag === 'h3').map(text).filter((t) => t !== 'Made from'), opts = inside.filter((n) => n.tag === 'li').map((n) => [text(n), attr(elementsIn(n.children).find((c) => c.tag === 'a') ?? { attrs: [] }, 'href') ?? null]);
+    if (JSON.stringify(asked) !== JSON.stringify(w.entry.related.map((c) => squash(strip(c.question))))) say(`Related asks ${JSON.stringify(asked).slice(0, 140)}, expected ${JSON.stringify(w.entry.related.map((c) => c.question)).slice(0, 140)}`);
+    const wantOpts = w.entry.related.flatMap((c) => c.options.map(([t, to]) => [squash(strip(t)), to]));
+    if (JSON.stringify(opts) !== JSON.stringify(wantOpts)) say(`Related answers ${JSON.stringify(opts).slice(0, 200)}, expected ${JSON.stringify(wantOpts).slice(0, 200)}`);
+  } else if (parts.length || inHead.some((n) => n.tag === 'a')) say('a part or a link of an entry\'s page on a page that is none');
+  // Use: its sentence and its "Not when" list, the rules no pair shows, then a sentence over each pair of samples, each under its label
   const use = partOf('use');
-  if (w.use) {
+  if (w.use && (w.use.text || w.use.avoid.length || w.use.rules.length || w.counter.length)) {
     if (!use) say('no Use part');
     else {
-      const body = elementsIn(use.children);
-      const lead = text(body.find((n) => n.tag === 'p')), avoid = body.filter((n) => n.tag === 'li').map(text);
-      if ((lead ?? '') !== squash(strip(w.use.text))) say(`Use text "${(lead ?? '').slice(0, 80)}", expected "${squash(w.use.text).slice(0, 80)}"`);
-      if (JSON.stringify(avoid) !== JSON.stringify(w.use.avoid.map((x) => squash(strip(x))))) say(`Use list ${JSON.stringify(avoid).slice(0, 120)}, expected ${JSON.stringify(w.use.avoid.map((x) => squash(strip(x)))).slice(0, 120)}`);
+      const body = elementsIn(use.children), of = (part) => body.filter((n) => n.tag === 'p' && attr(n, 'data-part') === part).map(text);
+      const lead = of(undefined).join(' '), avoid = body.filter((n) => n.tag === 'li').map(text), wantList = [...w.use.avoid, ...w.use.rules].map((x) => squash(strip(x)));
+      if (lead !== squash(strip(w.use.text))) say(`Use text "${lead.slice(0, 80)}", expected "${squash(w.use.text).slice(0, 80)}"`);
+      if (JSON.stringify(avoid) !== JSON.stringify(wantList)) say(`Use list ${JSON.stringify(avoid).slice(0, 120)}, expected ${JSON.stringify(wantList).slice(0, 120)}`);
+      if (JSON.stringify(of('lede')) !== JSON.stringify(w.counter.map((x) => squash(strip(x))))) say(`Do and do not ledes ${JSON.stringify(of('lede')).slice(0, 140)}, expected ${JSON.stringify(w.counter.map((x) => squash(strip(x)))).slice(0, 140)}`);
+      if (JSON.stringify(of('figure')) !== JSON.stringify(w.counter.flatMap(() => ['Do not', 'Do']))) say(`Do and do not labels ${JSON.stringify(of('figure')).slice(0, 100)}, expected one "Do not" and one "Do" for each pair`);
+      const subs = body.filter((n) => n.tag === 'h3').map(text), wantSubs = [...(w.use.rules.length ? ['Rules'] : []), ...(w.counter.length ? ['Do and do not'] : [])];
+      if (JSON.stringify(subs) !== JSON.stringify(wantSubs)) say(`Use is headed ${JSON.stringify(subs)}, expected ${JSON.stringify(wantSubs)}`);
     }
   } else if (use) say('a Use part no manifest calls for');
   const notes = partOf('notes');
-  // an entry's page ends with one link to its Markdown file, at the whole public address: the site is also one file elsewhere, where a relative link leads nowhere
-  const agents = partOf('markdown'), entry = /^\/(?:components|patterns|blocks|shells)\/[\w-]+$/.test(r.path), given = agents ? elementsIn(agents.children).filter((n) => n.tag === 'a').map((n) => `${attr(n, 'href')} ${text(n)}`) : [];
-  if (JSON.stringify(given) !== JSON.stringify(entry ? [`https://kimgranlund.github.io/affine-ui${r.path}.md This page as Markdown`] : [])) say(`Markdown link ${JSON.stringify(given)}, expected ${entry ? 'one, to its public address' : 'none'}`);
   if (w.notes?.length) {
     const got = notes ? elementsIn(notes.children).filter((n) => n.tag === 'li').map(text) : null;
     if (!got) say('no Notes part');
     else if (JSON.stringify(got) !== JSON.stringify(w.notes.map((x) => squash(strip(x))))) say(`notes ${JSON.stringify(got).slice(0, 120)}, expected ${JSON.stringify(w.notes.map((x) => squash(strip(x)))).slice(0, 120)}`);
   } else if (notes) say('a Notes part no manifest calls for');
-  // the Do and do not part: one sentence per pair above it, then the markup that breaks and its fix, each under its label
-  const counter = partOf('counter');
-  if (w.counter?.length) {
-    if (!counter) say('no Do and do not part');
-    else {
-      const inside = elementsIn(counter.children);
-      const ledes = inside.filter((n) => n.tag === 'p' && attr(n, 'data-part') === 'lede').map(text);
-      if (JSON.stringify(ledes) !== JSON.stringify(w.counter.map((x) => squash(strip(x))))) say(`Do and do not ledes ${JSON.stringify(ledes).slice(0, 140)}, expected ${JSON.stringify(w.counter.map((x) => squash(strip(x)))).slice(0, 140)}`);
-      const labels = inside.filter((n) => n.tag === 'p' && attr(n, 'data-part') === 'figure').map(text);
-      if (JSON.stringify(labels) !== JSON.stringify(w.counter.flatMap(() => ['Do not', 'Do']))) say(`Do and do not labels ${JSON.stringify(labels).slice(0, 100)}, expected one "Do not" and one "Do" for each pair`);
-    }
-  } else if (counter) say('a Do and do not part no manifest calls for');
-  const a11y = partOf('a11y');
+  const a11y = partOf('keyboard');
   if (w.a11y?.lines) {
     if (!a11y) say('no Accessibility part');
     else {
@@ -626,7 +653,7 @@ function pageProblems(r, w, out, routePaths, version) {
     const got = sec ? elementsIn(sec.children).filter((n) => n.tag === 'span' && attr(n, 'class') === 'badge').map((n) => [text(n), unesc(/--pattern-badge-bg: ([^;]*);/.exec(attr(n, 'style') ?? '')?.[1] ?? ''), unesc(/--pattern-badge-fg: ([^;]*);/.exec(attr(n, 'style') ?? '')?.[1] ?? '')]) : [];
     if (JSON.stringify(got) !== JSON.stringify(w.primitives.swatches)) { const at = got.findIndex((x, k) => JSON.stringify(x) !== JSON.stringify(w.primitives.swatches[k])), i = at < 0 ? got.length : at; say(`Primitives swatches: ${got.length}, expected ${w.primitives.swatches.length}; the first that differs, ${i + 1}, is ${JSON.stringify(got[i] ?? null).slice(0, 90)}, expected ${JSON.stringify(w.primitives.swatches[i] ?? null).slice(0, 90)}`); }
   } else if (partOf('primitives') || partOf('palettes')) say('a Primitives part no manifest calls for');
-  for (const m of r.html.matchAll(/href="(#\/[^"]*)"/g)) if (!routePaths.includes(m[1].slice(1))) say(`a link to ${m[1]}, which no page answers`);
+  for (const m of r.html.matchAll(/href="(#\/[^"]*)"/g)) if (!routePaths.includes(m[1].slice(1)) && !(w.entry && w.entry.sections.some((x) => m[1] === `#${r.path}/${x.id}`))) say(`a link to ${m[1]}, which no page answers`);
 }
 
 /** Every problem the rules find in a site file against the manifests: `{ routes, tables, specimens, parts }`, each a list of sentences. */
@@ -988,18 +1015,30 @@ export async function siteStatic({ check, derived }) {
   stale.catalog.components.find((c) => c.tag === 'ui-button').props.find((x) => x.name === 'variant').default = 'quiet';
   const notesPattern = data.patterns.find((r) => r.notes?.length && r.element !== 'dialog')?.id;
   const matrixCount = expected(data)['/stories/matrix']?.page.specimens.length ?? 0;
-  const cut = (id) => new RegExp(`<section data-part="part" aria-labelledby="site-${id}">[\\s\\S]*?</section>`);
+  const cut = (id) => new RegExp(`<section data-part="part"(?: data-section="[a-z]+")? aria-labelledby="site-${id}">[\\s\\S]*?</section>(?=<section data-part="part"|</article>)`);
   const cases = [
     ['a missing route', built.replace(/<template data-route="\/components\/button"[\s\S]*?<\/template><!--\/route-->/, ''), data, 'routes', 'no page for /components/button'],
     ['a dropped row', swapIn('/components/button', (h) => h.replace(/(data-table="settings"[\s\S]*?<tbody>)<tr>[\s\S]*?<\/tr>/, '$1')), data, 'tables', '/components/button settings: '],
-    ['a swapped cell', swapIn('/components/button', (h) => h.replace(/(<tbody><tr><td><code>[^<]*<\/code><\/td>)(<td>[^<]*<\/td>)(<td[^>]*>(?:<code>.*?<\/code>)?<\/td>)/, '$1$3$2')), data, 'tables', '/components/button settings row 1'],
+    ['a swapped cell', swapIn('/components/button', (h) => h.replace(/(<tbody><tr><td><code>[^<]*<\/code><\/td>)(<td[^>]*>[^<]*<\/td>)(<td[^>]*>(?:<code>.*?<\/code>)?<\/td>)/, '$1$3$2')), data, 'tables', '/components/button settings row 1'],
     ['a stale cell', built, stale, 'tables', '/components/button settings row'],
     ['a duplicate id', swapIn('/components/button', (h) => h.replace('<div data-part="body">', '<div data-part="body"><span id="site-title"></span>')), data, 'specimens', 'the id site-title is held 2 times'],
     ['an invalid example', swapIn('/components/button', (h) => h.replace(/(data-specimen>)/, '$1<ui-button variant="huge">x</ui-button>')), data, 'specimens', 'enum-value'],
     ['the head summary replaced by the use text', swapIn('/components/button', (h) => h.replace(/(<p data-part="summary"[^>]*>)[^<]*/, '$1Use it for an action.')), data, 'parts', '/components/button: head summary'],
     ['the Use part dropped', swapIn('/components/button', (h) => h.replace(cut('use'), '')), data, 'parts', '/components/button: no Use part'],
-    ['the Markdown link cut', swapIn('/patterns/table', (h) => h.replace(cut('markdown'), '')), data, 'parts', '/patterns/table: Markdown link'],
-    ['a relative Markdown link', swapIn('/components/button', (h) => h.replace('https://kimgranlund.github.io/affine-ui/components/button.md', 'components/button.md')), data, 'parts', '/components/button: Markdown link'],
+    ['the Markdown link cut', swapIn('/patterns/table', (h) => h.replace(/<a href="[^"]*\.md">[^<]*<\/a>/, '')), data, 'parts', "/patterns/table: the head's links"],
+    ['the link to the page of its own cut', swapIn('/shells/app', (h) => h.replace(/<a [^>]*data-site="own">[^<]*<\/a>/, '')), data, 'parts', "/shells/app: the head's links"],
+    ['another status in the head', swapIn('/components/button', (h) => h.replace(/data-status="[a-z]+">[a-z]+/, 'data-status="new">new')), data, 'parts', "/components/button: the head's status is new"],
+    // D260: the order of an entry's parts, their words and labels, what each holds, and the links to them
+    ['two parts in another order', swapIn('/components/button', (h) => { const [use] = cut('use').exec(h), [set] = cut('settings').exec(h); return h.replace(use, '').replace(set, () => set + use); }), data, 'parts', '/components/button: the parts are example, variants, settings, use'],
+    ['a part under another word', swapIn('/blocks/command', (h) => h.replace('data-section="style"', 'data-section="styles"')), data, 'parts', '/blocks/command: the parts are'],
+    ['a table in another part', swapIn('/components/button', (h) => { const t = /<table [^>]*data-table="events"[\s\S]*?<\/table>/.exec(h)[0]; return h.replace(t, '').replace(/(<table [^>]*data-table="settings"[\s\S]*?<\/table>)/, (m) => m + t); }), data, 'parts', '/components/button: the parts are'],
+    ['a part with no address', swapIn('/patterns/kbd', (h) => h.replace(' data-section="notes"', '').replace(' data-section="use"', '')), data, 'parts', '/patterns/kbd: a part has no address'],
+    ['a link to a part dropped', swapIn('/components/button', (h) => h.replace(/<li><a class="nav-item" href="#\/components\/button\/use">[\s\S]*?<\/li>/, '')), data, 'parts', '/components/button: the links to its parts'],
+    ['a label its link cannot focus', swapIn('/components/button', (h) => h.replace('id="site-use" tabindex="-1"', 'id="site-use"')), data, 'parts', '/components/button: the label of use takes no focus'],
+    ['a variant beside the example', swapIn('/components/button', (h) => { const f = /<figure data-part="specimen"[^>]*><figcaption>10px[\s\S]*?<!--\/specimen--><\/div><\/figure>/.exec(h)[0]; return h.replace(f, '').replace('<!--/specimen--></div></figure>', (m) => m + f); }), data, 'parts', '/components/button: the example shows 2 specimens'],
+    ['the style properties unfolded', swapIn('/components/button', (h) => h.replace(' hidden="until-found"', '')), data, 'parts', '/components/button: the style properties are not folded'],
+    ['a related answer that leads elsewhere', swapIn('/components/button', (h) => h.replace(/(data-section="related"[\s\S]*?href="#\/components\/)tooltip"/, '$1card"')), data, 'parts', '/components/button: Related answers'],
+    ['a relative Markdown link', swapIn('/components/button', (h) => h.replace('https://kimgranlund.github.io/affine-ui/components/button.md', 'components/button.md')), data, 'parts', "/components/button: the head's links"],
     ['a story link to another page', swapIn('/stories/nesting', (h) => h.replace('href="#/components/card"', 'href="#/components/badge"')), data, 'parts', '/stories/nesting: story links'],
     ['a specimen showing another example', swapIn('/components/button', (h) => h.replace(/(data-specimen>)[\s\S]*?(<!--\/specimen--><\/div><\/figure>)/, '$1<ui-badge>x</ui-badge>$2')), data, 'parts', '/components/button: specimen 1 shows'],
     ['an index link to #/nowhere', built.replace('href="#/components/button"', 'href="#/nowhere/button"'), data, 'parts', 'a link to #/nowhere/button'],
@@ -1015,10 +1054,10 @@ export async function siteStatic({ check, derived }) {
     ['the code sample of a page changed', swapIn('/components/button', (h) => h.replace(/(<pre data-part="code"[^>]*>)/, '$1x')), data, 'parts', '/components/button: 3 code samples'],
     ['the Layers on Home with a wrong count', swapIn('/', (h) => h.replace(/<td>(\d+) token groups<\/td>/, '<td>99 token groups</td>')), data, 'tables', '/ layers row 1'],
     ['a lone dash in an empty cell', swapIn('/components/button', (h) => h.replace('<tbody><tr>', '<tbody><tr><td>–</td>')), data, 'parts', '/components/button: a cell prints a lone dash'],
-    ['a count beside a label that is no index', swapIn('/components/button', (h) => h.replace('id="site-settings">Settings', 'id="site-settings">Settings <code data-count>3</code>')), data, 'parts', 'the label "Settings 3" carries a count'],
-    ['one sentence printed in two parts', swapIn('/components/button', (h) => h.replace('<div class="specimens">', '<p>An action on this page: submit, reset, open, toggle, delete.</p><div class="specimens">')), data, 'parts', 'is printed in site-use and again in site-specimens'],
+    ['a count beside a label that is no index', swapIn('/components/button', (h) => h.replace('id="site-settings" tabindex="-1">Settings', 'id="site-settings" tabindex="-1">Settings <code data-count>3</code>')), data, 'parts', 'the label "Settings 3" carries a count'],
+    ['one sentence printed in two parts', swapIn('/components/button', (h) => h.replace('<div class="specimens">', '<p>An action on this page: submit, reset, open, toggle, delete.</p><div class="specimens">')), data, 'parts', 'is printed in site-example and again in site-use'],
     ['a sample letter in the Key column', swapIn('/components/select', (h) => h.replace('a letter</code>', 'c</code>')), data, 'parts', 'the Key column holds the single character "c"'],
-    ['a Rules part for a rule a counter-example shows', swapIn('/components/button', (h) => h.replace('<section data-part="part" aria-labelledby="site-counter">', '<section data-part="part" aria-labelledby="site-rules"><h2 data-part="label" id="site-rules">Rules</h2><div data-part="body"><ul><li>An icon and no text makes an icon button: give it aria-label. icon-only-needs-name</li></ul></div></section><section data-part="part" aria-labelledby="site-counter">')), data, 'parts', 'a Rules part no manifest calls for'],
+    ['a rule a counter-example shows listed again', swapIn('/components/button', (h) => h.replace(/(data-section="use"[\s\S]*?<\/ul>)/, '$1<h3>Rules</h3><ul><li>An icon and no text makes an icon button: give it aria-label. icon-only-needs-name</li></ul>')), data, 'parts', '/components/button: Use list'],
     ['a reader dropped from a Read by cell', swapIn('/tokens/color', (h) => h.replace(/(data-table="readers"[\s\S]*?)<span data-token><a href="[^"]*">[^<]*<\/a>,<\/span> /, '$1')), data, 'tables', '/tokens/color readers row '], // the first row with two readers or more (L-065: the first rung has one)
     ['a Read by link to another page', swapIn('/tokens/color', (h) => h.replace(/(data-table="readers"[\s\S]*?<span data-token>)<a href="#\/components\/[^"]*">/, '$1<a href="#/components/card">')), data, 'parts', '/tokens/color: Read by links'],
     // the guidance (L-052): an entry's row dropped from a token sheet, and a sheet's whole Guidance part cut, each fail against the second derivation

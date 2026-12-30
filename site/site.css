@@ -118,6 +118,55 @@
   .site-bar li[data-site="menu"] > ui-disclosure { --disclosure-summary-fg: var(--color-muted); }
   .site-bar li[data-site="menu"] > ui-disclosure > [data-part="summary"] { white-space: nowrap; }
   .site-bar li[data-site="menu"] [data-part="panel"] > li > a[href] { white-space: nowrap; }
+  /* ---- an entry's page: the list beside it, "On this page", its parts (D260) ---- */
+  /* Hidden until a key reaches it, then over the bar's start. */
+  .site-skip { position: fixed; inset-block-start: 0; inset-inline-start: 0; z-index: 2; padding: var(--control-margin); background: var(--color-over-2); color: var(--color-ink); }
+  .site-skip:not(:focus) { clip-path: inset(50%); }
+  /* From 88 text sizes of page width the entries stand in a column of a sidebar's width, which scrolls by itself under the bar; below that the row "On this page" takes its place. Both are in the document at every width. */
+  .site-list { box-sizing: border-box; grid-column: 1 / 2; grid-row: 2 / 3; align-self: start; position: sticky; inset-block-start: var(--site-bar-block-size, var(--layout-header-height)); max-block-size: calc(100dvh - var(--site-bar-block-size, var(--layout-header-height))); overflow-y: auto; overscroll-behavior: contain;
+    padding: var(--site-margin) var(--control-margin) var(--site-margin) calc(var(--site-margin) - var(--control-margin)); }
+  .site-list > p { margin: 0; padding-inline: var(--control-margin); color: var(--color-muted); }
+  .site-list > ul:not(:last-child) { margin-block-end: var(--control-slot); }
+  :is(.site-list, .site-parts) ul { list-style: none; margin: 0; padding: 0; }
+  .site-list .site-sections { padding-inline-start: var(--control-slot); }
+  .site-list .site-sections a { color: var(--color-muted); }
+  .site-here { grid-column: 1 / -1; grid-row: 2 / 3; position: sticky; inset-block-start: var(--site-bar-block-size, var(--layout-header-height)); z-index: 1; background: var(--color-mid); font-size: var(--site-chrome-size, 1rem); padding-inline: calc(var(--site-margin) - var(--control-text-edge)); }
+  @container site-page (width >= 88em) {
+    .site-here { display: none; }
+    shell-app:has(> .site-list:not([hidden])) { grid-template-columns: var(--layout-sidebar-width) minmax(0, 1fr); }
+    shell-app:has(> .site-list:not([hidden])) > header { grid-column: 1 / -1; }
+    body:has(.site-list:not([hidden])) { --site-left: calc(var(--layout-sidebar-width) + var(--site-margin)); }
+  }
+  @container site-page (width < 88em) {
+    .site-list { display: none; }
+    shell-app:has(> .site-here:not([hidden])) { grid-template-rows: auto auto minmax(0, 1fr); }
+  }
+  /* What needs the script is not drawn without it: the popover's row, and a sample's Copy. */
+  @media (scripting: none) { .site-here, ui-popover, main#page [data-part="copy"] { display: none; } }
+  /* A part's link lands below what sticks. */
+  html:has(.site-here:not([hidden])) { scroll-padding-block-start: calc(var(--site-bar-block-size, var(--layout-header-height)) + var(--site-here-block-size, 0px)); }
+  /* A part's label takes the focus from its link: the ring as the h1's. */
+  main#page h2[tabindex="-1"]:focus-visible { outline: var(--color-focus-ring); }
+  main#page h2[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+  .site-about { margin-block-start: var(--control-margin); display: flex; flex-wrap: wrap; align-items: center; gap: var(--control-margin) var(--control-slot); }
+  /* A heading inside a part, over one of its tables or lists. */
+  .site-sub { margin: 0; padding-inline: var(--page-inset); font-size: inherit; font-weight: 600; color: var(--color-strong); }
+  * + .site-sub { margin-block-start: var(--control-slot); }
+  /* The folded reference: its caret and its table start on the part's text edge. */
+  .site-fold { --disclosure-caret-margin-inline: calc(var(--page-inset) - (var(--control-slot) - var(--control-icon-sm)) / 2); --disclosure-summary-padding-inline: calc(var(--page-inset) + var(--control-slot)) var(--control-text-edge); --disclosure-panel-padding-inline-start: 0px; }
+  /* A lede in a part is running text, not the opening of a story. */
+  main#page section[data-section] { --pattern-story-lede-font-size: var(--type-body); }
+  /* On a phone a table of an entry is a list: each row its cells one under the other, a cell led by its column's name, the headings gone. */
+  @container site-page (width < 44em) {
+    main#page section[data-section] { --pattern-index-min-width: 0px; }
+    main#page section[data-section] table[data-grid]:not([data-specimen] *) { &, & > tbody, & > tbody > tr, & > tbody > tr > :is(th, td) { display: block; inline-size: auto; }
+      & > thead { display: none; }
+      & > tbody > tr { padding-block: var(--control-margin); border-block-end: var(--control-border) solid var(--color-line); }
+      & > tbody > tr > :is(th, td) { padding-block: 0; background-image: none; text-align: start; }
+      & > tbody > tr > td[data-label]::before { content: attr(data-label) ": "; color: var(--color-muted); font-family: var(--font-sans); }
+      & > tbody > tr > td[data-label] > * { display: inline; }
+      & > tbody > tr > td:is(:empty, [data-empty]) { display: none; } }
+  }
   /* The twelve columns, over the page when "Show grid" is on: the page margin each side, no gap, each column a share of what is left (tokens/page), drawn as one hairline of the edge role at each of the thirteen column lines. */
   .site-grid { display: none; }
   html[data-grid] .site-grid { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-columns: repeat(var(--page-columns), minmax(0, 1fr)); column-gap: 0; padding-left: calc(var(--site-left) - var(--page-inset)); padding-right: calc(var(--site-right) - var(--page-inset)); pointer-events: none; }

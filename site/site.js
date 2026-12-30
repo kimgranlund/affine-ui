@@ -117,6 +117,7 @@ if (document.querySelector('meta[name="affine-icons"][content="registered"]')) s
 document.querySelector('.site-bar ui-icon[data-site="gear"]')?.setAttribute('name', 'gear');
 for (const i of document.querySelectorAll('.site-bar ui-icon[data-site="search"]')) i.setAttribute('name', 'magnifying-glass');
 document.querySelector('.site-bar ui-icon[data-site="x"]')?.setAttribute('name', 'x');
+document.querySelector('.site-here ui-icon[data-site="caret"]')?.setAttribute('name', 'caret-down');
 const main = /** @type {HTMLElement} */ (document.getElementById('page'));
 let shown = /** @type {string | null} */ (null);
 /** Stops the specimens' measuring of the page shown (kit/core/specimens.js): a specimen wider than its span takes a row of its own, and a row draws one rule. */
@@ -128,13 +129,15 @@ const UNDER = { shells: 'blocks' };
 function current(path) {
   const section = path === '/' ? '/' : `/${UNDER[path.split('/')[1]] ?? path.split('/')[1]}`;
   for (const a of document.querySelectorAll('.site-bar a[href]')) {
-    if (a.getAttribute('href') === `#${section}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    if (a.getAttribute('href')?.replace('../', '') === `#${section}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
 }
 
 // The bar's tabs are a row of it while its parts fit side by side; when they do not, one menu button stands for them, block-nav-menu's disclosure item whose panel lists the same tabs (L-053, the user's "A menu button"; site.css, [data-fold]).
 // A flex wrap cannot say it: it would drop the last item, which is the Settings item and the version, not the tabs. So the natural widths (the wordmark, the tabs, the end group, each as wide as its content) and the gaps between them are measured against the bar's own width, unfolded, whenever any of them changes.
 const bar = /** @type {HTMLElement} */ (document.querySelector('.site-bar'));
+/** "On this page", the row under the bar on an entry's page (site/index.html). */
+const here = /** @type {HTMLElement | null} */ (document.querySelector('.site-here'));
 function fold() {
   const mark = bar.querySelector(':scope > a'), nav = bar.querySelector(':scope > block-nav-menu'), end = bar.querySelector(':scope > .site-end');
   if (!mark || !nav || !end) return;
@@ -149,6 +152,7 @@ function fold() {
   if (!now) bar.querySelector('li[data-site="menu"] > ui-disclosure[open]')?.removeAttribute('open');
   // The bar's height as laid out, which the Settings popover's cap gives up while the bar is folded (site.css). Measured, as the fold is: anchor-size() would say it, and in WebKit a press in the popover then resets its scroll (L-029).
   document.documentElement.style.setProperty('--site-bar-block-size', `${bar.getBoundingClientRect().height}px`);
+  document.documentElement.style.setProperty('--site-here-block-size', `${here?.getBoundingClientRect().height ?? 0}px`);
   return was !== now;
 }
 // An observer's callback must not change what it observes in the same frame (the browser reports a loop), so the measure waits for the next one.
@@ -157,6 +161,7 @@ const refold = () => { if (queued) return; queued = true; requestAnimationFrame(
 const watch = new ResizeObserver(refold);
 watch.observe(bar);
 for (const part of bar.children) watch.observe(part);
+if (here) watch.observe(here);
 document.fonts?.ready.then(() => { fold(); });
 fold();
 
@@ -180,6 +185,7 @@ const themeFrame = (frame) => { try { const d = frame.contentDocument?.documentE
 /** @param {ParentNode} where */
 function frames(where) {
   for (const frame of /** @type {NodeListOf<HTMLIFrameElement>} */ (where.querySelectorAll('iframe[data-frame]'))) {
+    if (frame.hasAttribute('src')) { frame.addEventListener('load', () => themeFrame(frame)); themeFrame(frame); continue; } // an entry's own page loads it by address
     const doc = document.querySelector(`[data-frame-doc="${frame.dataset.frame}"]`)?.getAttribute('data-srcdoc');
     if (!doc || frame.srcdoc) continue;
     frame.addEventListener('load', () => themeFrame(frame));
@@ -214,26 +220,105 @@ function tierSpecimens(where) {
   }
 }
 
-/** @param {boolean | null} ring the h1's focus ring after the navigation; null does not focus it */
-function route(ring = null, first = false) {
-  const hash = location.hash;
-  if (!first && hash && hash !== '#' && !hash.startsWith('#/')) return;
-  const path = hash.startsWith('#/') ? hash.slice(1) : '/';
-  const all = /** @type {HTMLTemplateElement[]} */ ([...document.querySelectorAll('template[data-route]')]);
-  const tpl = all.find((t) => t.dataset.route === path) ?? all.find((t) => t.dataset.route === '/');
-  if (!tpl || tpl.dataset.route === shown) return;
-  shown = tpl.dataset.route ?? null;
-  main.replaceChildren(tpl.content.cloneNode(true));
+// ---- an entry's page: its parts by address, the list beside it and "On this page" (D260) ----
+/** The entry an own page (components/button.html) holds from the build, or undefined on the site, which draws each page from its template. */
+const own = main.dataset.path;
+const list = /** @type {HTMLElement | null} */ (document.querySelector('.site-list'));
+const parts = /** @type {any} */ (document.querySelector('ui-popover.site-parts'));
+/** Puts the list's current page in view, with its parts where they fit; a page already in view moves nothing. */
+function reveal() {
+  const link = list?.querySelector('a[aria-current="page"]');
+  if (!list || !link || !list.clientHeight) return;
+  const box = list.getBoundingClientRect(), at = link.getBoundingClientRect();
+  if (at.top < box.top || at.bottom > box.bottom) list.scrollTop += at.top - box.top - (box.height - at.height) / 2;
+}
+let drawn = false; // the list may be drawn long after the page is (a wider window)
+if (list) new ResizeObserver(() => { const now = list.clientHeight > 0; if (now && !drawn) reveal(); drawn = now; }).observe(list);
+/** The list and "On this page" for the page shown: `sections` its parts' links, null for a page that is no entry. The list is never drawn again, so its scroll stays; its rows move by the parts put in and taken out, and the scroll gives that back, so the row pressed stays under the pointer.
+ * @param {string} path @param {Element | null} sections */
+function beside(path, sections) {
+  if (!list || !here) return;
+  const link = sections && list.querySelector(`a[href="#${CSS.escape(path).replaceAll('\\/', '/')}"]`), was = link?.getBoundingClientRect().top ?? 0, stood = list.clientHeight > 0;
+  list.querySelector('a[aria-current="page"]')?.removeAttribute('aria-current');
+  list.querySelector('.site-sections')?.remove();
+  list.hidden = here.hidden = !link;
+  if (!sections || !link) return;
+  link.setAttribute('aria-current', 'page');
+  parts?.querySelector('nav')?.replaceChildren(sections.cloneNode(true));
+  link.after(sections);
+  if (stood) list.scrollTop += link.getBoundingClientRect().top - was;
+  reveal();
+}
+/** Ends the hold of the last part shown. */
+let release = () => {};
+/** Shows one part of the page: opens it where it is folded, scrolls it below the bar and focuses its label. Specimens still settling above it would push it away, so it is held there until the reader does anything, one second at most. False where the page has no such part.
+ * @param {string} id @param {boolean} ring */
+function showPart(id, ring) {
+  const part = [...main.querySelectorAll('section[data-section]')].find((s) => s.getAttribute('data-section') === id);
+  if (!part) return false;
+  const fold = /** @type {any} */ (part.querySelector('ui-disclosure.site-fold'));
+  if (fold) fold.open = true;
+  part.scrollIntoView();
+  /** @type {HTMLElement | null} */ (part.querySelector(':scope > [data-part="label"]'))?.focus(/** @type {FocusOptions} */ ({ focusVisible: ring, preventScroll: true }));
+  const hold = new ResizeObserver(() => part.scrollIntoView()), over = new AbortController(), timer = setTimeout(() => release(), 1000);
+  release = () => { hold.disconnect(); over.abort(); clearTimeout(timer); };
+  hold.observe(main);
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, () => release(), { signal: over.signal, capture: true, passive: true });
+  return true;
+}
+/** What a page needs once it is in the document. */
+function settle() {
   fitting?.stop();
   fitting = fitSpecimens({}, { root: main });
   frames(main);
   operable(main);
   tierSpecimens(main);
-  current(tpl.dataset.route ?? '/');
-  document.title = tpl.dataset.title ?? document.title;
+  current(shown ?? '/');
+}
+
+/** Shows what the address names: a page (`#/components/button`), or a part of an entry's (`#/components/button/settings`, on its own page `#settings`); an unknown part shows the page.
+ * @param {boolean | null} ring the focus ring after the navigation; null, on a first load, does not focus the h1 */
+function route(ring = null, first = false) {
+  const hash = location.hash;
+  release();
+  if (own) {
+    if (first) { shown = own; settle(); reveal(); }
+    if (hash.length > 1) showPart(hash.slice(1), ring ?? false);
+    return;
+  }
+  if (!first && hash && hash !== '#' && !hash.startsWith('#/')) return;
+  const path = hash.startsWith('#/') ? hash.slice(1) : '/';
+  const all = /** @type {HTMLTemplateElement[]} */ ([...document.querySelectorAll('template[data-route]')]);
+  const [, page, id] = /^(\/[^/]+\/[^/]+)\/([^/]+)$/.exec(path) ?? [];
+  const exact = all.find((t) => t.dataset.route === path), tpl = exact ?? all.find((t) => t.dataset.route === page) ?? all.find((t) => t.dataset.route === '/');
+  if (!tpl) return;
+  const part = exact ? undefined : id, same = tpl.dataset.route === shown;
+  if (same && !part && !left) return;
+  left = part !== undefined;
+  if (!same) {
+    shown = tpl.dataset.route ?? null;
+    const content = /** @type {DocumentFragment} */ (tpl.content.cloneNode(true)), sections = content.querySelector('.site-sections');
+    sections?.remove();
+    main.replaceChildren(content);
+    beside(shown ?? '/', sections);
+    settle();
+    document.title = tpl.dataset.title ?? document.title;
+  }
+  if (part && showPart(part, ring ?? false)) return;
   window.scrollTo(0, 0);
   if (ring !== null) focusHead(ring);
 }
+/** The address last shown named a part, so the page's own address goes back to its top. */
+let left = false;
+// A link to a part: the popover closes first, and gives its focus back, before the address moves; the address already shown moves nothing by itself, so its part is shown again here.
+document.addEventListener('click', (e) => {
+  const a = e.target instanceof Element ? e.target.closest('.site-sections a') : null;
+  if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  if (parts?.open) parts.open = false;
+  if (a.getAttribute('href') === location.hash) { const ring = cause(); setTimeout(() => showPart(location.hash.split('/').at(-1)?.replace('#', '') ?? '', ring)); }
+});
+// "Skip to the page" is no address: it would take the place of the page's own.
+document.querySelector('[data-site="skip"]')?.addEventListener('click', (e) => { e.preventDefault(); focusHead(cause()); });
 
 // A code sample's Copy button (L-053): the raw source, as the manifest or the story holds it (its data-source; the printed text where it has none), to the clipboard, announced "Copied: " and the code's name (kit/core/live.js).
 // A browser that refuses the clipboard (no permission, an insecure page, a frame) is announced "Copy failed" and nothing throws. Nothing asks for the clipboard before a press.
