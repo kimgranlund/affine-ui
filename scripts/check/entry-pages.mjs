@@ -8,7 +8,8 @@ import { at, read } from '../fs.mjs';
 import { PUBLIC } from '../public-pages.mjs';
 import { validate } from '../validate.mjs';
 import { section, check } from './shared.mjs';
-import { coverageProblems, entryPageProblems, goodMarkup, loadProblems } from './entry-page-rules.mjs'; // the rules, pure
+import { entryMarkdown } from '../../site/markdown.mjs';
+import { cellsOf, coverageProblems, entryPageProblems, goodMarkup, loadProblems, readEntry } from './entry-page-rules.mjs'; // the rules, pure
 
 export default async function run(S) {
 // ---- entry pages: a Markdown file for each component, pattern, block and shell, and the llms.txt that leads to them (D258) ----
@@ -59,6 +60,17 @@ const have = entries.filter((e) => texts.get(e.path));
   check(!miss.length, `entry pages: a setting, value, event, state, part or style property lost or changed, a bare bar, an open code block and another example are each caught, on fixtures (${cases.length})`, miss.join('; '));
 }
 {
+  // what no manifest may hold today: the marks Markdown acts on, in a cell, in code and in a sample
+  const said = 'One | two,\nthree \\ `a | b` <b> *c* _d_.', sample = '<pre class="x">```\na | b\n````</pre>';
+  const m = { tag: 'ui-x', summary: said, status: 'stable', example: sample, props: [{ name: 'fooBar', type: 'enum', values: ['a|b', 'c`d'], default: 'a|b', note: said, valueNotes: { 'a|b': said, 'c`d': 'Two.' } }], events: [{ name: 'x', when: said, detail: 'a `b` | c' }], states: [], children: [{ part: '', by: 'author', what: said }], properties: [{ name: '--x', default: 'a', note: said }], a11y: { role: null, name: said, keys: [said] } };
+  const text = entryMarkdown({ kind: 'component', entry: { ...m, use: said, examples: [{ title: 'A', markup: sample }] }, manifest: m, load: { css: [], define: [] }, choices: [], pages: [{ kind: 'component', key: 'ui-x', name: 'ui-x', path: 'components/x.md', summary: said }], version: '0.0.0', base: PUBLIC });
+  const bad = entryPageProblems(text, 'component', m), row = cellsOf(readEntry(text).sections.get('Settings')?.tables[0]?.[2] ?? ''), code = readEntry(text).sections.get('Example')?.code[0]?.text;
+  if (row[1] !== '`a\\|b`, ``c`d``') bad.push(`the type cell is ${row[1]}`);
+  if (code !== sample) bad.push(`the sample is ${JSON.stringify(code)}`);
+  if (!text.includes('\\<b> \\*c\\* \\_d\\_')) bad.push('a tag, a star or an underscore of a sentence is left to act as Markdown');
+  check(!bad.length, 'entry pages: a bar, a line break, a backtick, a tag and a fence in a manifest reach the reader as written, in a cell, in code and in a sample, on a made-up entry', bad.join('; '));
+}
+{
   const marks = have.flatMap((e) => goodMarkup(texts.get(e.path)).map((markup) => ({ path: e.path, markup }))), wrong = (markup) => validate(markup, catalog, { fragment: true }).errors.map((x) => x.message ?? x.rule ?? String(x));
   const bad = marks.flatMap(({ path, markup }) => wrong(markup).map((p) => `${path}: ${p}`));
   check(!bad.length && marks.length > have.length, `entry pages: the example and every Do of each file pass the validator (${marks.length} samples)`, some(bad) || 'too few samples were read');
@@ -76,10 +88,11 @@ const have = entries.filter((e) => texts.get(e.path));
     return [...[...code.matchAll(/^define\('([\w-]+)'/gm)].map((m) => m[1]), ...[...code.matchAll(/^import '(\.[^']+\.define\.js)';/gm)].flatMap((m) => registers(posix.join(posix.dirname(file), m[1]), seen))];
   };
   const how = { styleOf: (t) => styles.get(t), registers: (f) => registers(f), patterns };
-  const bad = have.flatMap((e) => loadProblems(texts.get(e.path), how).map((p) => `${e.path}: ${p}`));
-  check(!bad.length && have.length > 0, 'entry pages: Load it names, from the CDN and from a bundler alike, the stylesheet of every element and pattern in the example and a file that registers each element', some(bad));
-  const drop = (path, form) => { const t = texts.get(path), b = t.replaceAll(form, ''); return b === t ? 'the fixture changed nothing' : loadProblems(b, how).join(); };
-  const got = [drop('components/button.md', /^.*icon\/icon\.define\.js.*\n/gm), drop('components/button.md', /^.*icon\/icon\.css.*\n/gm), drop('patterns/table.md', /^.*badge\/badge\.css.*\n/gm), drop('components/button.md', /^import '.*icon\/icon\.css.*\n/gm)];
-  check(got[0].includes('nothing loaded registers it') && got[1].includes('components/icon/icon.css is not loaded') && got[2].includes('patterns/badge/badge.css is not loaded') && got[3].includes('name different files'), 'entry pages: an example\'s element with no define file, one with no stylesheet, a pattern with none, and two ways to load that differ are caught, on fixtures (4)', got.join(' | '));
+  const functionsOf = (m) => (m.exports?.length ? `${m.exports.map((x) => x.name).join(', ')} from ${m.script.replace(/^kit\//, '@affine-ui/kit/')}` : '');
+  const bad = have.flatMap((e) => loadProblems(texts.get(e.path), { ...how, functions: functionsOf(e.m) }).map((p) => `${e.path}: ${p}`));
+  check(!bad.length && have.length > 0, 'entry pages: Load it names, from the CDN and from a bundler alike, the stylesheet of every element and pattern in the example, a file that registers each element, and a pattern\'s functions', some(bad));
+  const drop = (path, form) => { const t = texts.get(path), b = t.replaceAll(form, ''); return b === t ? 'the fixture changed nothing' : loadProblems(b, { ...how, functions: functionsOf(entries.find((x) => x.path === path).m) }).join(); };
+  const got = [drop('components/button.md', /^.*icon\/icon\.define\.js.*\n/gm), drop('components/button.md', /^.*icon\/icon\.css.*\n/gm), drop('patterns/table.md', /^.*badge\/badge\.css.*\n/gm), drop('components/button.md', /^import '.*icon\/icon\.css.*\n/gm), drop('patterns/prose.md', /^ *import \{.*\n/gm), drop('patterns/prose.md', /^<script type="importmap">.*\n/gm)];
+  check(got[0].includes('nothing loaded registers it') && got[1].includes('components/icon/icon.css is not loaded') && got[2].includes('patterns/badge/badge.css is not loaded') && got[3].includes('name different files') && got[4].includes('its functions are imported as ""') && got[5].includes('no import map'), 'entry pages: an example\'s element with no define file, one with no stylesheet, a pattern with none, two ways to load that differ, a pattern\'s functions not imported and a script with no import map are caught, on fixtures (6)', got.join(' | '));
 }
 }

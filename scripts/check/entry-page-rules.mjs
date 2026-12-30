@@ -46,9 +46,9 @@ export function entryPageProblems(text, kind, m, privates = []) {
   // settings, then each enum value and what it is for
   const props = m.props ?? [], enumOf = (p) => (p.type === 'enum' ? p.values : null);
   lists('settings', (part('Settings').tables[0] ?? []).slice(2).map((r) => cellsOf(r)).map(([a, t, d, note]) => [plain(a), plain(t), plain(d), plain((note ?? '').replace(/ ?See Values\.$/, ''))]),
-    props.map((p) => [p.attribute === false ? `${p.name} (property only)` : p.attribute || kebab(p.name), enumOf(p)?.join(', ') ?? p.type, squash(p.default), said(`${p.required ? 'Required. ' : ''}${p.note ?? ''}`)]));
+    props.map((p) => [p.attribute === false ? `${p.name} (property only)` : p.attribute || kebab(p.name), said(enumOf(p)?.join(', ') ?? p.type), said(p.default), said(`${p.required ? 'Required. ' : ''}${p.note ?? ''}`)]));
   lists('values', part('Values').tables.map((t) => [plain(cellsOf(t[0])[0]), ...t.slice(2).map((r) => cellsOf(r).map(plain).join(': '))]),
-    props.filter((p) => enumOf(p)?.some((v) => p.valueNotes?.[v])).map((p) => [p.attribute || kebab(p.name), ...p.values.map((v) => `${v}${v === p.default ? ' (default)' : ''}: ${said(p.valueNotes?.[v])}`)]));
+    props.filter((p) => enumOf(p)?.some((v) => p.valueNotes?.[v])).map((p) => [p.attribute || kebab(p.name), ...p.values.map((v) => `${said(v)}${v === p.default ? ' (default)' : ''}: ${said(p.valueNotes?.[v])}`)]));
 
   // events, states and parts, a line each; what a line says holds the manifest's sentence
   const items = (name) => part(name).lines.filter((l) => l.startsWith('- ')).map((l) => l.slice(2));
@@ -64,23 +64,26 @@ export function entryPageProblems(text, kind, m, privates = []) {
   holds('keyboard', items('Keyboard and accessibility').filter((l) => !l.startsWith('**')).map((l, i) => [i, l]), m.a11y.keys.map((k, i) => [i, k]));
   return out;
 }
-/** The elements a markup holds that the kit registers, and the files its Load it part names for each form: `{ tags, cdn: { css, define }, bundler: { css, define } }`, as `@affine-ui/<package>/<path>`. */
+/** The elements a markup holds that the kit registers, and the files its Load it part names for each form: `{ tags, cdn: { css, define, named }, bundler: { css, define, named }, map }`, as `@affine-ui/<package>/<path>`. */
 export function loadOf(text) {
   const { sections } = readEntry(text), example = sections.get('Example')?.code[0]?.text ?? '', [page = { text: '' }, js = { text: '' }] = sections.get('Load it')?.code ?? [];
   const spec = (url) => url.replace(/^https:\/\/cdn\.jsdelivr\.net\/npm\/(@affine-ui\/\w+)@[^/]+\//, '$1/');
-  const imports = [...js.text.matchAll(/^import '([^']+)';$/gm)].map((m) => m[1]);
+  const imports = [...js.text.matchAll(/^import '([^']+)';$/gm)].map((m) => m[1]), named = (code) => [...code.matchAll(/^ *import \{ ([^}]+) \} from '([^']+)';$/gm)].map((m) => `${m[1]} from ${m[2]}`);
   return {
     example,
     tags: [...new Set([...example.matchAll(/<((?:ui|block|shell)-[\w-]+)/g)].map((m) => m[1]))],
-    cdn: { css: [...page.text.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => spec(m[1])), define: [...page.text.matchAll(/^ {2}import '([^']+)';$/gm)].map((m) => m[1]) },
-    bundler: { css: imports.filter((f) => f.endsWith('.css')), define: imports.filter((f) => !f.endsWith('.css')) },
+    cdn: { css: [...page.text.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => spec(m[1])), define: [...page.text.matchAll(/^ {2}import '([^']+)';$/gm)].map((m) => m[1]), named: named(page.text) },
+    bundler: { css: imports.filter((f) => f.endsWith('.css')), define: imports.filter((f) => !f.endsWith('.css')), named: named(js.text) },
+    map: page.text.includes('<script type="importmap">'),
   };
 }
-/** What Load it misses. `styleOf(tag)` is an element's stylesheet in the kit package; `registers(file)` the tags a define file registers, its imports' too; `patterns` every pattern's `{ selector, css }`. */
-export function loadProblems(text, { styleOf, registers, patterns }) {
-  const { example, tags, cdn, bundler } = loadOf(text), out = [];
+/** What Load it misses. `styleOf(tag)` is an element's stylesheet in the kit package; `registers(file)` the tags a define file registers, its imports' too; `patterns` every pattern's `{ selector, css }`; `functions` what the entry's manifest exports, `openDialog from @affine-ui/kit/core/dialog.js`, or ''. */
+export function loadProblems(text, { styleOf, registers, patterns, functions = '' }) {
+  const { example, map, tags, cdn, bundler } = loadOf(text), out = [];
   if (JSON.stringify(cdn) !== JSON.stringify(bundler)) out.push('the two ways to load name different files');
   if (cdn.css.slice(0, 3).join() !== ['reset', 'geometry', 'color'].map((f) => `@affine-ui/tokens/${f}.css`).join()) out.push('the tokens do not come first');
+  if (cdn.named.join() !== functions) out.push(`its functions are imported as "${cdn.named.join()}", not "${functions}"`);
+  if (!map && cdn.define.length + cdn.named.length) out.push('a script is loaded with no import map');
   const have = new Set(cdn.define.flatMap(registers));
   for (const t of tags) { if (!cdn.css.includes(`@affine-ui/kit/${styleOf(t)}`)) out.push(`${t} is in the example and ${styleOf(t)} is not loaded`); if (!have.has(t)) out.push(`${t} is in the example and nothing loaded registers it`); }
   for (const { selector, css } of patterns) { const [el, name] = selector.split('.'); if (new RegExp(`<${el}\\b[^>]*\\sclass="(?:[^"]* )?${name}[" ]`).test(example) && !cdn.css.includes(`@affine-ui/kit/${css}`)) out.push(`${selector} is in the example and ${css} is not loaded`); }

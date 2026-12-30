@@ -1,11 +1,11 @@
 // The site's pages as Markdown (D258): one small file per component, pattern, block and shell, for an agent or a script to fetch, and the llms.txt that lists them. Pure: data in, string out; the rows are site/pages.mjs's own.
 //   entryMarkdown({ kind, entry, manifest, load, choices, pages, version, base }) → the text of one entry's file
 //     entry     its catalog entry, any load as `@affine-ui/…` specifiers; manifest its manifest: the properties and counter-examples the entry leaves out
-//     load      { css: [specifier], define: [specifier] }: every file its example and its items need (scripts/build/entry-pages.mjs)
-//     pages     every entry, { kind, key, name, path, use }: a name another entry's sentence gives is linked to its file
+//     load      { css: [specifier], define: [specifier] }, an import line of a pattern's functions coming from the entry: every file its example and its items need (scripts/build/entry-pages.mjs)
+//     pages     every entry, { kind, key, name, path, summary }: a name another entry's sentence gives is linked to its file
 //   llmsServed({ llms, pages, base }) → the repo's llms.txt and, after it, a line per entry
 import { formatMarkup } from './format.mjs';
-import { eventRow, firstSentence, partRow, propertyRow, settingRow, stateRow } from './pages.mjs';
+import { eventRow, partRow, propertyRow, settingRow, stateRow } from './pages.mjs';
 
 /** Rows as the manifest says them: nothing is left out as said before, since a row is read alone here. */
 const ALL = { take: (_, text) => String(text ?? '') };
@@ -33,16 +33,18 @@ const pageOf = (use, pages) => {
 const COUNT = { many: ' Any number.', one: ' Exactly one.', optional: ' At most one.' }, ORDER = { first: ' It comes first.', last: ' It comes last.' };
 const named = (use) => (/^a native </.test(use) ? `a native ${codeSpan(use.slice('a native '.length))}` : codeSpan(use));
 
-function loadPart({ css, define }, network, version) {
+function loadPart({ css, define }, { exports = [], load, requires }, version) {
   const cdn = (spec) => spec.replace(/^(@affine-ui\/[\w-]+)\//, (_, name) => `https://cdn.jsdelivr.net/npm/${name}@${version}/`);
   const styles = [...['reset', 'geometry', 'color'].map((f) => `@affine-ui/tokens/${f}.css`), ...css];
+  // a pattern's functions are imported by name: a page calls them, the file does nothing by itself
+  const imports = [...define.map((f) => `import '${f}';`), ...(exports.length ? [`import { ${exports.map((x) => x.name).join(', ')} } from '${load.script}';`] : [])];
   const page = [
-    ...(define.length ? [`<script type="importmap">{ "imports": { "@affine-ui/kit/": "${cdn('@affine-ui/kit/')}" } }</script>`] : []),
+    ...(imports.length ? [`<script type="importmap">{ "imports": { "@affine-ui/kit/": "${cdn('@affine-ui/kit/')}" } }</script>`] : []),
     ...styles.map((f) => `<link rel="stylesheet" href="${cdn(f)}">`),
-    ...(define.length ? ['<script type="module">', ...define.map((f) => `  import '${f}';`), '</script>'] : []),
+    ...(imports.length ? ['<script type="module">', ...imports.map((l) => `  ${l}`), '</script>'] : []),
   ].join('\n');
-  return ['## Load it', 'These are the files the example above needs. For another element inside it, load its files too: its page lists them.', 'From the CDN:', fence('html', page), 'With a bundler, after `npm install @affine-ui/kit`:', fence('js', [...styles, ...define].map((f) => `import '${f}';`).join('\n')),
-    ...network.map((n) => `Needs the network at run time: ${codeSpan(n.host)}. ${prose(n.what)}`)];
+  return ['## Load it', 'These are the files the example above needs. For another element inside it, load its files too: its page lists them.', 'From the CDN:', fence('html', page), 'With a bundler, after `npm install @affine-ui/kit`:', fence('js', [...styles.map((f) => `import '${f}';`), ...imports].join('\n')),
+    ...(requires?.network ?? []).map((n) => `Needs the network at run time: ${codeSpan(n.host)}. ${prose(n.what)}`)];
 }
 
 export function entryMarkdown({ kind, entry: e, manifest: m, load, choices, pages, version, base }) {
@@ -53,7 +55,7 @@ export function entryMarkdown({ kind, entry: e, manifest: m, load, choices, page
     `Every element, with a page that loads any of them: ${cdn}index.json`,
     `Drawn live: ${base}#/${me.path.replace(/\.md$/, '')}`,
     `Check your markup: \`npx -p @affine-ui/catalog@${version} affine-ui-validate --fragment page.html\``,
-  ]), '## Example', markup(e.examples[0].markup), ...loadPart(load, e.requires?.network ?? [], version)];
+  ]), '## Example', markup(e.examples[0].markup), ...loadPart(load, e, version)];
   const add = (title, ...parts) => { const have = parts.flat().filter(Boolean); if (have.length) out.push(`## ${title}`, ...have); };
 
   const props = (e.props ?? []).map((p) => { const row = settingRow(p, ALL); return { p, name: row[0].replace(/ \(property only\)$/, ''), only: p.attribute === false, fallback: row[2], note: row.note, values: row.lines, explained: row.lines.some(([, n]) => n) }; });
@@ -66,7 +68,7 @@ export function entryMarkdown({ kind, entry: e, manifest: m, load, choices, page
   add('Settings', props.length && table(['Attribute', 'Type', 'Default', 'What it does'], props.map((x) => [
     `${codeSpan(x.name)}${x.only ? ' (property only)' : ''}`, x.values.length ? x.values.map(([v]) => codeSpan(v)).join(', ') : x.p.type, x.fallback === '' ? '' : codeSpan(x.fallback), [prose(x.note), x.explained ? 'See Values.' : ''].filter(Boolean).join(' ')])));
 
-  if (e.exports?.length) add('Functions', fence('js', `import { ${e.exports.map((x) => x.name).join(', ')} } from '${e.load.script}';`), list(e.exports.map((x) => `${codeSpan(x.signature)}: ${prose(x.what)}`)));
+  if (e.exports?.length) add('Functions', list(e.exports.map((x) => `${codeSpan(x.signature)}: ${prose(x.what)}`)));
 
   add('States and events', list([
     ...(e.events ?? []).map((ev) => { const [name, text, detail] = eventRow(ev, ALL); return `${codeSpan(name)} (event): ${prose(detail && text.endsWith(detail) ? text.slice(0, -detail.length) : text)}${detail ? ` Detail: ${codeSpan(detail)}` : ''}`; }),
@@ -93,5 +95,5 @@ export const llmsServed = ({ llms, pages, base }) => `${llms.trimEnd()}
 
 One small Markdown file each: an example, the files to load, when to use it, its settings, events, keyboard, parts and style properties.
 
-${HEADS.map(([kind, title]) => `### ${title}\n\n${list(pages.filter((p) => p.kind === kind).map((p) => `[${p.name}](${base}${p.path}): ${prose(firstSentence(p.use))}`))}`).join('\n\n')}
+${HEADS.map(([kind, title]) => `### ${title}\n\n${list(pages.filter((p) => p.kind === kind).map((p) => `[${p.name}](${base}${p.path}): ${prose(p.summary)}`))}`).join('\n\n')}
 `;

@@ -32,7 +32,7 @@ export function loadFrom(cat, table, name, example) {
 export function entryPagesFrom({ data, llms }) {
   const cat = withSpecifiers(data.catalog), table = loaderTable(data.catalog), base = data.base;
   const manifests = new Map([...data.components, ...data.patterns, ...data.blocks, ...data.shells].map((m) => [m.selector ?? m.tag, m]));
-  const entries = catalogEntries(cat), pages = entries.map(({ kind, entry: e, key }) => ({ kind, key, name: e.tag ?? e.selector, path: pathOf(key), use: e.use }));
+  const entries = catalogEntries(cat), pages = entries.map(({ kind, entry: e, key }) => ({ kind, key, name: e.tag ?? e.selector, path: pathOf(key), summary: e.summary }));
   const kit = (f) => `@affine-ui/kit/${f}`;
   const out = new Map(entries.map(({ kind, entry }, i) => {
     const { css, define } = loadFrom(cat, table, pages[i].name, entry.examples[0].markup);

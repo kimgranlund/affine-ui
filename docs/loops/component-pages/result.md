@@ -33,17 +33,17 @@ Decisions: D258 and D259 (Kim, 2026-12-30). From a handoff Kim brought that day,
 ## Step 2, built
 
 - **The files:** `npm run build` writes one Markdown file for each component, pattern, block and shell, and `llms.txt`, to `site/dist/`. GitHub Pages serves them at `components/button.md`, `patterns/table.md`, `blocks/command.md`, `shells/app.md` and `llms.txt`: the words of the site's own routes. `components/button.html` is free for step 3. They go live with the next release.
-- **The served `llms.txt`** is the repo's file and, after it, a line for each entry: its name, its whole address and the first sentence of its `use`. The packages' `llms.txt` is unchanged.
+- **The served `llms.txt`** is the repo's file and, after it, a line for each entry: its name, its whole address and its summary. The packages' `llms.txt` is unchanged.
 - **The generator** is `site/markdown.mjs`, pure, on the rows `site/pages.mjs` prints; `scripts/build/entry-pages.mjs` gives it the data and the files to load, and removes the file of an entry that is gone.
 - **The site** links to the file at the foot of each entry's page, "This page as Markdown", at the whole public address. The palette and the `pages/` index name `llms.txt`.
-- **The check:** the section `entry pages` reads each file as Markdown and compares its settings, values, events, states, parts, keys and style properties with the manifest; it validates the example and every Do, and holds Load it to the example's elements and patterns. The section `ids` reads the files. `scripts/test/public-pages.test.mjs` follows every public and package address. Each has planted faults.
+- **The check:** the section `entry pages` reads each file as Markdown and compares its settings, values, events, states, parts, keys and style properties with the manifest; it validates the example and every Do, and holds Load it to the example's elements and patterns. The section `ids` reads the files. `scripts/test/public-pages.test.mjs` follows every public and package address. Each has planted faults; a made-up entry holds a bar, a line break, a backtick, a tag and a fence.
+- **What ran:** `npm run build`, `node scripts/check.mjs --static`, the public-pages tests alone, and `node scripts/touched.mjs origin/main`, which is the full check in three engines, since `scripts/build/` changed. Eight files of the four kinds were read whole. A built page was opened in Chromium to see the link.
 
 Picks made alone, not confirmed:
 
 - The files sit in `site/dist/`, already ignored and denied to edits, not in a folder of their own.
 - Load it names what the first example needs, with the items the entry is written with (`ui-select` brings `ui-option`), not every element that may go inside.
-- `llms.txt` prints when to use an entry, not what it is: an agent reads it to choose.
-- A pattern's functions have a section, Functions, and a private component's parts stand under its owner's.
+- A pattern's functions are imported in Load it and described in a section, Functions, and a private component's parts stand under its owner's.
 - An example whose text touches a tag (`A<span>ffine</span>`) keeps that element on one line. The site's own samples still break there, which adds a space.
 
 Left: `index.json` in the catalog package names no Markdown address, and one per entry would help an agent that starts there. Ten style-property notes name Kim or "the user" with a date, in the manifests and so on the site and in these files; the ids check does not look for names. Button's ways to write it, its A2UI table and its measured geometry are step 4's.
