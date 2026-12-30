@@ -167,3 +167,14 @@ export function userMessage(text, design, hand) {
   if (hand && Object.keys(hand).length) lines.push('', 'Changed by the person since your last answer, by hand or with Undo (null: back to the default or the theme\'s):', JSON.stringify(hand));
   return lines.join('\n');
 }
+
+/** Requests one answer may take: a change, a correction of what was skipped, and the closing words, twice over. */
+export const MAX_TURNS = 6;
+/** What the public server is sent of the earlier messages, since it takes a short request: characters, and messages. Its limit of 60 messages also holds the new question and the two each further request of the answer adds. */
+const PUBLIC_CHARACTERS = 20000, PUBLIC_MESSAGES = 60 - 1 - 2 * (MAX_TURNS - 1);
+/** The latest questions with their answers that fit. Settled once an answer starts: the model signs its thinking for the messages before it. @param {{ role: string, content: string }[]} history */
+export function latest(history) {
+  let from = history.length, size = 0;
+  while (from > 0 && history.length - from + 2 <= PUBLIC_MESSAGES && (size += history[from - 1].content.length + history[from - 2].content.length) <= PUBLIC_CHARACTERS) from -= 2;
+  return history.slice(from);
+}
