@@ -130,7 +130,8 @@ function wrap(text, depth) {
 
 // the elements a sentence holds: beside one, a space that the source does not have shows on the page
 const PHRASE = new Set(['a', 'abbr', 'b', 'cite', 'code', 'del', 'em', 'i', 'ins', 'kbd', 'mark', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var']);
-const joined = (node) => node.children.some((c, i) => c.type === 'el' && PHRASE.has(c.name) && [[node.children[i - 1], /\S$/], [node.children[i + 1], /^\S/]].some(([t, edge]) => t?.type === 'text' && edge.test(t.text)));
+const phrase = (c) => c?.type === 'el' && PHRASE.has(c.name);
+const joined = (node) => node.children.some((c, i) => { const next = node.children[i + 1]; return next && (phrase(c) || phrase(next)) && [c, next].every((x) => phrase(x) || x.type === 'text') && !(c.type === 'text' && /\s$/.test(c.text)) && !(next.type === 'text' && /^\s/.test(next.text)); });
 /** A node on one line, no space added. */
 const inline = (node) => (node.type !== 'el' ? node.text.replace(/\s+/g, ' ') : `${openTag(node, 0).map((l) => l.trim()).join(' ')}${node.void ? '' : `${node.raw ?? node.children.map(inline).join('')}</${node.name}>`}`);
 
@@ -157,8 +158,8 @@ function lines(node, depth, exact = false) {
   return [...openTag(node, depth), ...kids.flatMap((c) => lines(c, depth + 1, exact)), `${pad}</${node.name}>`];
 }
 
-/** `exact` keeps an element whose text touches a `span`, a `strong` or the like on one line, so the output drawn is the source drawn. @param {string} source @param {{ exact?: boolean }} [options] @returns {string} */
+/** `exact` adds no white space where a `span`, a `strong` or the like touches text or another such element: the element that holds them stays on one line. Between other elements a line break is still added, which shows only where their parent lays them out as text. @param {string} source @param {{ exact?: boolean }} [options] @returns {string} */
 export function formatMarkup(source, { exact = false } = {}) {
   const root = parse(String(source));
-  return root.children.flatMap((c) => lines(c, 0, exact)).join('\n');
+  return exact && joined(root) ? inline({ ...root, name: '', attrs: [] }).slice(2, -3) : root.children.flatMap((c) => lines(c, 0, exact)).join('\n');
 }

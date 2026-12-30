@@ -9,6 +9,7 @@ import { PUBLIC } from '../public-pages.mjs';
 import { validate } from '../validate.mjs';
 import { section, check } from './shared.mjs';
 import { entryMarkdown } from '../../site/markdown.mjs';
+import { elementsMade } from './schema-rules.mjs';
 import { cellsOf, coverageProblems, entryPageProblems, goodMarkup, loadProblems, readEntry } from './entry-page-rules.mjs'; // the rules, pure
 
 export default async function run(S) {
@@ -35,11 +36,14 @@ const llms = await read(`${DIR}/llms.txt`), want = entries.map((e) => e.path);
   await rm(dir, { recursive: true, force: true });
   check(left === 'button.md,gone.html', 'entry pages: the build removes the Markdown file of an entry that is gone, and no other file, on a fixture folder', `left ${left}`);
 }
+const urls = new Map(entries.map((e) => [e.m.selector ?? e.m.tag, `${PUBLIC}${e.path}`])), needs = new Map(catalog.components.map((c) => [c.tag, c.needs.flatMap((n) => n.from)]));
+const worldOf = (e) => ({ choices: catalog.choices, needs: needs.get(e.m.tag) ?? [], urlOf: (name) => urls.get(name), live: `${PUBLIC}#/${e.path.slice(0, -3)}`, json: `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@${catalog.version}/entries/${e.kind === 'pattern' ? `pattern-${e.m.id}` : e.m.tag}.json` });
+const problemsOf = (text, e) => entryPageProblems(text, e.kind, e.m, e.own, worldOf(e));
 const texts = new Map(await Promise.all(entries.map(async (e) => [e.path, files.includes(e.path) ? await read(`${DIR}/${e.path}`) : ''])));
 const have = entries.filter((e) => texts.get(e.path));
 {
-  const bad = have.flatMap((e) => entryPageProblems(texts.get(e.path), e.kind, e.m, e.own).map((p) => `${e.path}: ${p}`));
-  check(!bad.length && have.length > 0, 'entry pages: read as Markdown, each file\'s settings, values, events, states, parts, keys and style properties are its manifest\'s, its example the manifest\'s, and every row of a table has the head\'s cells', `${some(bad)}. site/markdown.mjs writes them`);
+  const bad = have.flatMap((e) => problemsOf(texts.get(e.path), e).map((p) => `${e.path}: ${p}`));
+  check(!bad.length && have.length > 0, 'entry pages: read as Markdown, each file\'s own links, use, pairs, settings, values, functions, events, states, keys, role, name, parts and style properties are its manifest\'s, its example the manifest\'s, what it is related to the choices\', and every row of a table has the head\'s cells', `${some(bad)}. site/markdown.mjs writes them`);
   const find = (path) => { const e = entries.find((x) => x.path === path); return { e, text: texts.get(path) }; };
   const cases = [
     ['a setting dropped', 'components/button.md', (t) => t.replace(/^\| `name` \|.*\n/m, ''), 'settings: '],
@@ -54,20 +58,35 @@ const have = entries.filter((e) => texts.get(e.path));
     ['a style property dropped', 'patterns/table.md', (t) => t.replace(/^- `--pattern-table-[\w-]+`:.*\n/m, ''), 'style properties: '],
     ['a bar left bare in a cell', 'components/button.md', (t) => t.replace(/^(\| `name` \| string \|  \| )/m, '$1a | b '), 'Settings: row 3 has 5 cells, not 4'],
     ['a code block left open', 'patterns/table.md', (t) => t.replace('</table>\n```', '</table>'), 'its example is not'],
+    ['a Do and a Do not swapped', 'components/button.md', (t) => t.replace(/(Do not:\n\n)(```html\n[\s\S]*?\n```)(\n\nDo:\n\n)(```html\n[\s\S]*?\n```)/, '$1$4$3$2'), 'do and do not: '],
+    ['the labels of the two swapped', 'components/button.md', (t) => t.replace('Do not:\n', 'Do so:\n'), 'the words over'],
+    ['the use dropped', 'components/button.md', (t) => t.replace(/^- Use: .*\n/m, ''), 'use: '],
+    ['a Not when dropped', 'components/select.md', (t) => t.replace(/^- Not when: .*\n/m, ''), 'not when: '],
+    ['a Not when to another element', 'components/select.md', (t) => t.replace('Use [`ui-radio-group`](', 'Use [`ui-list`]('), 'not when: '],
+    ['a Not when linked to another file', 'components/select.md', (t) => t.replace('components/radio-group.md', 'components/radio.md'), 'not when: '],
+    ['a related question dropped', 'components/select.md', (t) => t.replace(/^\*\*A button opens a list.*\n/m, ''), 'related: '],
+    ['a related element linked to another file', 'components/button.md', (t) => t.replace(/(## Related[\s\S]*)components\/tooltip\.md/, '$1components/toast.md'), 'related: '],
+    ['a function dropped', 'patterns/dialog.md', (t) => t.replace(/^- `openDialog\(.*\n/m, ''), 'functions: '],
+    ['the role dropped', 'components/button.md', (t) => t.replace(/^- \*\*Role:\*\*.*\n/m, ''), 'role, name'], ['the name changed', 'components/button.md', (t) => t.replace(/^(- \*\*Name:\*\*).*$/m, '$1 None.'), 'role, name'],
+    ['where it sits dropped', 'components/option.md', (t) => t.replace(/^Sits only inside .*\n/m, ''), 'where it sits: '],
+    ['a count dropped', 'components/select.md', (t) => t.replace(' At most one.', ''), 'does not end'], ['an order dropped', 'components/select.md', (t) => t.replace(' It comes first.', ''), 'does not end'],
+    ['an element given as an attribute', 'shells/app.md', (t) => t.replace('- `<header>`', '- `data-part="header"`'), 'parts: '],
+    ['a private component\'s style property dropped', 'shells/app.md', (t) => t.replace(/^- `--shell-app-sidebar-gap`.*\n/m, ''), 'style properties: '],
+    ['the head\'s catalog link to another entry', 'components/button.md', (t) => t.replace('entries/ui-button.json', 'entries/ui-badge.json'), 'the catalog entry'], ['the head\'s live link to another page', 'components/button.md', (t) => t.replace('#/components/button', '#/components/card'), 'Drawn live'],
     ['another example', 'patterns/separator.md', (t) => t.replace('<hr class="separator">', '<hr>'), 'its example is not'],
   ];
-  const miss = cases.flatMap(([name, path, edit, wanted]) => { const { e, text } = find(path), bent = edit(text); if (bent === text) return [`${name}: the fixture changed nothing`]; const got = entryPageProblems(bent, e.kind, e.m, e.own); return got.some((p) => p.includes(wanted)) ? [] : [`${name}: ${got.join(', ') || 'passed'}`]; });
-  check(!miss.length, `entry pages: a setting, value, event, state, part or style property lost or changed, a bare bar, an open code block and another example are each caught, on fixtures (${cases.length})`, miss.join('; '));
+  const miss = cases.flatMap(([name, path, edit, wanted]) => { const { e, text } = find(path), bent = edit(text); if (bent === text) return [`${name}: the fixture changed nothing`]; const got = problemsOf(bent, e); return got.some((p) => p.includes(wanted)) ? [] : [`${name}: ${got.join(', ') || 'passed'}`]; });
+  check(!miss.length, `entry pages: a line of each section lost, changed or pointed at another element, a Do and a Do not swapped, a bare bar, an open code block and another example are each caught, on fixtures (${cases.length})`, miss.join('; '));
 }
 {
   // what no manifest may hold today: the marks Markdown acts on, in a cell, in code and in a sample
-  const said = 'One | two,\nthree \\ `a | b` <b> *c* _d_.', sample = '<pre class="x">```\na | b\n````</pre>';
+  const said = 'One | two,\nthree \\ `a | b` <b> *c* _d_ ~~e~~.', sample = '<pre class="x">```\na | b\n````</pre>';
   const m = { tag: 'ui-x', summary: said, status: 'stable', example: sample, props: [{ name: 'fooBar', type: 'enum', values: ['a|b', 'c`d'], default: 'a|b', note: said, valueNotes: { 'a|b': said, 'c`d': 'Two.' } }], events: [{ name: 'x', when: said, detail: 'a `b` | c' }], states: [], children: [{ part: '', by: 'author', what: said }], properties: [{ name: '--x', default: 'a', note: said }], a11y: { role: null, name: said, keys: [said] } };
   const text = entryMarkdown({ kind: 'component', entry: { ...m, use: said, examples: [{ title: 'A', markup: sample }] }, manifest: m, load: { css: [], define: [] }, choices: [], pages: [{ kind: 'component', key: 'ui-x', name: 'ui-x', path: 'components/x.md', summary: said }], version: '0.0.0', base: PUBLIC });
-  const bad = entryPageProblems(text, 'component', m), row = cellsOf(readEntry(text).sections.get('Settings')?.tables[0]?.[2] ?? ''), code = readEntry(text).sections.get('Example')?.code[0]?.text;
+  const bad = entryPageProblems(text, 'component', { ...m, use: said }, [], { choices: [], needs: [], urlOf: () => undefined, live: `${PUBLIC}#/components/x`, json: 'https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.0.0/entries/ui-x.json' }), row = cellsOf(readEntry(text).sections.get('Settings')?.tables[0]?.[2] ?? ''), code = readEntry(text).sections.get('Example')?.code[0]?.text;
   if (row[1] !== '`a\\|b`, ``c`d``') bad.push(`the type cell is ${row[1]}`);
   if (code !== sample) bad.push(`the sample is ${JSON.stringify(code)}`);
-  if (!text.includes('\\<b> \\*c\\* \\_d\\_')) bad.push('a tag, a star or an underscore of a sentence is left to act as Markdown');
+  if (!text.includes('\\<b> \\*c\\* \\_d\\_ \\~\\~e')) bad.push('a tag, a star, an underscore or a tilde of a sentence is left to act as Markdown');
   check(!bad.length, 'entry pages: a bar, a line break, a backtick, a tag and a fence in a manifest reach the reader as written, in a cell, in code and in a sample, on a made-up entry', bad.join('; '));
 }
 {
@@ -87,11 +106,25 @@ const have = entries.filter((e) => texts.get(e.path));
     const code = readFileSync(at(file), 'utf8');
     return [...[...code.matchAll(/^define\('([\w-]+)'/gm)].map((m) => m[1]), ...[...code.matchAll(/^import '(\.[^']+\.define\.js)';/gm)].flatMap((m) => registers(posix.join(posix.dirname(file), m[1]), seen))];
   };
-  const how = { styleOf: (t) => styles.get(t), registers: (f) => registers(f), patterns };
+  const order = [...new Set([...catalog.components, ...catalog.patterns, ...[...catalog.blocks, ...catalog.shells].flatMap((b) => [...b.private, b])].flatMap((x) => x.load.css.map((f) => f.replace(/^kit\//, ''))))];
+  // read from the scripts here, not from `creates` or the catalog: what an entry's script, or that of an element its example holds, makes
+  const scripts = new Map(await Promise.all(entries.map(async ({ m, kind, path }) => { const dir = `kit/${path.split('/')[0]}/${m.id}`; const own = kind === 'pattern' ? (m.script ? [m.script] : []) : (await readdir(at(dir))).filter((f) => f.endsWith('.js') && !f.endsWith('.test.js')).map((f) => `${dir}/${f}`); return [m.selector ?? m.tag, [...new Set((await Promise.all(own.map((f) => read(f)))).flatMap(elementsMade))]]; })));
+  const makesOf = (e) => [...new Set([e.m.selector ?? e.m.tag, ...[...e.m.example.matchAll(/<((?:ui|block|shell)-[\w-]+)/g)].map((x) => x[1])].flatMap((n) => scripts.get(n) ?? []))];
+  const how = { order, version: catalog.version, online: catalog.components.flatMap((c) => (c.requires?.network ?? []).map((n) => [c.tag, n.host])), styleOf: (t) => styles.get(t), registers: (f) => registers(f), patterns };
   const functionsOf = (m) => (m.exports?.length ? `${m.exports.map((x) => x.name).join(', ')} from ${m.script.replace(/^kit\//, '@affine-ui/kit/')}` : '');
-  const bad = have.flatMap((e) => loadProblems(texts.get(e.path), { ...how, functions: functionsOf(e.m) }).map((p) => `${e.path}: ${p}`));
-  check(!bad.length && have.length > 0, 'entry pages: Load it names, from the CDN and from a bundler alike, the stylesheet of every element and pattern in the example, a file that registers each element, and a pattern\'s functions', some(bad));
-  const drop = (path, form) => { const t = texts.get(path), b = t.replaceAll(form, ''); return b === t ? 'the fixture changed nothing' : loadProblems(b, { ...how, functions: functionsOf(entries.find((x) => x.path === path).m) }).join(); };
+  const howFor = (e) => ({ ...how, me: e.m.selector ?? e.m.tag, makes: makesOf(e), functions: functionsOf(e.m) });
+  const bad = have.flatMap((e) => loadProblems(texts.get(e.path), howFor(e)).map((p) => `${e.path}: ${p}`));
+  check(!bad.length && have.length > 0, 'entry pages: Load it names, from the CDN and from a bundler alike, the stylesheet of every element and pattern in the example, and of each element a script of theirs makes, in the catalog\'s order, a file that registers each element, a pattern\'s functions, and the host an element shown fetches from', some(bad));
+  const drop = (path, form, to = '') => { const t = texts.get(path), b = t.replaceAll(form, to); return b === t ? 'the fixture changed nothing' : loadProblems(b, howFor(entries.find((x) => x.path === path))).join(); };
+  const more = [
+    ['a stylesheet of an element made at run time', drop('components/date-picker.md', /^.*calendar\/calendar\.css.*\n/gm), 'ui-calendar is made at run time and components/calendar/calendar.css is not loaded'],
+    ['the define file of one', drop('components/date-picker.md', /^.*calendar\/calendar\.define\.js.*\n/gm), 'ui-calendar is made at run time and nothing loaded registers it'],
+    ['one a pattern\'s function makes', drop('patterns/prose.md', /^.*button\/button\.define\.js.*\n/gm), 'ui-button is made at run time'],
+    ['the import map\'s key', drop('components/button.md', '"@affine-ui/kit/":', '"@affine-ui/kit":'), 'the import map is'],
+    ['two stylesheets out of order', drop('components/button.md', /^(.*icon\/icon\.css.*\n)(.*button\/button\.css.*\n)/gm, '$2$1'), 'not in the catalog\'s order'],
+    ['the network line', drop('components/button.md', /^\[`ui-icon`\].*\n/gm), 'no line says it fetches'],
+  ].filter(([, text, wanted]) => !text.includes(wanted)).map(([n, text]) => `${n}: ${text || 'passed'}`);
+  check(!more.length, 'entry pages: a file missing for an element made at run time, by a class or by a pattern\'s function, an import map with another key, stylesheets out of the catalog\'s order and no line for an element that fetches are caught, on fixtures (6)', more.join('; '));
   const got = [drop('components/button.md', /^.*icon\/icon\.define\.js.*\n/gm), drop('components/button.md', /^.*icon\/icon\.css.*\n/gm), drop('patterns/table.md', /^.*badge\/badge\.css.*\n/gm), drop('components/button.md', /^import '.*icon\/icon\.css.*\n/gm), drop('patterns/prose.md', /^ *import \{.*\n/gm), drop('patterns/prose.md', /^<script type="importmap">.*\n/gm)];
   check(got[0].includes('nothing loaded registers it') && got[1].includes('components/icon/icon.css is not loaded') && got[2].includes('patterns/badge/badge.css is not loaded') && got[3].includes('name different files') && got[4].includes('its functions are imported as ""') && got[5].includes('no import map'), 'entry pages: an example\'s element with no define file, one with no stylesheet, a pattern with none, two ways to load that differ, a pattern\'s functions not imported and a script with no import map are caught, on fixtures (6)', got.join(' | '));
 }

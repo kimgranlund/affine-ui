@@ -76,7 +76,7 @@ export function catalogFrom({ index: idx, components: list, patterns: ps, blocks
     return {
       ...pick(m, ['tag']),
       kinds: m.kinds,
-      ...pick(m, ['base', 'status', 'summary', 'use', 'avoid', 'requires']),
+      ...pick(m, ['base', 'status', 'summary', 'use', 'avoid', 'requires', 'creates']),
       load: { css: load.css, define: load.define },
       props,
       children: m.children.map((c) => pick(c, ['part', 'by', 'what', 'accepts', 'count', 'order', 'repeats'])),
@@ -110,7 +110,7 @@ export function layerCatalog(idx, reads) {
   const of = (layer) => idx.items.filter((it) => it.layer === layer);
   const read = (layer, name) => (reads ? { reads: reads.reads[layer][name] ?? [] } : {});
   const patterns = of('patterns').map(({ m, load }) => ({
-    ...pick(m, ['id', 'selector', 'element', 'status', 'summary', 'use', 'avoid']),
+    ...pick(m, ['id', 'selector', 'element', 'status', 'summary', 'use', 'avoid', 'creates']),
     load: pick(load, ['css', 'script']),
     exports: m.exports.map((e) => pick(e, ['name', 'signature', 'what'])),
     children: m.children.map((c) => pick(c, ['part', 'by', 'what'])),
@@ -126,7 +126,7 @@ export function layerCatalog(idx, reads) {
     uses: { components: [...m.uses.components], patterns: [...m.uses.patterns] },
     private: idx.items.filter((it) => it.layer === 'private' && it.owner === key).map((it) => ({ ...pick(it.m, ['tag', 'status', 'summary', 'use']), load: { css: it.load.css }, children: it.m.children.map((c) => pick(c, ['part', 'by', 'what'])), ...localeOf(it.m) })),
     props: catalogProps(m.props),
-    children: m.children.map((c) => pick(c, ['part', 'by', 'what'])),
+    children: m.children.map((c) => pick(c, ['part', 'tag', 'by', 'what'])),
     regions: m.regions.map((r) => pick(r, ['part', 'required', 'what'])),
     events: m.events.map((e) => pick(e, ['name', 'when', 'detail', 'value'])),
     states: m.states.map((st) => (typeof st === 'string' ? { name: st } : pick(st, ['name', 'means', 'reach']))),

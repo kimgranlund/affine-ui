@@ -28,6 +28,7 @@ export default defineComponent({
   summary: "A text box that takes a date typed as yyyy-mm-dd, and a ui-calendar that opens under it to choose one; with mode, a date and time (yyyy-mm-ddThh:mm) or a time alone (hh:mm, or h:mm AM where the locale uses the 12-hour clock). The value is the text, but for a time ISO hh:mm.",
   use: "One calendar date, typed or chosen from a month: a departure, a due date, a birthday; or a date with a time (an appointment), or a time alone (an alarm); or a first and a last date (a stay, a report's period). The page registers ui-calendar too.",
   status: "experimental",
+  creates: ["ui-calendar"],
   props: [
     { name: "name", type: "string", default: "", note: "The key the text is submitted under.", purpose: "id" },
     { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", purpose: "state" },

@@ -1,7 +1,8 @@
 // The site's pages as Markdown (D258): one small file per component, pattern, block and shell, for an agent or a script to fetch, and the llms.txt that lists them. Pure: data in, string out; the rows are site/pages.mjs's own.
 //   entryMarkdown({ kind, entry, manifest, load, choices, pages, version, base }) → the text of one entry's file
 //     entry     its catalog entry, any load as `@affine-ui/…` specifiers; manifest its manifest: the properties and counter-examples the entry leaves out
-//     load      { css: [specifier], define: [specifier] }, an import line of a pattern's functions coming from the entry: every file its example and its items need (scripts/build/entry-pages.mjs)
+//     own       the manifests of its private components: their style properties are a page's to set
+//     load      { css: [specifier], define: [specifier], online: [{ tag, host }] }, online the elements in its samples or its files that fetch at run time; an import line of a pattern's functions coming from the entry: every file its example and its items need (scripts/build/entry-pages.mjs)
 //     pages     every entry, { kind, key, name, path, summary }: a name another entry's sentence gives is linked to its file
 //   llmsServed({ llms, pages, base }) → the repo's llms.txt and, after it, a line per entry
 import { formatMarkup } from './format.mjs';
@@ -14,7 +15,7 @@ const longestRun = (text) => Math.max(0, ...(String(text).match(/`+/g) ?? []).ma
 /** Text as code: its fence one backtick longer than any run inside it. */
 export const codeSpan = (text) => { const t = flat(text), f = '`'.repeat(longestRun(t) + 1); return /^`|`$/.test(t) ? `${f} ${t} ${f}` : `${f}${t}${f}`; };
 /** A manifest's sentence: its `code` stays code, and outside it a character Markdown would act on is escaped. */
-export const prose = (text) => flat(text).split(/(`[^`]+`)/).map((s, i) => (i % 2 ? s : s.replace(/[<*`\\]/g, '\\$&').replace(/(?<!\w)_|_(?!\w)/g, '\\_'))).join('');
+export const prose = (text) => flat(text).split(/(`[^`]+`)/).map((s, i) => (i % 2 ? s : s.replace(/[<*`~\\]/g, '\\$&').replace(/(?<!\w)_|_(?!\w)/g, '\\_'))).join('');
 const cell = (text) => text.replaceAll('|', '\\|');
 const table = (heads, rows) => [`| ${heads.join(' | ')} |`, `|${heads.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.map(cell).join(' | ')} |`)].join('\n');
 /** A block of code, its fence longer than any run of backticks inside it. */
@@ -33,7 +34,7 @@ const pageOf = (use, pages) => {
 const COUNT = { many: ' Any number.', one: ' Exactly one.', optional: ' At most one.' }, ORDER = { first: ' It comes first.', last: ' It comes last.' };
 const named = (use) => (/^a native </.test(use) ? `a native ${codeSpan(use.slice('a native '.length))}` : codeSpan(use));
 
-function loadPart({ css, define }, { exports = [], load, requires }, version) {
+function loadPart({ css, define, online = [] }, { exports = [], load, requires, tag, creates = [] }, version, link) {
   const cdn = (spec) => spec.replace(/^(@affine-ui\/[\w-]+)\//, (_, name) => `https://cdn.jsdelivr.net/npm/${name}@${version}/`);
   const styles = [...['reset', 'geometry', 'color'].map((f) => `@affine-ui/tokens/${f}.css`), ...css];
   // a pattern's functions are imported by name: a page calls them, the file does nothing by itself
@@ -43,11 +44,20 @@ function loadPart({ css, define }, { exports = [], load, requires }, version) {
     ...styles.map((f) => `<link rel="stylesheet" href="${cdn(f)}">`),
     ...(imports.length ? ['<script type="module">', ...imports.map((l) => `  ${l}`), '</script>'] : []),
   ].join('\n');
-  return ['## Load it', 'These are the files the example above needs. For another element inside it, load its files too: its page lists them.', 'From the CDN:', fence('html', page), 'With a bundler, after `npm install @affine-ui/kit`:', fence('js', [...styles.map((f) => `import '${f}';`), ...imports].join('\n')),
-    ...(requires?.network ?? []).map((n) => `Needs the network at run time: ${codeSpan(n.host)}. ${prose(n.what)}`)];
+  return ['## Load it', 'These are the files the example above needs. For another element inside it, load its files too: its page lists them.', ...(creates.length ? [`${tag ? codeSpan(tag) : 'Its function'} makes ${creates.map(link).join(' and ')} at run time, so ${creates.length === 1 ? 'its' : 'their'} files are here too.`] : []), 'From the CDN:', fence('html', page), 'With a bundler, after `npm install @affine-ui/kit`:', fence('js', [...styles.map((f) => `import '${f}';`), ...imports].join('\n')),
+    ...(requires?.network ?? []).map((n) => `Needs the network at run time: ${codeSpan(n.host)}. ${prose(n.what)}`), ...online.filter((x) => x.tag !== tag).map((x) => `${link(x.tag)} fetches from ${codeSpan(x.host)} at run time: its page says how to do without.`)];
 }
 
-export function entryMarkdown({ kind, entry: e, manifest: m, load, choices, pages, version, base }) {
+/** What the example holds only to be drawn on a sheet, so a copy leaves it out: read from the markup, by what it is. */
+const shownOnly = (e, m) => {
+  const html = e.examples[0].markup, styles = [...html.matchAll(/\sstyle="([^"]*)"/g)].map((x) => x[1]).join(';'), opens = (e.exports ?? []).find((x) => x.name.startsWith('open'));
+  return [
+    ...(m.properties ?? []).flatMap((p) => { const set = new RegExp(`(?:^|;)\\s*(${p.name}:[^;]*)`).exec(styles)?.[1]; return set ? [`${codeSpan(set)} is there to fit the example. Leave it out for the default, ${codeSpan(p.default)}.`] : []; }),
+    ...(opens && /<dialog\b[^>]*\sopen[\s>]/.test(html) ? [`${codeSpan('open')} is there to draw the example in place. Leave it out, and open the dialog with ${codeSpan(`${opens.name}()`)}.`] : []),
+    ...(/="…"/.test(html) ? [`${codeSpan('…')} stands for a value of your own.`] : []),
+  ];
+};
+export function entryMarkdown({ kind, entry: e, manifest: m, own = [], load, choices, pages, version, base }) {
   const me = pages.find((p) => p.kind === kind && p.key === (e.tag ?? `pattern-${e.id}`)), cdn = `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@${version}/`;
   const link = (use) => { const p = pageOf(use, pages); return p && p !== me ? `[${named(use)}](${base}${p.path})` : named(use); };
   const out = [`# ${me.name}`, `> ${prose(e.summary)}`, `Affine UI ${version} · ${e.status} · ${kind}`, list([
@@ -55,7 +65,7 @@ export function entryMarkdown({ kind, entry: e, manifest: m, load, choices, page
     `Every element, with a page that loads any of them: ${cdn}index.json`,
     `Drawn live: ${base}#/${me.path.replace(/\.md$/, '')}`,
     `Check your markup: \`npx -p @affine-ui/catalog@${version} affine-ui-validate --fragment page.html\``,
-  ]), '## Example', markup(e.examples[0].markup), ...loadPart(load, e, version)];
+  ]), '## Example', markup(e.examples[0].markup), ...shownOnly(e, m), ...loadPart(load, e, version, link)];
   const add = (title, ...parts) => { const have = parts.flat().filter(Boolean); if (have.length) out.push(`## ${title}`, ...have); };
 
   const props = (e.props ?? []).map((p) => { const row = settingRow(p, ALL); return { p, name: row[0].replace(/ \(property only\)$/, ''), only: p.attribute === false, fallback: row[2], note: row.note, values: row.lines, explained: row.lines.some(([, n]) => n) }; });
@@ -78,13 +88,14 @@ export function entryMarkdown({ kind, entry: e, manifest: m, load, choices, page
   const a = e.a11y;
   add('Keyboard and accessibility', list([...a.keys.map((k) => prose(sentence(flat(k)))), `**Role:** ${prose(a.role ?? 'none')}`, `**Name:** ${prose(a.name)}`, ...(a.apgPattern ? [`**ARIA pattern:** [${prose(a.apgPattern.name)}](${a.apgPattern.url})`] : [])]));
 
-  const part = (c) => { const [name, by, accepts, count, order, what] = partRow(c, ALL); return `${c.part ? codeSpan(`data-part="${name}"`) : `**${name}**`} (written by the ${by === 'element' ? 'element' : 'page'}): ${prose(what)}${c.accepts && by !== 'element' ? ` Takes: ${c.accepts.length ? c.accepts.map(codeSpan).join(', ') : prose(accepts)}.` : ''}${COUNT[count] ?? ''}${ORDER[order] ?? ''}`; };
+  const part = (c) => { const [name, by, accepts, count, order, what] = partRow(c, ALL); return `${c.tag ? codeSpan(`<${c.tag}>`) : c.part ? codeSpan(`data-part="${name}"`) : `**${name}**`} (written by the ${by === 'element' ? 'element' : 'page'}): ${prose(what)}${c.accepts && by !== 'element' ? ` Takes: ${c.accepts.length ? c.accepts.map(codeSpan).join(', ') : prose(accepts)}.` : ''}${COUNT[count] ?? ''}${ORDER[order] ?? ''}`; };
   add('Parts', e.within?.length ? `Sits only inside ${either(e.within.map(codeSpan))}.` : e.needs?.length && e.needs.map((n) => `Works only inside ${either(n.from.map(link))}.`).join(' '), e.children.length && list(e.children.map(part)),
     ...(e.private ?? []).flatMap((x) => [`Inside ${codeSpan(x.tag)}: ${prose(x.summary)}`, list(x.children.map(part))]));
 
   add('Related', choices.filter((c) => c.options.some((o) => pageOf(o.use, pages) === me)).flatMap((c) => [`**${prose(c.question)}**`, list(c.options.map((o) => `${prose(sentence(flat(o.when)))} Use ${link(o.use)}${pageOf(o.use, pages) === me ? ' (this page)' : ''}.`))]));
 
-  add('Style properties', m.properties?.length && list(m.properties.map((p) => { const [name, value, note] = propertyRow(p, ALL); return `${codeSpan(name)}: ${codeSpan(value)}${note ? `. ${prose(note)}` : ''}`; })));
+  const properties = [m, ...own].flatMap((x) => x.properties ?? []);
+  add('Style properties', properties.length && list(properties.map((p) => { const [name, value, note] = propertyRow(p, ALL); return `${codeSpan(name)}: ${codeSpan(value)}${note ? `. ${prose(note)}` : ''}`; })));
   return `${out.join('\n\n')}\n`;
 }
 

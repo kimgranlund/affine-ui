@@ -46,6 +46,14 @@ test('long text wraps at its words to the measure; script and pre keep their con
   assert.equal(formatMarkup('<script type="module" src="x.js"></script>'), '<script type="module" src="x.js"></script>');
 });
 
+test('exact: no white space where a phrase element touches text or another; without it one is added', () => {
+  for (const s of ['<div>A<span>ffine</span></div>', '<p>is <strong>green</strong>: all</p>', '<p><kbd>Ctrl</kbd><kbd>K</kbd></p>', 'A<b>b</b>']) {
+    assert.equal(formatMarkup(s, { exact: true }), s);
+    assert.notEqual(formatMarkup(s), s);
+  }
+  for (const s of ['<ul><li>a</li><li>b</li></ul>', '<p>one <b>two</b> three</p>', '<p><b>a</b> <i>b</i></p>']) assert.equal(formatMarkup(s, { exact: true }), formatMarkup(s));
+});
+
 test('isMarkup: a tag, a comment or a doctype; a declaration is not', () => {
   assert.deepEqual(['<p>x</p>', '  <!-- a -->', '<!doctype html>', '--x: 1px;', 'a < b'].map(isMarkup), [true, true, true, false, false]);
 });

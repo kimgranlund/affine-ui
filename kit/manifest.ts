@@ -56,6 +56,8 @@ export type Child = {
   count?: 'one' | 'optional' | 'many';
   order?: 'first' | 'last' | 'any';
   repeats?: true;
+  /** The element a page writes for it, where its stylesheet reads the tag and no data-part: `header` (shell-app). A shell's or block's; the site and the Markdown files name the element, not an attribute. */
+  tag?: string;
 };
 
 /**
@@ -136,6 +138,8 @@ export type ComponentManifest = {
    * those files name (comments stripped), both ways. The index and the catalog carry it, so an agent knows before it uses the part that a strict CSP or no network breaks it. Optional.
    */
   requires?: { network: { host: string; what: string }[] };
+  /** The kit elements its script makes at run time, by tag (ui-calendar), so a page loads their files too: the loader's `with`. `npm run check` holds them to the scripts, both ways; a block's or shell's are in its `uses`. Optional. */
+  creates?: string[];
   /** Every prop an author can set, inherited ones included. */
   props: Prop[];
   /**
@@ -208,6 +212,8 @@ export type PatternManifest = {
   script: string | null;
   /** What `script` exports. `npm run check` fails on a name it does not export. */
   exports: { name: string; signature: string; what?: string }[];
+  /** The kit elements `script` makes, as a component's `creates`. Optional. */
+  creates?: string[];
   /** As a component's: part "" is the unmarked children. A pattern creates nothing, so every child is by "author". */
   children: { part: string; by: 'author'; what: string }[];
   /** The components its stylesheet styles, by id, as a block's (code rubric L4): `check` holds it equal to the ui- tags its selectors name. Optional: absent, it styles none. */

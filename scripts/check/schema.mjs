@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { at, read } from '../fs.mjs';
 import { cssFiles } from '../build/registries.mjs';
 import { stripJs } from '../strip.mjs';
-import { requiresProblems, hostsNamed } from './schema-rules.mjs'; // run-time needs (D217)
+import { requiresProblems, hostsNamed, createsProblems, elementsMade } from './schema-rules.mjs'; // run-time needs (D217)
 import { toMarkup, viewProblems, MARKUP_FROM_STRING, phraseProblems, phraseKeyProblems, phraseLiveProblems } from './schema-rules.mjs'; // a block's view (L-244) phrases (L-228, D127); a page's script (L-251)
 import { pageScriptProblem } from '../build/site-data.mjs';
 import { catalogFrom } from '../build/catalog.mjs';
@@ -21,7 +21,7 @@ export default async function run(S) {
 section('schema');
 const { KINDS, PROP_TYPES } = await import(at('kit/manifest.ts'));
 const kitChoices = (await import(at('kit/choices.ts'))).default;
-const NEW_KEYS = ['id', 'tag', 'class', 'base', 'file', 'css', 'kinds', 'summary', 'use', 'avoid', 'status', 'requires', 'props', 'children', 'within', 'effects', 'events', 'states', 'provides', 'consumes', 'phrases', 'tokens', 'colors', 'properties', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'behaviour', 'decisions'];
+const NEW_KEYS = ['id', 'tag', 'class', 'base', 'file', 'css', 'kinds', 'summary', 'use', 'avoid', 'status', 'requires', 'creates', 'props', 'children', 'within', 'effects', 'events', 'states', 'provides', 'consumes', 'phrases', 'tokens', 'colors', 'properties', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'behaviour', 'decisions'];
 const FORMS = ['UIFormElement', 'UITextElement', 'UIToggleElement'];
 /** The kinds an ARIA role implies, and the roles a kind needs (a11y.role's first word; none is a manifest with no role). */
 const ROLE_KINDS = { button: ['action', 'control'], link: ['action'], textbox: ['control'], combobox: ['control'], spinbutton: ['control'], slider: ['control'], checkbox: ['control'], switch: ['control'], radio: ['option', 'control'], option: ['option'], radiogroup: ['group'], group: ['group'] };
@@ -260,7 +260,7 @@ const kitCatalog = S.derived.cat;
 /** The scripts a component's folder ships (its .js files, tests aside), for requiresProblems. */
 const folderScripts = async (m) => { const dir = at('kit/components', m.id); const { readdir } = await import('node:fs/promises'); return Promise.all((await readdir(dir)).filter((f) => f.endsWith('.js') && !f.endsWith('.test.js')).map(async (f) => ({ file: `kit/components/${m.id}/${f}`, text: await read('kit/components', m.id, f) }))); };
 for (const m of list) {
-  const bad = [...schemaProblems(m, { components: list, blocks: layerData.blocks, sheets: kitSheets, choices: kitChoices }), ...requiresProblems(m, await folderScripts(m))];
+  const bad = [...schemaProblems(m, { components: list, blocks: layerData.blocks, sheets: kitSheets, choices: kitChoices }), ...requiresProblems(m, await folderScripts(m)), ...createsProblems(m.creates, await folderScripts(m))];
   check(!bad.length, `kit/${m.id}: the manifest holds to the schema`, bad.join('; '));
   const exBad = exampleProblems(m, kitCatalog);
   check(!exBad.length, `kit/${m.id}: its examples pass the validator and each counter-example fails for its rule alone`, `${exBad.join('; ')} (npm run validate -- --fresh <file> prints the same; scripts/validate.mjs's header says what each id means)`);
@@ -314,6 +314,22 @@ for (const m of list) {
   ];
   const miss = rows.filter(([, m, o, want]) => validate(m, kitCatalog, o).errors.map((e) => e.id).join() !== want.join()).map(([w, m, o]) => `${w}: got ${validate(m, kitCatalog, o).errors.map((e) => e.id).join() || 'nothing'}`);
   check(!miss.length, 'validator: pattern-not-loaded fails a page that links the kit by <link>, starts no loader and uses a pattern whose stylesheet it does not link, templates included, a commented-out loader too; a linked sheet, a loader start that is not proven patterns-off (any spelling of the option, or options the parse cannot read; by name or by its module), a page that links any other stylesheet or loads a script from a file, and a fragment pass; an @import in an inline style and a preloaded style count as links, and an inline script that imports a module that is not a kit file or makes a link leaves the page unjudged (39 fixtures)', miss.join('; '));
+}
+{
+  // creates: the kit elements a script makes, both ways; a pattern's from its script, a block's or shell's held to its `uses` and its private components
+  const js = (text) => [{ file: 'f.js', text }], bad = [];
+  for (const m of layerData.patterns) for (const p of createsProblems(m.creates, m.script ? [{ file: m.script, text: await read(m.script) }] : [])) bad.push(`${m.selector}: ${p}`);
+  const { readdir } = await import('node:fs/promises');
+  for (const layer of ['blocks', 'shells']) for (const m of layerData[layer]) for (const f of (await readdir(at('kit', layer, m.id), { recursive: true })).filter((x) => x.endsWith('.js') && !x.endsWith('.test.js'))) {
+    for (const t of elementsMade(await read('kit', layer, m.id, f))) if (!m.uses.components.includes(t.replace(/^ui-/, '')) && !t.startsWith(`${m.tag}`)) bad.push(`${m.tag}: ${f} makes ${t}, which \`uses\` does not name`);
+  }
+  const cases = [
+    ['one made and not named', undefined, "const c = document.createElement('ui-x');", 'makes ui-x'], ['one made by a helper', undefined, "el('ui-x'); h('ui-y', {})", 'makes ui-x, ui-y'], ['one written as markup', undefined, "this.innerHTML = '<ui-x></ui-x>';", 'makes ui-x'],
+    ['one named and not made', ['ui-x'], "// document.createElement('ui-x')", 'no script makes'], ['a list that is none', 'ui-x', '', 'is not a list'],
+  ];
+  const miss = cases.filter(([, creates, text, want]) => !createsProblems(creates, js(text)).join().includes(want)).map(([n]) => n);
+  if (createsProblems(undefined, js("el.closest('ui-x'); // <ui-y>\nx.id = `ui-x-${1}`; when('ui-x')")).length) miss.push('an element looked up, not made, was refused');
+  check(!bad.length && !miss.length, `creates: each kit element a component's or a pattern's script makes is named, and only those, and a block's or shell's is in its \`uses\`; ${cases.length} faults are caught and an element only looked up passes, on fixtures`, [...bad, ...miss].join('; '));
 }
 {
   // requires (D217): the shape and the hosts both ways, each fault on a fixture alone
@@ -970,8 +986,8 @@ const PARSER_FORMS = [
 
 // ---- schema, the layers (docs/loops/schema-stages/plan.md, 4a): every pattern, block, shell and private manifest holds only its type's keys, and each field of ENVELOPE it carries has the component's shape ----
 /** The fields of PatternManifest, LayerManifest (ComponentManifest's, with a layer's own) and PrivateManifest (LayerManifest's without regions, uses and private), in kit/manifest.ts. */
-const PATTERN_KEYS = ['id', 'summary', 'use', 'avoid', 'status', 'element', 'selector', 'css', 'script', 'exports', 'children', 'uses', 'tokens', 'colors', 'properties', 'phrases', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'notes', 'decisions'];
-const LAYER_KEYS = [...NEW_KEYS, 'notes', 'level', 'regions', 'uses', 'private', 'view'];
+const PATTERN_KEYS = ['id', 'summary', 'use', 'avoid', 'status', 'element', 'selector', 'css', 'script', 'exports', 'creates', 'children', 'uses', 'tokens', 'colors', 'properties', 'phrases', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'notes', 'decisions'];
+const LAYER_KEYS = [...NEW_KEYS.filter((k) => k !== 'creates'), 'notes', 'level', 'regions', 'uses', 'private', 'view'];
 const PRIVATE_KEYS = LAYER_KEYS.filter((k) => !['regions', 'uses', 'private', 'view'].includes(k));
 const { ENVELOPE } = await import(at('kit/manifest.ts'));
 /**

@@ -182,3 +182,11 @@ export function requiresProblems(m, files) {
   for (const h of declared) if (!named.has(h)) p.push(`requires.network declares ${h}, which no shipped script of the folder names: drop it`);
   return p;
 }
+/** The kit elements a script makes, by tag, sorted: `createElement('ui-x')`, the helpers `el` and `h`, and a tag in markup it writes; comments stripped, so an element only looked up is none. */
+export const elementsMade = (js) => { const code = stripJs(js); return [...new Set([...code.matchAll(/(?:\bcreateElement|\bel|\bh)\(\s*['"`]((?:ui|block|shell)-[\w-]+)['"`]|['"`>][^'"`\n]*<((?:ui|block|shell)-[\w-]+)(?=[\s>])|^\s*<((?:ui|block|shell)-[\w-]+)(?=[\s>])/gm)].map((m) => m[1] ?? m[2] ?? m[3]))].sort(); };
+/** What is wrong with a manifest's `creates` against the scripts it ships: one made and not named, one named and not made. */
+export function createsProblems(creates, files) {
+  if (creates !== undefined && (!Array.isArray(creates) || !creates.length)) return ['creates is not a list of tags'];
+  const made = [...new Set(files.flatMap((f) => elementsMade(f.text)))], missing = made.filter((t) => !creates?.includes(t)), gone = (creates ?? []).filter((t) => !made.includes(t));
+  return [...(missing.length ? [`its script makes ${missing.join(', ')}: name each in \`creates\`, so a page loads its files`] : []), ...(gone.length ? [`creates names ${gone.join(', ')}, which no script makes`] : [])];
+}
