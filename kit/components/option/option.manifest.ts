@@ -9,14 +9,14 @@ export default defineComponent({
   file: "option.js",
   css: "option.css",
   kinds: ["option", "part"],
-  summary: "One choice in the list of a ui-select or in a ui-listbox. Selected is whether the list's value names it; active is whether the list names it as the active option.",
-  use: "One choice in the list of a ui-select or in a ui-listbox.",
+  summary: "One choice in the list of a ui-select, a ui-combobox or a block-composer, or in a ui-listbox. Selected is whether the list's value names it; active is whether the list names it as the active option.",
+  use: "One choice in the list of a ui-select, a ui-combobox or a block-composer, or in a ui-listbox.",
   status: "stable",
   props: [
     { name: "value", type: "string", default: "", note: "What the select's or listbox's value becomes when this option is picked or selected. Without a value attribute it is the option's trimmed text, as a native option's is, and follows the text; write value=\"\" for an empty value.", purpose: "id" },
     { name: "disabled", type: "boolean", default: false, note: "Cannot be picked, selected by a key or a click, or made active, and is muted. The select's choice of a first or fallback option skips it; one that is chosen or selected and then disabled stays so.", purpose: "state" },
   ],
-  within: ["ui-select > [data-part=list]", "ui-listbox", "ui-combobox > [data-part=list]"],
+  within: ["ui-select > [data-part=list]", "ui-listbox", "ui-combobox > [data-part=list]", "block-composer > [data-part=matches]"],
   children: [
     { part: "", by: "author", what: "The label: text, optionally with one leading ui-icon. A select shows this text in its box when the option is chosen; typeahead in either list matches it.", accepts: ["text", "icon"], count: "many" },
     { part: "label", by: "author", what: "Optional, before the end part: a span holding the label text, so that the label ends in an ellipsis before the end part, which keeps its whole width at the row's end. Write it whenever the row has an end part; a row with no end part needs none. `label` and the value taken from the text read it.", accepts: ["text"] },
@@ -25,7 +25,7 @@ export default defineComponent({
   effects: [],
   events: [],
   states: [
-    { name: "selected", means: "The list's value names it: in a select the first of two options with the same value, in a listbox both; in a combobox its value is the text, or with multiple one of the values. Its text is weight 500; a select shows it in its box, a listbox and a multiple combobox give the row a selected ground.", reach: "the list's value: in a select a pick, a write, or, with no value and no placeholder, being the first enabled option; in a listbox a key, a click, a write or the value attribute; in a combobox a choice or the text, with multiple a toggle, a chip's removal or a write of values" },
+    { name: "selected", means: "The list's value names it: in a select the first of two options with the same value, in a listbox both; in a combobox its value is the text, or with multiple one of the values. Its text is weight 500; a select shows it in its box, a listbox and a multiple combobox give the row a selected ground. In a composer's list of matches it is the row the page marks aria-selected=\"true\", the one in use.", reach: "the list's value: in a select a pick, a write, or, with no value and no placeholder, being the first enabled option; in a listbox a key, a click, a write or the value attribute; in a combobox a choice or the text, with multiple a toggle, a chip's removal or a write of values" },
     { name: "active", means: "It is the option the list names as active, the one aria-activedescendant points at: in a select the row is tinted, in a listbox it is ringed.", reach: "in a select only while the list is open: opening starts on the chosen option, or on none, then the keys or a pointer moving over it; in a listbox only while it has focus: focus starts on the selected option, else the first, then the keys or a click" },
     { name: "disabled", means: "Cannot be picked or made active; its text is muted.", reach: "the disabled attribute" },
     { name: "icon-start", means: "It holds a ui-icon: the start is a cell, H square, holding the icon (D85).", reach: "a ui-icon written inside" },

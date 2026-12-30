@@ -42,15 +42,18 @@
  * The decision is core/fit.js's: the label is put back, the model button settles, and the room is read; the verdict is written whether or not it changed, so there is no band
  * (whole while it fits, dropped when it is clipped). It is refitted at once when the page's label is adopted, and in the frame after the row or any of its
  * buttons, the model button included, changes size; `settled` covers that frame.
+ * `matches` (optional, D257): the author's list of rows, in groups each marked with the character that opens it (data-trigger, "@"); matches.js wires it. A pick fires `pick`, detail { trigger, value }; a bar button marked data-trigger opens the same list.
+ * The send button: with a voice part, shown once there is text, in voice's place; with none, always shown and disabled while there is no text (D257), so the row never moves. Its `disabled` is then the block's.
  * `attachments` (optional, D160): a div of `span.chip`s the page writes and removes, above the text; drawn only while it holds a chip (CSS, :has). The block moves focus
  * when the focused chip is removed: to the next chip's remove button, else the previous chip's, else the text, so focus never falls to the body. It watches the part with a MutationObserver
  * (a removal is the page's own handler's, and no event says it), and the part is read when the block connects. The block adds no file logic: the tools menu's `tool` event is the page's to answer with a hidden `ui-upload`'s `pick()`.
- * States: `empty` (no text), `multiline` (the text has a line break), `dictating`, `open` (the tools menu, the models menu or the effort panel is open), `compact` (the model button shows its caret alone), `busy`, `disabled`, `queued`.
+ * States: `empty` (no text), `multiline` (the text has a line break), `dictating`, `open` (the tools menu, the models menu, the effort panel or the list of matches is open), `compact` (the model button shows its caret alone), `busy`, `disabled`, `queued`.
  */
 import { UIElement } from '../../core/element.js';
 import { signal, untracked } from '../../core/signals.js';
 import { fit, lengths } from '../../core/fit.js';
 import { announce } from '../../core/live.js';
+import { matchList } from './matches.js';
 
 let counter = 0;
 /** The first non-blank text node among an element's children, made if there is none; the node. @param {Element} el @param {string} text @returns {Text} */
@@ -93,6 +96,8 @@ export class BlockComposer extends UIElement {
   #locked = new Set();
   /** The chip that holds focus, and the part's chips as last seen: where focus goes when that chip is removed. @type {Element | null} */ #chipFocus = null;
   /** @type {Element[]} */ #chips = [];
+  /** The list of matches, when the author wrote one. @type {ReturnType<typeof matchList> | null} */
+  #matches = null;
   /** Whether `busy` has been applied once: the first run moves no focus. */
   #seen = false;
 
@@ -117,18 +122,21 @@ export class BlockComposer extends UIElement {
     }
   }
 
-  /** The stop button while busy, else the send or the voice button by whether there is text; the states. */
+  /** The stop button while busy, else the send or the voice button by whether there is text (with no voice part the send button, disabled while there is none); the states. */
   #sync() {
     const empty = !this.text.trim(), busy = this.busy;
     const voice = this.#part('voice'), send = this.#part('send'), stop = this.#part('stop');
     if (voice && voice.hidden !== (busy || !empty)) voice.hidden = busy || !empty;
-    if (send && send.hidden !== (busy || empty)) send.hidden = busy || empty;
+    const away = busy || (!!voice && empty);
+    if (send && send.hidden !== away) send.hidden = away;
+    // The one writer of this button's disabled where there is no voice part: #lock leaves it out.
+    if (send && !voice) send.toggleAttribute('disabled', empty || this.disabled);
     if (stop && stop.hidden !== !busy) stop.hidden = !busy;
     this.state('empty', empty);
     this.state('multiline', this.text.includes('\n'));
     const dictate = this.#part('dictate');
     this.state('dictating', dictate?.getAttribute('aria-pressed') === 'true');
-    this.state('open', ['tools', 'models', 'effort-panel'].some((n) => this.#part(n)?.matches(':popover-open')));
+    this.state('open', ['tools', 'models', 'effort-panel', 'matches'].some((n) => this.#part(n)?.matches(':popover-open')));
   }
 
   /** Busy turned on or off: stop in the place of send and voice, and focus kept on a button across the swap. @param {boolean} busy */
@@ -146,9 +154,11 @@ export class BlockComposer extends UIElement {
     }
   }
 
-  /** `disabled` on: the text area and each button of the row take the attribute unless they have it; off: only those the block disabled lose it. @param {boolean} off */
+  /** `disabled` on: the text area and each button of the row take the attribute unless they have it; off: only those the block disabled lose it. The send button of a row with no voice part is #sync's. @param {boolean} off */
   #lock(off) {
-    const parts = [this.#input, ...(this.#part('bar')?.querySelectorAll(':scope > ui-button') ?? [])];
+    const own = this.#part('voice') ? null : this.#part('send');
+    const parts = [this.#input, ...(this.#part('bar')?.querySelectorAll(':scope > ui-button') ?? [])].filter((el) => el !== own);
+    this.#sync();
     if (off) { for (const el of parts) if (el && !el.hasAttribute('disabled')) { el.setAttribute('disabled', ''); this.#locked.add(el); } return; }
     for (const el of this.#locked) el.removeAttribute('disabled');
     this.#locked.clear();
@@ -293,6 +303,9 @@ export class BlockComposer extends UIElement {
     (target ?? this.#input)?.focus();
   }
 
+  /** A move in one task is a disconnect and a connect with nothing torn down between, and the browser hides the list with no event. */
+  disconnectedCallback() { this.#matches?.close(); this.state('open', false); super.disconnectedCallback(); }
+
   connected() {
     this.#wire();
     this.#effortAtStart = this.effort;
@@ -303,18 +316,24 @@ export class BlockComposer extends UIElement {
     // The queued text goes when busy has ended (and the block is enabled): a page that sets busy again in its submit handler starts the next reply.
     this.effect(() => { if (!this.busy && !this.disabled && this.#queued !== null) untracked(() => this.#flush()); });
 
+    // The list of matches, read as the block connects.
+    const matches = this.#part('matches');
+    this.#matches = matches ? matchList(this, { list: matches, input: () => this.#input, edited: () => this.#sync() }) : null;
+
     // Enter sends; Shift+Enter is the text area's own line break. Not during a composition, and not a repeat.
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || !target || target.closest('ui-textarea') !== this.#input) return;
-      if (event.isComposing || event.keyCode === 229) return;
+      if (!target || target.closest('ui-textarea') !== this.#input || event.isComposing || event.keyCode === 229) return;
+      // The open list takes its keys first, so its Enter picks and nothing is sent.
+      if (this.#matches?.key(event)) return;
+      if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
       event.preventDefault();
       if (!event.repeat) this.#enter();
     }, { capture: true });
 
     this.listen(this, 'input', (/** @type {Event} */ event) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (target === this.#input) { this.#unqueue(); this.#sync(); return; }
+      if (target === this.#input) { this.#unqueue(); this.#sync(); this.#matches?.typed(/** @type {InputEvent} */ (event)); return; }
       if (target === this.#part('effort-slider')) {
         const v = Math.round(Number(/** @type {any} */ (target).value));
         if (Number.isFinite(v) && v !== this.effort) this.effort = v;
@@ -336,7 +355,8 @@ export class BlockComposer extends UIElement {
       const button = target.closest('ui-button');
       if (!button || button.matches('[disabled], [aria-disabled="true"]')) return;
       const part = button.getAttribute('data-part');
-      if (part === 'send') { event.preventDefault(); this.#submit(); }
+      if (this.#matches && button.getAttribute('data-trigger') && button.parentElement === this.#part('bar')) this.#matches.press(/** @type {HTMLElement} */ (button), event);
+      else if (part === 'send') { event.preventDefault(); this.#submit(); }
       else if (part === 'stop') this.dispatchEvent(new CustomEvent('stop', { bubbles: true }));
       else if (part === 'voice') this.emit('voice');
       else if (part === 'dictate') {
@@ -380,5 +400,7 @@ export class BlockComposer extends UIElement {
       return this.observe(part, { childList: true, subtree: true }, () => { this.#mended(); }).stop;
     });
     this.#sync();
+    // A text the page writes (a suggestion put in the box) shows the send button too: no event says it. Read once the text area is upgraded, which may be after this block.
+    this.hold(customElements.whenDefined('ui-textarea').then(() => { if (this.isConnected) this.effect(() => { this.text; untracked(() => this.#sync()); }); }));
   }
 }

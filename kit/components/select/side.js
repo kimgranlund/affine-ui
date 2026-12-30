@@ -1,8 +1,12 @@
 // @ts-check
 /**
- * side.js: where a select's or combobox's list sits, placed by one script in every engine (D186, D194), and what closes it when its box moves by layout alone (D197). It imports fit.js.
+ * side.js: where a select's, a combobox's or a composer's (blocks/composer/matches.js, D257) list sits, placed by one script in every engine (D186, D194), and what closes it when its box moves by layout alone (D197). It imports fit.js.
  *
- *   sidePopup(list, box, onMove) -> () => void   places the open list now, keeps it placed while it is open, calls `onMove` once when the box has moved by layout alone, and returns what stops it and gives the list back its inline style.
+ *   sidePopup(list, box, onMove, options?) -> () => void   places the open list now, keeps it placed while it is open, calls `onMove` once when the box has moved by layout alone, and returns what stops it and gives the list back its inline style.
+ *     the result's place()   places the list now, for a caller that has just changed what it holds: left to the observer, a list above its box stands off it for a frame or two.
+ *     options.above          the sides change places: above when the whole list fits there, else below when it fits there, else the roomier side (a chat's composer, whose list goes over it).
+ *     options.wide           the list is as wide as the box is drawn: written only where the stylesheet's own width (anchor-size()) is another, which in Firefox leaves an ancestor's transform out.
+ *     options.within()       an element whose box bounds the room above and below, besides the viewport (the area a page clips the box in), or null for the viewport alone. Asked at every placement.
  *
  * The list is a popover (the top layer, `position: fixed`), so its box is placed from the box's measured rectangle, in px, and no CSS tries or anchor() insets are involved: nothing differs by engine, direction or an ancestor's transform
  * (a top-layer element escapes it). The rule is D186's. Below when the whole list (to its row cap) fits below the box, one margin off it; else above when it fits there; else the side with more room, capped to that room and scrolling inside, so
@@ -16,7 +20,7 @@
  * A box that moves with none of those (content inserted above it, its margin, an ancestor's transform or zoom set, a sideways move) takes its list with it nowhere: an IntersectionObserver whose root margin hugs the box's rectangle (threshold from 0 to 1,
  * rebuilt after each placement, as Floating UI's observeMove) wakes the script, which compares the box's rectangle with the one placed against: the same size and another origin, or another zoom, is a move and calls `onMove` (the owner closes the list);
  * another size alone is a resize, re-placed. The same comparison runs before every placement, so a placement another cause asked for never absorbs a move. Nothing is left after the returned function runs: the observers and listeners are gone,
- * the channels are gone, and the inline `position`, `inset`, `margin`, `min-height` and `max-height` are what they were (a list the script finds already placed is placed again, not stacked).
+ * the channels are gone, and the inline `position`, `inset`, `margin`, `min-height` and `max-height` (and `width`, with `wide`) are what they were (a list the script finds already placed is placed again, not stacked).
  */
 import { lengths } from '../../core/fit.js';
 
@@ -24,10 +28,10 @@ const PROPS = ['position', 'inset', 'margin', 'min-height', 'max-height'];
 /** What the list's stylesheet turns into its top and its cap, with its offset token added there (so a change of the token moves an open list in the next frame): the top before the offset, how many offsets it moves by, and the raw room on its side. */
 const CHANNELS = ['--popup-y', '--popup-shift', '--popup-room'];
 
-/** @param {HTMLElement} list @param {Element} box @param {() => void} onMove Called once when the box has moved by layout alone. @returns {() => void} */
-export function sidePopup(list, box, onMove) {
+/** @param {HTMLElement} list @param {Element} box @param {() => void} onMove Called once when the box has moved by layout alone. @param {{ above?: boolean, wide?: boolean, within?: () => Element | null }} [options] @returns {(() => void) & { place: () => void }} */
+export function sidePopup(list, box, onMove, { above: first = false, wide = false, within } = {}) {
   const doc = list.ownerDocument, win = /** @type {Window} */ (doc.defaultView), style = list.style;
-  const before = PROPS.map((p) => /** @type {const} */ ([p, style.getPropertyValue(p), style.getPropertyPriority(p)]));
+  const before = (wide ? [...PROPS, 'width'] : PROPS).map((p) => /** @type {const} */ ([p, style.getPropertyValue(p), style.getPropertyPriority(p)]));
   const restore = () => { for (const p of ['top', 'right', 'bottom', 'left', ...CHANNELS]) style.removeProperty(p); for (const [p, value, priority] of before) { if (value) style.setProperty(p, value, priority); else style.removeProperty(p); } };
   let frame = 0, stopped = false, scrolled = false, placements = 0, placed = /** @type {{ left: number, top: number, width: number, height: number, zoom: number } | null} */ (null), watch = /** @type {IntersectionObserver | null} */ (null);
 
@@ -75,18 +79,24 @@ export function sidePopup(list, box, onMove) {
     restore();
     const gapLocal = parseFloat(win.getComputedStyle(list).marginTop) || 0, rtl = win.getComputedStyle(list).direction === 'rtl';
     style.setProperty('position', 'fixed'); style.setProperty('right', 'auto'); style.setProperty('bottom', 'auto'); style.setProperty('margin', '0');
-    const own = list.getBoundingClientRect(), now = boxNow(), rect = { left: now.left, top: now.top, right: now.left + now.width, bottom: now.top + now.height }, local = lengths(list)?.width ?? 0, zoom = local > 0 && own.width > 0 ? own.width / local : 1;
+    let own = list.getBoundingClientRect();
+    const now = boxNow(), rect = { left: now.left, top: now.top, right: now.left + now.width, bottom: now.top + now.height }, local = lengths(list)?.width ?? 0, zoom = local > 0 && own.width > 0 ? own.width / local : 1;
+    if (wide && now.width > 0 && Math.abs(own.width - now.width) > 0.5) { style.setProperty('width', `${now.width / zoom}px`); own = list.getBoundingClientRect(); }
     if (!moved) { placed = now; placements++; }
     // The visible band, in the layout viewport's px (what the rectangle and a fixed inset are in): the visual viewport's size at its offset (a pinch zoom shrinks and pans it).
     const view = win.visualViewport, vw = view?.width ?? doc.documentElement.clientWidth, vh = view?.height ?? doc.documentElement.clientHeight, ox = view?.offsetLeft ?? 0, oy = view?.offsetTop ?? 0;
-    const gap = gapLocal * zoom, below = oy + vh - rect.bottom - gap, above = rect.top - oy - gap;
-    const side = own.height <= below ? 'below' : own.height <= above ? 'above' : below >= above ? 'below' : 'above', room = Math.max(0, side === 'below' ? below : above);
+    const gap = gapLocal * zoom, clip = within?.()?.getBoundingClientRect();
+    let top = oy, bottom = oy + vh;
+    if (clip) { top = Math.max(top, clip.top); bottom = Math.min(bottom, clip.bottom); }
+    const below = bottom - rect.bottom - gap, above = rect.top - top - gap;
+    const fitsBelow = own.height <= below, fitsAbove = own.height <= above;
+    const side = first && fitsAbove ? 'above' : fitsBelow ? 'below' : fitsAbove ? 'above' : below >= above ? 'below' : 'above', room = Math.max(0, side === 'below' ? below : above);
     const left = Math.max(ox, Math.min(rtl ? rect.right - own.width : rect.left, ox + vw - own.width));
     style.setProperty('left', `${left / zoom}px`);
     // The gap is not written: the stylesheet adds its offset token to --popup-y, --popup-shift times, and takes it from --popup-room, so an open list follows a change of the token without a placement.
     // Below, the top is the box's bottom, one offset down. Above, the box's top less the list's height, one offset up; no inset from the bottom, whose edge is the layout viewport's. Above and capped, the top is the band's and the room ends one offset above the box.
-    const capped = own.height > room, raw = side === 'below' ? oy + vh - rect.bottom : rect.top - oy;
-    const y = side === 'below' ? rect.bottom : capped ? oy : rect.top - own.height, shift = side === 'below' ? 1 : capped ? 0 : -1;
+    const capped = own.height > room, raw = side === 'below' ? bottom - rect.bottom : rect.top - top;
+    const y = side === 'below' ? rect.bottom : capped ? top : rect.top - own.height, shift = side === 'below' ? 1 : capped ? 0 : -1;
     style.setProperty('--popup-y', `${y / zoom}px`); style.setProperty('--popup-shift', String(shift));
     if (capped) { style.setProperty('--popup-room', `${Math.max(0, raw) / zoom}px`); style.setProperty('min-height', '0px'); } // a room under one row still holds the list inside the viewport
     list.scrollTop = keep;
@@ -102,10 +112,10 @@ export function sidePopup(list, box, onMove) {
   win.visualViewport?.addEventListener('resize', page, on);
   win.visualViewport?.addEventListener('scroll', page, on);
   doc.addEventListener('scroll', (event) => { if (!(event.target instanceof Node && list.contains(event.target))) page(); }, { capture: true, passive: true, signal: abort.signal });
-  return () => {
+  return Object.assign(() => {
     stopped = true;
     resize.disconnect(); watch?.disconnect(); abort.abort();
     if (frame) win.cancelAnimationFrame(frame);
     restore();
-  };
+  }, { place });
 }

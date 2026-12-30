@@ -73,7 +73,7 @@ import { sidePopup } from '../select/side.js';
 import { dismissable } from '../../core/dismiss.js';
 import { disabledOf } from '../../core/roving.js';
 import { reveal } from '../../core/fit.js';
-import { SelectContext, groupNamer, labelOver, markGroups, optionLabel } from '../option/context.js';
+import { SelectContext, groupNamer, labelOver, markGroups, optionLabel, optionMatches, optionValue } from '../option/context.js';
 import { CARET_UP_DOWN, X } from '../icon/marks.js';
 
 let serial = 0;
@@ -208,13 +208,13 @@ export class UICombobox extends UITextElement {
   #query() { return (this.#composing.value ? this.#frozen.value : this.value).trim().toLowerCase(); }
 
   /** @param {HTMLElement} option An option not upgraded yet reads its value attribute, else its text. */
-  #valueOf(option) { const own = /** @type {any} */ (option).value; return own !== undefined ? own : option.getAttribute('value') ?? this.#labelOf(option); }
+  #valueOf(option) { return optionValue(option); }
   /** @param {HTMLElement} option */
   #labelOf(option) { return optionLabel(option); }
   /** @param {HTMLElement} option */
   #off(option) { return disabledOf(option); }
   /** @param {HTMLElement} option @param {string} q */
-  #matches(option, q) { return !q || this.#labelOf(option).toLowerCase().includes(q) || this.#valueOf(option).toLowerCase().includes(q); }
+  #matches(option, q) { return optionMatches(option, q); }
   /** Hidden by the author: the option itself (not by this element), or an element between it and the list. @param {HTMLElement} option @param {HTMLElement} list */
   #hiddenByAuthor(option, list) {
     if (option.hidden && !this.#mine.has(option)) return true;

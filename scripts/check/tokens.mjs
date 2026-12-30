@@ -870,6 +870,7 @@ const SURFACES = [
   ['kit/patterns/empty/empty.css', 'div.empty', 'surface', '--_pattern-empty-bg', '--_pattern-empty-border-color', '--color-line'],
   ['kit/patterns/item/item.css', 'div.item', 'surface', '--_pattern-item-bg', '--_pattern-item-border-color'],
   ['kit/blocks/nav-menu/nav-menu.css', 'block-nav-menu ui-disclosure > [data-part="panel"]', 'dialog', '--_block-nav-menu-panel-bg', '--_block-nav-menu-panel-border-color'],
+  ['kit/blocks/composer/composer.css', 'block-composer > [data-part="matches"]', 'dialog', '--_block-composer-matches-bg', '--_block-composer-matches-border-color'],
   ['kit/blocks/trigger/trigger.css', 'block-trigger > [data-part="panel"]', 'dialog', '--_block-trigger-panel-bg', '--_block-trigger-panel-border-color'],
   ['kit/blocks/index/index.css', 'block-index > [data-part="stage"]', 'region', '--_block-index-stage-bg', null],
   ['kit/shells/app/app.css', 'shell-app', 'page', '--_shell-app-bg', null],
@@ -1137,6 +1138,7 @@ const RELIEF_SURFACES = [
   ['kit/patterns/toast/toast.css', 'floating', '--_pattern-toast-bg', '--_pattern-toast-border-color'],
   ['kit/patterns/preview/preview.css', 'floating', '--_pattern-preview-bg', '--_pattern-preview-border-color'],
   ['kit/blocks/nav-menu/nav-menu.css', 'floating', '--_block-nav-menu-panel-bg', '--_block-nav-menu-panel-border-color'],
+  ['kit/blocks/composer/composer.css', 'floating', '--_block-composer-matches-bg', '--_block-composer-matches-border-color'],
   ['kit/blocks/trigger/trigger.css', 'floating', '--_block-trigger-panel-bg', '--_block-trigger-panel-border-color'],
 ].map(([file, relief, bg, edge]) => ({ file, relief, bg, edge }));
 {

@@ -15,6 +15,9 @@
  *   optionLabel(option)  an option's label: the text of a direct child marked data-part="label" when there is one, else its text less a direct child marked data-part="end" (a shortcut, a note), whitespace
  *                        collapsed and trimmed. Read on any element, upgraded or not; a list's filter and an option's value read it.
  *
+ *   optionValue(option)  an option's value: its property, else, before it is upgraded, its value attribute or its label.
+ *   optionMatches(option, query)  whether its label or its value contains `query` (lower case) anywhere, ignoring case; an empty query matches every option. A combobox's filter and a composer's.
+ *
  *   groupNamer(owner)    → () => void: names each div role="group" of the owner's list from its label part, a direct child marked data-part="label" (aria-labelledby, an id written on a label that has none),
  *                        unless the author named the group with aria-label or aria-labelledby, and takes the name back when the label leaves. The owner calls it at connect and when its children change.
  *
@@ -32,8 +35,8 @@ import { createContext } from '../../core/context.js';
 export const SelectContext = createContext('select', null);
 
 let serial = 0;
-/** @param {HTMLElement} owner The groups of its own list, none of a nested one's. */
-const groupsOf = (owner) => [...owner.querySelectorAll('[role="group"]')].filter((g) => g.closest('ui-listbox, ui-select, ui-combobox') === owner);
+/** The groups of its own list, none of a nested one's. @param {HTMLElement} owner The list's element, or a list part that no such element holds (a composer's). */
+const groupsOf = (owner) => [...owner.querySelectorAll('[role="group"]')].filter((g) => { const list = g.closest('ui-listbox, ui-select, ui-combobox'); return list === owner || !owner.contains(list); });
 /** Whether an option is drawn in its group when the group is. @param {Element} option @param {Element} group */
 const drawnIn = (option, group) => {
   for (let el = /** @type {Element | null} */ (option); el && el !== group; el = el.parentElement) if (el.hasAttribute('hidden') || getComputedStyle(el).display === 'none') return false;
@@ -53,7 +56,7 @@ export const labelOver = (option) => {
   const group = option.closest('[role="group"]'), label = /** @type {HTMLElement | null | undefined} */ (group?.querySelector(':scope > [data-part="label"]'));
   return label && group && [...group.querySelectorAll('ui-option')].find((o) => drawnIn(o, group)) === option ? label : null;
 };
-/** @param {HTMLElement} owner The list's element: a ui-select, a ui-combobox or a ui-listbox. @returns {() => void} */
+/** @param {HTMLElement} owner The list's element: a ui-select, a ui-combobox or a ui-listbox, or a list part (a composer's). @returns {() => void} */
 export const groupNamer = (owner) => {
   /** The name this wrote on a group, so an author's is never overwritten. @type {WeakMap<Element, string>} */
   const named = new WeakMap();
@@ -80,3 +83,8 @@ export const optionLabel = (option) => {
   }
   return text.replace(/\s+/g, ' ').trim();
 };
+
+/** @param {HTMLElement} option @returns {string} */
+export const optionValue = (option) => { const own = /** @type {any} */ (option).value; return own !== undefined ? own : option.getAttribute('value') ?? optionLabel(option); };
+/** @param {HTMLElement} option @param {string} query In lower case. */
+export const optionMatches = (option, query) => !query || optionLabel(option).toLowerCase().includes(query) || optionValue(option).toLowerCase().includes(query);
