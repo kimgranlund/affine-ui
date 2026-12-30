@@ -1300,6 +1300,7 @@ export const gridWalk = async ({ paths, twin, heads }) => {
     await frame();
     await Promise.all([...document.querySelectorAll('#page *')].map((e) => e.settled));
     await frame();
+    for (const d of document.querySelectorAll('#page ui-disclosure.site-fold')) { d.open = true; await d.settled; } // the folded reference is measured as it opens (D260)
     const bad = [];
     const sheet = document.querySelector('#page article.sheet');
     if (!sheet) { out.push({ path, bad: ['no sheet'], n: 0, parts: 0 }); continue; }
@@ -1314,8 +1315,13 @@ export const gridWalk = async ({ paths, twin, heads }) => {
     const say = (m) => bad.push(m);
     const cut = (v) => { const t = String(v).split(' ')[0], m = /calc\(100% - ([\d.]+)px\)/.exec(t); return t === '100%' ? 0 : m ? parseFloat(m[1]) : NaN; }; // what a background size takes off 100%
     const barEl = document.querySelector('.site-bar'), bar = barEl?.getBoundingClientRect();
-    if (!bar || Math.abs(bar.left - box.left) > TOL || Math.abs(bar.right - box.right) > TOL) say(`the bar runs ${bar?.left}..${bar?.right}, the sheet ${box.left}..${box.right}`);
-    else { const bcs = getComputedStyle(barEl); if (Math.abs(bar.left + parseFloat(bcs.paddingLeft) - (lines[0] + inset)) > TOL || Math.abs(bar.right - parseFloat(bcs.paddingRight) - (lines[cols] - inset)) > TOL) say(`the bar's items run ${bar.left + parseFloat(bcs.paddingLeft)}..${bar.right - parseFloat(bcs.paddingRight)}, not the first column line + ${inset} (${lines[0] + inset}) to the last column's end - ${inset} (${lines[cols] - inset})`); }
+    // an entry's page has the list beside it from 88 text sizes of page width (D260): the bar runs over both, and the list's text starts on the bar's
+    const beside = document.querySelector('.site-list'), entry = !!sheet.querySelector(':scope > [data-section]'), rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize), wide = document.documentElement.getBoundingClientRect().width >= 88 * rootSize;
+    const listed = !!beside && beside.getClientRects().length > 0, side = listed ? px('var(--layout-sidebar-width)') : 0;
+    if (listed !== (entry && wide)) say(`the list of entries is ${listed ? '' : 'not '}drawn on ${entry ? 'an entry\'s' : 'another'} page ${wide ? 'over' : 'under'} 88 text sizes wide`);
+    if (listed) { const lb = beside.getBoundingClientRect(), a = beside.querySelector('a [data-part="label"]'), rg = document.createRange(); rg.selectNodeContents(a); if (Math.abs(lb.right - box.left + parseFloat(getComputedStyle(document.querySelector('shell-app > main')).paddingLeft)) > TOL || Math.abs(rg.getBoundingClientRect().left - document.querySelector('.site-bar > a').getBoundingClientRect().left) > TOL) say(`the list runs to ${lb.right} beside a sheet from ${box.left}, its text from ${rg.getBoundingClientRect().left}: not the wordmark's edge`); }
+    if (!bar || Math.abs(bar.left - (box.left - side)) > TOL || Math.abs(bar.right - box.right) > TOL) say(`the bar runs ${bar?.left}..${bar?.right}, the sheet ${box.left}..${box.right}`);
+    else { const bcs = getComputedStyle(barEl); if (Math.abs(bar.left + parseFloat(bcs.paddingLeft) - (lines[0] + inset - side)) > TOL || Math.abs(bar.right - parseFloat(bcs.paddingRight) - (lines[cols] - inset)) > TOL) say(`the bar's items run ${bar.left + parseFloat(bcs.paddingLeft)}..${bar.right - parseFloat(bcs.paddingRight)}, not the first column line + ${inset} (${lines[0] + inset}) to the last column's end - ${inset} (${lines[cols] - inset})`); }
     // the page is the root's box: the window's width, or the width Settings sets on it (L-029), which the root's container queries read; x0 and x1 are its edges in the window
     const pageBox = document.documentElement.getBoundingClientRect(), x0 = pageBox.left, x1 = pageBox.right, vw = pageBox.width, win = document.documentElement.clientWidth;
     const left = px('var(--site-left)'), right = px('var(--site-right)');
@@ -1327,7 +1333,7 @@ export const gridWalk = async ({ paths, twin, heads }) => {
       if (pads.some((v) => Math.abs(v - want) > TOL)) say(`the page's padding (left, right, top) is ${pads.join(', ')}px, the ${step} step is ${want}px (the slot ${slot}px; the gutter ${px('var(--page-gutter)')}px)`);
       const hcs = getComputedStyle(document.querySelector('shell-app > header')); // one padding for the header and the main, the same properties: the bar and the sheet sit on one box model
       if (hcs.paddingInlineStart !== mcs.paddingInlineStart || hcs.paddingInlineEnd !== mcs.paddingInlineEnd || Math.abs(parseFloat(mcs.paddingInlineStart) + ins0 - want) > TOL) say(`the header's inline padding is ${hcs.paddingInlineStart} / ${hcs.paddingInlineEnd}, the main's ${mcs.paddingInlineStart} / ${mcs.paddingInlineEnd}, the ${step} step less the inset is ${want - ins0}px`);
-      if (Math.abs(left - want) > TOL || Math.abs(right - want) > TOL) say(`--site-left and --site-right are ${left} and ${right}px, the ${step} step is ${want}px`);
+      if (Math.abs(left - side - want) > TOL || Math.abs(right - want) > TOL) say(`--site-left and --site-right are ${left} and ${right}px, the ${step} step is ${want}px`);
       const bi = document.querySelector('.site-bar > a'), bv = document.querySelector('.site-bar > .site-version'), bn = document.querySelector('.site-bar > block-nav-menu');
       if (bi && Math.abs(bi.getBoundingClientRect().left - (x0 + want)) > TOL) say(`the bar's first item starts at ${bi.getBoundingClientRect().left}, the page padding is ${want}px from the page's edge at ${x0}: it does not share the sheet's text edge`);
       if (step === 'compact' && bi && bv && bn) { // the wordmark and the version share a line, the tabs are one line below, scrolled inside themselves, and the page scrolls sideways at no width
@@ -1345,7 +1351,7 @@ export const gridWalk = async ({ paths, twin, heads }) => {
         document.body.classList.remove('tier-content'); await frame();
       }
     }
-    if (barEl) { const bcs = getComputedStyle(barEl), l = bar.left + parseFloat(bcs.backgroundPositionX), rr = l + bar.width - cut(bcs.backgroundSize); if (Math.abs(l - (lines[0] + inset)) > TOL || Math.abs(rr - (lines[cols] - inset)) > TOL) say(`the bar's rule runs ${l}..${rr}, not ${lines[0] + inset}..${lines[cols] - inset}`); }
+    if (barEl) { const bcs = getComputedStyle(barEl), l = bar.left + parseFloat(bcs.backgroundPositionX), rr = l + bar.width - cut(bcs.backgroundSize); if (Math.abs(l - (lines[0] + inset - side)) > TOL || Math.abs(rr - (lines[cols] - inset)) > TOL) say(`the bar's rule runs ${l}..${rr}, not ${lines[0] + inset}..${lines[cols] - inset}`); }
     let n = 0, partsSeen = 0;
     const figmin = px('var(--layout-sidebar-width)');
     const name = (el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 24);
@@ -1385,6 +1391,15 @@ export const gridWalk = async ({ paths, twin, heads }) => {
       for (const tb of body.querySelectorAll('table[data-grid]')) {
         if (tb.getClientRects().length === 0 || tb.closest('[data-specimen], [data-preview]')) continue; // an exhibit is a scope of its own, with a sheet of its own
         const id = tb.dataset.table, kr = tb.getBoundingClientRect();
+        // under 44 text sizes a table of an entry is a list (D260): no heading, each cell the body's whole width with its text on the part's text edge, a named cell led by its column
+        const listedRows = entry && vw < 44 * rootSize;
+        if ((getComputedStyle(tb).display === 'block') !== listedRows) say(`the ${id} table's rows are ${listedRows ? 'not ' : ''}stacked at ${vw}px`);
+        if (listedRows) {
+          if (tb.tHead.getClientRects().length) say(`the stacked ${id} table draws its headings`);
+          for (const c of tb.querySelectorAll(':scope > tbody > tr > :is(td, th)')) { if (!c.getClientRects().length) continue; const cr = c.getBoundingClientRect(), tr = textRect(c); if (Math.abs(cr.left - lines[b]) > TOL || Math.abs(cr.right - lines[cols]) > TOL) say(`a stacked cell "${name(c)}" of ${id} runs ${cr.left}..${cr.right}, not ${lines[b]}..${lines[cols]}`); if (tr && !c.dataset.label) want(`a stacked cell "${name(c)}" of ${id}`, tr.left, lines[b] + inset); }
+          n++; seen++;
+          continue;
+        }
         const names = [...tb.querySelectorAll(':scope > thead > tr:first-child > th')].map((th) => th.textContent.trim());
         const H = heads[id], pair = twin[id];
         if (!H || !pair) { say(`a ${id} table the walk has no spans for`); continue; }
@@ -1616,8 +1631,10 @@ export const barWalk = async ({ paths, tabCount }) => {
     // edges: the wordmark's first letter, the head's, the first part's: one left text edge; the version's last character and the bar's rule: one right edge
     const sheet = document.querySelector('#page article.sheet'), h1 = sheet?.querySelector('h1'), first = sheet?.querySelector(':scope > section[data-part="part"]');
     const m = text(mark), h = h1 && text(h1), f = first && text(first.querySelector(':scope > [data-part="label"]') ?? first);
-    if (m && h && !one(m.left, h.left)) say(`the wordmark's first letter is at ${m.left}, the head's at ${h.left}`);
-    if (m && f && !one(m.left, f.left)) say(`the wordmark's first letter is at ${m.left}, the first part's text at ${f.left}`);
+    const beside = document.querySelector('.site-list'), entries = beside && drawn(beside) ? text(beside) : null, side = entries ? parseFloat(getComputedStyle(document.querySelector('shell-app')).gridTemplateColumns) : 0; // the list beside an entry's page (D260) stands on the edge, the sheet one sidebar on
+    if (m && entries && !one(m.left, entries.left)) say(`the wordmark's first letter is at ${m.left}, the list's at ${entries.left}`);
+    if (m && h && !one(m.left + side, h.left)) say(`the wordmark's first letter is at ${m.left}, the head's at ${h.left}`);
+    if (m && f && !one(m.left + side, f.left)) say(`the wordmark's first letter is at ${m.left}, the first part's text at ${f.left}`);
     const rr = box(bar).right - parseFloat(cs.paddingRight), v = text(ver, true);
     if (v && !one(v.right, rr)) say(`the version's last character is at ${v.right}, the bar's right text edge at ${rr}`);
     // the current tab in the bar's row: weight 600, an ink underline that is not a text decoration, its bottom on the rule's top
@@ -1775,13 +1792,13 @@ export const pool = (limit) => {
   return (fn) => new Promise((ok, fail) => { waiting.push({ fn, ok, fail }); next(); });
 };
 /** The seconds a wiring line takes, measured; a line not listed counts one. The shards share the lines out by these, the same way in each (siteWiring). */
-export const WIRING_COST = { 'row previews on the stage and floating': 31, "the matrix's interaction rows": 11 };
+export const WIRING_COST = { 'row previews on the stage and floating': 31, 'a part by its address': 20, "the entries' own pages": 16, "the matrix's interaction rows": 11 };
 
 export async function siteBrowser({ context, base, name, check, beat = () => {}, newContext, ownContext, derived, heavyOf }) {
   const { routes } = await sitePages(derived.data);
   const paths = routes.map((r) => r.path);
   // a page may ask for its own document and the answered icon and font hosts, nothing else: a link into site/ is a request the single file must not make
-  // since the trigger (L11) not even an icon: the site registers each one it draws (site/site.js) and turns the CDN source off; fonts.css's Google Fonts are the one host left
+  // since the trigger (L11) not even an icon: the site registers each one it draws (site/icons.js) and turns the CDN source off; fonts.css's Google Fonts are the one host left
   const allowedFor = (own) => (u) => u.split('#')[0] === own || /^https?:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u) || u.startsWith('data:') || u.startsWith('blob:') /* in memory, never the network: WebKit draws a video's native controls from blob: images (/patterns/video) */ || u === 'about:srcdoc';
   const openIn = (context) => async (url) => {
     const page = await context.newPage();
@@ -2014,7 +2031,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
     const onBuilt = await probe(`${base}/site/dist/site.html`), onLive = await probe(`${base}/site/live.html`);
     await context.unroute(`${base}/site/live.html`);
     check(builtText.includes(ICONS_REGISTERED) && !onBuilt.drawn && !onBuilt.asked && onLive.drawn && onLive.asked, `${name}: site: an unregistered icon stays blank and unasked on the built file, and loads from the online source where the page may fetch (the same file without the build's registered-only line)`,
-      `built: ${builtText.includes(ICONS_REGISTERED) ? '' : 'no registered-only line, '}${onBuilt.asked ? 'asked' : 'not asked'}, ${onBuilt.drawn ? 'drawn' : 'blank'}; live: ${onLive.asked ? 'asked' : 'not asked'}, ${onLive.drawn ? 'drawn' : 'blank'}. site/site.js turns the source off only under ${ICONS_REGISTERED}, which siteHtml writes for the build (outputs() in scripts/build/outputs.mjs)`);
+      `built: ${builtText.includes(ICONS_REGISTERED) ? '' : 'no registered-only line, '}${onBuilt.asked ? 'asked' : 'not asked'}, ${onBuilt.drawn ? 'drawn' : 'blank'}; live: ${onLive.asked ? 'asked' : 'not asked'}, ${onLive.drawn ? 'drawn' : 'blank'}. site/icons.js turns the source off only under ${ICONS_REGISTERED}, which siteHtml writes for the build (outputs() in scripts/build/outputs.mjs)`);
   }
   check(!hashBad.length, `${name}: the site loaded at a hash that is not a route (#p2, #/nowhere) shows Home`, `${hashBad.join(' | ')}. The router is site/site.js: its first call shows Home for any hash`);
 
@@ -2051,8 +2068,8 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
   const fitBad = [], fitTight = [];
   for (const g of await Promise.all(fitT.map((t) => t()))) { fitBad.push(...g.bad); fitTight.push(...g.tight); }
   check(!fitBad.length, `${name}: at 380, 768, 1280 and 2000px no specimen is clipped, scrolls its box or is wider than its line (a table scrolls in a box of its own), a specimen wider than its span is alone on a row of the whole line, and a row of specimens draws one rule from its first figure to its last (${paths.length} pages)`, `${fitBad.length} wrong, first: ${fitBad.slice(0, 4).join(' | ')}. The script is kit/core/specimens.js, called by site/site.js`);
-  const tightWide = fitTight.filter((m) => !/ at (380|768)px: /.test(m));
-  check(!tightWide.length, `${name}: from 1280px up no specimen is wider than the whole line (at 380 and 768px ${fitTight.length} exhibits are or hold a box that scrolls inside itself: a table, a code)`, `${tightWide.length} too wide for a line of the sheet, first: ${tightWide.slice(0, 6).join(' | ')}`);
+  const tightWide = fitTight.filter((m) => !/ at (380|768)px: /.test(m) && !/^\/patterns\/(?:scroller|code) at 1280px: /.test(m)); // the list takes a sidebar of an entry's page there (D260), and these two exhibits are made to scroll
+  check(!tightWide.length, `${name}: from 1280px up no specimen is wider than the whole line, but a scroller's row and a code's long line beside the list at 1280px (at 380 and 768px ${fitTight.length} exhibits are or hold a box that scrolls inside itself: a table, a code)`, `${tightWide.length} too wide for a line of the sheet, first: ${tightWide.slice(0, 6).join(' | ')}`);
   // 3c. the text roles and the rule weights, on three sheets in both schemes, with the label beside the body (1280, 2000) and folded above it (820)
   roleBad.push(...roleGot.bad); roleGot.seen.forEach((x) => roleSeen.add(x));
   for (const need of ['a table head', 'a row name', 'prose in a cell', 'a part label', 'a specimen caption', 'a paragraph of a body', 'a link in a part']) if (!roleSeen.has(need)) roleBad.push(`no element of the class "${need}" on any of the three sheets: the line read nothing`);
@@ -2119,6 +2136,109 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     const shut = await state(); if (shut.open || shut.id !== 'site-bar-search') bad.push(`Escape: open ${shut.open}, focus on ${shut.id || shut.focus}; expected closed and site-bar-search`);
     await done(o, bad);
     check(!bad.length, `${name}: site: the palette opens by Mod+K and its button, a page picked is shown with its h1 focused, the scheme changes, and Escape gives the focus back`, `${bad.join(' | ')}. The palette is block-command[data-site="palette"] in site/index.html, its commands run in site/site.js`);
+  });
+
+  // D260. the list beside an entry's page: the page marked, in view and with its parts; another page chosen leaves the list the same element, its row under the pointer; drawn from 88 text sizes of page width, "On this page" under it, and neither on a page that is no entry
+  await line('the list of entries', async () => {
+    const o = await fresh('#/components/button'); const bad = [];
+    await o.page.setViewportSize({ width: 1500, height: 700 }); await settle(o.page); await settle(o.page);
+    const state = () => o.page.evaluate(() => { const l = document.querySelector('.site-list'), h = document.querySelector('.site-here'), now = [...l.querySelectorAll('a[aria-current="page"]')], b = l.getBoundingClientRect(), r = now[0]?.getBoundingClientRect(), drawn = (e) => e.getClientRects().length > 0; return { list: drawn(l), here: drawn(h), same: /** @type {any} */ (l).__kept === true, at: now.map((a) => a.getAttribute('href')).join(), seen: !!r && r.top >= b.top - 1 && r.bottom <= b.bottom + 1, y: r?.top ?? 0, parts: [...l.querySelectorAll('.site-sections a')].map((a) => a.getAttribute('href')), page: [...document.querySelectorAll('#page section[data-section]')].map((s) => s.getAttribute('data-section')), scroll: l.scrollTop, focus: document.activeElement?.localName, top: scrollY }; });
+    const holds = (s, path, what) => { if (!s.list || s.here || s.at !== `#${path}` || !s.seen || s.parts.join() !== s.page.map((id) => `#${path}/${id}`).join() || !s.page.length) bad.push(`${what}: ${JSON.stringify(s)}`); };
+    holds(await state(), '/components/button', 'button at 1500px');
+    await o.page.evaluate(() => { /** @type {any} */ (document.querySelector('.site-list')).__kept = true; });
+    for (const path of ['/patterns/table', '/shells/app', '/components/slider']) {
+      const link = o.page.locator(`.site-list a[href="#${path}"]`); await link.scrollIntoViewIfNeeded(); await settle(o.page);
+      const y = await link.evaluate((a) => a.getBoundingClientRect().top); await link.click({ timeout: 5000 }); await settle(o.page); await settle(o.page);
+      const s = await state(); holds(s, path, `${path} chosen in the list`);
+      if (!s.same || (!(s.scroll > 0) && !path.startsWith('/components/')) || Math.abs(s.y - y) > 1) bad.push(`${path} chosen in the list: the list is ${s.same ? 'kept' : 'drawn again'}, scrolled ${s.scroll}, its row moved from ${y} to ${s.y}`);
+      if (s.focus !== 'h1' || s.top !== 0) bad.push(`${path} chosen in the list: focus on ${s.focus}, the page scrolled ${s.top}`);
+    }
+    await o.page.goBack(); await settle(o.page); await settle(o.page); holds(await state(), '/shells/app', 'Back');
+    for (const [hash, want] of [['#/tokens', false], ['#/components', false], ['#/components/button', true]]) { await o.page.evaluate((h) => { location.hash = h; }, hash); await settle(o.page); await settle(o.page); const s = await state(); if (s.list !== want || s.here) bad.push(`${hash}: the list ${s.list ? 'drawn' : 'not drawn'}, "On this page" ${s.here ? 'drawn' : 'not drawn'}`); }
+    const line88 = 88 * await o.page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+    for (const [width, wide] of [[line88 - 1, false], [line88, true], [700, false]]) { await o.page.setViewportSize({ width, height: 700 }); await settle(o.page); await settle(o.page); const s = await state(); if (s.list !== wide || s.here === wide) bad.push(`${width}px: the list ${s.list ? 'drawn' : 'not drawn'}, "On this page" ${s.here ? 'drawn' : 'not drawn'}`); if (wide && !s.seen) bad.push(`${width}px: the current page is out of the list's view`); }
+    await done(o, bad);
+    check(!bad.length, `${name}: site: from 88 text sizes wide the list stands beside an entry's page with the page marked, in view and its parts under it; choosing another keeps the list and its scroll, and focuses the h1; under 88 "On this page" stands for it, and neither is on another page`, `${bad.join(' | ')}. beside() and reveal() in site/site.js, .site-list in site/site.css`);
+  });
+
+  // D260. a part's address: opened first, by the list, by Back and Forward and pressed twice, the part's label is under the bar with the focus, a folded one opened; an unknown part is the page, and a hash that is no route does nothing
+  await line('a part by its address', async () => {
+    const o = await fresh('#/components/button/keyboard'); const bad = [];
+    const look = () => o.page.evaluate(() => { const at = document.activeElement, part = at?.closest('section[data-section]'), bars = [document.querySelector('.site-bar'), document.querySelector('.site-here')].filter((e) => e?.getClientRects().length).map((e) => e?.getBoundingClientRect().bottom ?? 0), end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2; return { hash: location.hash, on: part?.getAttribute('data-section') ?? at?.localName, h1: document.querySelector('#page h1')?.textContent, gap: (part ?? at)?.getBoundingClientRect().top - Math.max(...bars), end, y: scrollY, fold: document.querySelector('#page .site-fold')?.hasAttribute('open') }; });
+    const sees = async (what, on, hash) => { let s; for (let i = 0; i < 20; i++) { await settle(o.page); s = await look(); if (s.on === on && s.gap > -1 && (s.gap < 40 || s.end)) break; await o.page.waitForTimeout(50); } if (s.on !== on || s.hash !== hash || !(s.gap > -1) || (on !== 'h1' && !(s.gap < 40) && !s.end) || (on === 'h1' && s.y !== 0)) bad.push(`${what}: ${JSON.stringify(s)}, expected ${on} at ${hash}`); return s; };
+    const at = '#/components/button';
+    for (const width of [1500, 700]) {
+      await o.page.setViewportSize({ width, height: 700 });
+      await o.page.evaluate(() => { location.hash = '#/'; }); await settle(o.page); await o.page.evaluate((h) => { location.hash = h; }, `${at}/settings`);
+      await sees(`${width}px, from Home`, 'settings', `${at}/settings`);
+      await o.page.evaluate((h) => { location.hash = h; }, `${at}/style`); const s = await sees(`${width}px, Style properties`, 'style', `${at}/style`); if (!s.fold) bad.push(`${width}px: Style properties is not opened by its address`);
+      await o.page.goBack(); await sees(`${width}px, Back`, 'settings', `${at}/settings`);
+      await o.page.goForward(); await sees(`${width}px, Forward`, 'style', `${at}/style`);
+      await o.page.evaluate((h) => { location.hash = h; }, at); await sees(`${width}px, the page's own address`, 'h1', at);
+      await o.page.goBack(); await sees(`${width}px, Back from it`, 'style', `${at}/style`);
+      await o.page.evaluate((h) => { location.hash = h; }, `${at}/nothing`); await sees(`${width}px, a part no page has`, 'h1', `${at}/nothing`);
+      const was = await look(); await o.page.evaluate(() => { location.hash = '#p2'; }); await settle(o.page); const now = await look(); if (now.h1 !== was.h1 || now.on !== was.on) bad.push(`${width}px, #p2: ${JSON.stringify(now)}`);
+    }
+    await o.page.setViewportSize({ width: 1500, height: 700 }); await o.page.evaluate((h) => { location.hash = h; }, at); await settle(o.page); await settle(o.page);
+    const link = o.page.locator('.site-list a[href$="/settings"]'); await link.click({ timeout: 5000 }); await sees('its link in the list', 'settings', `${at}/settings`);
+    await o.page.mouse.move(900, 400); await o.page.mouse.wheel(0, 900); await o.page.waitForTimeout(300); await link.click({ timeout: 5000 }); await sees('its link pressed again after a scroll', 'settings', `${at}/settings`);
+    await o.page.reload(); await o.page.waitForFunction(() => customElements.get('shell-app'), null, { timeout: 15000 }).catch(() => {}); await sees('a reload', 'settings', `${at}/settings`);
+    await done(o, bad);
+    check(!bad.length, `${name}: site: a part's address shows its page with the part under the bar and the focus on its label, wide and narrow, by link, reload, Back and Forward and pressed twice; the folded part opens, and a part no page has is the page`, `${bad.join(' | ')}. route() and showPart() in site/site.js, scroll-padding in site/site.css`);
+  });
+
+  // D260. "On this page" under 88 text sizes: by keys alone, open, along the links, one chosen, and Escape; and what Tab reaches is never under the bars
+  await line('On this page', async () => {
+    const o = await fresh('#/components/select'); const bad = [], tab = name === 'webkit' ? 'Alt+Tab' : 'Tab', back = name === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab'; // Safari's default: plain Tab skips links
+    await o.page.setViewportSize({ width: 700, height: 700 }); await settle(o.page);
+    const state = () => o.page.evaluate(() => { const p = document.querySelector('ui-popover.site-parts'), at = document.activeElement, r = p.getBoundingClientRect(); return { open: p.matches(':popover-open'), said: document.querySelector('#site-here-button')?.getAttribute('aria-expanded'), on: at?.closest('section[data-section]')?.getAttribute('data-section') || at?.id || at?.getAttribute('href') || at?.localName, inside: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight + 1, links: p.querySelectorAll('a').length }; });
+    const is = (s, want, what) => { if (Object.entries(want).some(([k, v]) => s[k] !== v)) bad.push(`${what}: ${JSON.stringify(s)}, expected ${JSON.stringify(want)}`); };
+    await o.page.focus('#site-here-button'); await o.page.keyboard.press('Enter'); await settle(o.page);
+    const s = await state(); is(s, { open: true, said: 'true', inside: true }, 'Enter'); if (s.links < 6) bad.push(`it links ${s.links} parts`);
+    await o.page.keyboard.press('Escape'); await settle(o.page); is(await state(), { open: false, said: 'false', on: 'site-here-button' }, 'Escape');
+    await o.page.keyboard.press('Enter'); await settle(o.page);
+    for (let i = 0; i < 12 && (await state()).on !== '#/components/select/settings'; i++) await o.page.keyboard.press(tab);
+    is(await state(), { open: true, on: '#/components/select/settings' }, 'Tab to Settings');
+    await o.page.keyboard.press('Enter'); await settle(o.page); await settle(o.page); is(await state(), { open: false, on: 'settings' }, 'Enter on Settings');
+    // up the page from its end: each stop is below the bars
+    for (const width of [700, 1500]) {
+      await o.page.setViewportSize({ width, height: 700 }); await settle(o.page); await o.page.evaluate(() => { scrollTo(0, document.documentElement.scrollHeight); const links = document.querySelectorAll('#page a[href]'); /** @type {HTMLElement} */ (links[links.length - 1]).focus(); });
+      let stops = 0;
+      for (let i = 0; i < 40; i++) { await o.page.keyboard.press(back); const hid = await o.page.evaluate(() => { const at = document.activeElement; if (!at?.closest('#page') || at.matches('iframe')) return null; const top = Math.max(...[document.querySelector('.site-bar'), document.querySelector('.site-here')].map((e) => e?.getBoundingClientRect().bottom ?? 0)), r = at.getBoundingClientRect(); return r.top < top - 1 && r.bottom < top + 8 ? `${at.localName} "${(at.getAttribute('aria-label') ?? at.textContent ?? '').trim().slice(0, 30)}" at ${r.top}..${r.bottom} under ${top}` : ''; }); if (hid === null) break; stops++; if (hid) bad.push(`${width}px, ${back}: ${hid}`); }
+      if (stops < 10) bad.push(`${width}px: only ${stops} stops were read`);
+    }
+    await done(o, bad);
+    check(!bad.length, `${name}: site: "On this page" opens, closes and leads to a part by keys alone, the focus back on its button or on the part; what ${back} reaches up the page is never under the bar`, `${bad.join(' | ')}. ui-popover.site-parts in site/index.html, the click on .site-sections in site/site.js`);
+  });
+
+  // D260. the entries' own pages: each loads its shared script and styles and nothing else, throws nothing, draws its elements, opens a part by #name, folded or not; its head, words, code and tables are read with scripts off
+  await line("the entries' own pages", async () => {
+    const bad = [], folder = `${base}/site/dist/`, pages = ['components/button', 'components/select', 'patterns/sheet', 'blocks/trigger', 'shells/app', 'components/tier'];
+    for (const path of pages) {
+      const o = await open(`${folder}${path}.html`); await settle(o.page);
+      const got = await o.page.evaluate(async () => { await Promise.all([...document.querySelectorAll('#page *')].map((e) => e.settled)); return { upgraded: !!customElements.get('ui-button') && !!customElements.get('shell-app'), blank: [...document.querySelectorAll('#page ui-icon:not([hidden])')].filter((i) => i.getClientRects().length && !i.querySelector('svg, path') && getComputedStyle(i).maskImage === 'none' && getComputedStyle(i, '::before').maskImage === 'none').length, h1: document.querySelectorAll('h1').length, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, dead: document.querySelectorAll('[data-site="everything"], dialog.site-everything').length }; });
+      const other = o.requests.filter((u) => !u.startsWith(folder));
+      if (!got.upgraded || got.h1 !== 1 || got.wide > 0 || got.dead || o.errors.length || other.length) bad.push(`${path}.html: ${JSON.stringify(got)} ${[...o.errors, ...other].slice(0, 3).join('; ')}`);
+      if (path === 'components/button') {
+        await o.page.setViewportSize({ width: 1500, height: 700 }); await settle(o.page);
+        const at = async (id) => { for (let i = 0; ; i++) { await settle(o.page); const r = await o.page.evaluate((x) => { const p = document.getElementById(x), bar = document.querySelector('.site-bar').getBoundingClientRect().bottom, fold = p.querySelector('.site-fold'); return { on: document.activeElement?.closest('section')?.id ?? document.activeElement?.localName, gap: p.getBoundingClientRect().top - bar, open: fold ? fold.hasAttribute('open') : true, end: scrollY + innerHeight >= document.documentElement.scrollHeight - 2 }; }, id); const ok = r.on === id && r.gap > -1 && (r.gap < 40 || r.end) && r.open; if (ok || i > 20) return ok ? '' : `#${id}: ${JSON.stringify(r)}`; await o.page.waitForTimeout(50); } };
+        for (const id of ['settings', 'style']) { await o.page.click(`.site-list .site-sections a[href="#${id}"]`, { timeout: 5000 }); const wrong = await at(id); if (wrong) bad.push(`${path}.html, its link: ${wrong}`); }
+        await o.page.goBack(); const wrong = await at('settings'); if (wrong) bad.push(`${path}.html, Back: ${wrong}`);
+        await o.page.click('.site-list a[href="../components/card.html"]', { timeout: 5000 }); await o.page.waitForLoadState(); const h1 = await o.page.evaluate(() => [location.pathname.split('/').at(-1), document.querySelector('h1')?.textContent, document.querySelector('.site-list a[aria-current="page"]')?.getAttribute('href')].join(' ')); if (!/^card\.html .*ard \.\.\/components\/card\.html$/i.test(h1)) bad.push(`${path}.html, Card in its list: ${h1}`);
+      }
+      await o.page.close();
+    }
+    const first = await open('about:blank'), still = await first.page.context().browser().newContext({ javaScriptEnabled: false, viewport: { width: 1500, height: 900 } }); await first.page.close();
+    try {
+      await still.route((u) => u.hostname !== new URL(base).hostname, (r) => r.abort());
+      for (const path of pages) {
+        const page = await still.newPage(); await page.goto(`${folder}${path}.html`);
+        const s = await page.evaluate(() => { const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility === 'visible'; }, sheet = document.querySelector('#page article'), of = (sel) => [...sheet.querySelectorAll(sel)].filter((e) => !e.closest('[data-specimen]')); return { h1: seen(sheet.querySelector('h1')), code: seen(sheet.querySelector('[data-section="example"] pre')), tables: of('table').length, hid: [...of('table tbody tr'), ...of('[data-section] > [data-part="label"]')].filter((e) => !seen(e)).length, wide: document.documentElement.scrollWidth - innerWidth, list: seen(document.querySelector('.site-list')), dead: [...document.querySelectorAll('#site-bar-search, #site-bar-settings, #site-here-button')].filter((e) => e.getClientRects().length).length }; });
+        if (!s.h1 || !s.code || !s.tables || s.hid || s.wide > 0 || !s.list || s.dead) bad.push(`${path}.html with scripts off: ${JSON.stringify(s)}`);
+        await page.close();
+      }
+    } finally { await still.close(); }
+    check(!bad.length, `${name}: site: ${pages.length} entries' own pages load the shared script and styles and nothing else, throw nothing, open a part by #name and lead to one another; with scripts off the head, the example's code and every table row are drawn, and no button that needs a script`, `${bad.join(' | ')}. entryHtml in scripts/build/site-data.mjs, (scripting: none) in site/site.css`);
   });
 
   // a. Settings opens by Enter and by a click, Escape closes it and focus returns to Settings

@@ -142,7 +142,7 @@
     shell-app:has(> .site-here:not([hidden])) { grid-template-rows: auto auto minmax(0, 1fr); }
   }
   /* What needs the script is not drawn without it: the popover's row, and a sample's Copy. */
-  @media (scripting: none) { .site-here, ui-popover, main#page [data-part="copy"] { display: none; } }
+  @media (scripting: none) { .site-here, ui-popover, main#page [data-part="copy"], .site-bar ui-button { display: none; } }
   /* A part's link lands below what sticks. */
   html:has(.site-here:not([hidden])) { scroll-padding-block-start: calc(var(--site-bar-block-size, var(--layout-header-height)) + var(--site-here-block-size, 0px)); }
   /* A part's label takes the focus from its link: the ring as the h1's. */
@@ -153,7 +153,7 @@
   .site-sub { margin: 0; padding-inline: var(--page-inset); font-size: inherit; font-weight: 600; color: var(--color-strong); }
   * + .site-sub { margin-block-start: var(--control-slot); }
   /* The folded reference: its caret and its table start on the part's text edge. */
-  .site-fold { --disclosure-caret-margin-inline: calc(var(--page-inset) - (var(--control-slot) - var(--control-icon-sm)) / 2); --disclosure-summary-padding-inline: calc(var(--page-inset) + var(--control-slot)) var(--control-text-edge); --disclosure-panel-padding-inline-start: 0px; }
+  .site-fold { margin-inline: 0; padding-inline: 0; --disclosure-caret-margin-inline: calc(var(--page-inset) - (var(--control-slot) - var(--control-icon-sm)) / 2); --disclosure-summary-padding-inline: calc(var(--page-inset) + var(--control-slot)) var(--control-text-edge); --disclosure-panel-padding-inline-start: 0px; }
   /* A lede in a part is running text, not the opening of a story. */
   main#page section[data-section] { --pattern-story-lede-font-size: var(--type-body); }
   /* On a phone a table of an entry is a list: each row its cells one under the other, a cell led by its column's name, the headings gone. */

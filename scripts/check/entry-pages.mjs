@@ -10,6 +10,10 @@ import { validate } from '../validate.mjs';
 import { section, check } from './shared.mjs';
 import { entryMarkdown } from '../../site/markdown.mjs';
 import { elementsMade } from './schema-rules.mjs';
+import { publicPages } from '../public-pages.mjs';
+import { SHARED } from '../build/entry-pages.mjs';
+import { routesOf } from '../site-check.mjs';
+import { entryHtmlProblems } from './entry-html-rules.mjs';
 import { cellsOf, coverageProblems, entryPageProblems, goodMarkup, loadProblems, readEntry } from './entry-page-rules.mjs'; // the rules, pure
 
 export default async function run(S) {
@@ -20,24 +24,24 @@ const some = (l) => `${l.slice(0, 8).join('; ')}${l.length > 8 ? `; and ${l.leng
 const entries = [['component', 'components', list], ['pattern', 'patterns', layerData.patterns], ['block', 'blocks', layerData.blocks], ['shell', 'shells', layerData.shells]]
   .flatMap(([kind, layer, ms]) => ms.map((m) => ({ kind, m, path: `${layer}/${m.id}.md`, own: layerData.private.filter((x) => x.layer === layer && x.owner === m.id).flatMap((x) => x.list ?? []) })));
 const folders = (await readdir(at(DIR), { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name);
-const files = (await Promise.all(folders.map(async (d) => (await readdir(at(DIR, d))).map((f) => `${d}/${f}`)))).flat().sort();
-const llms = await read(`${DIR}/llms.txt`), want = entries.map((e) => e.path);
+const files = (await Promise.all(folders.map(async (d) => (await readdir(at(DIR, d))).map((f) => `${d}/${f}`)))).flat().sort().filter((f) => !SHARED.includes(f));
+const llms = await read(`${DIR}/llms.txt`), md = entries.map((e) => e.path), want = md.flatMap((p) => [p, p.replace(/\.md$/, '.html')]);
 {
-  const bad = coverageProblems(files, want, llms, PUBLIC);
+  const bad = coverageProblems(files, want, llms, PUBLIC, md);
   if (!llms.startsWith((await read('llms.txt')).trimEnd())) bad.push('the served llms.txt does not begin with the repo\'s');
-  check(!bad.length && want.length > 0, `entry pages: each of the ${want.length} registry entries has one Markdown file, no file belongs to nothing, and the served llms.txt is the repo's with a line for each`, some(bad) || 'no registry entry was read');
-  const got = [coverageProblems(files.slice(1), want, llms, PUBLIC), coverageProblems([...files, 'components/gone.md'], want, llms, PUBLIC), coverageProblems(files, want, llms.replace(`${PUBLIC}${want[0]}`, PUBLIC), PUBLIC)].map((p) => p.join());
-  check(got[0] === `${files[0]} is missing` && got[1] === 'components/gone.md belongs to no registry entry' && got[2] === `llms.txt does not list ${want[0]} once`, 'entry pages: a missing file, a file of no entry and an entry llms.txt leaves out are each caught, on fixtures (3)', got.join(' | '));
+  check(!bad.length && want.length > 0, `entry pages: each of the ${md.length} registry entries has one Markdown file and one HTML page, no file belongs to nothing, and the served llms.txt is the repo's with a line for each`, some(bad) || 'no registry entry was read');
+  const got = [coverageProblems(files.slice(1), want, llms, PUBLIC, md), coverageProblems([...files, 'components/gone.html'], want, llms, PUBLIC, md), coverageProblems(files, want, llms.replace(`${PUBLIC}${want[0]}`, PUBLIC), PUBLIC, md)].map((p) => p.join());
+  check(got[0] === `${files[0]} is missing` && got[1] === 'components/gone.html belongs to no registry entry' && got[2] === `llms.txt does not list ${want[0]} once`, 'entry pages: a missing file, a file of no entry and an entry llms.txt leaves out are each caught, on fixtures (3)', got.join(' | '));
   const dir = await mkdtemp(join(tmpdir(), 'affine-entries-'));
   await mkdir(join(dir, 'components'));
-  for (const f of ['button.md', 'gone.md', 'gone.html']) await writeFile(join(dir, 'components', f), '');
+  for (const f of ['button.md', 'button.html', 'gone.md', 'gone.html', 'gone.txt']) await writeFile(join(dir, 'components', f), '');
   await pruneEntryPages(dir);
   const left = (await readdir(join(dir, 'components'))).sort().join();
   await rm(dir, { recursive: true, force: true });
-  check(left === 'button.md,gone.html', 'entry pages: the build removes the Markdown file of an entry that is gone, and no other file, on a fixture folder', `left ${left}`);
+  check(left === 'button.html,button.md,gone.txt', 'entry pages: the build removes the Markdown file and the HTML page of an entry that is gone, and no other file, on a fixture folder', `left ${left}`);
 }
 const urls = new Map(entries.map((e) => [e.m.selector ?? e.m.tag, `${PUBLIC}${e.path}`])), needs = new Map(catalog.components.map((c) => [c.tag, c.needs.flatMap((n) => n.from)]));
-const worldOf = (e) => ({ choices: catalog.choices, needs: needs.get(e.m.tag) ?? [], urlOf: (name) => urls.get(name), live: `${PUBLIC}#/${e.path.slice(0, -3)}`, json: `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@${catalog.version}/entries/${e.kind === 'pattern' ? `pattern-${e.m.id}` : e.m.tag}.json` });
+const worldOf = (e) => ({ choices: catalog.choices, needs: needs.get(e.m.tag) ?? [], urlOf: (name) => urls.get(name), live: `${PUBLIC}${e.path.slice(0, -3)}.html`, json: `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@${catalog.version}/entries/${e.kind === 'pattern' ? `pattern-${e.m.id}` : e.m.tag}.json` });
 const problemsOf = (text, e) => entryPageProblems(text, e.kind, e.m, e.own, worldOf(e));
 const texts = new Map(await Promise.all(entries.map(async (e) => [e.path, files.includes(e.path) ? await read(`${DIR}/${e.path}`) : ''])));
 const have = entries.filter((e) => texts.get(e.path));
@@ -72,7 +76,7 @@ const have = entries.filter((e) => texts.get(e.path));
     ['a count dropped', 'components/select.md', (t) => t.replace(' At most one.', ''), 'does not end'], ['an order dropped', 'components/select.md', (t) => t.replace(' It comes first.', ''), 'does not end'],
     ['an element given as an attribute', 'shells/app.md', (t) => t.replace('- `<header>`', '- `data-part="header"`'), 'parts: '],
     ['a private component\'s style property dropped', 'shells/app.md', (t) => t.replace(/^- `--shell-app-sidebar-gap`.*\n/m, ''), 'style properties: '],
-    ['the head\'s catalog link to another entry', 'components/button.md', (t) => t.replace('entries/ui-button.json', 'entries/ui-badge.json'), 'the catalog entry'], ['the head\'s live link to another page', 'components/button.md', (t) => t.replace('#/components/button', '#/components/card'), 'Drawn live'],
+    ['the head\'s catalog link to another entry', 'components/button.md', (t) => t.replace('entries/ui-button.json', 'entries/ui-badge.json'), 'the catalog entry'], ['the head\'s live link to another page', 'components/button.md', (t) => t.replace('components/button.html', 'components/card.html'), 'Drawn live'],
     ['another example', 'patterns/separator.md', (t) => t.replace('<hr class="separator">', '<hr>'), 'its example is not'],
   ];
   const miss = cases.flatMap(([name, path, edit, wanted]) => { const { e, text } = find(path), bent = edit(text); if (bent === text) return [`${name}: the fixture changed nothing`]; const got = problemsOf(bent, e); return got.some((p) => p.includes(wanted)) ? [] : [`${name}: ${got.join(', ') || 'passed'}`]; });
@@ -83,7 +87,7 @@ const have = entries.filter((e) => texts.get(e.path));
   const said = 'One | two,\nthree \\ `a | b` <b> *c* _d_ ~~e~~.', sample = '<pre class="x">```\na | b\n````</pre>';
   const m = { tag: 'ui-x', summary: said, status: 'stable', example: sample, props: [{ name: 'fooBar', type: 'enum', values: ['a|b', 'c`d'], default: 'a|b', note: said, valueNotes: { 'a|b': said, 'c`d': 'Two.' } }], events: [{ name: 'x', when: said, detail: 'a `b` | c' }], states: [], children: [{ part: '', by: 'author', what: said }], properties: [{ name: '--x', default: 'a', note: said }], a11y: { role: null, name: said, keys: [said] } };
   const text = entryMarkdown({ kind: 'component', entry: { ...m, use: said, examples: [{ title: 'A', markup: sample }] }, manifest: m, load: { css: [], define: [] }, choices: [], pages: [{ kind: 'component', key: 'ui-x', name: 'ui-x', path: 'components/x.md', summary: said }], version: '0.0.0', base: PUBLIC });
-  const bad = entryPageProblems(text, 'component', { ...m, use: said }, [], { choices: [], needs: [], urlOf: () => undefined, live: `${PUBLIC}#/components/x`, json: 'https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.0.0/entries/ui-x.json' }), row = cellsOf(readEntry(text).sections.get('Settings')?.tables[0]?.[2] ?? ''), code = readEntry(text).sections.get('Example')?.code[0]?.text;
+  const bad = entryPageProblems(text, 'component', { ...m, use: said }, [], { choices: [], needs: [], urlOf: () => undefined, live: `${PUBLIC}components/x.html`, json: 'https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.0.0/entries/ui-x.json' }), row = cellsOf(readEntry(text).sections.get('Settings')?.tables[0]?.[2] ?? ''), code = readEntry(text).sections.get('Example')?.code[0]?.text;
   if (row[1] !== '`a\\|b`, ``c`d``') bad.push(`the type cell is ${row[1]}`);
   if (code !== sample) bad.push(`the sample is ${JSON.stringify(code)}`);
   if (!text.includes('\\<b> \\*c\\* \\_d\\_ \\~\\~e')) bad.push('a tag, a star, an underscore or a tilde of a sentence is left to act as Markdown');
@@ -127,5 +131,26 @@ const have = entries.filter((e) => texts.get(e.path));
   check(!more.length, 'entry pages: a file missing for an element made at run time, by a class or by a pattern\'s function, an import map with another key, stylesheets out of the catalog\'s order and no line for an element that fetches are caught, on fixtures (6)', more.join('; '));
   const got = [drop('components/button.md', /^.*icon\/icon\.define\.js.*\n/gm), drop('components/button.md', /^.*icon\/icon\.css.*\n/gm), drop('patterns/table.md', /^.*badge\/badge\.css.*\n/gm), drop('components/button.md', /^import '.*icon\/icon\.css.*\n/gm), drop('patterns/prose.md', /^ *import \{.*\n/gm), drop('patterns/prose.md', /^<script type="importmap">.*\n/gm)];
   check(got[0].includes('nothing loaded registers it') && got[1].includes('components/icon/icon.css is not loaded') && got[2].includes('patterns/badge/badge.css is not loaded') && got[3].includes('name different files') && got[4].includes('its functions are imported as ""') && got[5].includes('no import map'), 'entry pages: an example\'s element with no define file, one with no stylesheet, a pattern with none, two ways to load that differ, a pattern\'s functions not imported and a script with no import map are caught, on fixtures (6)', got.join(' | '));
+}
+// ---- the entries' HTML pages: the site's own page of the entry, under its own head and addresses (D260) ----
+{
+  const templates = routesOf(await read(`${DIR}/site.html`)).map((r) => { const toc = /^<ul class="site-sections">[\s\S]*?<\/ul>/.exec(r.html)?.[0] ?? ''; return { ...r, html: r.html.slice(toc.length), parts: [...toc.matchAll(/href="#[^"]*\/([a-z]+)"/g)].map((m) => m[1]) }; });
+  const base = { base: PUBLIC, routes: new Set(templates.map((r) => r.path)), parts: new Map(templates.filter((r) => r.parts.length).map((r) => [r.path, r.parts])), files: new Set(['', 'pages/', ...(await publicPages()).map((p) => p.path), ...files, ...SHARED]) };
+  const page = async (e) => { const path = e.path.replace(/\.md$/, '.html'), route = templates.find((r) => `${r.path}.html` === `/${path}`); return { path, html: await read(`${DIR}/${path}`).catch(() => ''), world: { ...base, route: route ?? { path: '', title: '', html: '' }, summary: e.m.summary } }; };
+  const pages = await Promise.all(entries.map(page)), bad = pages.flatMap((p) => entryHtmlProblems(p.html, p.path, p.world).map((x) => `${p.path}: ${x}`));
+  check(!bad.length && pages.length === md.length, `entry pages: each of the ${pages.length} HTML pages is the site's page of its entry, mark for mark, under a title, a description, its own address and its Markdown file's; it links the shared script and styles, its list marks it, and every address on it is served and every part answers`, `${some(bad)}. entryHtml in scripts/build/site-data.mjs and ownPage in site/pages.mjs write them`);
+  const of = (path) => pages.find((p) => p.path === path), button = of('components/button.html'), jig = of('blocks/jig.html');
+  const cases = [
+    ['another title', button, (t) => t.replace(/<title>[^<]*/, '<title>Affine UI'), 'the title is'], ['no description', button, (t) => t.replace(/<meta name="description"[^>]*>/, ''), 'the description is'],
+    ['the canonical address of another page', button, (t) => t.replace('button.html">\n<link rel="alternate"', 'card.html">\n<link rel="alternate"'), 'the canonical address is'], ['no link to the Markdown file', button, (t) => t.replace(/<link rel="alternate"[^>]*>/, ''), 'the Markdown address is'],
+    ['a stylesheet inlined', button, (t) => t.replace('</head>', '<style>a{}</style></head>'), 'a stylesheet of its own'], ['a second script', button, (t) => t.replace('</body>', '<script>1</script></body>'), 'its scripts are'],
+    ['a cell changed', button, (t) => t.replace('<span data-token>false</span>', '<span data-token>true</span>'), "differs from the site's page"], ['a sentence dropped', button, (t) => t.replace(/<li>Not when[\s\S]*?<\/li>/, ''), "differs from the site's page"],
+    ['a part cut', button, (t) => t.replace(/<section data-part="part" data-section="notes"[\s\S]*?<\/section>/, ''), 'no part answers #notes'], ['a part under another id', button, (t) => t.replace(' id="settings"', ' id="setting"'), 'no part answers #settings'],
+    ['a page of the site linked as a file', button, (t) => t.replace('href="../#/tokens"', 'href="../tokens.html"'), '../tokens.html is not served'], ['a route that is not there', button, (t) => t.replace('href="../#/tokens"', 'href="../#/token"'), '../#/token leads to no page'],
+    ['another entry\'s page that is gone', button, (t) => t.replace('href="../components/icon.html"', 'href="../components/icons.html"'), '../components/icons.html is not served'], ['the list marking another page', button, (t) => t.replace(/(href="\.\.\/components\/)button(\.html" aria-current)/, '$1icon$2'), 'the list marks'],
+    ['a part left out of the popover', button, (t) => t.replace(/(<ui-popover class="site-parts[\s\S]*?)<li>[\s\S]*?<\/li>/, '$1'), '"On this page" links the parts'], ['a frame that is not served', jig, (t) => t.replace('src="../jig/"', 'src="../jigs/"'), '../jigs/ is not served'],
+  ];
+  const missed = cases.map(([what, p, edit, wanted]) => { const html = edit(p.html), got = entryHtmlProblems(html, p.path, p.world); return html === p.html ? `${what}: the fixture changed nothing` : got.some((x) => x.includes(wanted)) ? '' : `${what}: ${got.slice(0, 2).join(' | ') || 'passed'}`; }).filter(Boolean);
+  check(!missed.length, `entry pages: another title, description, address, stylesheet or script, a fact changed or dropped, a part cut or renamed, an address that leads nowhere and a list that marks another page are each caught, on fixtures (${cases.length})`, missed.join('; '));
 }
 }

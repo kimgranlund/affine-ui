@@ -70,15 +70,17 @@ export async function sitePages(data) {
   const { sitePagesFrom } = await import('../../site/pages.mjs');
   return sitePagesFrom(data ?? await siteData());
 }
-/** The parts of site.html that do not depend on the pages: the styles, each its own <style> in cascade order (the token files, fonts.css, reset.css, every kit stylesheet, site.css), and the entry: every define file of every layer and site/site.js, bundled. */
+/** The parts of site.html that do not depend on the pages: the styles, each its own <style> in cascade order (the token files, fonts.css, reset.css, every kit stylesheet, site.css), and the entry: site/icons.js, every define file of every layer and site/site.js, bundled. */
 export async function siteAssets() {
   work.siteAssets++;
   const es = await esbuild();
   if (!es) throw new Error('esbuild is not installed: run `npm install`');
   const els = await elements();
   // site.js is the entry's own code, not an import: package.json's sideEffects does not list it, so esbuild would drop `import './site/site.js'` as free of effects.
-  const contents = [...els.map((e) => `import './${e.define}';`), await read('site/site.js')].join('\n');
-  const result = await es.build({ stdin: { contents, resolveDir: root, sourcefile: 'site-entry.js' }, bundle: true, format: 'esm', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
+  // icons.js comes before every element, and is an import, so it is marked as having effects.
+  const icons = { name: 'site-icons', setup: (b) => { b.onResolve({ filter: /^\.\/site\/icons\.js$/ }, () => ({ path: at('site/icons.js'), sideEffects: true })); } };
+  const contents = ["import './site/icons.js';", ...els.map((e) => `import './${e.define}';`), await read('site/site.js')].join('\n');
+  const result = await es.build({ plugins: [icons], stdin: { contents, resolveDir: root, sourcefile: 'site-entry.js' }, bundle: true, format: 'esm', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
   const entry = result.outputFiles[0].text.trim();
   if (entry.includes('</script')) throw new Error('the site bundle contains </script and cannot be inlined');
   const sheets = [];
@@ -128,15 +130,15 @@ export async function siteFrames() {
   out.themes = forAttr(await themesFrame(els));
   return out;
 }
-/** The path data site/site.js registers for these icon names, by weight: the one home of the site's icons, read from its registerIcons calls. @param {string[]} names @returns {Promise<Record<string, Record<string, string>>>} */
+/** The path data site/icons.js registers for these icon names, by weight: the one home of the site's icons, read from its registerIcons calls. @param {string[]} names @returns {Promise<Record<string, Record<string, string>>>} */
 export async function siteIcons(names) {
   const out = {};
-  const src = await read('site/site.js');
+  const src = await read('site/icons.js');
   for (const [, set, weight] of src.matchAll(/^registerIcons\((\{\n[\s\S]*?\n\}), '(\w+)'\);$/gm)) {
     const all = new Function(`return ${set}`)();
-    out[weight] = Object.fromEntries([...new Set(names)].map((n) => { if (!all[n]) throw new Error(`site/site.js registers no ${weight} "${n}", which a frame draws`); return [n, all[n]]; }));
+    out[weight] = Object.fromEntries([...new Set(names)].map((n) => { if (!all[n]) throw new Error(`site/icons.js registers no ${weight} "${n}", which a frame draws`); return [n, all[n]]; }));
   }
-  if (Object.keys(out).length !== 3) throw new Error('site/site.js does not register three weights');
+  if (Object.keys(out).length !== 3) throw new Error('site/icons.js does not register three weights');
   return out;
 }
 /**
