@@ -1,0 +1,18 @@
+# Component pages: an address each, and an order that answers first
+
+Decisions: D258 and D259 (Kim, 2026-12-30). From a handoff Kim brought that day, built on 0.55.0 (`HANDOFF.md` in `affine-docs-template` in Kim's Downloads, not in git): a finished Button page to port from, never to drop in.
+
+## The order of the work
+
+1. **Ids out of what readers see (D259).** First, since the Markdown files may hold none.
+2. **A Markdown file per entry, and `llms.txt`, on GitHub Pages (D258).** Every entry of the catalog has a file; the site links to it; no file holds an id, and a test that plants one fails; a test holds each file's settings, events and parts to its manifest.
+3. **The page order, the list beside it and the HTML page per entry (D258).** Example and variants first, style properties folded. Two of the handoff's questions are Kim's and still open here: whether the list shows from 88 text sizes (it recommends it), and what a section's link looks like, since the hash holds the page's.
+4. **Button's picker, code switch and measured drawing.** The handoff asks whether the jig's drawing code is shared (it recommends it).
+
+## Step 1, the spec
+
+- No sentence a reader sees holds an id (`D` and a number, `L-` and a number): the site's pages, the catalog (JSON and Markdown) and the packages. The Roadmap, the Agent System page and `docs/` keep theirs.
+- The id moves to a field beside the notes, which says which note it is for. It is not in the catalog or the packages' data, so their format does not change. `check` refuses an id in a manifest's sentence, and an entry of the field that names no note or no decision.
+- A sentence keeps its meaning: where the bracket said something ("it would be clipped"), the words stay. "Not confirmed" and "a pick" are the record's, not the reader's, and go with the id.
+- Words outside a manifest that the site prints (its copy and stories, the prototypes' sentences, the themes' reasons) are cleaned too, the id kept in a comment beside them.
+- `docs/language-rubric.md` asked for the id in each note; it changes with this.
