@@ -72,7 +72,7 @@ test('B2 a line is one transaction with its reason: many targets are one undo, a
   assert.ok(s.script().includes('# refused (invalid): set @pay variant=quiet ; set @email colour=red'));
 });
 test('B3 the policy table, cell by cell, and what no caller can talk its way past', () => {
-  const want = { person: ['direct', 'direct', 'direct', 'direct', 'direct', 'direct', 'direct'], agent: ['direct', 'direct', 'propose', 'propose', 'refuse', 'refuse', 'direct'], ci: ['direct', 'direct', 'direct', 'direct', 'direct', 'refuse', 'refuse'] };
+  const want = { person: ['direct', 'direct', 'direct', 'direct', 'direct', 'direct', 'direct'], agent: ['direct', 'direct', 'propose', 'propose', 'refuse', 'refuse', 'direct'], ci: ['direct', 'direct', 'direct', 'direct', 'refuse', 'refuse', 'refuse'] };
   for (const c of CALLERS) assert.deepEqual(ACTS.map((a) => decide(c, a).verdict), want[c], c);
   assert.deepEqual(Object.keys(POLICY), [...CALLERS]);
   assert.equal(decide('root', 'edit').verdict, 'refuse');
@@ -99,7 +99,9 @@ test('B3 undo and redo are a person\'s: an agent\'s is refused by every way in a
   const s = session('agent');
   ok(s.run('screen add @home "Home" -- a page')); ok(s.run('add h1 @t "Hi" in @home -- its title'));
   const before = s.digest();
-  for (const r of [s.run('undo')[0], s.run('undo -- my own change')[0], s.run('undo --plan')[0], s.run('redo')[0], s.dispatch('edit', { lines: ['undo'], why: 'take it back' }), s.dispatch('plan', { lines: ['undo'] })]) { assert.equal(r.error?.code, 'policy'); assert.match(r.error.message, /a person's to do; make an edit that reverses it, or ask a person to run: undo|run: redo/); }
+  for (const r of [s.run('undo')[0], s.run('undo -- my own change')[0], s.run('undo --plan')[0], s.run('redo')[0], s.run('tree ; undo')[0], s.dispatch('edit', { lines: ['undo'], why: 'take it back' }), s.dispatch('plan', { lines: ['undo'] })]) { assert.equal(r.error?.code, 'policy'); assert.match(r.error.message, /a person's to do; make an edit that reverses it, or ask a person to run: (undo|redo)$/); }
+  assert.match(s.dispatch('read', { line: 'undo' }).error.message, /for a person to run/);
+  for (const topic of ['x\nscreen add @b "B" -- w', 'add ; screen add @b "B" -- w', 'add | undo']) assert.equal(s.dispatch('describe', { topic }).error?.code, 'parse', 'describe reads: a topic runs no line');
   assert.equal(s.digest(), before);
   const person = session('person', { script: s.script() }); ok(person.run('undo')); assert.notEqual(person.digest(), before);
   const old = session('agent', { script: person.script() }); assert.equal(old.digest(), person.digest(), 'the script\'s undo replays');

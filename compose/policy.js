@@ -22,7 +22,7 @@ export const ACTS = /** @type {const} */ (['read', 'edit', 'large-edit', 'remove
 export const POLICY = {
   person: { read: 'direct', edit: 'direct', 'large-edit': 'direct', 'remove-screen': 'direct', history: 'direct', accept: 'direct', reject: 'direct' },
   agent: { read: 'direct', edit: 'direct', 'large-edit': 'propose', 'remove-screen': 'propose', history: 'refuse', accept: 'refuse', reject: 'direct' },
-  ci: { read: 'direct', edit: 'direct', 'large-edit': 'direct', 'remove-screen': 'direct', history: 'direct', accept: 'refuse', reject: 'refuse' },
+  ci: { read: 'direct', edit: 'direct', 'large-edit': 'direct', 'remove-screen': 'direct', history: 'refuse', accept: 'refuse', reject: 'refuse' },
 };
 export const SETTINGS = { largeEdit: 40, why: /** @type {Caller[]} */ (['agent']), policy: /** @type {Partial<Record<Caller, Partial<Record<Act, Verdict>>>>} */ ({}) };
 
