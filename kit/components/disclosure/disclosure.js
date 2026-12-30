@@ -9,7 +9,8 @@
  *   summary  a child marked data-part="summary", or one level down inside an h1–h6 child (the heading gives the outline structure, not size).
  *            Any element but a native <button> gets role="button", a tab stop (tabStop) and `press` (Enter and Space become a
  *            click); a native <button> keeps its own role, focus and keys. It gets aria-expanded and aria-controls (disclosure()).
- *   panel    a child marked data-part="panel": `hidden` while closed, written by the element.
+ *   panel    a child marked data-part="panel": `hidden` while closed, written by the element. One the author wrote with
+ *            hidden="until-found" keeps that value while closed, so the browser's find reads it, and a match opens the element.
  *   caret    a span the element creates first (ensurePart), aria-hidden, holding the caret-down glyph; the stylesheet lays it
  *            over the start of the summary's row and lets a press through to the summary. An author's own caret is kept.
  * The element is a group named by the summary: aria-labelledby names the summary's id (made when it has none), unless the
@@ -40,6 +41,9 @@ export class UIDisclosure extends UIElement {
   static parts = { caret: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } } };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
   static agent = Object.freeze({ component: 'disclosure', key: 'open', actions: Object.freeze(['setOpen', 'toggle']) });
+
+  /** The author wrote hidden="until-found" on the panel. */
+  #found = false;
 
   /** The summary: a direct child, or one inside a heading child; never one of a nested disclosure. @returns {HTMLElement | null} */
   get summary() {
@@ -84,7 +88,14 @@ export class UIDisclosure extends UIElement {
       if (this.disabled) { if (summary.getAttribute('aria-disabled') !== 'true') { summary.setAttribute('aria-disabled', 'true'); wroteDisabled = true; } }
       else if (wroteDisabled) { summary.removeAttribute('aria-disabled'); wroteDisabled = false; }
     });
-    this.effect(() => { if (panel.hidden !== !this.open) panel.hidden = !this.open; });
+    // The browser's own way to search what is closed: only where the author asked for it, and never while disabled.
+    if (panel.getAttribute('hidden') === 'until-found') this.#found = true;
+    this.effect(() => {
+      const want = this.open ? null : this.#found && !this.disabled ? 'until-found' : '';
+      if (panel.getAttribute('hidden') !== want) { if (want === null) panel.removeAttribute('hidden'); else panel.setAttribute('hidden', want); }
+    });
+    // The browser shows the match once this returns, unless `hidden` is plain by then: a refused opening stays shut.
+    this.listen(panel, 'beforematch', (event) => { if (event.target === panel && !this.open && !this.proposeChange('open', true, { reason: 'press', event })) panel.setAttribute('hidden', ''); });
     this.use(() => disclosure(summary, {
       target: panel,
       open: () => this.open,

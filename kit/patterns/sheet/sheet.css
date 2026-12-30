@@ -76,5 +76,5 @@
     article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="11"] { inline-size: calc(11 * 100% / var(--_pattern-sheet-columns)); }
     article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="12"] { inline-size: calc(12 * 100% / var(--_pattern-sheet-columns)); }
   }
-  article.sheet[hidden], article.sheet [data-part][hidden] { display: none; }
+  article.sheet[hidden], article.sheet [data-part][hidden]:not([hidden="until-found"]) { display: none; }
 }

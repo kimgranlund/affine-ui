@@ -30,7 +30,7 @@ export default defineComponent({
     { part: "summary", by: "author", what: "The button: a span (or a native button) marked data-part=\"summary\", first, or inside a heading that is first. It gets role button (a span), a tab stop, aria-expanded and aria-controls.", accepts: ["text", "icon"], count: "many" },
     { part: "", by: "author", what: "A heading (h1 to h6) that holds the summary, when the section needs one in the outline. It gives structure, not size: the summary's text stays at the body size, whatever the heading's level, and keeps the heading's weight.", accepts: ["h1", "h2", "h3", "h4", "h5", "h6"], count: "optional", order: "first" },
     { part: "caret", by: "element", what: "A span created first, holding a caret-down svg (Phosphor), aria-hidden. It lies over the start of the summary's row, takes no press, and points to the inline end while closed and down while open." },
-    { part: "panel", by: "author", what: "The content it shows and hides, after the summary. The element writes its hidden attribute." },
+    { part: "panel", by: "author", what: "The content it shows and hides, after the summary. The element writes its hidden attribute. Write hidden=\"until-found\" on it for a long reference: the browser's find then reads it while it is closed, and opens the element at a match." },
   ],
   effects: [],
   events: [
@@ -100,5 +100,6 @@ export default defineComponent({
     "A span summary gets role button, a tab stop and press (Enter at key down, Space at key up become a click); a native button keeps its own. The click is the one place a person toggles it.",
     "The element creates nothing when the summary or the panel is missing, and then does nothing.",
     "The panel's hidden attribute follows open. Where scripting is on, a closed panel is not drawn before the script runs; a page without scripting shows it.",
+    "A panel written with hidden=\"until-found\" keeps that value while closed. A match of the browser's find, or a link to an id inside it, opens the element through beforechange; a refusal keeps it closed. While disabled, its hidden is plain.",
   ],
 });

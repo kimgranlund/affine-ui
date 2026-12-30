@@ -202,3 +202,19 @@ await test('ui-disclosure: an agent finds it by its summary\'s text and opens it
   const named = await mount(`<ui-disclosure aria-label="Delivery">${body}</ui-disclosure>`);
   eq([named.getAttribute('aria-label'), named.hasAttribute('aria-labelledby')], ['Delivery', false], 'an author\'s aria-label is kept, and no aria-labelledby is written');
 });
+
+await test('ui-disclosure: a panel written hidden="until-found" is found while closed and opens at a match; a refusal and disabled keep it shut', async () => {
+  const markup = '<span data-part="summary">Shipping</span><div data-part="panel" hidden="until-found"><p>Two days.</p></div>';
+  const el = await mount(`<ui-disclosure>${markup}</ui-disclosure>`), p = panelOf(el), log = changes(el);
+  const match = () => p.dispatchEvent(new Event('beforematch', { bubbles: true }));
+  eq([p.getAttribute('hidden'), p.firstElementChild.checkVisibility({ contentVisibilityAuto: true }), p.getBoundingClientRect().height], ['until-found', false, 0], 'closed: the browser may search it, nothing is drawn and it takes no room');
+  match(); await el.settled;
+  eq([shape(el), p.hasAttribute('hidden'), log], [OPEN, false, [true]], 'a match opens it, one change');
+  await drive([{ click: mid(summaryOf(el)) }]); await el.settled;
+  eq([el.open, p.getAttribute('hidden')], [false, 'until-found'], 'closed again, it may be searched again');
+  const stop = (e) => e.preventDefault(); el.addEventListener(BEFORECHANGE, stop);
+  match(); await el.settled;
+  eq([el.open, p.getAttribute('hidden')], [false, ''], 'refused: still closed, and plainly hidden, so the browser shows nothing');
+  const off = await mount(`<ui-disclosure disabled>${markup}</ui-disclosure>`);
+  eq(panelOf(off).getAttribute('hidden'), '', 'disabled: plainly hidden');
+});
