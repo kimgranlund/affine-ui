@@ -44,7 +44,7 @@ A group stylesheet has exactly this shape, and `scripts/build/tokens.mjs` parses
 1. Edit the value in `<group>/<group>.css`.
 2. Edit the same `default` in `<group>/<group>.manifest.ts`, and any `line` it changes.
 3. `npm run build && node scripts/touched.mjs` (for `tokens/` it runs the full check). The jig's rules run in the check: a failing rule means the value breaks the system, not that the rule needs loosening.
-4. Record why in `docs/decisions.md`.
+4. Record why in `docs/decisions.md`, and its id in the manifest's `decisions` (`Decisions` in `tokens/manifest.ts`), never in a note (D259).
 
 **Add a derived token:** add it to the derived block and to `derived` in the manifest with its `formula` copied exactly. Give `line` when it is a single line in F.
 

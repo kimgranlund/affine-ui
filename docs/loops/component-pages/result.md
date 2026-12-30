@@ -16,3 +16,14 @@ Decisions: D258 and D259 (Kim, 2026-12-30). From a handoff Kim brought that day,
 - A sentence keeps its meaning: where the bracket said something ("it would be clipped"), the words stay. "Not confirmed" and "a pick" are the record's, not the reader's, and go with the id.
 - Words outside a manifest that the site prints (its copy and stories, the prototypes' sentences, the themes' reasons) are cleaned too, the id kept in a comment beside them.
 - `docs/language-rubric.md` asked for the id in each note; it changes with this.
+
+## Step 1, built
+
+- **The field:** `decisions`, optional on every manifest type (`Decisions` in `tokens/manifest.ts`, which `kit/manifest.ts` imports): a place of the manifest to its ids, `{ "props.value": ["D115"] }`.
+- **A place is a name, never an index:** a field (`use`), an entry (`props.size`; `children.unmarked` for the part `""`), a field of an entry that says more than one thing (`guidance.--color-mid.what`), or, in a list of plain sentences (`notes`, `behaviour`, a token group's `rules`: 79 of the strings), the sentence's opening words, three or more (`behaviour.Its ends are cells`). Rewriting those words fails the check, which names the place.
+- **What the record says beside an id stays with it:** `"L-038: a pick"`, `"L-037: the caption's roles are a pick, not confirmed"`.
+- **One field, not two:** the token guides had a `decision` of their own (44 entries); it is folded in and gone from `TokenGuide`.
+- **Moved:** 386 strings in 78 manifests, 342 sentences and those 44; 386 places. The site showed 629 ids on 81 of 127 pages, the catalog 69 in JSON and 55 in Markdown; all show none.
+- **Outside the manifests**, the id in a comment beside the sentence: `site/news.mjs` (the Home page's 192, and each package's changelog), four themes, the comments of `tokens/themes/theme.ts` the site prints, two prototype summaries, `kit/a2ui.ts` (the catalog package's `a2ui.json`), and the messages the published validator and theme command print.
+- **The check:** the section `ids` (`scripts/check/ids.mjs`, its rules in `scripts/check/id-rules.mjs`) reads every manifest, the catalog, every page of the site and the packages' data files, types and documents. A `D` id must be a row of `docs/decisions.md`, an `L-` id a layer of the stack's queue.
+- **Left:** the jig's change-set instructions name D101 (`kit/blocks/jig/jig.js`, component code); the prototypes' own pages name a few ids in their findings; the trace pattern's note names the code rubric's "L1" and the metric pattern's "issue #2", neither a decision nor a stack layer.
