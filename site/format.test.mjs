@@ -47,7 +47,7 @@ test('long text wraps at its words to the measure; script and pre keep their con
 });
 
 test('exact: no white space where a phrase element touches text or another; without it one is added', () => {
-  for (const s of ['<div>A<span>ffine</span></div>', '<p>is <strong>green</strong>: all</p>', '<p><kbd>Ctrl</kbd><kbd>K</kbd></p>', 'A<b>b</b>']) {
+  for (const s of ['<div>A<span>ffine</span></div>', '<p>is <strong>green</strong>: all</p>', '<p><kbd>Ctrl</kbd><kbd>K</kbd></p>', 'A<b>b</b>', '<li><ui-icon name="x"></ui-icon>Send</li>']) {
     assert.equal(formatMarkup(s, { exact: true }), s);
     assert.notEqual(formatMarkup(s), s);
   }

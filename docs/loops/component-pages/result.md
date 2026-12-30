@@ -41,7 +41,7 @@ Decisions: D258 and D259 (Kim, 2026-12-30). From a handoff Kim brought that day,
 
 After the review of the first build:
 
-- **`creates`**, a manifest field, names the kit elements a script makes (`ui-date-picker` makes `ui-calendar`; the prose pattern makes `ui-button` and `ui-icon`). `check` holds it to the scripts both ways, and a block's or shell's to its `uses`. The loader's table, the site, the catalog's index and Load it read it, so a page made by the loader now loads the calendar too.
+- **`creates`**, a manifest field, names the kit elements a script makes (`ui-date-picker` makes `ui-calendar`; the prose pattern makes `ui-button` and `ui-icon`). `check` holds it to the scripts both ways, and a block's or shell's to its `uses`. The loader's table, the catalog's index, the kit's registry and Load it read it, so a page made by the loader now loads the calendar too.
 - **`tag`**, on a part, says that the page writes it as an element (`shell-app`'s sidebar, header and main) and not as a `data-part`. Only the App Shell has such parts.
 - **A sentence says no name or date:** who asked for a thing is in the manifest's `decisions`, or in a comment where no record has an id. `CREDIT` in `scripts/check/id-rules.mjs` finds it in every text the ids check reads.
 - **What the example holds only to be drawn** is said in one line, read from the markup: its own style property set in `style`, `open` on a dialog, and `…` for a value.
@@ -51,6 +51,6 @@ Picks made alone, not confirmed:
 - The files sit in `site/dist/`, already ignored and denied to edits, not in a folder of their own.
 - Load it names what the first example needs, with the items the entry is written with (`ui-select` brings `ui-option`), not every element that may go inside.
 - A pattern's functions are imported in Load it and described in a section, Functions, and a private component's parts stand under its owner's.
-- An example whose text touches a tag (`A<span>ffine</span>`) keeps that element on one line. So do two such tags that touch. The site's own samples still break there, which adds a space.
+- An example whose text touches a tag (`A<span>ffine</span>`) keeps that element on one line. So do two such tags that touch. Beside any other element a break is still added. The site's own samples still break there, which adds a space.
 
-Left: `index.json` in the catalog package names no Markdown address, and one per entry would help an agent that starts there. "Picked, not confirmed" stands in some 25 public sentences: it names nobody, and stays until it is asked about. The packages' stylesheets keep their comments, with ids and names. Button's ways to write it, its A2UI table and its measured geometry are step 4's.
+Left: `index.json` in the catalog package names no Markdown address, and one per entry would help an agent that starts there. "Picked, not confirmed" stands in some 25 public sentences: it names nobody, and stays until it is asked about. The packages' stylesheets and scripts keep their comments, with ids and names (17 files name who asked, from 11 of the source). Button's ways to write it, its A2UI table and its measured geometry are step 4's.

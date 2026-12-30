@@ -54,7 +54,7 @@ const shownOnly = (e, m) => {
   return [
     ...(m.properties ?? []).flatMap((p) => { const set = new RegExp(`(?:^|;)\\s*(${p.name}:[^;]*)`).exec(styles)?.[1]; return set ? [`${codeSpan(set)} is there to fit the example. Leave it out for the default, ${codeSpan(p.default)}.`] : []; }),
     ...(opens && /<dialog\b[^>]*\sopen[\s>]/.test(html) ? [`${codeSpan('open')} is there to draw the example in place. Leave it out, and open the dialog with ${codeSpan(`${opens.name}()`)}.`] : []),
-    ...(/="…"/.test(html) ? [`${codeSpan('…')} stands for a value of your own.`] : []),
+    ...(/="…"/.test(html) ? [`${codeSpan('…')} stands for a value the example leaves out.`] : []),
   ];
 };
 export function entryMarkdown({ kind, entry: e, manifest: m, own = [], load, choices, pages, version, base }) {

@@ -28,7 +28,7 @@ export default definePattern({
   properties: [
     { name: "--pattern-toast-offset", default: "var(--page-margin, 2.375em)", note: "From the block-end and inline-end edges of the viewport to the region." },
     { name: "--pattern-toast-gap", default: "var(--control-gutter, 0.4375em)", note: "Between two toasts, and between the parts of one." },
-    { name: "--pattern-toast-max-width", default: "calc(100vw - 2 * var(--page-margin, 2.375em))", note: "An interim cap: no width of its own is set." },
+    { name: "--pattern-toast-max-width", default: "calc(100vw - 2 * var(--page-margin, 2.375em))", note: "An interim cap: no width of its own is set." }, // the width of a popup is the user's to choose
     { name: "--pattern-toast-region-bg", default: "transparent", note: "The region's own ground, under and between the toasts: none, in place of a popover's." },
     { name: "--pattern-toast-padding", default: "calc(var(--control-margin, 0.4375em) - var(--control-border, 1px))", note: "The border is inside the padding: a button sits one --control-margin from the toast's outer edge." },
     { name: "--pattern-toast-content-padding", default: "var(--control-margin, 0.4375em)", note: "On the content's inline sides: its text sits --control-text-edge from the toast's outer edge." },
