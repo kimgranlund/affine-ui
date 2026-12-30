@@ -54,3 +54,25 @@ Picks made alone, not confirmed:
 - An example whose text touches a tag (`A<span>ffine</span>`) keeps that element on one line. So do two such tags that touch. Beside any other element a break is still added. The site's own samples still break there, which adds a space.
 
 Left: `index.json` in the catalog package names no Markdown address, and one per entry would help an agent that starts there. "Picked, not confirmed" stands in some 25 public sentences: it names nobody, and stays until it is asked about. The packages' stylesheets and scripts keep their comments, with ids and names (17 files name who asked, from 11 of the source). Button's ways to write it, its A2UI table and its measured geometry are step 4's.
+
+## Step 3, built
+
+- **The order:** all four kinds of page read Example, Variants and sizes, Use, Settings, Functions, States and events, Keyboard and accessibility, Parts, Notes, Related, Style properties; a part with nothing to say is not drawn. The last is folded, and the browser's find opens it. Geometry's place is reserved between Variants and Use for step 4. Every fact of the old pages is on the new ones, compared by text; only the App Shell's empty "Made from" headings went. Related is new, from `kit/choices.ts`; Use, with its rules and pairs of Do not and Do, is now on patterns, blocks and shells too.
+- **The list** stands beside an entry's page from 88 text sizes (1232px at 14px text). Under 88, "On this page" stands under the bar; under 44, a table's rows stack. Token, story and layer pages keep their layout and have neither.
+- **A part's address** is `#/components/button/settings` on the site and `#settings` on the entry's own page. The words are fixed: example, variants, geometry, use, settings, functions, states, keyboard, parts, notes, related, style.
+- **The HTML pages:** `components/button.html` beside `button.md`, 95 in all, from the site's own templates (`ownPage` changes addresses, nothing else) in the site's own shell. They share `site.js` and `site.css`, served once. `sitemap.xml` lists every public page. "Drawn live" in a Markdown file leads to the HTML page.
+- **The kit:** `ui-disclosure` keeps a panel written `hidden="until-found"`, so the browser's find opens it.
+- **The checks:** the site's static lines derive the order, the parts, their addresses, Use and Related a second time. The section `entry pages` compares each HTML page to the site's template, tag for tag, and follows every address on it (16 faults, each caught). Four lines in each engine walk the list, a part's address, "On this page" by keys, and six HTML pages with scripts on and off; each failed on a planted fault. The grid walk now knows the list and the stacked rows.
+- **Found by those lines and fixed:** the first part opened from another page landed under the "On this page" row; the HTML pages asked the icon CDN for each icon, so the paths moved to `site/icons.js`, which runs before any element; with scripts off the bar showed buttons and tabs that did nothing.
+- **After step 2's review:** the comment in `kit/core/loader.js` says what `with` lists now, and `index.json`'s opening says what `creates` is.
+
+Picks made alone, not confirmed:
+
+- The list is grouped by kind, in the registries' order, not by name.
+- "Notes" is the word on every kind; the pages said Notes, Behaviour or Guidance before.
+- Between 88 and about 95 text sizes the list is there and a part's label stands above its body, not beside it.
+- With scripts off, under 88 text sizes, there is no list and no "On this page".
+- A reader who chose dark by hand may see an HTML page in light for a moment, since no script is in the page itself.
+- At 1280px a scroller's row and a code's long line scroll inside their own box, since the list takes a column's room there.
+
+Left: the pages go live with the next release. Button's picker, its code switch and its measured drawing are step 4.

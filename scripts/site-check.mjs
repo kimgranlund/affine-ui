@@ -2231,10 +2231,10 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     const first = await open('about:blank'), still = await first.page.context().browser().newContext({ javaScriptEnabled: false, viewport: { width: 1500, height: 900 } }); await first.page.close();
     try {
       await still.route((u) => u.hostname !== new URL(base).hostname, (r) => r.abort());
-      for (const path of pages) {
-        const page = await still.newPage(); await page.goto(`${folder}${path}.html`);
-        const s = await page.evaluate(() => { const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility === 'visible'; }, sheet = document.querySelector('#page article'), of = (sel) => [...sheet.querySelectorAll(sel)].filter((e) => !e.closest('[data-specimen]')); return { h1: seen(sheet.querySelector('h1')), code: seen(sheet.querySelector('[data-section="example"] pre')), tables: of('table').length, hid: [...of('table tbody tr'), ...of('[data-section] > [data-part="label"]')].filter((e) => !seen(e)).length, wide: document.documentElement.scrollWidth - innerWidth, list: seen(document.querySelector('.site-list')), dead: [...document.querySelectorAll('#site-bar-search, #site-bar-settings, #site-here-button')].filter((e) => e.getClientRects().length).length }; });
-        if (!s.h1 || !s.code || !s.tables || s.hid || s.wide > 0 || !s.list || s.dead) bad.push(`${path}.html with scripts off: ${JSON.stringify(s)}`);
+      for (const [path, width] of [...pages.map((p) => [p, 1500]), [pages[0], 380]]) {
+        const page = await still.newPage(); await page.setViewportSize({ width, height: 900 }); await page.goto(`${folder}${path}.html`);
+        const s = await page.evaluate(() => { const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility === 'visible'; }, sheet = document.querySelector('#page article'), of = (sel) => [...sheet.querySelectorAll(sel)].filter((e) => !e.closest('[data-specimen]')); return { h1: seen(sheet.querySelector('h1')), code: seen(sheet.querySelector('[data-section="example"] pre')), tables: of('table').length, hid: [...of('table tbody tr'), ...of('[data-section] > [data-part="label"]')].filter((e) => !seen(e)).length, wide: document.documentElement.scrollWidth - innerWidth, list: seen(document.querySelector('.site-list')) === innerWidth > 1000, mark: document.querySelector('.site-bar > a').getBoundingClientRect().top, dead: [...document.querySelectorAll('#site-bar-search, #site-bar-settings, #site-here-button, .site-bar block-nav-menu')].filter((e) => e.getClientRects().length).length }; });
+        if (!s.h1 || !s.code || !s.tables || s.hid || s.wide > 0 || !s.list || !(s.mark >= 0) || s.dead) bad.push(`${path}.html at ${width}px with scripts off: ${JSON.stringify(s)}`);
         await page.close();
       }
     } finally { await still.close(); }

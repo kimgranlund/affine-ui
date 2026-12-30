@@ -141,8 +141,8 @@
     .site-list { display: none; }
     shell-app:has(> .site-here:not([hidden])) { grid-template-rows: auto auto minmax(0, 1fr); }
   }
-  /* What needs the script is not drawn without it: the popover's row, and a sample's Copy. */
-  @media (scripting: none) { .site-here, ui-popover, main#page [data-part="copy"], .site-bar ui-button { display: none; } }
+  /* What needs the script is not drawn without it: the popover's row, a sample's Copy, and the bar's buttons and tabs, which lead to pages the script draws. */
+  @media (scripting: none) { .site-here, ui-popover, main#page [data-part="copy"], .site-bar :is(ui-button, block-nav-menu) { display: none; } }
   /* A part's link lands below what sticks. */
   html:has(.site-here:not([hidden])) { scroll-padding-block-start: calc(var(--site-bar-block-size, var(--layout-header-height)) + var(--site-here-block-size, 0px)); }
   /* A part's label takes the focus from its link: the ring as the h1's. */
