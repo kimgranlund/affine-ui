@@ -1,13 +1,13 @@
 # Component pages: an address each, and an order that answers first
 
-Decisions: D258 and D259 (Kim, 2026-12-30). From a handoff Kim brought that day, built on 0.55.0 (`HANDOFF.md` in `affine-docs-template` in Kim's Downloads, not in git): a finished Button page to port from, never to drop in.
+Decisions: D258, D259 and D260 (Kim, 2026-12-30). From a handoff Kim brought that day, built on 0.55.0 (`HANDOFF.md` in `affine-docs-template` in Kim's Downloads, not in git): a finished Button page to port from, never to drop in.
 
 ## The order of the work
 
 1. **Ids out of what readers see (D259).** First, since the Markdown files may hold none.
 2. **A Markdown file per entry, and `llms.txt`, on GitHub Pages (D258).** Every entry of the catalog has a file; the site links to it; no file holds an id, and a test that plants one fails; a test holds each file's settings, events and parts to its manifest.
-3. **The page order, the list beside it and the HTML page per entry (D258).** Example and variants first, style properties folded. Two of the handoff's questions are Kim's and still open here: whether the list shows from 88 text sizes (it recommends it), and what a section's link looks like, since the hash holds the page's.
-4. **Button's picker, code switch and measured drawing.** The handoff asks whether the jig's drawing code is shared (it recommends it).
+3. **The page order, the list beside it and the HTML page per entry (D260).** Example and variants first, style properties folded.
+4. **Button's picker, code switch and measured drawing (D260).**
 
 ## Step 1, the spec
 
