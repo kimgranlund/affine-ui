@@ -7,7 +7,7 @@ export default defineTokens({
   summary: "The control corner as its own line in F, capped at a pill. A surface is a share of the control height, half by default; a dialog adds one corner step.",
   files: ["radius.css"],
   constants: [
-    { name: "--radius-slope", default: "1", note: "control radius is F - 6: one pixel per pixel of text (confirmed by the user, 2026-11-22)" },
+    { name: "--radius-slope", default: "1", note: "control radius is F - 6: one pixel per pixel of text" },
     { name: "--radius-offset", default: "-6px", note: "radius = slope * F + offset, capped at a pill" },
     { name: "--radius-surface-factor", default: "0.5", note: "x H: a surface's corner, half the control height by default; a theme may set it; share x H must be whole at every size, which at Affine's H, 4F - 26, means a multiple of 0.5 (H / 4 is F - 6.5)" },
     { name: "--radius-corner-factor", default: "1", note: "x M: the radius a dialog adds to a surface's. Nested clamp(r / 2, max(r - M, M), r), control r, surface H / 2, dialog H / 2 + M at the defaults" },
@@ -53,6 +53,7 @@ export default defineTokens({
       use: "Read only by `--radius-control`." },
   ],
   decisions: {
+    "constants.--radius-slope": ["D6: confirmed by the user, 2026-11-22"],
     "constants.--radius-surface-factor": ["D89: the user", "D92", "L-129"],
     "constants.--radius-corner-factor": ["D167", "D89: the user"],
     "constants.--radius-corner-style": ["D87: the user"],

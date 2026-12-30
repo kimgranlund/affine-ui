@@ -102,7 +102,7 @@ export default defineComponent({
   ],
   behaviour: [
     "Everything ui-grid's manifest says holds for the cells: one tab stop (here on a cell or a body row), drawn rows and cells only, controls in cells reached by Enter, a focused cell revealed, focus kept when a focused cell's row goes, Right and Left mirrored under rtl. A focused body row that the author removes or hides by a script gives focus to the row now at its place, else the one before (ui-grid's recovery); one folded by a parent closing gives it to the parent row (below).",
-    "Rows first, cells too (the user's word: picks review, treegrid-cells): each drawn body row takes focus, and its ring is drawn on its own edge; the tab stop is the row or cell last focused, else the header's first cell. On a row Right and Left open, close and climb, and Enter opens or closes a parent (once while held); Down, Up, Home, End, Page Down and Page Up move by rows. On a row's first cell Right still opens a closed parent and Left goes back to the row: it no longer closes or climbs (the builder's reading of \"Left from a first cell back to its row\"). In any other cell the keys are a grid's.",
+    "Rows first, cells too: each drawn body row takes focus, and its ring is drawn on its own edge; the tab stop is the row or cell last focused, else the header's first cell. On a row Right and Left open, close and climb, and Enter opens or closes a parent (once while held); Down, Up, Home, End, Page Down and Page Up move by rows. On a row's first cell Right still opens a closed parent and Left goes back to the row: it no longer closes or climbs. In any other cell the keys are a grid's.",
     "A row under a closed parent is marked data-folded and not drawn, and is never focused, even where a page's own CSS draws it; when a parent closes by a key, a click, an action or a property write while focus is on a row under it or in one of its cells, focus moves to the parent row (the nearest row above that is still shown). aria-setsize and aria-posinset count folded rows, not rows the author hid.",
     "A pointer's click in a parent's caret box (the start of its first cell) opens or closes it; elsewhere a click only focuses the cell. A script's click() opens nothing.",
     "The first cell of each body row starts with a caret box (a ::before) a slot wide and a gutter from the text; each level moves it in by a slot and a gutter, up to level 8; a row deeper than 8 keeps level 8's indent (by data-level, which the element writes).",
@@ -111,6 +111,7 @@ export default defineComponent({
     "An agent's expand, collapse and toggle take a row's key or its first cell's text; items lists the parent rows.",
   ],
   decisions: {
+    "behaviour.Rows first, cells": ["D69: treegrid-cells, the user, 2026-11-24", "L-043: a reading of \"Left from a first cell back to its row\""],
     "properties.--treegrid-focus-offset": ["D66"],
     "behaviour.The caret sits": ["D99"],
   },

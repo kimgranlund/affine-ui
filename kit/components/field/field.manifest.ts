@@ -47,7 +47,7 @@ export default defineComponent({
   colors: ["--color-critical", "--color-muted", "--color-ink"],
   properties: [
     { name: "--field-stack-gap", default: "var(--levels-field-gap, 0.4375em)", note: "The space between label, control and help." },
-    { name: "--field-label-padding-inline", default: "0px", note: "On the label and the help, stacked: none, so both start at the control's outer edge (Kim, 2026-12-29, over the earlier two margins). Inline, the label starts there too and --field-label-inline-gap is its end." },
+    { name: "--field-label-padding-inline", default: "0px", note: "On the label and the help, stacked: none, so both start at the control's outer edge. Inline, the label starts there too and --field-label-inline-gap is its end." },
     { name: "--field-label-inline-gap", default: "var(--control-text-edge, 1em)", note: "Inline, between the label and the control: two margins." },
     { name: "--field-label-font-size", default: "var(--type-label, 0.875em)" },
     { name: "--field-label-line-height", default: "var(--type-line-label, calc(22em / 14))" },
@@ -88,6 +88,6 @@ export default defineComponent({
     "Before the script runs, its label and help are drawn from their attributes, at the size the parts take; an error is drawn in the help's place.",
   ],
   decisions: {
-    "properties.--field-label-padding-inline": ["D256", "D112"],
+    "properties.--field-label-padding-inline": ["D256: Kim, 2026-12-29, over the earlier two margins", "D112"],
   },
 });

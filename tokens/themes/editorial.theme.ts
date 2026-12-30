@@ -15,7 +15,7 @@ export default defineTheme({
   constants: {
     '--radius-slope': { value: '0', reason: 'a small fixed corner: a line in F with slope 0' },
     '--radius-offset': { value: '3px', reason: 'radius 3px at every size, the small corner of print, on a control, a badge, a kbd and a tag' },
-    '--radius-surface-factor': { value: '0', reason: 'square cards around the 3px controls, the user\'s pick (2026-12-01): no share of H between 0 and 0.5 is whole at every size, and print draws its panels square; a dialog keeps one corner step, M, over it' },
+    '--radius-surface-factor': { value: '0', reason: 'square cards around the 3px controls, as no share of H between 0 and 0.5 is whole at every size, and print draws its panels square; a dialog keeps one corner step, M, over it' }, // the user's pick, 2026-12-01
     '--type-title-step': { value: '4px', reason: 'a card or dialog title is the body size plus 4, a more marked step than Affine\'s 2' },
     '--type-heading-offset': { value: '6px', reason: 'heading = S + 6: the heading roles stand clear of the title' },
     '--type-subheading-offset': { value: '2px', reason: 'sub-heading = S + 2, between title and heading' },

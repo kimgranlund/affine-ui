@@ -32,7 +32,7 @@ export default {
       { p: 'The field sets its label, control and help one `--levels-field-gap` apart. The input is a control: `--control-height` tall, `--radius-control` at its corners.' },
       { p: 'The button in the input is small. It is `--small-nested-height` tall and takes `--radius-nested`, which is r − M and so is the same at every F. The badge is `--small-nested-height` tall too, and takes the control radius, at most half its height.' },
       { link: { to: '/components/card', text: 'ui-card', then: 'has the surface and the dialog level in its sheet.' } },
-      { figure: 'Each box reads the tokens of its own scope and nothing of the box around it. This is the builder\'s reading of the stylesheets.' },
+      { figure: 'Each box reads the tokens of its own scope and nothing of the box around it.' }, // the builder's reading of the stylesheets
     ] },
     { id: 'tiers', label: 'The same example in each tier', blocks: [
       { lede: 'A tier changes F for what is inside it. Everything above follows. The Product column is the example at 14px text, so its figures are those of the middle specimen above.' },

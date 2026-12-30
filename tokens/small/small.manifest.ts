@@ -8,9 +8,9 @@ export default defineTokens({
   files: ["small.css"],
   constants: [
     { name: "--small-mark-corner", default: "0.25", note: "checkbox corner as a share of the mark" },
-    { name: "--small-range-thumb-share", default: "0.5", note: "a range's handle is this share of the mark of its size (the user's rule N)" },
+    { name: "--small-range-thumb-share", default: "0.5", note: "a range's handle is this share of the mark of its size" },
     { name: "--small-range-track-cut", default: "8px", note: "a range's track is what is left of the mark after this, over the parts below (rule N)" },
-    { name: "--small-range-track-parts", default: "3", note: "the range's track is a third of the mark, less its cut (the user's rule N)" },
+    { name: "--small-range-track-parts", default: "3", note: "the range's track is a third of the mark, less its cut" },
   ],
   derived: [
     { name: "--small-mark-sm", formula: "var(--control-icon-sm)", line: "F", note: "a mark is an icon's drawing: sm, md and lg are the icon sizes; each name says its size, and the default is each component's" },
@@ -84,7 +84,8 @@ export default defineTokens({
       avoid: [{ when: "a control that stands on its own in a row", instead: "--control-height", why: "a nested control is one slot tall, one margin inside its host" }] },
   ],
   decisions: {
-    "constants.--small-range-track-parts": ["D35"],
+    "constants.--small-range-thumb-share": ["D35: the user's rule N"],
+    "constants.--small-range-track-parts": ["D35: the user's rule N"],
     "layers.Component properties": ["D25"],
     "guidance.--small-mark-corner": ["D35"],
     "guidance.--small-range-track-cut": ["D35"],

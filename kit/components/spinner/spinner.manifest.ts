@@ -37,8 +37,8 @@ export default defineComponent({
     { name: "--spinner-lg-ring-width", default: "var(--small-range-track-lg, calc(1em / 3))", note: "The ring's thickness, size lg: the slider's track, as a progress bar's." },
     { name: "--spinner-track-color", default: "var(--color-track, gainsboro)", note: "Three quarters of the ring." },
     { name: "--spinner-arc-color", default: "var(--color-accent, cornflowerblue)", note: "The quarter that shows the turn." },
-    { name: "--spinner-turn-duration", default: "var(--motion-busy-duration, 1s)", note: "The period of one full turn, at an even pace: the busy cycle of tokens/motion, 1s, an input kept until the user sets it (settled), which ui-progress's march shares." },
-    { name: "--spinner-reduced-turn-duration", default: "var(--motion-busy-reduced-duration, 3s)", note: "The period under prefers-reduced-motion: reduce. Slower, not still, by the user's word (picks review, spinner-reduced-motion: \"A slower turn\"): a ring that stops no longer says that work is going on. Three times the turn is the builder's pick, not the user's."},
+    { name: "--spinner-turn-duration", default: "var(--motion-busy-duration, 1s)", note: "The period of one full turn, at an even pace: the busy cycle of tokens/motion, 1s, an input, which ui-progress's march shares." },
+    { name: "--spinner-reduced-turn-duration", default: "var(--motion-busy-reduced-duration, 3s)", note: "The period under prefers-reduced-motion: reduce. Slower, not still: a ring that stops no longer says that work is going on. It is three times the turn."},
   ],
   a11y: { role: "progressbar (on the element, through ElementInternals, with no value: an indeterminate progress bar)", name: "aria-label or aria-labelledby on the element: what is going on (\"Saving\", \"Loading results\"). Beside a text that already says it, aria-hidden=\"true\" instead: no name, and the bar is not read twice.", keys: [] },
   example: "<ui-spinner aria-label=\"Saving\"></ui-spinner>",
@@ -61,6 +61,7 @@ export default defineComponent({
     "When the share done is known, a ui-progress with a value says how much; a ui-progress with no value is the same indeterminate role as a bar across its container.",
   ],
   decisions: {
+    "properties.--spinner-reduced-turn-duration": ["D69: spinner-reduced-motion, the user, 2026-11-24: \"A slower turn\"", "L-043: three times the turn is a pick"],
     "props.size.valueNotes.md": ["D73"],
     "properties.--spinner-turn-duration": ["D69"],
   },

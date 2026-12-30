@@ -65,7 +65,7 @@ export default defineComponent({
     { name: "--switch-duration", default: "var(--motion-duration, 0.12s)" },
     { name: "--switch-easing", default: "var(--motion-easing, ease)" },
     { name: "--switch-thumb-size", default: "var(--small-switch-thumb-md, 1em)" },
-    { name: "--switch-thumb-bg", default: "white", note: "The knob: white, on and off, in both schemes (the user's, 2026-11-22). A literal, not a role: no colour role is white in both schemes today (on-accent is ink in light)." },
+    { name: "--switch-thumb-bg", default: "white", note: "The knob: white, on and off, in both schemes. A literal, not a role: no colour role is white in both schemes today (on-accent is ink in light)." },
     { name: "--switch-thumb-radius", default: "50%" },
     { name: "--switch-checked-shift", default: "calc(var(--_switch-track-width) - var(--_switch-thumb-size) - 2 * var(--_switch-track-padding))" },
     { name: "--switch-sm-min-height", default: "max(var(--control-slot, 1.5em), var(--_switch-sm-track-height))", note: "Size sm: the row, as the root's." },
@@ -108,4 +108,7 @@ export default defineComponent({
     "A click on its text or its track toggles it. A click whose target is, or is inside, an interactive element in it (a link, a native control, anything with a tabindex) is that element's: it does not toggle and is not prevented, so a link in the label is followed. Space and Enter on such an element are its own too.",
     "A link in its label is a tab stop of its own, after the switch: Tab reaches the switch, then the link; Enter or a click follows it and the switch keeps its state. While the pointer is on the link, or holds it, the track keeps its rest ground, so the switch does not look as if it would toggle. In a disabled switch the link still takes its click and its tab stop: only the switch is disabled. The link's text is part of the switch's name. ARIA makes a switch's children presentational, yet Chromium keeps the link in its accessibility tree as its own node (Firefox's and WebKit's trees and screen readers not read); where the link must be found by everyone, put it beside the switch. Prefer one short link: every interactive element inside is one more tab stop inside the control.",
   ],
+  decisions: {
+    "properties.--switch-thumb-bg": ["D35: the user: \"white touch, bold icons\""],
+  },
 });

@@ -55,7 +55,7 @@ export default defineComponent({
     { name: "--hover-card-bg", default: "var(--materials-relief-floating-ground, var(--color-over-2, white))" },
     { name: "--hover-card-fg", default: "var(--color-ink, black)" },
     { name: "--hover-card-offset", default: "var(--control-margin, 0.4375em)", note: "The space between the trigger and the card, on the side it opens; the hover bridge is as wide." },
-    { name: "--hover-card-max-width", default: "calc(100vw - 2 * var(--page-margin, 2.375em))", note: "An interim cap: the width of a popup is the user's to choose." },
+    { name: "--hover-card-max-width", default: "calc(100vw - 2 * var(--page-margin, 2.375em))", note: "An interim cap: no width of its own is set." },
     { name: "--hover-card-max-height", default: "calc(100vh - 2 * var(--page-margin, 2.375em))", note: "Past it the content scrolls inside the card, as a popover's does." },
     { name: "--hover-card-shadow", default: "var(--materials-relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--hover-card-filter", default: "var(--materials-relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },

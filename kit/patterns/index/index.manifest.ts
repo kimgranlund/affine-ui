@@ -21,7 +21,7 @@ export default definePattern({
   colors: ["--color-edge", "--color-faint", "--color-hover", "--color-ink", "--color-line", "--color-muted", "--color-press"],
   properties: [
     { name: "--pattern-index-border-width", default: "var(--control-border, 1px)" },
-    { name: "--pattern-index-line-color", default: "var(--color-line, gainsboro)", note: "Rule weight 4, between rows: the line role, one step fainter than the rule under the head (the user, 2026-11-23: one step up from track, which was nearly invisible in dark)." },
+    { name: "--pattern-index-line-color", default: "var(--color-line, gainsboro)", note: "Rule weight 4, between rows: the line role, one step fainter than the rule under the head, and one step up from track, which is nearly invisible in dark." },
     { name: "--pattern-index-head-line-color", default: "var(--color-edge, lightgray)", note: "Rule weight 3, under the head: the edge role, one step stronger than the rows'; a part's rule is the edge role too, told from it by its space and its extent." },
     { name: "--pattern-index-padding-block", default: "var(--control-margin, 0.4375em)" },
     { name: "--pattern-index-padding-inline", default: "var(--control-text-edge, 0.875em)" },
@@ -70,4 +70,7 @@ export default definePattern({
     "aria-sort=\"none\" and a heading with no aria-sort show no arrow. The pattern sorts nothing.",
     "The sorted mark is ink: the accent on the mid rung reads under Lc 30 in light, too low for a glyph that carries meaning.",
   ],
+  decisions: {
+    "properties.--pattern-index-line-color": ["D44: the user, 2026-11-23: \"One step up\""],
+  },
 });

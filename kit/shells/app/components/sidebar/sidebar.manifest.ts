@@ -47,9 +47,10 @@ export default definePrivateComponent({
     "The labels hide below 8em of the sidebar's own font size: a rail set to 8em or wider keeps its labels, and a docked width under 8em hides them.",
     "The rail does not clip: content not marked data-rail=\"hide\" that is wider than the rail reaches over main.",
     "It is as tall as the shell, so its ground and line run the full height; it is sticky at the top of the shell, so it stays in view as the page scrolls.",
-    "It is a complementary landmark where the shell is the page's frame, so the head (a title, a switcher) and the foot (an account) are inside a landmark, as the user asked of the shell's landmarks (picks review, shell-no-roles); the nav in its body is the navigation landmark inside it. Not navigation itself, which would double the nav. Inside an article, aside, main, nav or section it has no role, the rule a native header follows, so a shell shown inside a page's own landmark adds none. The rule is read each time it is connected. Picked by the builder, not asked.",
+    "It is a complementary landmark where the shell is the page's frame, so the head (a title, a switcher) and the foot (an account) are inside a landmark; the nav in its body is the navigation landmark inside it. Not navigation itself, which would double the nav. Inside an article, aside, main, nav or section it has no role, the rule a native header follows, so a shell shown inside a page's own landmark adds none. The rule is read each time it is connected.",
   ],
   decisions: {
+    "notes.It is a complementary": ["D69: shell-no-roles, the user, 2026-11-24", "L-043: the rule is a pick"],
     "properties.--shell-app-sidebar-head-fg": ["D113"],
     "properties.--shell-app-sidebar-rim": ["D90"],
   },

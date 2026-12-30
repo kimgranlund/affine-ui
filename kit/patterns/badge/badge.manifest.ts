@@ -22,7 +22,7 @@ export default definePattern({
   properties: [
     { name: "--pattern-badge-height", default: "var(--small-nested-height, calc(24em / 14))" },
     { name: "--pattern-badge-padding-inline", default: "var(--control-margin, 0.5em)" },
-    { name: "--pattern-badge-radius", default: "min(var(--radius-control, calc(10em / 14)), var(--_pattern-badge-height) / 2)", note: "A control's corner, at most half the badge's height, so it reads with the same curvature as a button beside it (the user's word, 2026-11-30). 4, 8, 16px at 10, 14, 22px." },
+    { name: "--pattern-badge-radius", default: "min(var(--radius-control, calc(10em / 14)), var(--_pattern-badge-height) / 2)", note: "A control's corner, at most half the badge's height, so it reads with the same curvature as a button beside it. 4, 8, 16px at 10, 14, 22px." },
     { name: "--pattern-badge-font-size", default: "var(--type-label, 0.875em)" },
     { name: "--pattern-badge-font-weight", default: "500" },
     { name: "--pattern-badge-letter-spacing", default: "normal", note: "Its own, never the tracking of a label it sits in." },
@@ -63,7 +63,7 @@ export default definePattern({
     "A status tone draws its role as the text and the edge on the over-1 rung, never as a fill: the colour manifest pairs each status role with the ladder's rungs only. Write the word: the colour is never the only carrier.",
   ],
   decisions: {
-    "properties.--pattern-badge-radius": ["L-104"],
+    "properties.--pattern-badge-radius": ["L-104: the user, 2026-11-30"],
     "properties.--pattern-badge-letter-spacing": ["D96"],
   },
 });
