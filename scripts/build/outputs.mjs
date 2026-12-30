@@ -24,7 +24,7 @@ export function outputs({ idx: haveIdx, cat: haveCat, data: haveData, assets: ha
   const cat = () => (kit ??= haveCat ?? idx().then((i) => catalog({ idx: i })));
   const data = () => (sd ??= haveData ?? Promise.all([idx(), cat()]).then(([i, c]) => siteData({ idx: i, cat: c })));
   const assets = () => (sa ??= haveAssets ?? siteAssets());
-  let sp; const pages = () => (sp ??= data().then((d) => sitePages(d)));
+  let sp; const pages = () => (sp ??= Promise.resolve(data()).then((d) => sitePages(d)));
   const base = [
     ['tokens/tokens.geometry.css', () => tokenFile('geometry')],
     ['tokens/tokens.color.css', () => tokenFile('color')],
