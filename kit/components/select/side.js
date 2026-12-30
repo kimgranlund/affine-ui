@@ -20,7 +20,7 @@
  * A box that moves with none of those (content inserted above it, its margin, an ancestor's transform or zoom set, a sideways move) takes its list with it nowhere: an IntersectionObserver whose root margin hugs the box's rectangle (threshold from 0 to 1,
  * rebuilt after each placement, as Floating UI's observeMove) wakes the script, which compares the box's rectangle with the one placed against: the same size and another origin, or another zoom, is a move and calls `onMove` (the owner closes the list);
  * another size alone is a resize, re-placed. The same comparison runs before every placement, so a placement another cause asked for never absorbs a move. Nothing is left after the returned function runs: the observers and listeners are gone,
- * the channels are gone, and the inline `position`, `inset`, `margin`, `min-height` and `max-height` are what they were (a list the script finds already placed is placed again, not stacked).
+ * the channels are gone, and the inline `position`, `inset`, `margin`, `min-height` and `max-height` (and `width`, with `wide`) are what they were (a list the script finds already placed is placed again, not stacked).
  */
 import { lengths } from '../../core/fit.js';
 

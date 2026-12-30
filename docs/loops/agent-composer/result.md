@@ -28,7 +28,7 @@ The two options Kim marked are built as one. Where they overlap, each thing is i
 - **Kim's words:** none on the page: no notes and no aspects. The ask before it (2026-12-28): "use /design:explore-variants for a proper agent-composer UI. this has an insane amount of bugs and sloppy design".
 - **Chosen:** "Type @ for context and / for the rest" and "Each thing where it belongs". Next: build.
 - **Not judged:** two buttons; the drawer; every choice in view.
-- **Decided alone, not confirmed:** the two are merged, not offered as a choice; context stays as chips, not `@` words; the model is named in the header only, not again under the box; the two hints are buttons in the box's row; suggestions are in the conversation and under `/`; the other chats (the token editor, the agent chat, the demo) keep their bars; the list stays inside the area that clips the box only while at least three rows fit there (`LEAST = 3` in `kit/blocks/composer/matches.js`), else it takes the window's room.
+- **Decided alone, not confirmed:** the two are merged, not offered as a choice; context stays as chips, not `@` words; the model is named in the header only, not again under the box; the two hints are buttons in the box's row; suggestions are in the conversation and under `/`; the other chats (the token editor, the agent chat, the demo) keep their bars; the list stays inside the area that clips the box only while at least three rows fit there (`LEAST = 3` in `kit/blocks/composer/matches.js`), else it takes the window's room; with letters typed, every composer's list lights the first match with a word that begins with them.
 - **Depends on:** a chat with a header of its own that stays in view.
 - **Reopen when:** someone changes the model for nearly every message, or the suggestions are often scrolled away when wanted.
 
@@ -60,7 +60,7 @@ A quoted name is a test in `kit/test/block-composer.test.js` (three engines). "S
 - A bar button opens the list with nothing written in the text; the letters typed next narrow it.
 - The list opens on the row in use when it opens whole. With letters typed it lights the first match with a word that begins with them, else the first match: `/hi` is High, not the "hi" inside "Think".
 - Escape is remembered for one word of one text: a send, a text the page writes, or typing over the selected mark ends it ("Escape is remembered for one word of one text"; "Escape holds through a composition").
-- A composer moved in the page while its list is open closes it ("moved to another place in one task").
+- A composer, or its list alone, moved in the page while the list is open closes it ("moved to another place in one task").
 - The list is as wide as the box as drawn, under a transform or a zoom too ("under an ancestor's transform and zoom"). Firefox's `anchor-size()` leaves the transform out (320px for a box drawn 400px wide at `scale(1.25)`), so the script writes the width there.
 - With rows but none that can be picked, Enter closes the list and sends, as with no match.
 - Only typing and erasing open it: a paste, an Undo or a moved caret does not, though each narrows or closes an open one.

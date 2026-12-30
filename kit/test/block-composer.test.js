@@ -1327,7 +1327,7 @@ await test('block-composer: at 22px text in a phone\'s width the send button sta
   await test('composer matches: moved to another place in one task while open it is closed, its state and the text say so, and typing opens it there (D257)', async () => {
     const f = await fixture(), other = document.createElement('div');
     f.w.append(other);
-    const moves = [['append', (el) => other.append(el)], ['its ancestor', (el) => f.w.append(el.parentElement)]];
+    const moves = [['append', (el) => other.append(el)], ['its ancestor', (el) => f.w.append(el.parentElement)], ['the list alone', (el) => el.append(f.list)]];
     if ('moveBefore' in Element.prototype) moves.push(['moveBefore', (el) => { const to = document.createElement('div'); to.style.marginBottom = '40px'; f.w.append(to); to.moveBefore(el, null); }]);
     for (const [name, move] of moves) {
       f.log.length = 0; f.input.value = ''; f.input.focus(); await settle();

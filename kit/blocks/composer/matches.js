@@ -70,7 +70,7 @@ const LEAST = 3;
 
 /**
  * @param {import('../../core/element.js').UIElement & { disabled: boolean }} host
- * @param {{ list: HTMLElement, input: () => any, edited: () => void }} options `edited` is told after a pick has changed the text.
+ * @param {{ list: HTMLElement, input: () => any, edited: () => void }} options `edited` is told after a pick has changed the text, and after the list was hidden by others.
  */
 export function matchList(host, { list, input, edited }) {
   const doc = host.ownerDocument;
@@ -267,8 +267,10 @@ export function matchList(host, { list, input, edited }) {
   });
   host.effect(() => () => close());
 
-  // The page or the browser hid the list: the record follows.
-  host.listen(list, 'toggle', () => { if (open.peek() !== null && !list.matches(':popover-open')) close(); });
+  // The page or the browser hid the list: the record follows. A list taken out or put elsewhere in one task fires no toggle in Firefox and WebKit, so the block's children are watched too.
+  const follow = () => { if (open.peek() !== null && !list.matches(':popover-open')) { close(); edited(); } };
+  host.listen(list, 'toggle', follow);
+  host.observe(host, { childList: true }, follow);
   // Before an edit: a text that is not the one the last edit left, or a selection that holds the mark, and the word Escape closed is gone.
   host.listen(host, 'beforeinput', () => {
     const el = shut && part();
