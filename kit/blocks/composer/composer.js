@@ -303,6 +303,9 @@ export class BlockComposer extends UIElement {
     (target ?? this.#input)?.focus();
   }
 
+  /** A move in one task is a disconnect and a connect with nothing torn down between, and the browser hides the list with no event. */
+  disconnectedCallback() { this.#matches?.close(); this.state('open', false); super.disconnectedCallback(); }
+
   connected() {
     this.#wire();
     this.#effortAtStart = this.effort;

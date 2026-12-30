@@ -28,7 +28,7 @@ The two options Kim marked are built as one. Where they overlap, each thing is i
 - **Kim's words:** none on the page: no notes and no aspects. The ask before it (2026-12-28): "use /design:explore-variants for a proper agent-composer UI. this has an insane amount of bugs and sloppy design".
 - **Chosen:** "Type @ for context and / for the rest" and "Each thing where it belongs". Next: build.
 - **Not judged:** two buttons; the drawer; every choice in view.
-- **Decided alone, not confirmed:** the two are merged, not offered as a choice; context stays as chips, not `@` words; the model is named in the header only, not again under the box; the two hints are buttons in the box's row; suggestions are in the conversation and under `/`; the other chats (the token editor, the agent chat, the demo) keep their bars.
+- **Decided alone, not confirmed:** the two are merged, not offered as a choice; context stays as chips, not `@` words; the model is named in the header only, not again under the box; the two hints are buttons in the box's row; suggestions are in the conversation and under `/`; the other chats (the token editor, the agent chat, the demo) keep their bars; the list stays inside the area that clips the box only while at least three rows fit there (`LEAST = 3` in `kit/blocks/composer/matches.js`), else it takes the window's room.
 - **Depends on:** a chat with a header of its own that stays in view.
 - **Reopen when:** someone changes the model for nearly every message, or the suggestions are often scrolled away when wanted.
 
@@ -44,9 +44,9 @@ A quoted name is a test in `kit/test/block-composer.test.js` (three engines). "S
 | 2 | Lowest, 280px, and highest, 480px | The same | The same | seen in Chromium, Firefox and WebKit, light and dark |
 | 3 | Crowded | Every context chip, a long draft, `/` open | The list stays inside the chat and scrolls; the text being typed is not covered | "the list is as wide as the box, over it with a gap"; seen in Chromium, Firefox and WebKit at 280px |
 | 4 | `@` | Type `@sp`, Enter | "Space between groups" is a chip; `@sp` is gone from the text; Undo then works | "Enter picks at the caret"; the chip seen in Chromium, Firefox and WebKit. In WebKit one Undo takes the typing and the pick back together, as it does on a plain editable element |
-| 5 | `/` | Open it with another model in use | The model and thinking in use are marked; picking another changes the header | "the row in use is marked"; the header seen in Chromium, Firefox and WebKit |
+| 5 | `/` | Open it with another model in use | The model and thinking in use are marked; picking another changes the header | "the row in use is marked"; the header seen in Chromium, Firefox and WebKit, `/hi` and Enter setting High among it |
 | 6 | Not a trigger | `and/or`, an address, `a@b.c` | No list | "a character inside a word opens nothing" |
-| 7 | Nothing matches | `@zzz`, Enter | No list; the text is sent as written | "with nothing matching the list is closed" |
+| 7 | Nothing matches | `@zzz`, Enter | No list; the text is sent as written | "with nothing matching the list is closed"; rows but none to pick (every context added): "with rows but none that may be picked", seen in Chromium, Firefox and WebKit |
 | 8 | Composition | Enter while composing, list open | Neither picks nor sends | "a composition is left alone", with synthetic composition events: no driver has an input method, so a real one is not tried |
 | 9 | Pointer | Press "@ Context", pick with a press | As case 4; focus is on the text | "a bar button opens the list at the caret"; seen in Chromium, Firefox and WebKit |
 | 10 | Ending | Send, then the answer ends; send, then Stop | Suggestions go while it runs and come back after it; Send becomes Stop in the same place | "with no voice part Send is always shown"; the suggestions seen in Chromium, Firefox and WebKit |
@@ -58,7 +58,11 @@ A quoted name is a test in `kit/test/block-composer.test.js` (three engines). "S
 
 - The characters are not a prop: each group in the list says its own (`data-trigger`), so the list and what opens it cannot disagree.
 - A bar button opens the list with nothing written in the text; the letters typed next narrow it.
-- The list opens on the row in use when it opens whole, else on the first row that can be picked.
+- The list opens on the row in use when it opens whole. With letters typed it lights the first match with a word that begins with them, else the first match: `/hi` is High, not the "hi" inside "Think".
+- Escape is remembered for one word of one text: a send, a text the page writes, or typing over the selected mark ends it ("Escape is remembered for one word of one text"; "Escape holds through a composition").
+- A composer moved in the page while its list is open closes it ("moved to another place in one task").
+- The list is as wide as the box as drawn, under a transform or a zoom too ("under an ancestor's transform and zoom"). Firefox's `anchor-size()` leaves the transform out (320px for a box drawn 400px wide at `scale(1.25)`), so the script writes the width there.
+- With rows but none that can be picked, Enter closes the list and sends, as with no match.
 - Only typing and erasing open it: a paste, an Undo or a moved caret does not, though each narrows or closes an open one.
 - On the page, thinking is a column of radios, since four in a row do not fit a 280px chat; context already added is listed as "Added" and cannot be picked twice; a suggestion is added to the draft, at the caret or after the text, so it never replaces one; a draft past 40% of the window's height scrolls in the box, so Send stays in view.
 - The token editor's chat has no voice button either, so its Send is now always shown too; the other two chats have one and are unchanged.

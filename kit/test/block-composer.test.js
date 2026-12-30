@@ -1288,6 +1288,74 @@ await test('block-composer: at 22px text in a phone\'s width the send button sta
     f.w.remove();
   });
 
+  await test('composer matches: Escape is remembered for one word of one text: erased or typed on it stays closed; sent, replaced or written over by the page, the next one opens (D257)', async () => {
+    const f = await fixture();
+    const shut = async (s) => { await type(s); eq(f.open(), true, `${s} opens`); await keys('Escape'); eq(f.open(), false, `${s}: closed`); };
+    await shut('@sw');
+    await keys('Backspace', 'Backspace'); await type('n');
+    eq([f.input.value, f.open()], ['@n', false], 'its letters erased and others typed: the same word');
+    await keys('Enter'); await type('@');
+    eq([f.log, f.open()], [[['submit', '@n']], true], 'sent: the same character opens');
+    await keys('ControlOrMeta+a', 'Backspace');
+    await shut('fix @s'); await keys('Enter'); await type('fix @');
+    eq(f.open(), true, 'sent, and the next message begins alike: it opens');
+    await keys('ControlOrMeta+a', 'Backspace');
+    for (const next of ['@', '/']) { await shut('@s'); await keys('ControlOrMeta+a'); await type(next); eq([f.input.value, f.open()], [next, true], `everything selected and ${next} typed over it: it opens`); await keys('ControlOrMeta+a', 'Backspace'); }
+    await shut('@s'); f.input.value = ''; await settle(); await type('@');
+    eq(f.open(), true, 'emptied by the page: it opens');
+    await keys('ControlOrMeta+a', 'Backspace');
+    await shut('@s'); f.input.value = '@n'; await settle(); await keys('ArrowRight', 'ArrowRight'); await type('o');
+    eq([f.input.value, f.open()], ['@no', true], 'another word written by the page: it opens');
+    await keys('ControlOrMeta+a', 'Backspace');
+    await type('/s '); await shut('@s'); await keys('ArrowLeft', 'ArrowLeft', 'ArrowLeft'); await type('o');
+    eq([f.input.value, f.open(), f.rows()], ['/so @s', true, ['sonnet']], 'typed on in another word: that one opens');
+    f.w.remove();
+  });
+
+  await test('composer matches: Escape holds through a composition of the same word (D257; the composition is synthetic)', async () => {
+    const f = await fixture();
+    await type('@s'); await keys('Escape');
+    f.text.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    document.execCommand('insertText', false, 'w');
+    document.execCommand('insertText', false, 'i');
+    f.text.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'wi' }));
+    await settle();
+    eq([f.input.value, f.open()], ['@swi', false], 'composed on: closed');
+    f.w.remove();
+  });
+
+  await test('composer matches: moved to another place in one task while open it is closed, its state and the text say so, and typing opens it there (D257)', async () => {
+    const f = await fixture(), other = document.createElement('div');
+    f.w.append(other);
+    const moves = [['append', (el) => other.append(el)], ['its ancestor', (el) => f.w.append(el.parentElement)]];
+    if ('moveBefore' in Element.prototype) moves.push(['moveBefore', (el) => { const to = document.createElement('div'); to.style.marginBottom = '40px'; f.w.append(to); to.moveBefore(el, null); }]);
+    for (const [name, move] of moves) {
+      f.log.length = 0; f.input.value = ''; f.input.focus(); await settle();
+      await type('@s'); eq([f.open(), f.bc.matches(':state(open)')], [true, true], `${name}: open`);
+      move(f.bc);
+      await settle(); await frames(2); await wait(50);
+      eq([f.open(), f.bc.matches(':state(open)'), f.active(), f.text.hasAttribute('aria-expanded'), f.text.getAttribute('role'), f.button('@').getAttribute('aria-expanded')], [false, false, null, false, 'textbox', 'false'], `${name}: closed, and says so`);
+      await click(f.text); await keys('Enter');
+      eq(f.log, [['submit', '@s']], `${name}: Enter sends, no row unseen is picked`);
+      await type('@s'); eq([f.open(), f.active()], [true, 'gap'], `${name}: typing opens it`);
+      await keys('Escape');
+    }
+    f.w.remove();
+  });
+
+  await test('composer matches: with rows but none that may be picked, Enter closes the list and sends (D257)', async () => {
+    const f = await fixture();
+    for (const o of f.list.querySelectorAll('[data-trigger="@"] ui-option')) o.disabled = true;
+    await settle(); await type('see @');
+    eq([f.open(), f.active()], [true, null], 'open, no row active');
+    await keys('Enter');
+    eq([f.open(), f.log, f.input.value], [false, [['submit', 'see @']], ''], 'closed and sent');
+    f.log.length = 0; await type('see '); f.button('@').focus(); await settle();
+    await drive([{ keydown: 'Enter' }, { keydown: 'Enter' }, { keydown: 'Enter' }, { keyup: 'Enter' }]); await settle();
+    eq([f.open(), f.log], [true, []], 'an Enter still held from the button sends nothing');
+    f.w.remove();
+  });
+
   await test('composer matches: a character inside a word opens nothing; after a space or a line break it does (D257)', async () => {
     const f = await fixture();
     for (const s of ['and/or', ' https://e.com/a', ' a@b.c']) { for (const c of s) { await drive([{ type: c }]); await settle(); eq(f.open(), false, `closed after ${c} of ${s}`); } }
@@ -1345,7 +1413,11 @@ await test('block-composer: at 22px text in a phone\'s width the send button sta
     const on = () => [...f.list.querySelectorAll('ui-option:state(selected)')].map((o) => o.value);
     eq([f.active(), on(), f.list.getAttribute('aria-multiselectable')], ['sonnet', ['sonnet', 'high'], 'true'], 'lit on the first in use; both marked');
     await type('t');
-    eq([f.rows(), f.active()], [['sonnet', 'low', 'high'], 'sonnet'], 'narrowed: the first match');
+    eq([f.rows(), f.active()], [['sonnet', 'low', 'high'], 'low'], 'narrowed: the first with a word that begins so, before one that only holds the letter');
+    await keys('Backspace'); await type('hi');
+    eq([f.rows(), f.active()], [['low', 'high'], 'high'], '"hi" is High, not the "hi" in Think');
+    await keys('Backspace', 'Backspace'); await type('n');
+    eq([f.rows(), f.active()], [['sonnet', 'low', 'high'], 'sonnet'], 'no word begins so: the first match');
     await keys('Backspace', 'Backspace');
     const [fable, sonnet, haiku] = f.list.querySelectorAll('[data-trigger="/"] ui-option');
     sonnet.removeAttribute('aria-selected'); haiku.setAttribute('aria-selected', 'true'); fable.disabled = true;
@@ -1441,6 +1513,18 @@ await test('block-composer: at 22px text in a phone\'s width the send button sta
     c.input.value = ''; c.input.focus(); await type('/');
     eq(c.rows().length, 5, 'and every row it had hidden is back');
     c.w.remove();
+  });
+
+  await test('composer matches: under an ancestor\'s transform and zoom the list is as wide as the box as drawn, and over it (D257)', async () => {
+    for (const [name, value] of [['transform', 'scale(1.25)'], ['zoom', '1.25']]) {
+      const f = await fixture({ at: 'left:80px;bottom:80px' });
+      f.w.style[name] = value; await settle();
+      await type('@');
+      const over = (what) => { const l = f.list.getBoundingClientRect(), b = f.bc.getBoundingClientRect(); near(l.width, b.width, `${name}: ${what}: as wide`); near(l.left, b.left, `${name}: ${what}: in line`); eq(b.top - l.bottom > 0 && b.top - l.bottom < 16, true, `${name}: ${what}: over it`); };
+      over('opened');
+      f.w.style.width = '360px'; await settle(); await frames(2); over('wider');
+      f.w.remove();
+    }
   });
 
   await test('composer matches: while open the list follows the box: right to left at both edges, a wider box, a taller text, a scroll of what clips it; a move by layout alone closes it (D257)', async () => {

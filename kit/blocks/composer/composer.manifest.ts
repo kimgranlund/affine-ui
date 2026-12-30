@@ -39,7 +39,7 @@ const KEYS = [
   "While `busy`, Enter in the text queues it instead of sending: the text stays, marked queued, and is sent once when `busy` ends; editing the text cancels the queue. Enter or Space on the stop button, shown while `busy`, fires `stop`",
   "With a list of matches: a trigger character (such as @) typed at the start of the text or after white space opens it with a row active, and the letters after it narrow it; Down and Up move the active row and wrap, with focus left in the text",
   "While the list is open Enter or Tab picks the active row: `pick` fires, the typed character and letters are taken out, and nothing is sent",
-  "Escape closes the list and keeps the text; it stays closed until another word asks for it. With nothing matching the list is closed and Enter sends the text as written",
+  "Escape closes the list and keeps the text; it stays closed until another word, or another text, asks for it. With nothing matching the list is closed and Enter sends the text as written; with rows but none that may be picked, Enter closes it and sends too",
   "Enter or Space on a button marked with a trigger character moves focus to the text and opens the same list; the letters typed next narrow it",
 ];
 const TEXT = "ui-textarea > [data-part=\"text\"]";
@@ -189,7 +189,7 @@ export default defineBlock({
       { says: KEYS[2], start: EFFORT, before: ["Enter"], keys: ["Escape"], expect: { focus: EFFORT, states: { "ui-popover[data-part=\"effort-panel\"]:popover-open": false } } },
       { says: KEYS[5], markup: BUSY, start: TEXT, before: ["h", "i"], keys: ["Enter"], expect: { focus: TEXT, states: { queued: true } } },
       { says: KEYS[6], markup: PROMPT, start: TEXT, before: ["/"], keys: ["ArrowDown"], expect: { focus: TEXT, states: { [LIST_OPEN]: true, "ui-option[value=\"model:haiku\"]:state(active)": true } } },
-      { says: KEYS[7], markup: PROMPT, start: TEXT, before: ["@", "n"], keys: ["Enter"], expect: { focus: TEXT, states: { [LIST_OPEN]: false, empty: true } } },
+      { says: KEYS[7], markup: PROMPT, start: TEXT, before: ["h", "Space", "@", "n"], keys: ["Enter"], expect: { focus: TEXT, states: { [LIST_OPEN]: false, empty: false } } },
       { says: KEYS[8], markup: PROMPT, start: TEXT, before: ["@", "n"], keys: ["Escape"], expect: { focus: TEXT, states: { [LIST_OPEN]: false, empty: false } } },
       { says: KEYS[9], markup: PROMPT, start: "ui-button[data-trigger=\"@\"]", keys: ["Enter"], expect: { focus: TEXT, states: { [LIST_OPEN]: true, empty: true } } },
       { says: KEYS[3], start: MODELB, before: ["Enter", "ArrowDown"], keys: ["Enter"], expect: { states: { "ui-menu[data-part=\"models\"]:popover-open": false, "ui-menu-item[value=\"haiku\"]:state(checked)": true } } },

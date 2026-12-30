@@ -1,10 +1,11 @@
 // @ts-check
 /**
- * side.js: where a select's or combobox's list sits, placed by one script in every engine (D186, D194), and what closes it when its box moves by layout alone (D197). It imports fit.js.
+ * side.js: where a select's, a combobox's or a composer's (blocks/composer/matches.js, D257) list sits, placed by one script in every engine (D186, D194), and what closes it when its box moves by layout alone (D197). It imports fit.js.
  *
  *   sidePopup(list, box, onMove, options?) -> () => void   places the open list now, keeps it placed while it is open, calls `onMove` once when the box has moved by layout alone, and returns what stops it and gives the list back its inline style.
  *     the result's place()   places the list now, for a caller that has just changed what it holds: left to the observer, a list above its box stands off it for a frame or two.
  *     options.above          the sides change places: above when the whole list fits there, else below when it fits there, else the roomier side (a chat's composer, whose list goes over it).
+ *     options.wide           the list is as wide as the box is drawn: written only where the stylesheet's own width (anchor-size()) is another, which in Firefox leaves an ancestor's transform out.
  *     options.within()       an element whose box bounds the room above and below, besides the viewport (the area a page clips the box in), or null for the viewport alone. Asked at every placement.
  *
  * The list is a popover (the top layer, `position: fixed`), so its box is placed from the box's measured rectangle, in px, and no CSS tries or anchor() insets are involved: nothing differs by engine, direction or an ancestor's transform
@@ -27,10 +28,10 @@ const PROPS = ['position', 'inset', 'margin', 'min-height', 'max-height'];
 /** What the list's stylesheet turns into its top and its cap, with its offset token added there (so a change of the token moves an open list in the next frame): the top before the offset, how many offsets it moves by, and the raw room on its side. */
 const CHANNELS = ['--popup-y', '--popup-shift', '--popup-room'];
 
-/** @param {HTMLElement} list @param {Element} box @param {() => void} onMove Called once when the box has moved by layout alone. @param {{ above?: boolean, within?: () => Element | null }} [options] @returns {(() => void) & { place: () => void }} */
-export function sidePopup(list, box, onMove, { above: first = false, within } = {}) {
+/** @param {HTMLElement} list @param {Element} box @param {() => void} onMove Called once when the box has moved by layout alone. @param {{ above?: boolean, wide?: boolean, within?: () => Element | null }} [options] @returns {(() => void) & { place: () => void }} */
+export function sidePopup(list, box, onMove, { above: first = false, wide = false, within } = {}) {
   const doc = list.ownerDocument, win = /** @type {Window} */ (doc.defaultView), style = list.style;
-  const before = PROPS.map((p) => /** @type {const} */ ([p, style.getPropertyValue(p), style.getPropertyPriority(p)]));
+  const before = (wide ? [...PROPS, 'width'] : PROPS).map((p) => /** @type {const} */ ([p, style.getPropertyValue(p), style.getPropertyPriority(p)]));
   const restore = () => { for (const p of ['top', 'right', 'bottom', 'left', ...CHANNELS]) style.removeProperty(p); for (const [p, value, priority] of before) { if (value) style.setProperty(p, value, priority); else style.removeProperty(p); } };
   let frame = 0, stopped = false, scrolled = false, placements = 0, placed = /** @type {{ left: number, top: number, width: number, height: number, zoom: number } | null} */ (null), watch = /** @type {IntersectionObserver | null} */ (null);
 
@@ -78,7 +79,9 @@ export function sidePopup(list, box, onMove, { above: first = false, within } = 
     restore();
     const gapLocal = parseFloat(win.getComputedStyle(list).marginTop) || 0, rtl = win.getComputedStyle(list).direction === 'rtl';
     style.setProperty('position', 'fixed'); style.setProperty('right', 'auto'); style.setProperty('bottom', 'auto'); style.setProperty('margin', '0');
-    const own = list.getBoundingClientRect(), now = boxNow(), rect = { left: now.left, top: now.top, right: now.left + now.width, bottom: now.top + now.height }, local = lengths(list)?.width ?? 0, zoom = local > 0 && own.width > 0 ? own.width / local : 1;
+    let own = list.getBoundingClientRect();
+    const now = boxNow(), rect = { left: now.left, top: now.top, right: now.left + now.width, bottom: now.top + now.height }, local = lengths(list)?.width ?? 0, zoom = local > 0 && own.width > 0 ? own.width / local : 1;
+    if (wide && now.width > 0 && Math.abs(own.width - now.width) > 0.5) { style.setProperty('width', `${now.width / zoom}px`); own = list.getBoundingClientRect(); }
     if (!moved) { placed = now; placements++; }
     // The visible band, in the layout viewport's px (what the rectangle and a fixed inset are in): the visual viewport's size at its offset (a pinch zoom shrinks and pans it).
     const view = win.visualViewport, vw = view?.width ?? doc.documentElement.clientWidth, vh = view?.height ?? doc.documentElement.clientHeight, ox = view?.offsetLeft ?? 0, oy = view?.offsetTop ?? 0;

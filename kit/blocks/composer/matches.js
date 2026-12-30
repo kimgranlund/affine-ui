@@ -5,6 +5,7 @@
  *   const list = matchList(host, { list, input, edited });
  *   list.key(event)      true when the open list took the keydown (Down, Up, Enter, Tab).
  *   list.typed(event)    after each input of the text: opens, narrows or closes the list.
+ *   list.close()         closes it: the host has moved, and the browser has hidden the list with no event.
  *   list.press(button)   a press of a bar button marked data-trigger: opens the list of its character at the caret, or closes it.
  *
  * The author writes the list: `ui-option` rows in div role="group" elements, each marked data-trigger with the one character that shows it. The characters that open the list are those marks, read as they are now.
@@ -12,8 +13,8 @@
  * (optionMatches, ../../components/option/context.js, the combobox's own test). Only typing or erasing opens it: not a paste, an Undo or a caret that moves, though each of them narrows or closes an open one.
  * Opened by a button nothing is written in the text: the letters typed after the caret narrow it, and Escape leaves no mark behind.
  * A pick takes the mark and its letters out by the browser's own delete, so Undo gives them back (a script's write is not on the undo stack), closes the list, and then fires `pick`, so a page may write the text in its handler.
- * Escape closes it and it stays closed for that word. A composition is left alone: the rows keep what they were, and are read again when it ends.
- * The active row is the one in use (aria-selected="true", the author's) as a list opens whole, if one may be picked, else the first; with letters typed, the first match; then the keys or a pointer that moved.
+ * Escape closes it and it stays closed for that word: the one mark in the one text, so a send, a text the page writes, or typing over a selection that holds the mark ends it, wherever the next mark stands. A composition is left alone: the rows keep what they were, and are read again when it ends.
+ * The active row is the one in use (aria-selected="true", the author's) as a list opens whole, if one may be picked, else the first; with letters typed, the first match with a word that begins with them, else the first match; then the keys or a pointer that moved.
  * The text part is a textbox that says a list may come (aria-autocomplete, aria-haspopup, aria-controls); while the list is open it is a combobox (aria-expanded, aria-activedescendant), a role with no several lines, so aria-multiline goes and comes back with it.
  * The list is a manual popover over the box, as wide (matches' CSS), placed by the select's sidePopup; what clips the box (the nearest ancestor that does not let its content run out) bounds it as the window does.
  */
@@ -23,17 +24,21 @@ import { dismissable } from '../../core/dismiss.js';
 import { disabledOf, drawnIn } from '../../core/roving.js';
 import { reveal } from '../../core/fit.js';
 import { sidePopup } from '../../components/select/side.js';
-import { SelectContext, groupNamer, labelOver, markGroups, optionMatches, optionValue } from '../../components/option/context.js';
+import { SelectContext, groupNamer, labelOver, markGroups, optionLabel, optionMatches, optionValue } from '../../components/option/context.js';
 
 let serial = 0;
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 
-/** The text before a collapsed caret, each line break one "\n", and where each text node of it starts; null with no caret in the part. @param {HTMLElement} part */
-const beforeCaret = (part) => {
+/** Whether a word of `text` begins with `query`, both in lower case. @param {string} text @param {string} query */
+const begins = (text, query) => { for (let i = text.indexOf(query); i >= 0; i = text.indexOf(query, i + 1)) if (!i || !/[\p{L}\p{N}]/u.test(text[i - 1])) return true; return false; };
+
+/** The text before a collapsed caret, or before the start of what is selected when `selected`; each line break one "\n", and where each text node of it starts; null with no such caret in the part. @param {HTMLElement} part @param {boolean} [selected] */
+const beforeCaret = (part, selected = false) => {
   const at = part.ownerDocument.getSelection();
-  if (!at?.isCollapsed || !at.focusNode || !part.contains(at.focusNode)) return null;
-  const { focusNode, focusOffset } = at;
+  if (!at?.rangeCount || at.isCollapsed === selected) return null;
+  const { startContainer: focusNode, startOffset: focusOffset } = at.getRangeAt(0);
+  if (!part.contains(focusNode)) return null;
   let text = '';
   const nodes = /** @type {{ node: Text, start: number }[]} */ ([]);
   /** @param {Node} node @returns {boolean} true once the caret is reached */
@@ -61,7 +66,7 @@ const clipOf = (el) => {
 /** The fewest rows worth keeping inside what clips the box: with less room than this above it, the list takes the window's. */
 const LEAST = 3;
 
-/** @typedef {{ trigger: string, from: number, query: string, nodes: { node: Text, start: number }[] }} Word The mark, where what a pick takes out starts, and the letters typed. */
+/** @typedef {{ trigger: string, from: number, before: string, query: string, nodes: { node: Text, start: number }[] }} Word The mark, where what a pick takes out starts, the text before it, and the letters typed. */
 
 /**
  * @param {import('../../core/element.js').UIElement & { disabled: boolean }} host
@@ -78,8 +83,8 @@ export function matchList(host, { list, input, edited }) {
   const mine = new Set();
   /** Opened by a button: its character and where the caret was. @type {{ trigger: string, start: number } | null} */
   let held = null;
-  /** The word Escape closed, by where it starts: it stays closed. */
-  let shut = -1;
+  /** The word Escape closed, which stays closed: the text before its mark, and the whole text as the person's last edit left it (another text is a send's or the page's). @type {{ before: string, text: string } | null} */
+  let shut = null;
   /** Places the open list at once: what it holds, or the box, has changed. @type {(() => void) | null} */
   let place = null;
   let last = '', composing = false, pasting = false, picking = false, tabbed = false, px = NaN, py = NaN;
@@ -102,12 +107,12 @@ export function matchList(host, { list, input, edited }) {
     const { text, nodes } = before;
     if (held) {
       const query = text.slice(held.start);
-      return text.length < held.start || /\s/.test(query) ? null : { trigger: held.trigger, from: held.start, query, nodes };
+      return text.length < held.start || /\s/.test(query) ? null : { trigger: held.trigger, from: held.start, before: text.slice(0, held.start), query, nodes };
     }
     let from = text.length;
     while (from > 0 && !/\s/.test(text[from - 1])) from--;
     const trigger = text[from];
-    return trigger && groups().some((g) => g.dataset.trigger === trigger) ? { trigger, from, query: text.slice(from + 1), nodes } : null;
+    return trigger && groups().some((g) => g.dataset.trigger === trigger) ? { trigger, from, before: text.slice(0, from), query: text.slice(from + 1), nodes } : null;
   };
 
   /** @param {HTMLElement} el @param {boolean} keep */
@@ -120,8 +125,13 @@ export function matchList(host, { list, input, edited }) {
     for (const g of groups()) show(g, g.dataset.trigger === word.trigger);
     const query = word.query.toLowerCase();
     for (const o of all()) show(o, optionMatches(o, query));
+    // Drawn for the reading, which is over before a frame: WebKit keeps an old display on what is in a list not drawn, so a row shown again since would read as hidden.
+    const away = !list.matches(':popover-open');
+    if (away) list.style.setProperty('display', 'block', 'important');
     markGroups(list);
-    return rows();
+    const shown = rows();
+    if (away) list.style.removeProperty('display');
+    return shown;
   };
   const rows = () => all().filter((o) => drawnIn(list, o));
 
@@ -131,14 +141,14 @@ export function matchList(host, { list, input, edited }) {
   const refresh = (opens) => {
     if (composing || picking) return;
     const word = editable() ? read() : null;
-    if (!word) { shut = -1; close(); return; }
-    if (!held && shut === word.from) { close(); return; }
-    if (!held) shut = -1;
+    if (!word) { shut = null; close(); return; }
+    if (!held && shut?.before === word.before) { close(); return; }
+    if (!held) shut = null;
     if (open.peek() === null && !opens) return;
     const shown = narrow(word);
     if (!shown.length) { showAll(); close(); return; }
     const may = shown.filter((o) => !disabledOf(o)), now = `${word.trigger}${word.query}`, was = active.peek();
-    if (now !== last || !was || !may.includes(was)) active.value = (!word.query && may.find(marked)) || may[0] || null;
+    if (now !== last || !was || !may.includes(was)) active.value = may.find(word.query ? (o) => begins(optionLabel(o).toLowerCase(), word.query.toLowerCase()) : marked) || may[0] || null;
     last = now;
     open.value = word.trigger;
     place?.();
@@ -241,12 +251,13 @@ export function matchList(host, { list, input, edited }) {
       const box = input(), release = anchorPopup(list, host);
       host.hold(showPopup(list).catch(() => {}));
       if (!list.matches(':popover-open')) { release(); close(); return undefined; }
-      const unside = sidePopup(list, host, close, { above: true, within });
+      const unside = sidePopup(list, host, close, { above: true, wide: true, within });
       place = unside.place;
       const row = active.peek();
       if (row) seen(row);
       const undismiss = dismissable(list, { anchor: box, onDismiss: (reason, event) => {
-        if (reason === 'escape') shut = held ? -1 : read()?.from ?? -1;
+        const word = reason === 'escape' && !held ? read() : null;
+        shut = word && { before: word.before, text: part()?.textContent ?? '' };
         closer = event;
         closed = open.peek() ?? '';
         close();
@@ -258,6 +269,13 @@ export function matchList(host, { list, input, edited }) {
 
   // The page or the browser hid the list: the record follows.
   host.listen(list, 'toggle', () => { if (open.peek() !== null && !list.matches(':popover-open')) close(); });
+  // Before an edit: a text that is not the one the last edit left, or a selection that holds the mark, and the word Escape closed is gone.
+  host.listen(host, 'beforeinput', () => {
+    const el = shut && part();
+    if (!shut || !el) return;
+    const at = beforeCaret(el, true);
+    if (el.textContent !== shut.text || (at && at.text.length <= shut.before.length)) shut = null;
+  }, { capture: true });
   // A press in the list, or on a button that opens it, leaves the focus in the text.
   host.listen(list, 'mousedown', (/** @type {MouseEvent} */ event) => event.preventDefault());
   host.listen(host, 'mousedown', (/** @type {MouseEvent} */ event) => { if (buttons().some((b) => b.contains(/** @type {Node} */ (event.target)))) event.preventDefault(); });
@@ -272,10 +290,12 @@ export function matchList(host, { list, input, edited }) {
   host.listen(doc, 'selectionchange', () => { if (open.peek() !== null) refresh(false); });
 
   return {
+    close,
     /** @param {InputEvent} event */
     typed(event) {
       const types = !pasting && /^(insert(?!FromDrop|FromPaste)|delete)/.test(event.inputType ?? '');
       const byButton = !!held;
+      if (shut) shut.text = part()?.textContent ?? '';
       refresh(types);
       // What was typed after a button's list matches nothing there: it may still be a word that asks for one.
       if (byButton && !held) refresh(types);
@@ -296,9 +316,10 @@ export function matchList(host, { list, input, edited }) {
         return true;
       }
       if (key === 'Enter') {
+        // Held since the button that opened the list, it neither picks nor sends. With no row to pick it is the composer's, as with no match.
+        if (!event.repeat && !row) { close(); return false; }
         event.preventDefault();
-        if (event.repeat) return true;
-        if (row) pick(row); else { shut = held ? -1 : read()?.from ?? -1; close(); }
+        if (row && !event.repeat) pick(row);
         return true;
       }
       if (key === 'Tab' && row) { event.preventDefault(); tabbed = true; pick(row); return true; }
