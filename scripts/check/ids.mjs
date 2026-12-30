@@ -68,6 +68,10 @@ const known = new Set([
   const files = (await readdir(at('dist/packages'), { recursive: true })).filter((f) => /\.(?:json|md|txt|d\.ts)$/.test(f)).sort(), held = [];
   for (const f of files) held.push(...textIdProblems(`dist/packages/${f}`, await read(`dist/packages/${f}`)));
   check(!held.length && files.length > 100, `packages: none of the ${files.length} data files, types and documents holds an id`, held.length ? `${some(held)}: it comes from a manifest, site/news.mjs, kit/a2ui.ts or a generator in scripts/build/` : `only ${files.length} files were read`);
+  // The Markdown files of the entries and the served llms.txt (D258); the repo's own llms.txt is a file of the packages too.
+  const md = (await readdir(at('site/dist'), { recursive: true })).filter((f) => /\.(?:md|txt)$/.test(f)).sort(), told = [];
+  for (const f of md) told.push(...textIdProblems(`site/dist/${f}`, await read(`site/dist/${f}`)));
+  check(!told.length && md.includes('llms.txt') && md.length > list.length, `entry pages: none of the ${md.length} Markdown and text files beside the site holds an id`, told.length ? `${some(told)}: it comes from a manifest, kit/choices.ts, llms.txt or site/markdown.mjs` : `only ${md.length} files were read`);
   const all = await readdir(at('dist/packages'), { recursive: true }), scripts = all.filter((f) => /\.m?js$/.test(f)), drawn = all.filter((f) => f.endsWith('.html')), said = [];
   for (const f of scripts) said.push(...await codeIdProblems(`dist/packages/${f}`, await read(`dist/packages/${f}`)));
   for (const f of [...drawn.map((x) => `dist/packages/${x}`), 'jig/dist/jig.html', 'demo/dist/demo.html', 'site/dist/site.html']) said.push(...await pageIdProblems(f, await read(f)));
@@ -89,6 +93,7 @@ const known = new Set([
   const miss = [
     ...caught.filter(([, html, want]) => !siteIdProblems(html).some((p) => p.startsWith(want))).map(([n]) => `${n} was not caught`),
     ...passes.filter(([, body]) => siteIdProblems(page(body)).length).map(([n, body]) => `${n} was refused: ${siteIdProblems(page(body)).join(', ')}`),
+    ...(textIdProblems('x.md', '| `size` | How tall (D22). |\n- `open` (state): By L-100.').length === 2 ? [] : ['an id in a Markdown file was not caught']),
     ...(textIdProblems('x', '{"use":"A code (a loss D22 accepts)."}').length === 1 ? [] : ['an id in the catalog was not caught']),
   ];
   const inner = (body) => `<iframe data-srcdoc="${body.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}"></iframe>`;
@@ -96,6 +101,6 @@ const known = new Set([
     ['an id in an embedded page\'s text', inner('<h1 class="a">Jig (D165)</h1>'), 1], ['an id in an embedded page\'s script', inner('<script>say("x (D165)")</script>'), 1], ['an id in a string of a script', '<script>say(`x (L-100)`)</script>', 1],
     ['an id in the comments of a script and of an embedded page', `<script>// D165\nsay("x"); /* L-100 */</script>${inner('<!-- D165 --><script>/* D165 */ say("x")</script>')}`, 0],
   ]) { const got = await pageIdProblems('x', html); if (got.length !== n) miss.push(`${name}: ${got.length} found, not ${n}`); }
-  check(!miss.length, `an id in a page's text, label, code or frame, in a script's string, in an embedded page and in the catalog's text is caught, and a comment, a path, a hex colour, a stylesheet and a longer code pass, on fixtures (${caught.length + 5 + passes.length})`, miss.join('; '));
+  check(!miss.length, `an id in a page's text, label, code or frame, in a script's string, in an embedded page in a Markdown file and in the catalog's text is caught, and a comment, a path, a hex colour, a stylesheet and a longer code pass, on fixtures (${caught.length + 7 + passes.length})`, miss.join('; '));
 }
 }
