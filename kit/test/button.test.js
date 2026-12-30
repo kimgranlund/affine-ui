@@ -419,6 +419,17 @@ await test('ui-button: a filled button has no visible border under Flat and with
   }
 });
 
+await test('ui-button: a pressed primary button is ink on the tint, as a pressed default one, at both sizes and in both schemes, its icon with it, and takes the colour a page sets', async () => {
+  for (const scheme of ['light', 'dark']) {
+    await mount(`<div class="scope" style="color-scheme:${scheme};color:var(--color-ink)"><ui-button id="d" aria-pressed="true">Go</ui-button><ui-button id="p" variant="primary" aria-pressed="true"><ui-icon name="star"></ui-icon>Go</ui-button><ui-button id="s" variant="primary" size="sm" aria-pressed="true">Go</ui-button>`
+      + '<ui-button id="own" variant="primary" aria-pressed="true" style="--button-primary-pressed-fg: rgb(1, 2, 3)">Go</ui-button><ui-button id="off" variant="primary" aria-pressed="false">Go</ui-button></div>');
+    const st = (q) => { const c = getComputedStyle(stage.querySelector(q)); return [c.color, c.backgroundColor]; };
+    const ink = getComputedStyle(stage.querySelector('.scope')).color, [, tint] = st('#d');
+    eq([st('#d'), st('#p'), st('#s')], [[ink, tint], [ink, tint], [ink, tint]], `${scheme}: ink on the tint`);
+    eq([st('#p ui-icon')[0], st('#own')[0], st('#off')[0] !== ink], [ink, 'rgb(1, 2, 3)', true], `${scheme}: the icon, the colour a page sets, and one that is off keeps its own`);
+  }
+});
+
 // L-213: :state(icon-only) is the class's own reading of its row (no selector sees a hidden icon, as button.js does). A second icon a page hides by any rule is out of the row,
 // so the one drawn icon is a square, centred, whichever of the two is hidden and however it is hidden, when the page loads and after a live change.
 const VH = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';

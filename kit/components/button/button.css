@@ -46,6 +46,7 @@
     --_button-text-hover-fg: var(--button-text-hover-fg, var(--color-ink, black));
     --_button-pressed-bg: var(--button-pressed-bg, var(--color-tint, paleturquoise));
     --_button-pressed-border-color: var(--button-pressed-border-color, var(--materials-relief-lifted-edge, var(--_button-pressed-bg)));
+    --_button-primary-pressed-fg: var(--button-primary-pressed-fg, var(--color-ink, black));
     --_button-quiet-pressed-bg: var(--button-quiet-pressed-bg, transparent);
     --_button-quiet-pressed-fg: var(--button-quiet-pressed-fg, var(--color-ink, black));
     --_button-quiet-pressed-border-color: var(--button-quiet-pressed-border-color, var(--color-ink, black));
@@ -130,6 +131,8 @@
   ui-button[variant="primary"]:not(:state(disabled), [aria-pressed="true"]):active { background-color: var(--_button-primary-press-bg); border-color: var(--_button-primary-press-border-color); }
   ui-button[variant="quiet"]:not(:state(disabled), [aria-pressed="true"]):active { background: var(--_button-quiet-press-bg); }
   ui-button[aria-pressed="true"] { background-color: var(--_button-pressed-bg); border-color: var(--_button-pressed-border-color); }
+  /* The ground again beside the text, so check's role pairs judge the two together: apart, white on the tint passed. */
+  ui-button[variant="primary"][aria-pressed="true"] { background-color: var(--_button-pressed-bg); color: var(--_button-primary-pressed-fg); }
   ui-button[variant="quiet"][aria-pressed="true"] { background: var(--_button-quiet-pressed-bg); border-color: var(--_button-quiet-pressed-border-color); color: var(--_button-quiet-pressed-fg); }
   /* Size sm is the same layout at its own height, --small-nested-height (L-114): the cell is that height less two borders, an empty end half of it, or an
      md button's two margins when that is less (D256), less the border, no padding and no gap. Its text is the label's size, so these lengths are over that height and not the button's. */
