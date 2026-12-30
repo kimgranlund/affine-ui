@@ -133,7 +133,8 @@ EXTRA['menu-item'] = [
 /** As EXTRA, for a layer item, by tag: a panel its own cases leave closed. Its `drive` is the case's own, so an example without the part is never driven. */
 const LAYER_EXTRA = {
   'block-trigger': [{ name: 'extra · its panel open', state: 'open', drive: { start: 'block-trigger-handle', keys: ['Enter'] }, html: '<block-trigger storage-key=""><block-trigger-handle data-part="handle" aria-label="Open the settings">+</block-trigger-handle><div data-part="panel" popover aria-label="Settings"><p>Theme, text size and zoom.</p></div></block-trigger>' }],
-  'block-composer': [{ name: 'extra · the effort panel open', state: 'open', drive: { start: 'ui-button[data-part="effort"]', keys: ['Enter'] }, ex: true }],
+  'block-composer': [{ name: 'extra · the effort panel open', state: 'open', drive: { start: 'ui-button[data-part="effort"]', keys: ['Enter'] }, ex: true },
+    { name: 'extra · the list of matches open', state: 'open', drive: { start: '[data-part="text"]', keys: ['/'] }, html: '<block-composer><ui-textarea data-part="input" aria-label="Message" rows="1"></ui-textarea><div data-part="bar"><ui-button data-part="send" variant="primary" aria-label="Send" disabled>Send</ui-button></div><div data-part="matches" aria-label="Matches"><div role="group" data-trigger="/"><span data-part="label">Model</span><ui-option value="sonnet" aria-selected="true"><span data-part="label">Sonnet</span><span data-part="end">In use</span></ui-option><ui-option value="haiku">Haiku</ui-option></div></div></block-composer>' }],
 };
 
 const optionList = (example) => `<ui-option value="us">United States</ui-option>${example}`;
