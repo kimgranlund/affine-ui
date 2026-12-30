@@ -49,7 +49,7 @@ export const prototypes: Prototype[] = [
   {
     id: 'densities',
     name: 'Densities',
-    summary: 'A theme\'s margin inputs on the kit\'s button, from the border to twice Affine\'s, in a pill and a square at 10, 14 and 22px; capitals and ends wider than the height, shown beside them, are theme inputs since L-135 (D94), read by the button.',
+    summary: 'A theme\'s margin inputs on the kit\'s button, from the border to twice Affine\'s, in a pill and a square at 10, 14 and 22px; capitals and ends wider than the height, shown beside them, are now theme inputs, read by the button.', // since L-135 (D94)
     status: 'promoted',
     became: 'kit/components/button',
     date: '2026-12-02',
@@ -72,7 +72,7 @@ export const prototypes: Prototype[] = [
   {
     id: 'chat-canvas',
     name: 'Chat and Canvas',
-    summary: 'A design tool in three panes over one Compose session (an outline with properties, a canvas to select and drag on, and a chat whose answers run as the agent caller), the option the user chose after two rounds of exploration; the one prototype that may load compose/ (D215).',
+    summary: 'A design tool in three panes over one Compose session (an outline with properties, a canvas to select and drag on, and a chat whose answers run as the agent caller), the option the user chose after two rounds of exploration; the one prototype that may load compose/.', // D215
     status: 'trial',
     date: '2026-12-15',
   },

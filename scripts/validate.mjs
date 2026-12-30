@@ -680,7 +680,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
       const parent = kit(n.parent);
       if (created(n) && parent?.children.some((ch) => ch.part === attr(n, 'data-part') && ch.by === 'element')) continue;
       const holder = [...ancestors(n)].find((a) => kit(a) && !layoutOnly(kindsOf(a)));
-      if (holder) err('native-control', n, `a native <${n.tag}> inside ${holder.tag}: no kit control holds a native control (decision D22); a page's own sits only in layout-only elements`);
+      if (holder) err('native-control', n, `a native <${n.tag}> inside ${holder.tag}: no kit control holds a native control; a page's own sits only in layout-only elements`); // D22
     }
   }
   return { errors, advice };
