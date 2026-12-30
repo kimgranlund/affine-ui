@@ -75,6 +75,8 @@ const known = new Set([
   // and the entries' HTML pages (D260), whose text is the site's under a head of their own
   const own = (await readdir(at('site/dist'), { recursive: true })).filter((f) => f.endsWith('.html') && f.includes('/')).sort(), drawnIds = [];
   for (const f of own) drawnIds.push(...await pageIdProblems(`site/dist/${f}`, await read(`site/dist/${f}`)));
+  const bitten = await pageIdProblems('a planted page', (await read(`site/dist/${own.find((f) => f.startsWith('components/'))}`)).replace('</h1>', '</h1><p>As D258 says.</p>'));
+  check(bitten.length === 1, 'entry pages: a decision\'s id planted in an HTML page is caught', JSON.stringify(bitten).slice(0, 200));
   check(!drawnIds.length && own.length > list.length, `entry pages: none of the ${own.length} HTML pages beside the site, their frame's document among them, holds an id or a credit`, drawnIds.length ? some(drawnIds) : `only ${own.length} files were read`);
   check(!told.length && md.includes('llms.txt') && md.length > list.length, `entry pages: none of the ${md.length} Markdown and text files beside the site holds an id or a credit`, told.length ? `${some(told)}: it comes from a manifest, kit/choices.ts, llms.txt or site/markdown.mjs` : `only ${md.length} files were read`);
   const all = await readdir(at('dist/packages'), { recursive: true }), scripts = all.filter((f) => /\.m?js$/.test(f)), drawn = all.filter((f) => f.endsWith('.html')), said = [];

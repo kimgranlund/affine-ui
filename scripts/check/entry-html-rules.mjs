@@ -8,6 +8,17 @@ export const outside = (html) => html.replace(/<div class="scope(?: scroller)?" 
 const attrOf = (tag, name) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
 const plain = (t) => t.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
 
+/** What a reader who moves by headings or landmarks meets wrong: more than one h1, a heading before it, a level passed over, a nav with no name or with another's. */
+export function outlineProblems(body) {
+  const out = [], text = outside(body), levels = [...text.matchAll(/<h([1-6])\b/g)].map((m) => Number(m[1]));
+  if (levels.filter((l) => l === 1).length !== 1 || levels[0] !== 1) out.push(`its headings begin ${levels.slice(0, 3).join(', ')}, expected one h1, the first`);
+  const skip = levels.findIndex((l, i) => i && l > levels[i - 1] + 1);
+  if (skip > 0) out.push(`an h${levels[skip]} follows an h${levels[skip - 1]}`);
+  const names = [...text.matchAll(/<(?:nav|block-nav-menu)\b[^>]*>/g)].map((m) => attrOf(m[0], 'aria-label') ?? '');
+  if (names.length < 3 || names.some((n) => !n) || new Set(names).size !== names.length) out.push(`its landmarks are named ${JSON.stringify(names)}, expected three or more, each its own name`);
+  return out;
+}
+
 /**
  * What is wrong with `html`, the page served at `path` (`components/button.html`).
  * `world`: `{ base, route: { path, title, html }, summary, routes: Set of paths, parts: Map of route path to its parts' words, files: Set of served paths }`, `route` the site's template, its links to its parts taken off.
@@ -28,6 +39,7 @@ export function entryHtmlProblems(html, path, world) {
   // the same page as the site's, but for one link: here it leads to the site
   const got = factsOf(main[2]), want = factsOf(world.route.html).map((t) => (t === 'A page of its own' ? 'This page on the site' : t)), at = want.findIndex((t, i) => t !== got[i]);
   if (at >= 0 || got.length !== want.length) { const i = at >= 0 ? at : want.length; out.push(`it differs from the site's page at ${JSON.stringify((got[i] ?? 'its end').slice(0, 90))}, there ${JSON.stringify((want[i] ?? 'its end').slice(0, 90))}`); }
+  out.push(...outlineProblems(body));
   const ids = [...body.matchAll(/\sid="([^"]*)"/g)].map((m) => m[1]), twice = ids.find((x, i) => ids.indexOf(x) !== i);
   if (twice) out.push(`the id ${twice} is held twice`);
   const parts = world.parts.get(site);
@@ -42,6 +54,8 @@ export function entryHtmlProblems(html, path, world) {
     if (!url.startsWith('../')) { if (url.startsWith(world.base)) { if (!world.files.has(url.slice(world.base.length))) out.push(`${url} is not served`); } else if (/[/#]/.test(url)) out.push(`${url} is no address of the public site`); continue; }
     const [file, hash = ''] = url.slice(3).split('#'), to = `/${file.replace(/\.html$/, '')}`;
     if (!world.files.has(file)) out.push(`${url} is not served`);
+    // an entry has a page here: only "This page on the site" leads to the site's
+    else if (file === '' && hash.startsWith('/') && world.parts.has(hash) && hash !== site) out.push(`${url} leads to the site, and ${hash.slice(1)}.html is here`);
     else if (hash.startsWith('/') ? file !== '' || !(world.routes.has(hash) || world.parts.get(hash.replace(/\/[^/]*$/, ''))?.includes(hash.split('/').at(-1))) : hash && !world.parts.get(to)?.includes(hash)) out.push(`${url} leads to no page or part`);
   }
   return out;
