@@ -36,7 +36,7 @@ The two options Kim marked are built as one. Where they overlap, each thing is i
 
 Every case at a chat 280, 340 and 480px wide unless it says otherwise.
 
-A quoted name is a test in `kit/test/block-composer-matches.test.js` (three engines). "Seen" is a look and a scripted drive of the page, 2026-12-29, not a check that runs again.
+A quoted name is a test in `kit/test/block-composer.test.js` (three engines). "Seen" is a look and a scripted drive of the page, 2026-12-29, not a check that runs again.
 
 | # | Kind | Case | Expected | Held by |
 |---|---|---|---|---|
@@ -60,4 +60,5 @@ A quoted name is a test in `kit/test/block-composer-matches.test.js` (three engi
 - A bar button opens the list with nothing written in the text; the letters typed next narrow it.
 - The list opens on the row in use when it opens whole, else on the first row that can be picked.
 - Only typing and erasing open it: a paste, an Undo or a moved caret does not, though each narrows or closes an open one.
-- On the page, thinking is a column of radios, since four in a row do not fit a 280px chat; context already added is listed as "Added" and cannot be picked twice; a suggestion goes in at the caret, so it never replaces a draft.
+- On the page, thinking is a column of radios, since four in a row do not fit a 280px chat; context already added is listed as "Added" and cannot be picked twice; a suggestion is added to the draft, at the caret or after the text, so it never replaces one; a draft past 40% of the window's height scrolls in the box, so Send stays in view.
+- The token editor's chat has no voice button either, so its Send is now always shown too; the other two chats have one and are unchanged.

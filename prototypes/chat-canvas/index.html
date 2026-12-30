@@ -91,7 +91,7 @@
 
 <section id="findings" class="findings">
   <h2>What this trial found</h2>
-  <p>Option F of the Chat and Canvas exploration, chosen by the user on 2026-12-15 after two rounds: an outline whose rows open to their properties, a canvas to select and drag on, and a chat whose answers change the screen. All three write lines to one Compose session (<code>compose/session.js</code>), loaded by this prototype alone under a written exception (D215). The build spec, with its 16 cases, is in the exploration's folder of the project files; each case passed here in Chromium, Firefox and WebKit with the stand-in model.</p>
+  <p>Option F of the Chat and Canvas exploration, chosen by the user on 2026-12-15 after two rounds: an outline whose rows open to their properties, a canvas to select and drag on, and a chat whose answers change the screen. All three write lines to one Compose session (<code>compose/session.js</code>), loaded by this prototype alone under a written exception (D215). The build spec, with its 16 cases, is in the exploration's folder of the project files; each case passed in Chromium, Firefox and WebKit with the stand-in model when it was first built. The message box has changed since; its own cases are in <code>docs/loops/agent-composer/result.md</code>.</p>
 
   <h3>Two callers on one document</h3>
   <p>A Compose session has one caller, set when it is made. This page needs two: the person, whose gestures, Undo and Accept apply at once, and the model, whose edits the policy judges as an agent's (D211). Each answer therefore runs in a session of its own, the agent caller over a replay of the person's script. When the answer ends, its part of that script (a <code># by agent</code> line, the ids it minted, its lines and its proposals) is replayed into the person's session. The history then says who applied each line, a proposal waits there for the person, and no kernel change was needed. A kernel that took a caller per run would make the replay unnecessary.</p>
@@ -101,12 +101,14 @@
   <p><code>npm run serve</code> answers <code>/api/model</code> (<code>scripts/model-route.mjs</code>). The route reads <code>AFFINE_ANTHROPIC_API_KEY</code> from its own environment at each request, so the key never reaches the page; it accepts Sonnet 5.6 and Haiku 5.5 and nothing else, and refuses a request from another origin. A GET says only whether a key is set, which is how the page chooses between the live model and the stand-in before it spends anything. The model gets Compose's four tools (describe, read, plan, edit), and the page runs the tool loop, because the tools act on the document in the page.</p>
   <p>The thinking steps in the chat's header map to the API as it was documented on 2026-12-27. Low, Medium and High are adaptive thinking at that effort. None turns thinking off where the model allows it: <code>disabled</code> on Haiku. Sonnet 5.6 cannot turn thinking off at any effort, so None there is the lowest effort.</p>
 
+  <h3>The message box</h3>
+  <p>The first build put two menus made by hand, the model and the thinking in one row, and at 340px the model shrank to a lone arrow. Since 2026-12-29 (D257) the box uses a list in the kit's composer that opens when the person types <code>@</code> or <code>/</code>: <code>@</code> adds context; <code>/</code> sets the model or the thinking, or picks a suggestion. The model and the thinking are named in the chat's header, and "You could ask" follows the last answer.</p>
+
   <h3>What the kit lacked</h3>
   <ul>
     <li>A drop indicator and a drag label for moving elements in a laid-out screen: the canvas draws its own.</li>
     <li>A tree with drag and drop and a property panel per row: <code>ui-tree</code> has no drag, so the outline is the page's own rows.</li>
     <li>A pane width in lengths: <code>ui-splitter</code> holds a share in percent, and the spec's limits (an outline of 220 to 360px, a chat of 280 to 480px) are lengths, so the two resize handles are the page's own.</li>
-    <li>A way to add context and give commands in a narrow chat. The first build put two menus made by hand, the model and the thinking in one row, and at 340px the model shrank to a lone arrow. The kit's composer now has a list that opens when the person types <code>@</code> or <code>/</code> (D257), and this page uses it: <code>@</code> adds context; <code>/</code> sets the model or the thinking, or picks a suggestion. The model and the thinking are named in the chat's header, and "You could ask" follows the last answer.</li>
     <li>The constants of the token system come from <code>tokens/registry.ts</code>, which a browser cannot import, and the catalog does not list them. So the page's world has no constants, and a <code>token set</code> line is not checked against the system here, as it is in the CLI.</li>
   </ul>
 
