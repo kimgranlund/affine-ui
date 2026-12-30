@@ -267,7 +267,7 @@ export function matchList(host, { list, input, edited }) {
   });
   host.effect(() => () => close());
 
-  // The page or the browser hid the list: the record follows. A list taken out or put elsewhere in one task fires no toggle in Firefox and WebKit, so the block's children are watched too.
+  // The page or the browser hid the list: the record follows. A list taken out or put elsewhere in one task fires no toggle in time in any engine, so the block's children are watched too.
   const follow = () => { if (open.peek() !== null && !list.matches(':popover-open')) { close(); edited(); } };
   host.listen(list, 'toggle', follow);
   host.observe(host, { childList: true }, follow);
