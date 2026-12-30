@@ -992,7 +992,7 @@ section('packages');
             else if (got[n].type !== p.type) out.push(`${i.key}: ${got[n].name} has type ${got[n].type}, the catalog's is ${p.type}`);
             else if (JSON.stringify(got[n].values ?? null) !== JSON.stringify(p.values ?? null)) out.push(`${i.key}: ${got[n].name} has values ${JSON.stringify(got[n].values ?? null)}, the catalog's are ${JSON.stringify(p.values ?? null)}`);
           });
-          const parts = w.entry.children.map((c) => c.part).filter(Boolean);
+          const parts = w.entry.children.filter((c) => !c.tag).map((c) => c.part).filter(Boolean); // one the page writes as an element of its own (`tag`) is no data-part
           if (JSON.stringify(i.parts) !== JSON.stringify(parts)) out.push(`${i.key}: parts ${JSON.stringify(i.parts)}, the catalog's are ${JSON.stringify(parts)}`);
         }
         return out;

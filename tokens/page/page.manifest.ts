@@ -7,21 +7,21 @@ export default defineTokens({
   summary: "The page's twelve columns: how many, the gutter (2M) and the inset (M) that what is placed on them pads itself by. The columns have no gap. A column's width is a share of the page's width, not a token.",
   files: ["page.css"],
   constants: [
-    { name: "--page-columns", default: "12", note: "the number of columns: the user's input of 2026-11-23 (a label of 2, a body of 10, parts of 2, 3, 4, 6 or 12)" },
+    { name: "--page-columns", default: "12", note: "the number of columns (a label of 2, a body of 10, parts of 2, 3, 4, 6 or 12)" },
     { name: "--page-gutter-factor", default: "2", note: "x M: the gutter between two columns, 2M, so it keeps M's floor" },
     { name: "--page-factor", default: "1", note: "x H: content area margin, and the gap between surfaces in it" },
   ],
   derived: [
     { name: "--page-gutter", formula: "calc(var(--page-gutter-factor) * var(--control-margin))", line: "2F - 18", note: "2M; at 10px text M is held at the border by its floor, so the gutter is 2" },
     { name: "--page-inset", formula: "calc(var(--page-gutter) / 2)", line: "F - 9", note: "M, half a gutter: what a thing placed on the grid pads itself by on each inline side, so two neighbours' insets make one gutter" },
-    { name: "--page-margin-regular", formula: "var(--control-slot)", line: "2F - 8", note: "S: the page's edge padding where a sheet's label sits beside its body. A pick of the orchestrator's, reduced at the user's word of 2026-11-23 (\"reduce page padding\"); no tier multiplies it, so Content and Brand scale the space inside a sheet, not the page's edge" },
+    { name: "--page-margin-regular", formula: "var(--control-slot)", line: "2F - 8", note: "S: the page's edge padding where a sheet's label sits beside its body. No tier multiplies it, so Content and Brand scale the space inside a sheet, not the page's edge" },
     { name: "--page-margin-compact", formula: "max(var(--page-gutter), calc(var(--control-slot) / 2))", line: "2F - 18, floored at F - 4", note: "the edge padding below that width: one gutter, 2M. The floor is a pick: at 10px text the gutter is 2px (M's floor), under a 2px focus ring's reach, so it holds at half a slot (6px); the two meet at 14px text (10px). No tier multiplies it" },
     { name: "--page-margin", formula: "calc(var(--tiers-base) * var(--page-factor) * var(--control-height))", line: "4F - 26" },
   ],
   rules: [
     "The page's edge padding is a function of the width in two steps, --page-margin-regular from the width where a sheet's label folds above its body (72 text sizes, one container query on the page and one on the sheet part, the same literal) and --page-margin-compact below it; a tier never multiplies either",
     "The gutter and the inset are lines in F with whole coefficients, so they are whole at every whole F",
-    "A column is one twelfth of the sheet's width, a share of the width the page has: the one length of a page that is not a line in F, by the user's decision of 2026-11-23 (\"column widths should be relative to viewport width\"). It is not rounded and is no token",
+    "A column is one twelfth of the sheet's width, a share of the width the page has: the one length of a page that is not a line in F. It is not rounded and is no token",
     "The grid has no gap: columns touch. What is placed on it (a label, a body's content, a table cell, a figure) pads itself by --page-inset on each inline side, so its text starts one inset inside a column line (decision of 2026-11-23, \"switch to gutterless columns with token padding\")",
   ],
   system: "geometry",
@@ -32,7 +32,7 @@ export default defineTokens({
   ],
   guidance: [
     { tokens: ["--page-columns"], layer: "semantic", kind: "factor", scales: "none",
-      what: "The number of columns a page stands on: an input, the user's.",
+      what: "The number of columns a page stands on: an input.",
       use: "Read by the sheet pattern, which makes each column that share of its width with no gap: a label of 2, a body of 10, parts of 2, 3, 4, 6 or 12." },
     { tokens: ["--page-factor"], layer: "primitive", kind: "factor", scales: "none",
       what: "The page margin as a multiple of H: an input.",
@@ -63,6 +63,9 @@ export default defineTokens({
       use: "Around a page's content, between its sections, and between cards or other surfaces side by side; it grows with the tier. The popups (popover, menu, tooltip, hover card) read it too." },
   ],
   decisions: {
+    "rules.A column is": ["D36: the user, 2026-11-23: \"column widths should be relative to viewport width\""],
+    "derived.--page-margin-regular": ["D41: the user, 2026-11-23: \"reduce page padding\""],
+    "constants.--page-columns": ["D36: the user, 2026-11-23"],
     "guidance.--page-columns": ["D36"],
     "guidance.--page-gutter": ["D36"],
     "guidance.--page-inset": ["D36"],

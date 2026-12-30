@@ -120,7 +120,7 @@ export function packageIndex(cat, { table = {}, page = null, examples = [] } = {
   const items = catalogEntries(cat).map(({ kind, entry: e, key }) => ({
     key, kind, [kind === 'pattern' ? 'selector' : 'tag']: kind === 'pattern' ? e.selector : e.tag, status: e.status, use: e.use,
     ...(e.props ? { props: e.props.filter((p) => propAttribute(p)).map((p) => ({ name: propAttribute(p), type: p.type, ...(p.values ? { values: p.values } : {}), ...(p.default !== '' && p.default !== false && p.default !== undefined ? { default: p.default } : {}), ...(p.required ? { required: true } : {}) })) } : {}),
-    parts: e.children.map((c) => c.part).filter(Boolean),
+    parts: e.children.filter((c) => !c.tag).map((c) => c.part).filter(Boolean),
     ...(e.requires ? { requires: e.requires } : {}),
     ...(table[e.tag ?? e.selector] ? { load: table[e.tag ?? e.selector] } : {}),
     example: shortExample(e),
@@ -137,28 +137,29 @@ export function packageEntries(cat) {
 export const packageSchemas = (cat) => new Map(catalogEntries(cat).filter((x) => x.kind !== 'pattern').map(({ entry, key }) => [key, entrySchema(entry)]));
 /**
  * The loader's table (kit/core/loader.js) from the catalog (repo paths): by tag, or by selector for a pattern (D218), `{ css, define?, with? }` with paths from the runtime root. A block's or shell's sheets are its used components' and patterns' first, then its private components', then its own;
- * `with` is a container's items (the components that sit within it or take a context from it) and a block's or shell's used components, so their files are ready before the first one appears. Private components are rows of their own.
+ * `with` is a container's items (the components that sit within it or take a context from it), the elements a component's or pattern's script makes (`creates`) and a block's or shell's used components, so their files are ready before the first one appears. Private components are rows of their own.
  */
 export function loaderTable(cat) {
   const comps = new Map(cat.components.map((c) => [c.tag, c])), pats = new Map(cat.patterns.map((p) => [p.id, p]));
   const rel = (list) => list.map(runtimePath);
   const unique = (list) => [...new Set(list)];
+  const withOf = (tags) => (tags.length ? { with: unique(tags) } : {});
   const table = {};
   for (const c of cat.components) {
     const items = cat.components.filter((o) => o.tag !== c.tag && ((o.within ?? []).some((w) => w.split(/[\s>]/)[0] === c.tag) || o.needs.some((n) => n.from.includes(c.tag)))).map((o) => o.tag);
-    table[c.tag] = { css: rel(c.load.css), define: runtimePath(c.load.define), ...(items.length ? { with: items } : {}) };
+    table[c.tag] = { css: rel(c.load.css), define: runtimePath(c.load.define), ...withOf([...items, ...(c.creates ?? [])]) };
   }
   for (const layer of [cat.blocks, cat.shells]) for (const b of layer) {
     const used = b.uses.components.map((id) => comps.get(`ui-${id}`)).filter(Boolean);
     table[b.tag] = {
       css: unique(rel([...used.flatMap((u) => u.load.css), ...b.uses.patterns.flatMap((id) => pats.get(id)?.load.css ?? []), ...b.private.flatMap((x) => x.load.css), ...b.load.css])),
       define: runtimePath(b.load.define),
-      ...(used.length ? { with: used.map((u) => u.tag) } : {}),
+      ...withOf(used.map((u) => u.tag)),
     };
     for (const x of b.private) table[x.tag] = { css: rel(x.load.css) };
   }
-  // Patterns (D218): a row by selector with its stylesheets alone; a pattern's script is functions a page calls (openDialog, copyCode), not a side effect to load
-  for (const p of cat.patterns) table[p.selector] = { css: rel(p.load.css) };
+  // Patterns (D218): a row by selector with its stylesheets, and the elements its script makes; a pattern's script is functions a page calls (openDialog, copyCode), not a side effect to load
+  for (const p of cat.patterns) table[p.selector] = { css: rel(p.load.css), ...withOf(p.creates ?? []) };
   return table;
 }
 /** The adapter's table (kit/core/a2ui.js `createA2ui`) as the catalog package's `a2ui.json`: kit/a2ui.ts's components and its icon names. */

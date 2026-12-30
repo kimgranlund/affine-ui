@@ -490,6 +490,9 @@ function pageProblems(r, w, out, routePaths, version) {
     }
   } else if (use) say('a Use part no manifest calls for');
   const notes = partOf('notes');
+  // an entry's page ends with one link to its Markdown file, at the whole public address: the site is also one file elsewhere, where a relative link leads nowhere
+  const agents = partOf('markdown'), entry = /^\/(?:components|patterns|blocks|shells)\/[\w-]+$/.test(r.path), given = agents ? elementsIn(agents.children).filter((n) => n.tag === 'a').map((n) => `${attr(n, 'href')} ${text(n)}`) : [];
+  if (JSON.stringify(given) !== JSON.stringify(entry ? [`https://kimgranlund.github.io/affine-ui${r.path}.md This page as Markdown`] : [])) say(`Markdown link ${JSON.stringify(given)}, expected ${entry ? 'one, to its public address' : 'none'}`);
   if (w.notes?.length) {
     const got = notes ? elementsIn(notes.children).filter((n) => n.tag === 'li').map(text) : null;
     if (!got) say('no Notes part');
@@ -809,7 +812,7 @@ export async function siteStatic({ check, derived }) {
   const { readdir: listDir } = await import('node:fs/promises');
   const { PUBLIC } = await import('./public-pages.mjs');
   const registryPages = (await import('../docs/registry.ts')).default.pages, folderOf = (p) => `${p.local.split('/').at(-2)}/`;
-  const beside = ['demo/', 'demo/chat.html', 'demo/shell.html', 'jig/', 'pages/', ...(await listDir(at('examples/pages'))).filter((f) => f.endsWith('.html')).map((f) => `examples/pages/${f}`),
+  const beside = ['llms.txt', 'demo/', 'demo/chat.html', 'demo/shell.html', 'jig/', 'pages/', ...(await listDir(at('examples/pages'))).filter((f) => f.endsWith('.html')).map((f) => `examples/pages/${f}`),
     ...(await listDir(at(PROTOTYPES), { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => `${PROTOTYPES}/${e.name}/`), ...registryPages.filter((p) => p.kind === 'snapshot' || /roadmap|agent-system/.test(p.source ?? '')).map(folderOf)].map((p) => PUBLIC + p);
   const unescape = (t) => t.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&amp;', '&');
   const routeTitles = new Map([...built.matchAll(/<template data-route="([^"]*)" data-title="([^"]*)">/g)].map((m) => [`#${m[1]}`, unescape(m[2]).replace(/ · Affine UI$/, '')]));
@@ -995,6 +998,8 @@ export async function siteStatic({ check, derived }) {
     ['an invalid example', swapIn('/components/button', (h) => h.replace(/(data-specimen>)/, '$1<ui-button variant="huge">x</ui-button>')), data, 'specimens', 'enum-value'],
     ['the head summary replaced by the use text', swapIn('/components/button', (h) => h.replace(/(<p data-part="summary"[^>]*>)[^<]*/, '$1Use it for an action.')), data, 'parts', '/components/button: head summary'],
     ['the Use part dropped', swapIn('/components/button', (h) => h.replace(cut('use'), '')), data, 'parts', '/components/button: no Use part'],
+    ['the Markdown link cut', swapIn('/patterns/table', (h) => h.replace(cut('markdown'), '')), data, 'parts', '/patterns/table: Markdown link'],
+    ['a relative Markdown link', swapIn('/components/button', (h) => h.replace('https://kimgranlund.github.io/affine-ui/components/button.md', 'components/button.md')), data, 'parts', '/components/button: Markdown link'],
     ['a story link to another page', swapIn('/stories/nesting', (h) => h.replace('href="#/components/card"', 'href="#/components/badge"')), data, 'parts', '/stories/nesting: story links'],
     ['a specimen showing another example', swapIn('/components/button', (h) => h.replace(/(data-specimen>)[\s\S]*?(<!--\/specimen--><\/div><\/figure>)/, '$1<ui-badge>x</ui-badge>$2')), data, 'parts', '/components/button: specimen 1 shows'],
     ['an index link to #/nowhere', built.replace('href="#/components/button"', 'href="#/nowhere/button"'), data, 'parts', 'a link to #/nowhere/button'],

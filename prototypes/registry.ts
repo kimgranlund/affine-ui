@@ -72,7 +72,7 @@ export const prototypes: Prototype[] = [
   {
     id: 'chat-canvas',
     name: 'Chat and Canvas',
-    summary: 'A design tool in three panes over one Compose session (an outline with properties, a canvas to select and drag on, and a chat whose answers run as the agent caller), the option the user chose after two rounds of exploration; the one prototype that may load compose/.', // D215
+    summary: 'A design tool in three panes over one Compose session (an outline with properties, a canvas to select and drag on, and a chat whose answers run as the agent caller); the one prototype that may load compose/.', // D215, the option the user chose after two rounds of exploration
     status: 'trial',
     date: '2026-12-15',
   },

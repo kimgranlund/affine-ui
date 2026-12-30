@@ -70,7 +70,7 @@ export default defineComponent({
   properties: [
     { name: "--input-height", default: "var(--control-height, 2.375em)" },
     { name: "--input-cell-width", default: "calc(var(--_input-height) - 2 * var(--_input-border-width))", note: "An end cell, H less two borders, a square inside the border: a leading icon's box, and the least width of a text affix at the edge. The text beside it starts at H − B; the glyph sits exactly on H / 2." },
-    { name: "--input-end-width", default: "calc(var(--control-text-edge, 0.875em) - var(--_input-border-width))", note: "An end that holds nothing: two margins less the border, on every corner (pill, rounded or square), so the text starts 2M from the outer edge (it replaced an earlier inset and an earlier H / 2; the user, 2026-11-28: \"square would still use 1/2 height as margin\")." },
+    { name: "--input-end-width", default: "calc(var(--control-text-edge, 0.875em) - var(--_input-border-width))", note: "An end that holds nothing: two margins less the border, on every corner (pill, rounded or square), so the text starts 2M from the outer edge." },
     { name: "--input-border-width", default: "var(--control-border, 1px)" },
     { name: "--input-border-color", default: "var(--materials-relief-flush-edge, transparent)" },
     { name: "--input-hover-border-color", default: "var(--input-border-color, var(--materials-relief-flush-edge-hover, transparent))", note: "The border under the pointer, where a pointer can hover (`@media (hover: hover)`); not while disabled or invalid after a submit. Under Flat it is transparent, so the hover shows on the ground (`--input-hover-bg`) and no line is drawn; under a material that draws an edge it is the hovered edge role, `--color-edge-hover`. A page's own `--input-border-color` is kept under the pointer, unless `--input-hover-border-color` is set too." },
@@ -132,7 +132,7 @@ export default defineComponent({
   decisions: {
     "states.affix-start": ["D85"],
     "properties.--input-cell-width": ["L-100: the user's pick of 2026-11-30", "D85", "D89"],
-    "properties.--input-end-width": ["D112", "D111: replaced", "D85: its H / 2 replaced"],
+    "properties.--input-end-width": ["D112", "D111: replaced", "D86: the user, 2026-11-28: \"square would still use 1/2 height as margin\"", "D85: its H / 2 replaced"],
     "properties.--input-hover-border-color": ["D150"],
     "properties.--input-corner-shape": ["D87"],
     "behaviour.Its ends are": ["D85", "D112"],

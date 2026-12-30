@@ -45,7 +45,7 @@ export default definePattern({
     { name: "--pattern-story-ruled-bg", default: "transparent", note: "The ground of the ruled variant's code: none." },
     { name: "--pattern-story-ruled-color", default: "var(--color-line, gainsboro)", note: "The two rules of the ruled variant's code (data-ruled on the section)." },
     { name: "--pattern-story-copy-size", default: "var(--control-height, calc(38em / 14))", note: "The room a sample keeps free for its copy button at the code's first line: a float this tall and three times as wide." },
-    { name: "--pattern-story-copy-inset", default: "var(--control-margin, 0.4375em)", note: "How far the copy button sits in from the code's top rule and its end edge: one margin, so it clears both (the user, 2026-11-26: \"too close to edge\")." },
+    { name: "--pattern-story-copy-inset", default: "var(--control-margin, 0.4375em)", note: "How far the copy button sits in from the code's top rule and its end edge: one margin, so it clears both." }, // the user, 2026-11-26: "too close to edge" (commit aa3c99ad)
     { name: "--pattern-story-side-min", default: "var(--layout-sidebar-width, 17em)", note: "The least width of a pair's side: two sides sit side by side only while each is at least this wide." },
     { name: "--pattern-story-pair-inset", default: "var(--page-inset, 0.4375em)", note: "What each side of a pair pads itself by at each inline side; the pair spans the box it is in." },
   ],

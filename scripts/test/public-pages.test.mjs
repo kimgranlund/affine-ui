@@ -2,11 +2,12 @@
 // It needs the built files (npm run build); check builds them first. A request a script makes by a name it computes is not seen here: a browser walk of the folder is.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
-import { chatProxy, layPages } from '../public-pages.mjs';
+import { addressesIn } from '../check/entry-page-rules.mjs';
+import { chatProxy, layPages, PUBLIC } from '../public-pages.mjs';
 import { stripCss, stripJs } from '../strip.mjs';
 
 let dir, list;
@@ -71,6 +72,32 @@ test('the chat server\'s address is written into the one page that asks for it w
   assert.equal(chatProxy(''), '');
   assert.equal(chatProxy(undefined), '');
   for (const bad of ['http://chat.example', 'https://chat.example/v1/messages', 'https://chat.example/?key=x', 'https://me:key@chat.example', 'chat.example']) assert.throws(() => chatProxy(bad), undefined, bad);
+});
+/** Every address in the served Markdown and llms.txt that leads nowhere: a public one is a file of the folder or a route of its site, a package's is a file of dist/packages at this version. Another host's is not asked. */
+async function lost(root) {
+  const { version } = JSON.parse(await readFile('package.json', 'utf8')), site = await readFile(join(root, 'index.html'), 'utf8'), out = [];
+  const files = (await readdir(root, { recursive: true })).filter((f) => f === 'llms.txt' || /^(?:components|patterns|blocks|shells)\/[^/]+\.md$/.test(f)); let read = 0;
+  for (const file of files) for (const url of addressesIn(await readFile(join(root, file), 'utf8'))) {
+    const pack = /^https:\/\/cdn\.jsdelivr\.net\/npm\/@affine-ui\/([\w-]+)@([^/]+)\/(.*)$/.exec(url);
+    if (pack) { read += 1; const [, name, v, path] = pack; if (v !== version || !existsSync(join('dist/packages', name, path))) out.push(`${file}: ${url}`); continue; }
+    if (!url.startsWith(PUBLIC)) continue;
+    read += 1;
+    const [path, route] = url.slice(PUBLIC.length).split('#');
+    if (!existsSync(join(root, fileOf(path))) || (route && !site.includes(`<template data-route="${route}"`))) out.push(`${file}: ${url}`);
+  }
+  return { out, files: files.length, read };
+}
+test('every address in the entries\' Markdown files and in llms.txt leads somewhere, and one that does not is caught', async () => {
+  const { out, files, read } = await lost(dir);
+  assert.deepEqual(out, []);
+  assert.ok(files > 50 && read > files * 5, `${files} files, ${read} addresses`);
+  const file = join(dir, 'components/button.md'), text = await readFile(file, 'utf8');
+  for (const [from, to] of [['components/tooltip.md', 'components/tooltips.md'], ['#/components/button', '#/components/buttons'], ['button/button.css', 'button/buttons.css'], ['entries/ui-button.json', 'entries/button.json'], [/@affine-ui\/kit@[\d.]+\//, '@affine-ui/kit@0.0.1/']]) {
+    await writeFile(file, text.replace(from, to));
+    const { out: got } = await lost(dir);
+    assert.equal(got.length, 1, `${from}: ${got.join('; ')}`);
+  }
+  await writeFile(file, text);
 });
 test('no source, test or secret is in it', async () => {
   for (const f of ['kit/test', 'kit/registry.ts', 'kit/components/button/button.manifest.ts', '.env', 'demo/dist', 'node_modules']) assert.ok(!existsSync(join(dir, f)), f);

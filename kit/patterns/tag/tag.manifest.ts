@@ -23,7 +23,7 @@ export default definePattern({
   properties: [
     { name: "--pattern-tag-height", default: "var(--small-nested-height, calc(24em / 14))" },
     { name: "--pattern-tag-padding-inline", default: "var(--control-margin, 0.5em)" },
-    { name: "--pattern-tag-radius", default: "min(var(--radius-control, calc(10em / 14)), var(--_pattern-tag-height) / 2)", note: "A control's corner, at most half the height of the tag, so it reads with the same curvature as a button beside it (the user's word, 2026-11-30). 4, 8, 16px at 10, 14, 22px." },
+    { name: "--pattern-tag-radius", default: "min(var(--radius-control, calc(10em / 14)), var(--_pattern-tag-height) / 2)", note: "A control's corner, at most half the height of the tag, so it reads with the same curvature as a button beside it. 4, 8, 16px at 10, 14, 22px." },
     { name: "--pattern-tag-font-size", default: "var(--type-label, 0.875em)" },
     { name: "--pattern-tag-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)" },
     { name: "--pattern-tag-line-height", default: "1" },
@@ -42,7 +42,7 @@ export default definePattern({
     "Each fallback is over 14, the tag's own font size at 16px (as span.badge).",
   ],
   decisions: {
-    "properties.--pattern-tag-radius": ["L-111"],
+    "properties.--pattern-tag-radius": ["L-111: the user, 2026-11-30"],
     "properties.--pattern-tag-letter-spacing": ["D97"],
     "notes.The edge is": ["D26"],
   },

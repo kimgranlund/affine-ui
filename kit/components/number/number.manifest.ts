@@ -66,7 +66,7 @@ export default defineComponent({
   properties: [
     { name: "--number-height", default: "var(--control-height, 2.375em)" },
     { name: "--number-cell-width", default: "calc(var(--_number-height) - 2 * var(--_number-border-width))", note: "An end cell, H less two borders, a square inside the border: the icon's box. The text beside it starts at H − B; the glyph sits exactly on H / 2." },
-    { name: "--number-end-width", default: "calc(var(--control-text-edge, 0.875em) - var(--_number-border-width))", note: "An end that holds nothing: two margins less the border, on every corner (pill, rounded or square), so the number ends (and, with no unit or icon, starts) 2M from the outer edge (it replaced an earlier inset and an earlier H / 2; the user, 2026-11-28: \"square would still use 1/2 height as margin\")." },
+    { name: "--number-end-width", default: "calc(var(--control-text-edge, 0.875em) - var(--_number-border-width))", note: "An end that holds nothing: two margins less the border, on every corner (pill, rounded or square), so the number ends (and, with no unit or icon, starts) 2M from the outer edge." },
     { name: "--number-unit-min-width", default: "calc(var(--control-height, calc(38em / 14)) - 2 * var(--control-border, 1px))", note: "The unit's least width, the start cell (H − 2B, a square inside the border), so a short unit is centred in it. Over 14, the unit's own size; it reads the token, not --number-height." },
     { name: "--number-unit-padding-inline", default: "var(--control-margin, 0.5em)", note: "The space on each side of the unit (one border less at the outer edge): its cell is the unit and this on each side, at least a square. Over 14, the unit's own size." },
     { name: "--number-border-width", default: "var(--control-border, 1px)" },
@@ -116,7 +116,7 @@ export default defineComponent({
     "children.unmarked": ["D85"],
     "states.affix-start": ["D85"],
     "properties.--number-cell-width": ["L-100: the user's pick of 2026-11-30", "D85", "D89"],
-    "properties.--number-end-width": ["D112", "D111: replaced", "D85: its H / 2 replaced"],
+    "properties.--number-end-width": ["D112", "D111: replaced", "D86: the user, 2026-11-28: \"square would still use 1/2 height as margin\"", "D85: its H / 2 replaced"],
     "properties.--number-hover-border-color": ["D150"],
     "properties.--number-corner-shape": ["D87"],
     "behaviour.Its ends are": ["D85", "D112"],

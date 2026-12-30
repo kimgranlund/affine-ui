@@ -81,7 +81,7 @@ export async function catalogText(cat, groups, { packaged = false } = {}) {
     L.push(`### ${m.tag}`, '', `${(m.kinds ?? []).join(', ')}${m.status ? `; ${m.status}` : ''}. ${cell(m.summary)}`);
     if (m.use) L.push('', `Use: ${cell(m.use)}`);
     for (const a of m.avoid ?? []) L.push(`Avoid when ${cell(a.when)}: use ${code(a.instead)}. ${cell(a.why)}`);
-    L.push('', `Load: ${m.load.css.map(code).join(', ')}, then ${code(m.load.define)}.`);
+    L.push('', `Load: ${m.load.css.map(code).join(', ')}, then ${code(m.load.define)}.${m.creates ? ` It creates ${m.creates.map(code).join(', ')}: load that too.` : ''}`);
     if (m.props.length) {
       L.push('', 'Attributes:');
       for (const p of m.props) {
@@ -92,7 +92,7 @@ export async function catalogText(cat, groups, { packaged = false } = {}) {
       }
     }
     L.push('', 'Inside:');
-    for (const ch of m.children) L.push(`- ${ch.part ? code(`data-part="${ch.part}"`) : 'unmarked'}, by ${ch.by}: ${cell(ch.what)}`);
+    for (const ch of m.children) L.push(`- ${ch.tag ? code(`<${ch.tag}>`) : ch.part ? code(`data-part="${ch.part}"`) : 'unmarked'}, by ${ch.by}: ${cell(ch.what)}`);
     if (m.within?.length) L.push(`- Sits only inside ${m.within.map(code).join(' or ')}.`); // alternatives, so one sentence: the validator takes any one
     for (const n of m.needs) L.push(`- Sits under ${n.from.map(code).join(' or ')} (${n.context}).`);
     if (m.readsLocale) L.push(READS_LOCALE);
@@ -110,14 +110,14 @@ export async function catalogText(cat, groups, { packaged = false } = {}) {
   // the layers above (L-045, D54): one block per pattern by its selector, per block and shell by its tag, in the components' style
   const avoids = (m) => { if (m.use) L.push('', `Use: ${cell(m.use)}`); for (const a of m.avoid ?? []) L.push(`Avoid when ${cell(a.when)}: use ${code(a.instead)}. ${cell(a.why)}`); };
   const access = (a) => L.push('', `Accessibility: role ${a.role ?? 'none'}. ${cell(a.name)}${a.keys.length ? ` Keys: ${a.keys.map(cell).join('; ')}.` : ''}${a.apgPattern ? ` APG pattern: [${cell(a.apgPattern.name)}](${a.apgPattern.url}).` : ''}`);
-  const inside = (list) => { for (const ch of list) L.push(`- ${ch.part ? code(`data-part="${ch.part}"`) : 'unmarked'}, by ${ch.by}: ${cell(ch.what)}`); };
+  const inside = (list) => { for (const ch of list) L.push(`- ${ch.tag ? code(`<${ch.tag}>`) : ch.part ? code(`data-part="${ch.part}"`) : 'unmarked'}, by ${ch.by}: ${cell(ch.what)}`); };
   const examples = (m) => { for (const e of m.examples) L.push('', `${e.title}:`, '', '```html', e.markup, '```'); L.push(''); };
   if (c.patterns?.length) {
     L.push('## Patterns', '', `Markup and CSS on a native element and a class, with no element of their own: write the element with its class and its parts; ${packaged ? "`affine-ui-validate`" : "`npm run validate`"} knows each by its element and class and holds its parts and rules. Link the token files, then the pattern's stylesheet after the CSS of the components inside it. GENERATED from kit/patterns/*/*.manifest.ts.`, '');
     for (const m of c.patterns) {
       L.push(`### ${m.selector}`, '', `${m.element}; ${m.status}. ${cell(m.summary)}`);
       avoids(m);
-      L.push('', `Load: ${m.load.css.map(code).join(', ')}${m.load.script ? `, and import from ${code(m.load.script)}: ${m.exports.map((e) => code(e.signature)).join(', ')}` : ''}.`);
+      L.push('', `Load: ${m.load.css.map(code).join(', ')}${m.load.script ? `, and import from ${code(m.load.script)}: ${m.exports.map((e) => code(e.signature)).join(', ')}` : ''}.${m.creates ? ` It creates ${m.creates.map(code).join(', ')}: load each too.` : ''}`);
       if (m.children.length) { L.push('', 'Inside:'); inside(m.children); }
       if (m.phrases) L.push('', phraseLine(m, code, cell));
       access(m.a11y);

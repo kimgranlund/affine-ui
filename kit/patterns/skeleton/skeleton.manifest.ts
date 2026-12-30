@@ -30,7 +30,7 @@ export default definePattern({
     { title: "Circle", markup: "<div aria-busy=\"true\"><div class=\"skeleton\" data-shape=\"circle\" aria-hidden=\"true\"></div></div>" },
   ],
   notes: [
-    "No shimmer, no pulse: how a placeholder moves, and for how long, is the user's to choose (docs/loops/parity/plan.md, For the register).",
+    "No shimmer, no pulse: how a placeholder moves, and for how long, is left to the page.", // open in docs/loops/parity/plan.md, For the register
     "The width is the container's; write a width (and a height) on the element for a shorter bar.",
   ],
 });

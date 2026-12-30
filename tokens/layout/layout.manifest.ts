@@ -7,7 +7,7 @@ export default defineTokens({
   summary: "The lengths of the App Shell: sidebar, collapsed rail, header, content measure and the width at which the sidebar docks.",
   files: ["layout.css"],
   constants: [
-    { name: "--layout-sidebar-slope", default: "16", note: "the sidebar is 16F + 16 wide: sixteen text sizes and one fixed offset (confirmed by the user, 2026-11-23)" },
+    { name: "--layout-sidebar-slope", default: "16", note: "the sidebar is 16F + 16 wide: sixteen text sizes and one fixed offset" },
     { name: "--layout-sidebar-offset", default: "16px", note: "sidebar width = slope * F + offset" },
     { name: "--layout-measure-factor", default: "44", note: "x F: the width of a column of text, about 44 characters wide" },
   ],
@@ -54,7 +54,7 @@ export default defineTokens({
       use: "Read by `shell-app` alone, through a `clamp()`, since a media or container query cannot read a custom property; it grows with the tier through the page margin." },
   ],
   decisions: {
-    "constants.--layout-sidebar-slope": ["D33"],
+    "constants.--layout-sidebar-slope": ["D33: confirmed by the user, 2026-11-23"],
     "layers.Derived lengths": ["D33"],
     "layers.Component properties": ["D25"],
     "guidance.--layout-sidebar-offset": ["D33"],

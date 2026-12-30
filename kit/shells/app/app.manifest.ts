@@ -14,9 +14,9 @@ export default defineShell({
   status: "experimental",
   props: [],
   children: [
-    { part: "sidebar", by: "author", what: "A shell-app-sidebar, first child. Optional: without it the shell has one column and main spans its width." },
-    { part: "header", by: "author", what: "The author's header element, before main: the page's banner landmark. Optional: at least a header height tall, its content centred, a line under it." },
-    { part: "main", by: "author", what: "The author's main element, the page's main landmark: padded one page margin, its children one page margin apart. Required." },
+    { part: "sidebar", tag: "shell-app-sidebar", by: "author", what: "A shell-app-sidebar, first child. Optional: without it the shell has one column and main spans its width." },
+    { part: "header", tag: "header", by: "author", what: "The author's header element, before main: the page's banner landmark. Optional: at least a header height tall, its content centred, a line under it." },
+    { part: "main", tag: "main", by: "author", what: "The author's main element, the page's main landmark: padded one page margin, its children one page margin apart. Required." },
   ],
   events: [
   ],
