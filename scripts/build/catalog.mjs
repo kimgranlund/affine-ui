@@ -86,7 +86,7 @@ export function catalogFrom({ index: idx, components: list, patterns: ps, blocks
       a11y: pick(m.a11y, ['role', 'name', 'keys', 'apgPattern', 'tabStops']), // not the keymap's rows: they are check's, and a model writes markup from keys
       rules: (m.rules ?? []).map((r) => pick(r, ['id', 'text'])),
       examples: [{ title: 'Example', markup: m.example }, ...(m.examples ?? []).map((e) => pick(e, ['title', 'markup']))],
-      needs: m.consumes.filter((c) => !OPTIONAL_CONTEXTS.includes(c)).map((context) => ({ context, from: comps.filter((o) => o.provides.includes(context)).map((o) => o.tag) })),
+      needs: m.consumes.filter((c) => !OPTIONAL_CONTEXTS.includes(c)).map((context) => ({ context, from: [...comps, ...all.items.filter((it) => it.layer === 'blocks').map((it) => it.m)].filter((o) => o.provides?.includes(context)).map((o) => o.tag) })),
       joinable: readsRadiusStart(css(m)),
       ...localeOf(m),
       ...(reads ? { reads: reads.reads.components[m.tag] ?? [] } : {}),

@@ -195,9 +195,9 @@ function schemaProblems(m, ctx) {
   }
   for (const w of m.within ?? []) {
     const mm = /^([a-z][a-z0-9-]*)(?: > \[data-part=([\w-]+)\])?$/.exec(w);
-    const host = mm && ctx.components.find((c) => c.tag === mm[1]);
+    const host = mm && [...ctx.components, ...(ctx.blocks ?? [])].find((c) => c.tag === mm[1]);
     if (!mm) p.push(`within "${w}" is not <tag> or <tag> > [data-part=<part>]`);
-    else if (!host) p.push(`within "${w}" names ${mm[1]}, which is not a kit component`);
+    else if (!host) p.push(`within "${w}" names ${mm[1]}, which is not a kit component or block`);
     else if (mm[2] && !host.children.some((c) => c.part === mm[2])) p.push(`within "${w}": ${mm[1]} has no part ${mm[2]}`);
   }
   for (const e of m.events ?? []) keysIn(e, ['name', 'when', 'detail', 'value'], `event ${e.name}`);
@@ -260,7 +260,7 @@ const kitCatalog = S.derived.cat;
 /** The scripts a component's folder ships (its .js files, tests aside), for requiresProblems. */
 const folderScripts = async (m) => { const dir = at('kit/components', m.id); const { readdir } = await import('node:fs/promises'); return Promise.all((await readdir(dir)).filter((f) => f.endsWith('.js') && !f.endsWith('.test.js')).map(async (f) => ({ file: `kit/components/${m.id}/${f}`, text: await read('kit/components', m.id, f) }))); };
 for (const m of list) {
-  const bad = [...schemaProblems(m, { components: list, sheets: kitSheets, choices: kitChoices }), ...requiresProblems(m, await folderScripts(m))];
+  const bad = [...schemaProblems(m, { components: list, blocks: layerData.blocks, sheets: kitSheets, choices: kitChoices }), ...requiresProblems(m, await folderScripts(m))];
   check(!bad.length, `kit/${m.id}: the manifest holds to the schema`, bad.join('; '));
   const exBad = exampleProblems(m, kitCatalog);
   check(!exBad.length, `kit/${m.id}: its examples pass the validator and each counter-example fails for its rule alone`, `${exBad.join('; ')} (npm run validate -- --fresh <file> prints the same; scripts/validate.mjs's header says what each id means)`);
@@ -872,7 +872,7 @@ const PARSER_FORMS = [
   });
   const run = (m, ss = sheets) => {
     const comps = [...fixtureComponents.filter((c) => c.tag !== m.tag), m];
-    return [...schemaProblems(m, { components: comps, sheets: ss, choices: kitChoices }), ...(Array.isArray(m.kinds) && Array.isArray(m.states) ? exampleProblems(m, fixtureCatalog(comps)) : [])];
+    return [...schemaProblems(m, { components: comps, blocks: [{ tag: 'block-fix', children: [{ part: 'rows' }] }], sheets: ss, choices: kitChoices }), ...(Array.isArray(m.kinds) && Array.isArray(m.states) ? exampleProblems(m, fixtureCatalog(comps)) : [])];
   };
   const prop = (name, f) => (m) => { m.props = m.props.map((p) => (p.name === name ? f({ ...p }) : p)); };
   const sheet = (rule) => [{ file: sheets[0].file, text: sheets[0].text.replace('/* ui-button', `${rule} /* ui-button`) }];
@@ -926,7 +926,8 @@ const PARSER_FORMS = [
     ['an undeclared :state() inside :not()', sheet('ui-button:not(:state(pressed)) {}'), 'styles ui-button:state(pressed)'],
     ['an undeclared :state() on a leading :is()', sheet(':is(ui-input, ui-button):state(pressed) {}'), 'styles ui-button:state(pressed)'],
     ['a bad within', (m) => { m.within = ['ui-select >> list']; }, 'within "ui-select >> list" is not <tag>'],
-    ['a within on a tag that is no component', (m) => { m.within = ['ui-nope']; }, 'names ui-nope, which is not a kit component'],
+    ['a within on a tag that is no component', (m) => { m.within = ['ui-nope']; }, 'names ui-nope, which is not a kit component or block'],
+    ['a within on a part a block lacks', (m) => { m.within = ['block-fix > [data-part=cells]']; }, 'block-fix has no part cells'],
     ['a within on a part the tag lacks', (m) => { m.within = ['ui-select > [data-part=menu]']; }, 'ui-select has no part menu'],
     // phrases (L-228, D127): the words a component says, each a key, its English default and the params its text holds
     ['a phrase text with a hole its params lack', (m) => { m.consumes = ['LocaleContext']; m.phrases = [{ key: 'next', default: 'Next {name}', params: [] }]; }, 'phrase next: {name} is not in params'],

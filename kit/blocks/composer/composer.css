@@ -30,6 +30,23 @@
     --_block-composer-description-fg: var(--block-composer-description-fg, var(--color-muted, dimgray));
     --_block-composer-panel-gap: var(--block-composer-panel-gap, var(--control-margin, 0.4375em));
     --_block-composer-attachments-gap: var(--block-composer-attachments-gap, var(--control-margin, 0.4375em));
+    --_block-composer-matches-offset: var(--block-composer-matches-offset, var(--control-margin, 0.4375em));
+    --_block-composer-matches-padding: var(--block-composer-matches-padding, var(--control-inset, 0.375em));
+    --_block-composer-matches-max-height: var(--block-composer-matches-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--control-margin, 0.4375em)));
+    --_block-composer-matches-radius: var(--block-composer-matches-radius, var(--radius-control, 0.625em));
+    --_block-composer-matches-border-color: var(--block-composer-matches-border-color, var(--materials-relief-floating-edge, var(--color-edge, lightgray)));
+    --_block-composer-matches-bg: var(--block-composer-matches-bg, var(--materials-relief-floating-ground, var(--color-over-2, white)));
+    --_block-composer-matches-fg: var(--block-composer-matches-fg, var(--color-ink, black));
+    --_block-composer-matches-shadow: var(--block-composer-matches-shadow, var(--materials-relief-floating-shadow, none));
+    --_block-composer-matches-filter: var(--block-composer-matches-filter, var(--materials-relief-floating-filter, none));
+    --_block-composer-matches-rim: var(--block-composer-matches-rim, linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * calc(var(--_block-composer-matches-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_block-composer-matches-radius))))), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * calc(var(--_block-composer-matches-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_block-composer-matches-radius)))))) border-box border-area no-repeat,);
+    --_block-composer-matches-label-fg: var(--block-composer-matches-label-fg, var(--color-muted, dimgray));
+    --_block-composer-matches-label-font-size: var(--block-composer-matches-label-font-size, var(--type-kicker, 0.875em));
+    --_block-composer-matches-label-line-height: var(--block-composer-matches-label-line-height, var(--type-line-label, calc(22em / 14)));
+    --_block-composer-matches-label-font-weight: var(--block-composer-matches-label-font-weight, 500);
+    --_block-composer-matches-label-tracking: var(--block-composer-matches-label-tracking, 0.16em);
+    --_block-composer-matches-label-text-transform: var(--block-composer-matches-label-text-transform, uppercase);
+    --_block-composer-matches-label-start: var(--block-composer-matches-label-start, var(--control-margin, calc(0.4375em / 0.875)));
   }
   block-composer { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; padding: var(--_block-composer-padding);
     border: var(--_block-composer-border-width) solid var(--_block-composer-border-color); border-radius: var(--_block-composer-radius);
@@ -53,9 +70,30 @@
     margin-block-end: var(--_block-composer-attachments-gap); padding-inline: var(--_block-composer-text-inset); }
   block-composer > [data-part="attachments"]:not(:has(> .chip)), block-composer > [data-part="attachments"][hidden] { display: none !important; }
 
+  /* The list of matches (D257): a manual popover as wide as the box, over it, placed by script (select/side.js: --popup-y, --popup-shift and --popup-room; popup.js). Closed, and before the script has made it a popover, it is not drawn.
+     No inset or margin is auto. It is as tall as its rows, capped at eight and at the room, and scrolls inside. */
+  block-composer > [data-part="matches"] { box-sizing: border-box; position: fixed; inset: 0; top: calc(var(--popup-y, 0px) + var(--popup-shift, 0) * var(--_block-composer-matches-offset)); margin: 0; margin-top: var(--_block-composer-matches-offset);
+    width: anchor-size(width); max-width: 100vw; height: max-content; max-height: min(var(--_block-composer-matches-max-height), calc(var(--popup-room, 100dvh) - var(--_block-composer-matches-offset)));
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_block-composer-matches-padding); padding: var(--_block-composer-matches-padding);
+    border: var(--_block-composer-border-width) solid; border-color: var(--_block-composer-matches-border-color); border-radius: var(--_block-composer-matches-radius);
+    background: var(--_block-composer-matches-rim,) var(--_block-composer-matches-bg); color: var(--_block-composer-matches-fg); cursor: default; -webkit-user-select: none; user-select: none;
+    box-shadow: var(--_block-composer-matches-shadow); backdrop-filter: var(--_block-composer-matches-filter); }
+  block-composer > [data-part="matches"]:not(:popover-open), block-composer > [data-part="matches"][hidden] { display: none !important; }
+  /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. What sits on it keeps its line (D245). */
+  block-composer > [data-part="matches"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
+  block-composer > [data-part="matches"] > * { --color-surface-line: var(--color-line); }
+  /* A row's note is quiet, as a menu item's description. Its corner is concentric in the list's (the combobox's formula): the list's radius less its padding and border. */
+  block-composer > [data-part="matches"] ui-option { --option-end-fg: var(--_block-composer-description-fg); --option-radius: calc(sign(calc(var(--_block-composer-matches-padding) + var(--_block-composer-border-width))) * clamp(var(--_block-composer-matches-radius) / 2, max(var(--_block-composer-matches-radius) - calc(var(--_block-composer-matches-padding) + var(--_block-composer-border-width)), calc(var(--_block-composer-matches-padding) + var(--_block-composer-border-width))), var(--_block-composer-matches-radius))); }
+  /* A group's label: the listbox's kicker, one label line tall. */
+  block-composer > [data-part="matches"] [role="group"] > [data-part="label"] { box-sizing: border-box; display: block; height: var(--_block-composer-matches-label-line-height); padding-inline: var(--_block-composer-matches-label-start) 0; overflow: clip; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--_block-composer-matches-label-font-size); line-height: var(--_block-composer-matches-label-line-height); font-weight: var(--_block-composer-matches-label-font-weight); letter-spacing: var(--_block-composer-matches-label-tracking); text-transform: var(--_block-composer-matches-label-text-transform); color: var(--_block-composer-matches-label-fg); }
+  block-composer > [data-part="matches"] [role="group"] > [data-part="label"][hidden], block-composer > [data-part="matches"] [role="group"]:is([hidden], [data-empty], :not(:has(ui-option:not([hidden])))) { display: none !important; }
+
   /* The row: default-size buttons, the end group pushed to the end by the model button. */
   block-composer > [data-part="bar"] { display: flex; flex: none; align-items: center; gap: var(--_block-composer-bar-gap); }
   block-composer > [data-part="bar"] > [data-part="model"] { margin-inline-start: auto; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+  /* With no model button (D257) the send button, and the stop in its place, go to the end by themselves; after an effort, dictate or voice button they follow it. */
+  block-composer > [data-part="bar"]:not(:has(> :is([data-part="model"], [data-part="effort"], [data-part="dictate"], [data-part="voice"]))) > :is([data-part="send"], [data-part="stop"]) { margin-inline-start: auto; }
   /* The label dropped (:state(compact), D124): the caret alone, which the button's own :state(icon-only) makes square and round below; it keeps its width. */
   block-composer:state(compact) > [data-part="bar"] > [data-part="model"] { flex-shrink: 0; }
   /* Where the row is still too long (large text on a phone), the effort gives way next, its name cut with an ellipsis, so the send button stays in the box. */
@@ -78,5 +116,8 @@
   /* The composer's text area has no border, so an invalid one draws none here either, as outside forced colours. */
   @media (forced-colors: active) {
     block-composer > ui-textarea:state(user-invalid) { box-shadow: none; }
+    /* Forced colours drop the active row's ground, its one mark: it takes an inset ring in the text's colour, as a combobox's does. */
+    block-composer > [data-part="matches"] ui-option:state(active) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; box-shadow: inset 0 0 0 2px currentcolor; }
+    block-composer > :where([data-part="matches"] ui-option:state(active)) > * { forced-color-adjust: auto; }
   }
 }
