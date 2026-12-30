@@ -2,18 +2,8 @@
 // /api/model on `npm run serve`, or on GitHub Pages the public one, whose address the page's chat-server tag holds. With neither, or no key there, the view says so
 // and there is no stand-in. editor.js owns the design.
 import { renderProse } from '../../kit/core/prose.js';
-import { SHOW, TOOL, applyInput, contrast, moved, record, showSchema, snapshot, systemPrompt, toolSchema, undo, userMessage } from './chat-design.js';
+import { MAX_TURNS, SHOW, TOOL, applyInput, contrast, latest, moved, record, showSchema, snapshot, systemPrompt, toolSchema, undo, userMessage } from './chat-design.js';
 
-/** Requests one answer may take: a change, a correction of what was skipped, and the closing words, twice over. */
-const MAX_TURNS = 6;
-/** Characters of earlier messages the public server is sent, since it takes a short request. */
-const PUBLIC_HISTORY = 20000;
-/** The latest questions with their answers that fit. Settled once an answer starts: the model signs its thinking for the messages before it. */
-function latest(history) {
-  let from = history.length, size = 0;
-  while (from > 0 && (size += history[from - 1].content.length + history[from - 2].content.length) <= PUBLIC_HISTORY) from -= 2;
-  return history.slice(from);
-}
 const $ = (id) => document.getElementById(id);
 
 function el(tag, attrs = {}, ...children) {

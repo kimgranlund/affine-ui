@@ -149,7 +149,12 @@ section('prototypes');
   const held = /^# pass (\d+)/m.exec(proxy.stdout)?.[1] ?? '0';
   check(proxy.status === 0 && held !== '0', `the public chat's Worker: the key and a failure's text never reach the page, another origin or a body the page would not send is refused, the caps hold for one visitor and for the day, together and past midnight, and a missing setting refuses every call (${held} Node tests)`, `node --test scripts/test/proxy.test.mjs: ${(proxy.stdout + proxy.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join(' | ')}`);
   // the Worker takes the token editor's tools by name, and nothing else ties the two: a tool renamed there would be refused only once it is live
-  const [{ TOOL, SHOW }, { TOOLS }] = await Promise.all([import(at(PROTOTYPES, 'token-editor/chat-design.js')), import(at('scripts/proxy/worker.mjs'))]);
+  const [{ TOOL, SHOW, MAX_TURNS, latest }, { TOOLS, faultIn }] = await Promise.all([import(at(PROTOTYPES, 'token-editor/chat-design.js')), import(at('scripts/proxy/worker.mjs'))]);
   check([TOOL, SHOW].join() === TOOLS.join(), `the public chat's Worker takes the token editor's two tools, ${TOOLS.join(' and ')}`, `the token editor sends ${TOOL} and ${SHOW}, and TOOLS in scripts/proxy/worker.mjs lists ${TOOLS.join(', ')}: make them the same`);
+  // the page trims its history to what the Worker takes: a long chat of short questions ran past the count of messages, and every later question was refused
+  const past = (n, size) => Array.from({ length: 2 * n }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'x'.repeat(size) }));
+  const last = (history) => ({ system: 'x', messages: [...latest(history), ...past(MAX_TURNS, 1).slice(0, 2 * MAX_TURNS - 1)] }); // the answer's last request: the question, then a tool call and its result for each request before it
+  const refused = [1, 24, 25, 30, 31, 200].flatMap((n) => [1, 800].map((size) => [`${n} exchanges of ${size}`, faultIn(last(past(n, size)))])).filter(([, fault]) => fault);
+  check(!refused.length && latest(past(3, 60)).length === 6 && faultIn({ system: 'x', messages: past(31, 1) }), `the public chat's Worker takes the last request of an answer of ${MAX_TURNS} after 1 to 200 exchanges, short or long, and a short chat is sent whole`, refused.map(([what, fault]) => `${what}: ${fault}`).join('; ') || 'latest in prototypes/token-editor/chat-design.js drops messages of a short chat, or the Worker no longer has a limit of messages');
 }
 }
