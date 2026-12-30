@@ -50,10 +50,10 @@ export default defineComponent({
     { name: "--list-horizontal-gap", default: "var(--control-row-gap, 0.875em)", note: "Between the children of a horizontal list: the row gap, as ui-stack's row." },
     { name: "--list-max-size", default: "none", note: "The most a vertical list grows to before it scrolls. None by default: its container gives it a height, or it grows with its content and does not scroll." },
     { name: "--list-item-max-size", default: "var(--layout-measure, 44em)", note: "The widest a child of a horizontal list is, and never wider than the list: the content measure, 44F." },
-    { name: "--list-ring-room", default: "2px", note: "The list's padding on every side: the focus ring's width, so a child's ring at no offset (D66) is not clipped by the scroll box. A pick, not a derived length, as the splitter's." },
+    { name: "--list-ring-room", default: "2px", note: "The list's padding on every side: the focus ring's width, so a child's ring at no offset is not clipped by the scroll box. A pick, not a derived length, as the splitter's." },
     { name: "--list-scrollbar-width", default: "auto", note: "The scrollbar of a vertical list, a keyword of scrollbar-width: thin for a narrow one where the platform has one, none to hide it. The browser draws it, in the colours of the color-scheme in force. A horizontal list keeps its own hidden." },
     { name: "--list-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)", note: "On the list while it has focus from a key." },
-    { name: "--list-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
+    { name: "--list-focus-offset", default: "0px", note: "On the element's own edge by default; a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
   ],
   a11y: {
     role: null,
@@ -88,4 +88,8 @@ export default defineComponent({
     "A vertical list does not cap its children: each is as wide as the list inside its padding, however wide that is. Only a horizontal list caps a child, at the content measure and the list. A page that wants a column at the measure sets max-inline-size on the list or its children.",
     "It has no role: A2UI's List holds any component, and a list role would need every child a listitem, writing over a child's own role (a button, a heading). It reads as its content.",
   ],
+  decisions: {
+    "properties.--list-ring-room": ["D66"],
+    "properties.--list-focus-offset": ["D66"],
+  },
 });

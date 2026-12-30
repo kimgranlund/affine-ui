@@ -36,13 +36,13 @@ export default definePattern({
     { name: "--pattern-drawer-heading-font-size", default: "var(--type-title, 1.125em)" },
     { name: "--pattern-drawer-heading-line-height", default: "var(--type-line-title, calc(26em / 18))" },
     { name: "--pattern-drawer-heading-font-weight", default: "600" },
-    { name: "--pattern-drawer-heading-fg", default: "var(--color-strong, black)", note: "The heading's colour: the strong text role (D113). A tone on an alert's heading wins over it." },
+    { name: "--pattern-drawer-heading-fg", default: "var(--color-strong, black)", note: "The heading's colour: the strong text role. A tone on an alert's heading wins over it." },
     { name: "--pattern-drawer-description-fg", default: "var(--color-muted, dimgray)" },
     { name: "--pattern-drawer-actions-gap", default: "var(--control-row-gap, 0.875em)" },
     { name: "--pattern-drawer-inset", default: "var(--page-margin, 2.375em)" },
     { name: "--pattern-drawer-shadow", default: "var(--materials-relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--pattern-drawer-filter", default: "var(--materials-relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
-    { name: "--pattern-drawer-rim", default: "linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * 0px), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * 0px)) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its one border, painted as one layer under a lit material by the side it is on: lit on the left, shaded on the right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
+    { name: "--pattern-drawer-rim", default: "linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * 0px), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * 0px)) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its one border, painted as one layer under a lit material by the side it is on: lit on the left, shaded on the right (background-clip: border-area); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
   a11y: { role: "dialog", name: "From aria-labelledby, which names the heading's id.", keys: ["Escape (the browser's: closes a modal dialog, returnValue ''); a click on the backdrop, beside the drawer, does the same","Tab (the browser's: a modal dialog keeps focus inside)"] },
   example: "<dialog class=\"drawer\" open aria-labelledby=\"drawer-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"drawer-h\">Filters</h2><p data-part=\"description\">Narrow the list.</p></div><p>Status, owner and date.</p><form method=\"dialog\" data-part=\"actions\"><ui-button type=\"submit\" value=\"cancel\">Cancel</ui-button><ui-button type=\"submit\" variant=\"primary\" value=\"ok\">Apply</ui-button></form></dialog>",
@@ -59,6 +59,11 @@ export default definePattern({
     "It sits on the inline-end edge only, square cornered, with a border on its inline-start edge; picked, not confirmed.",
     "The pattern sets no animation: how a drawer enters is motion, the user's to choose.",
     "While it is open as a modal the page behind it does not scroll, keeps its place and does not move sideways, as behind the dialog pattern: openDialog locks it (kit/core/page-lock.js), and a page that calls showModal() itself calls lockPage(dialog) after it. Shown not modal, the page scrolls on. A page that writes the root's or the body's own overflow inline (or the whole style attribute) while a modal is open loses the lock for that opening in Firefox and WebKit. Where the bar is drawn by ::-webkit-scrollbar the room is kept by padding, and an element fixed to that edge moves by the bar's width while the modal is open.",
-    "A column with one gap (D51), as the dialog pattern: a heading or a description written directly in the drawer, outside the head, stands one gap from its neighbours and takes no title look. The validator refuses that markup (head-holds-title, D55)."
+    "A column with one gap, as the dialog pattern: a heading or a description written directly in the drawer, outside the head, stands one gap from its neighbours and takes no title look. The validator refuses that markup (head-holds-title)."
   ],
+  decisions: {
+    "properties.--pattern-drawer-heading-fg": ["D113"],
+    "properties.--pattern-drawer-rim": ["D90"],
+    "notes.A column with": ["D51", "D55"],
+  },
 });

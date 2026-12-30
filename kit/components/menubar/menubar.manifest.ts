@@ -43,7 +43,7 @@ export default defineComponent({
   colors: [],
   properties: [
     { name: "--menubar-gap", default: "0px", note: "Between bar items. 0, so the bar items touch as a menu's rows do: an input, not a derived length." },
-    { name: "--menubar-item-end-width", default: "var(--control-text-edge, 0.875em)", note: "A bar item's empty end: its text sits 2M from the item's edge, as a text control's does (D112), where a row in a menu's list sits M in beside the list's padding and border." },
+    { name: "--menubar-item-end-width", default: "var(--control-text-edge, 0.875em)", note: "A bar item's empty end: its text sits 2M from the item's edge, as a text control's does, where a row in a menu's list sits M in beside the list's padding and border." },
   ],
   a11y: { role: "menubar (on the element); each bar item is a menuitem, and each that has a menu gets aria-haspopup=menu, aria-expanded and aria-controls from it", name: "aria-label or aria-labelledby on the element, written by the author.", keys: KEYS,
     apgPattern: { name: "Menu and Menubar", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/" },
@@ -86,4 +86,7 @@ export default defineComponent({
     "The pointer opens a bar item's menu with a click; while one is open, the mouse moved onto another enabled bar item closes it and opens that item's, on its first item. Over a bar item with no menu, or with none open, a move does nothing; a touch or a pen never switches by moving. The first click on a bar item the mouse switched to keeps its menu open, and the next closes it. A press on another bar item closes the open menu and its click opens that item's.",
     "Under a computed direction rtl, Left and Right on the bar and between open menus are logical, as core/roving.js reads them: Left is next. The menus are mirrored (menu.manifest.ts): each opens from its bar item's right edge, a submenu to the left, and in an open menu Left on an item with a submenu opens it and Right in the submenu closes it before the bar moves.",
   ],
+  decisions: {
+    "properties.--menubar-item-end-width": ["D112"],
+  },
 });

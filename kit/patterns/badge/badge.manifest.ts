@@ -22,10 +22,10 @@ export default definePattern({
   properties: [
     { name: "--pattern-badge-height", default: "var(--small-nested-height, calc(24em / 14))" },
     { name: "--pattern-badge-padding-inline", default: "var(--control-margin, 0.5em)" },
-    { name: "--pattern-badge-radius", default: "min(var(--radius-control, calc(10em / 14)), var(--_pattern-badge-height) / 2)", note: "A control's corner, at most half the badge's height, so it reads with the same curvature as a button beside it (L-104, the user's word, 2026-11-30). 4, 8, 16px at 10, 14, 22px." },
+    { name: "--pattern-badge-radius", default: "min(var(--radius-control, calc(10em / 14)), var(--_pattern-badge-height) / 2)", note: "A control's corner, at most half the badge's height, so it reads with the same curvature as a button beside it (the user's word, 2026-11-30). 4, 8, 16px at 10, 14, 22px." },
     { name: "--pattern-badge-font-size", default: "var(--type-label, 0.875em)" },
     { name: "--pattern-badge-font-weight", default: "500" },
-    { name: "--pattern-badge-letter-spacing", default: "normal", note: "Its own, never the tracking of a label it sits in (D96)." },
+    { name: "--pattern-badge-letter-spacing", default: "normal", note: "Its own, never the tracking of a label it sits in." },
     { name: "--pattern-badge-line-height", default: "1" },
     { name: "--pattern-badge-line-box", default: "var(--type-line-body, calc(24em / 14))", note: "The line the badge sits in: its margin makes its box exactly one line, so it never makes a line taller." },
     { name: "--pattern-badge-border-width", default: "var(--control-border, 1px)" },
@@ -62,4 +62,8 @@ export default definePattern({
     "The fallbacks are over 14, the badge's own font size at 16px, as ui-input's kbd.",
     "A status tone draws its role as the text and the edge on the over-1 rung, never as a fill: the colour manifest pairs each status role with the ladder's rungs only. Write the word: the colour is never the only carrier.",
   ],
+  decisions: {
+    "properties.--pattern-badge-radius": ["L-104"],
+    "properties.--pattern-badge-letter-spacing": ["D96"],
+  },
 });

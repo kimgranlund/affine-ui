@@ -8,7 +8,7 @@ const LONG = 'const message = &quot;a line of code longer than a block, which sc
 export default definePattern({
   id: "code",
   summary: "A block of code: a bar one control height tall holding the language and a Copy button, over a pre that scrolls sideways and never wraps. `await copyCode(figure)` writes the code's text to the clipboard and announces \"Copied\" or \"Copy failed\".",
-  use: "For lines of code or a command a person may copy, set apart from the prose around it: a snippet in an answer, a file's contents. Highlighting is the page's own: it may rewrite the `code`'s children into spans, and Copy still copies the text; `data-language` on the figure is the one hook it needs (D155), the kit has no highlighter.",
+  use: "For lines of code or a command a person may copy, set apart from the prose around it: a snippet in an answer, a file's contents. Highlighting is the page's own: it may rewrite the `code`'s children into spans, and Copy still copies the text; `data-language` on the figure is the one hook it needs, the kit has no highlighter.",
   avoid: [
     { when: "A word or a short expression inside a line of prose", instead: "span.tag", why: "A tag is a name in the mono face that sits inside a body line; a code block is a block of its own." },
     { when: "A key or a shortcut", instead: "kbd.kbd", why: "A kbd is a key hint drawn as a key." },
@@ -31,7 +31,7 @@ export default definePattern({
   colors: ["--color-ink", "--color-line", "--color-muted", "--color-under-1"],
   properties: [
     { name: "--pattern-code-bar-height", default: "var(--control-height, 2.375em)", note: "The bar: one control height." },
-    { name: "--pattern-code-text-edge", default: "var(--control-text-edge, 0.875em)", note: "Where the label's text and the code's start, from the figure's edge: one line, both (D112)." },
+    { name: "--pattern-code-text-edge", default: "var(--control-text-edge, 0.875em)", note: "Where the label's text and the code's start, from the figure's edge: one line, both." },
     { name: "--pattern-code-bar-end", default: "var(--control-margin, 0.4375em)", note: "From the Copy button to the figure's inline end." },
     { name: "--pattern-code-gap", default: "var(--control-gutter, 0.4375em)", note: "Between the label and the button." },
     { name: "--pattern-code-border-width", default: "var(--control-border, 1px)", note: "The figure's edge and the rule between the bar and the code." },
@@ -41,10 +41,10 @@ export default definePattern({
     { name: "--pattern-code-fg", default: "var(--color-ink, black)" },
     { name: "--pattern-code-label-fg", default: "var(--color-muted, dimgray)" },
     { name: "--pattern-code-label-font-size", default: "var(--type-label, 0.875em)", note: "The label's own size." },
-    { name: "--pattern-code-letter-spacing", default: "normal", note: "Its own, never the tracking of a label it sits in (D96)." },
+    { name: "--pattern-code-letter-spacing", default: "normal", note: "Its own, never the tracking of a label it sits in." },
     { name: "--pattern-code-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)" },
     { name: "--pattern-code-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)" },
-    { name: "--pattern-code-focus-offset", default: "0px", note: "The ring on the pre's edge (D66); nothing around the pre clips it. A negative value draws it inside." },
+    { name: "--pattern-code-focus-offset", default: "0px", note: "The ring on the pre's edge; nothing around the pre clips it. A negative value draws it inside." },
   ],
   phrases: [
     { key: "copied", default: "Copied" },
@@ -63,4 +63,10 @@ export default definePattern({
     "The pre is the scroll part and the figure clips nothing, so its focus ring is drawn whole. A page that sets overflow on the figure takes the ring's room away.",
     "Under right to left the bar and the pre mirror together; code itself stays left to right in its own text.",
   ],
+  decisions: {
+    use: ["D155"],
+    "properties.--pattern-code-text-edge": ["D112"],
+    "properties.--pattern-code-letter-spacing": ["D96"],
+    "properties.--pattern-code-focus-offset": ["D66"],
+  },
 });

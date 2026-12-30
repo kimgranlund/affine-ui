@@ -29,7 +29,7 @@ export default definePattern({
   colors: ["--color-track", "--color-ink", "--color-muted", "--color-press", "--color-line"],
   properties: [
     { name: "--pattern-chip-height", default: "var(--control-height, 2.375em)", note: "One control height, as a composer's row holds it. The combo box's chip keeps its nested height (--small-nested-height): a smaller size is that component's, not this pattern's." },
-    { name: "--pattern-chip-end-width", default: "var(--control-margin, 0.4375em)", note: "An end with no cell, one margin (D112), as a listbox's option." },
+    { name: "--pattern-chip-end-width", default: "var(--control-margin, 0.4375em)", note: "An end with no cell, one margin, as a listbox's option." },
     { name: "--pattern-chip-cell-width", default: "var(--_pattern-chip-height)", note: "The media's and the remove button's cell, as wide as the chip is tall." },
     { name: "--pattern-chip-radius", default: "var(--radius-control, 0.625em)" },
     { name: "--pattern-chip-bg", default: "var(--color-track, gainsboro)", note: "The ground a neutral badge has." },
@@ -40,7 +40,7 @@ export default definePattern({
     { name: "--pattern-chip-remove-bg", default: "transparent", note: "The remove button's resting ground: the chip's own shows through." },
     { name: "--pattern-chip-media-size", default: "var(--control-slot, 1.5em)", note: "An image's drawn size inside its cell: one slot square." },
     { name: "--pattern-chip-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)" },
-    { name: "--pattern-chip-focus-offset", default: "0px", note: "The ring on the remove button's edge (D66). A page that wants it inside the chip sets the negative of the ring's width." },
+    { name: "--pattern-chip-focus-offset", default: "0px", note: "The ring on the remove button's edge. A page that wants it inside the chip sets the negative of the ring's width." },
   ],
   a11y: { role: null, name: "Its own text, the name. The remove button's name is the page's aria-label, which names the thing, such as \"Remove report.pdf\"; an icon alone names nothing. After a removal the page moves focus to its next choice (the composer's attachments part does).", keys: ["Tab reaches the remove button (the browser's)", "Enter or Space on the remove button (the browser's)"] },
   example: chip(null, false, false),
@@ -55,4 +55,8 @@ export default definePattern({
   notes: [
     "The pattern has no script: the page wires the remove button and keeps the chips' list.",
   ],
+  decisions: {
+    "properties.--pattern-chip-end-width": ["D112"],
+    "properties.--pattern-chip-focus-offset": ["D66"],
+  },
 });

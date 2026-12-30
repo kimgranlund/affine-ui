@@ -64,7 +64,7 @@ export default defineComponent({
     { name: "--tabs-list-padding-block-end", default: "var(--control-margin, 0.4375em)", note: "Between the tabs and the line under them, at least --tabs-list-ring-room." },
     { name: "--tabs-list-border-width", default: "var(--control-border, 1px)", note: "The line under the list." },
     { name: "--tabs-list-border-color", default: "var(--color-line, gainsboro)" },
-    { name: "--tabs-list-ring-room", default: "2px", note: "The list's padding at its start and sides, and the least at its end: the focus ring's width, so a tab's ring at no offset (D66) is whole inside the list, which scrolls sideways. A pick of L-038, not a derived length." },
+    { name: "--tabs-list-ring-room", default: "2px", note: "The list's padding at its start and sides, and the least at its end: the focus ring's width, so a tab's ring at no offset is whole inside the list, which scrolls sideways. Not a derived length." },
   ],
   a11y: {
     role: "tablist (on the list part); the element itself has none and passes its name to the list",
@@ -126,4 +126,7 @@ export default defineComponent({
     "Manual activation: Right, Left, Home and End move focus and propose nothing (no beforechange); Enter or Space on the focused tab, or a click, selects it, reason `item-press`. The one tab stop is the tab that holds focus while one does, so Tab goes on to the shown panel, and otherwise the selected tab, so Tab comes back in on it.",
     "The APG pattern's optional Delete is not built.",
   ],
+  decisions: {
+    "properties.--tabs-list-ring-room": ["D66", "L-038: a pick"],
+  },
 });

@@ -11,7 +11,7 @@ export default definePattern({
   css: "specimens.css",
   script: "kit/core/specimens.js",
   exports: [
-    { name: "fitSpecimens", signature: "fitSpecimens(options?: {}, scope?: { root?: ParentNode }): { stop: () => void, settled: Promise<void> }", what: "Measures every div.specimens under root, now and as they change, and marks the figures: data-whole on one whose exhibit is wider than its span (it takes the whole line), data-joined on one with another after it in its row (the figures touch, so a row's rule is whole), data-first-row on those of the first row (no rule). Returns { stop, settled }: stop() ends it (twice is safe), settled resolves after the first fit (D180)." },
+    { name: "fitSpecimens", signature: "fitSpecimens(options?: {}, scope?: { root?: ParentNode }): { stop: () => void, settled: Promise<void> }", what: "Measures every div.specimens under root, now and as they change, and marks the figures: data-whole on one whose exhibit is wider than its span (it takes the whole line), data-joined on one with another after it in its row (the figures touch, so a row's rule is whole), data-first-row on those of the first row (no rule). Returns { stop, settled }: stop() ends it (twice is safe), settled resolves after the first fit." },
   ],
   children: [
     { part: "specimen", by: "author", what: "Many, direct children. Each holds an optional caption first, then the exhibit, which sets its own scope (a font size) inside." },
@@ -41,4 +41,7 @@ export default definePattern({
     "A specimen takes the whole line, ten columns, when it is marked data-wide (the author's) or data-whole (the script's, for an exhibit wider than its three or four columns: a 22px calendar). The figure does not scroll or clip: an exhibit wider than even the whole line overflows visibly, and the part's body, which scrolls inside itself, takes it.",
     "The caption's lengths are not set on it, its font size is: the gap under it is the specimen's own.",
   ],
+  decisions: {
+    "exports.fitSpecimens": ["D180"],
+  },
 });

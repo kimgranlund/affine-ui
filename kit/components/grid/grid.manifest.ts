@@ -37,7 +37,7 @@ export default defineComponent({
   colors: [],
   properties: [
     { name: "--grid-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)", note: "Drawn on the focused cell while focus is visible." },
-    { name: "--grid-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
+    { name: "--grid-focus-offset", default: "0px", note: "On the element's own edge by default; a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
   ],
   a11y: {
     role: "grid (on the table; rows and cells take row, gridcell, columnheader and rowheader)",
@@ -85,4 +85,7 @@ export default defineComponent({
     "Under direction rtl, Right and Left are mirrored: Left moves to the next cell.",
     "Colspan and rowspan are not modelled: a spanned cell is one cell of its own row. The grid holds no value, selection or sort.",
   ],
+  decisions: {
+    "properties.--grid-focus-offset": ["D66"],
+  },
 });

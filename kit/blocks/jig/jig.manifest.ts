@@ -27,7 +27,7 @@ export default defineBlock({
     { part: "panel", required: true, what: "The panel markup (jig/jig.src.html): data-jig=\"system\", the dials' containers, the Solve ui-select and ui-number, the menu." },
     { part: "stage", required: true, what: "Holds the canvas, <div id=\"host\" data-jig-canvas>; the block writes everything inside it." },
     { part: "homes", required: true, what: "JSON, { \"--prop\": \"tokens/<group>/<file>\" }: the home of each change. Missing or invalid, every home reads tokens/." },
-    { part: "themes", required: false, what: "JSON, [{ id, name, sentence, attrs }]: the themes the picker lists. The page's stylesheet carries each theme's file under .host[data-affine-theme] and the root (the build writes both). Missing or invalid, the picker lists none. Affine is a theme without it, so the block always accepts its own export. Under another theme a change set names it and applies to its file (D101)." },
+    { part: "themes", required: false, what: "JSON, [{ id, name, sentence, attrs }]: the themes the picker lists. The page's stylesheet carries each theme's file under .host[data-affine-theme] and the root (the build writes both). Missing or invalid, the picker lists none. Affine is a theme without it, so the block always accepts its own export. Under another theme a change set names it and applies to its file." },
   ],
   uses: {
     components: ["button", "card", "checkbox", "field", "icon", "input", "join", "number", "option", "radio", "radio-group", "select", "slider", "stack", "switch", "textarea"],
@@ -52,4 +52,7 @@ export default defineBlock({
     "A reconnect (the block out of the document for a task or longer, then back) starts again from the base: the dials, the history, the change set, the view, the note, the label and the Solve target begin anew. A typed Solve goal, the status line and the import box keep what they held. A remove and insert within one task is a move and restarts nothing. The collapsed panel and the open tab are read back from localStorage and the hash.",
     "It writes the panel's collapsed state on body (class jig-off) and in localStorage, and the open tab in location.hash, as the page did.",
   ],
+  decisions: {
+    "regions.themes": ["D101"],
+  },
 });

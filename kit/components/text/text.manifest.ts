@@ -46,7 +46,7 @@ export default defineComponent({
     { name: "--text-caption-size", default: "var(--type-label, 0.875em)", note: "The size of the caption variant: the label role." },
     { name: "--text-caption-line-height", default: "var(--type-line-label, calc(22em / 14))", note: "Its line height." },
     { name: "--text-caption-color", default: "var(--color-muted, dimgray)", note: "Its colour: the muted role." },
-    { name: "--text-heading-color", default: "var(--color-strong, black)", note: "The colour of the title, subheading, heading and display variants: the strong text role (D113)." },
+    { name: "--text-heading-color", default: "var(--color-strong, black)", note: "The colour of the title, subheading, heading and display variants: the strong text role." },
     { name: "--text-label-size", default: "var(--type-label, 0.875em)", note: "The size of the label variant." },
     { name: "--text-label-line-height", default: "var(--type-line-label, calc(22em / 14))", note: "Its line height." },
     { name: "--text-title-size", default: "var(--type-title, 1.125em)", note: "The size of the title variant." },
@@ -83,4 +83,7 @@ export default defineComponent({
     "The kit renders the text as written. It has no Markdown: a renderer that receives Markdown parses it itself and writes the elements (emphasis, links, code) inside it.",
     "It has no role, so a screen reader reads it as text. For a heading a person jumps to, write a native h1 to h6 with the role's classes (class=\"ty t-heading\").",
   ],
+  decisions: {
+    "properties.--text-heading-color": ["D113"],
+  },
 });

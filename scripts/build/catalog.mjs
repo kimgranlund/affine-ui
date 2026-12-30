@@ -34,7 +34,7 @@ export function tokenCatalog(groups) {
 }
 /**
  * The geometry, motion and materials guidance of the catalog (L-052, L-067), from the token manifests: `{ geometry: [group], motion: [group], materials: [group] }`, each group `{ id, title, guidance }` in registry order and each entry
- * from an allow-list: `names` (the manifest's `tokens`, under the colour aliases' key, since `tokens` is a key the catalog never holds), `layer`, `kind`, `what`, `use`, `avoid` (when, instead, why), `scales`. No `decision`, `question` or note.
+ * from an allow-list: `names` (the manifest's `tokens`, under the colour aliases' key, since `tokens` is a key the catalog never holds), `layer`, `kind`, `what`, `use`, `avoid` (when, instead, why), `scales`. No `question` or note, and no manifest's `decisions`.
  */
 export function guideCatalog(groups) {
   const of = (system) => groups.filter((g) => (system === 'materials' ? g.id === 'materials' : g.system === system) && g.guidance?.length).map((g) => ({ id: g.id, title: g.title, guidance: g.guidance.map((e) => ({ names: [...e.tokens], ...pick(e, ['layer', 'kind', 'what', 'use']), ...(e.avoid ? { avoid: e.avoid.map((a) => pick(a, ['when', 'instead', 'why'])) } : {}), ...pick(e, ['scales']) })) }));

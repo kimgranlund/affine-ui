@@ -36,7 +36,7 @@ export default defineComponent({
     { part: "list", by: "element", what: "The chosen files' names, separated by commas, cut with an ellipsis where the row ends; while none is chosen, the placeholder in the muted colour. A polite live region, so a choice is announced." },
     { part: "count", by: "element", what: "How many files are chosen, \"3 files\", after the names: shown while there are two or more, never cut, so a row too narrow for every name still says how many there are. The phrase fileCount, plural by the locale." },
     { part: "clear", by: "element", what: "A button with the word Clear, last of what is drawn, shown while files are listed and a tab stop then: it empties the list and puts focus on the button part." },
-    { part: "file", by: "element", what: "The hidden native input type file (D57, the one exception to D22): it opens the picker and holds the chosen files. It has no name and is never drawn, focused or read." },
+    { part: "file", by: "element", what: "The hidden native input type file (the one exception to the rule that no kit control wraps a native one): it opens the picker and holds the chosen files. It has no name and is never drawn, focused or read." },
   ],
   effects: [],
   events: [
@@ -118,14 +118,20 @@ export default defineComponent({
   ],
   behaviour: [
     "Enter and Space on the button part open the browser's file picker, as a click on it does: Enter at key down, Space at key up, each a click on the part, which clicks the hidden input. No keymap row can see a native picker; the suite asserts the hidden input receives exactly one click for each, in three engines, and that disabled it receives none.",
-    "`pick()` opens the picker exactly as the button part does, for a page's own control (a menu item that says Add files): call it inside a click or key handler, because the browser opens a picker only under a user activation and refuses it otherwise. It does nothing while disabled and returns false then, true otherwise. It works while the `ui-upload` is hidden. The files arrive by `beforechange`, `input` and `change` with reason `input-change`. It is not an agent action: an agent has no user activation (D160).",
-    "The picker is the browser's: a headless browser cannot drive it, so the suite gives the input its files through a DataTransfer and fires its change. That the scripted click opens a real picker in each engine (D57) is assumed, not seen. The input's own click, input, change and cancel events stay inside the element.",
+    "`pick()` opens the picker exactly as the button part does, for a page's own control (a menu item that says Add files): call it inside a click or key handler, because the browser opens a picker only under a user activation and refuses it otherwise. It does nothing while disabled and returns false then, true otherwise. It works while the `ui-upload` is hidden. The files arrive by `beforechange`, `input` and `change` with reason `input-change`. It is not an agent action: an agent has no user activation.",
+    "The picker is the browser's: a headless browser cannot drive it, so the suite gives the input its files through a DataTransfer and fires its change. That the scripted click opens a real picker in each engine is assumed, not seen. The input's own click, input, change and cancel events stay inside the element.",
     "A drop: while a drag that carries files is over it the element cancels dragover (a copy) and is :state(over), through drags into its children; a drop keeps what `accept` and `multiple` take and proposes them. Disabled, it still cancels dragover and drop, so the browser does not open the file in the tab, and changes nothing.",
     "The form value is each file under `name`, as a FormData; with no files or no name nothing is submitted (a native file input submits an empty file). A form reset empties it; a restore puts back the files a FormData holds under `name`.",
     "The created button's and clear part's words are phrases (a page's table for the nearest lang, else English), rewritten while they are still the kit's own last write. Before the script the CSS stand-in still says \"Choose file\" (or \"Choose files\"), so a translated label changes the button's width when the element is defined.",
-    "A copy of an upgraded element (cloneNode(true), or its markup parsed again) keeps the words it was copied with and no longer follows multiple or the locale, since the memory that they are the kit's is not copied: make a new element instead (D131).",
+    "A copy of an upgraded element (cloneNode(true), or its markup parsed again) keeps the words it was copied with and no longer follows multiple or the locale, since the memory that they are the kit's is not copied: make a new element instead.",
     "Picked, not confirmed: without `multiple` the first file a pick or drop takes is kept, not the whole drop refused; a new pick replaces the list; the required messages are English; a click on the box outside the two parts does nothing.",
     "Under forced colours the drop target under dragged files has a solid border.",
     "Under forced colours an invalid upload field has a 2px line all round, its border and an inset line, in the text's colour, 1px more than the border where that is thicker than 1px.",
   ],
+  decisions: {
+    "children.file": ["D57", "D22"],
+    "behaviour.`pick()` opens the": ["D160"],
+    "behaviour.The picker is": ["D57"],
+    "behaviour.A copy of": ["D131"],
+  },
 });

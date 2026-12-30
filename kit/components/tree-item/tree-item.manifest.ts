@@ -45,8 +45,8 @@ export default defineComponent({
     { name: "--tree-item-min-height", default: "var(--control-height, 2.375em)", note: "The row's height; its ground is this less two --tree-item-ground-inset." },
     { name: "--tree-item-line-height", default: "var(--_tree-item-min-height)", note: "The label's one line, as tall as the row, so the text is centred in it." },
     { name: "--tree-item-fg", default: "var(--color-ink, black)" },
-    { name: "--tree-item-radius", default: "var(--radius-control, 0.625em)", note: "The corner of the row: its ground's corner nests in it by D167 (0 at inset 0, else clamp(radius / 2, max(radius less the inset, the inset), radius)), so the ground and a ring on it follow the row's corner." },
-    { name: "--tree-item-ground-inset", default: "2px", note: "How far the ground (the tint and the focus ring's box) sits in from each edge of the row: the focus ring's width, so a ring at no offset (D66) lies inside the row, which clips its label, and over no neighbour's ground. A pick of L-038, not a derived length." },
+    { name: "--tree-item-radius", default: "var(--radius-control, 0.625em)", note: "The corner of the row: its ground's corner nests in it (0 at inset 0, else clamp(radius / 2, max(radius less the inset, the inset), radius)), so the ground and a ring on it follow the row's corner." },
+    { name: "--tree-item-ground-inset", default: "2px", note: "How far the ground (the tint and the focus ring's box) sits in from each edge of the row: the focus ring's width, so a ring at no offset lies inside the row, which clips its label, and over no neighbour's ground. Not a derived length." },
     { name: "--tree-item-indent", default: "calc(var(--control-slot, 1.5em) + var(--control-gutter, 0.4375em))", note: "How far the group sits in: one level." },
     { name: "--tree-item-toggle-size", default: "var(--control-slot, 1.5em)" },
     { name: "--tree-item-toggle-margin", default: "var(--control-margin, 0.4375em)", note: "Between the toggle box and the row's start edge, top and bottom." },
@@ -92,4 +92,8 @@ export default defineComponent({
     "Before the script runs, a group is drawn by the `expanded` attribute, and the toggle's room is kept.",
     "Under forced colours a disabled row's letters are drawn at the disabled opacity (--tree-item-disabled-opacity, 0.45) of the text's colour, its caret, icons and any other part of the row too, and a selected disabled row has no tint; the items under it are not dimmed by it.",
   ],
+  decisions: {
+    "properties.--tree-item-radius": ["D167"],
+    "properties.--tree-item-ground-inset": ["D66", "L-038: a pick"],
+  },
 });

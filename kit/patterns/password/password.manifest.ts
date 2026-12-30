@@ -50,7 +50,7 @@ export default definePattern({
     { title: "Disabled", markup: "<input class=\"password\" type=\"password\" name=\"password\" aria-label=\"Password\" disabled>" },
   ],
   notes: [
-    "It is a native input (D22: no kit component wraps one), so the browser masks it, and the browser and password managers can fill it, save it and suggest a new one. Write name and autocomplete: current-password to sign in, new-password to choose one.",
+    "It is a native input (no kit component wraps one), so the browser masks it, and the browser and password managers can fill it, save it and suggest a new one. Write name and autocomplete: current-password to sign in, new-password to choose one.",
     "A ui-field names it, describes it, and shows the browser's message or the field's error under it. The browser words its own messages, in its own language.",
     "To let the person see it, put a ui-button by the field, labelled \"Show password\", and call revealPassword(input, button). A press shows the password and the next hides it; the focus, the caret and the selection stay in the field. The label does not change: aria-pressed says the state, as on the kit's other toggle buttons. An icon button takes the same words as its aria-label.",
     "It hides the password again when the form is submitted or reset, when the page is put away and when the function it returned is called. A script's form.submit() fires no submit event, so it hides nothing: use requestSubmit(). While it is shown the input has autocapitalize=\"off\" and spellcheck=\"false\", unless you wrote your own.",
@@ -58,4 +58,7 @@ export default definePattern({
     "A value the browser filled in is drawn on the browser's own ground, its sign that it did.",
     "Under forced colours an invalid password input has a 2px line all round, its border and an inset line, in the text's colour, 1px more than the border where that is thicker than 1px.",
   ],
+  decisions: {
+    "notes.It is a": ["D22"],
+  },
 });

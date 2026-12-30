@@ -31,13 +31,13 @@ export const GUIDED_BY_NAME = ['--control-height', '--control-slot', '--control-
 
 /**
  * The envelope of every group: a valid `system`; `layers` declared, from the stack, in order, with every layer its tokens need (see below); `guidance` that names the group's tokens once each, in a layer the group declares;
- * in the type and colour groups every token has guidance and a semantic one has `what` and `use`; an `avoid.instead` is a token of the same system; an `on` is a token of the group; `decision` and `question` exist;
+ * in the type and colour groups every token has guidance and a semantic one has `what` and `use`; an `avoid.instead` is a token of the same system; an `on` is a token of the group; a `question` exists;
  * the tokens of GUIDED_BY_NAME have `what` and `use`; in the geometry and motion groups and the materials group every token sits in one entry, and every entry has `what`, `use` and `scales` (L-052, L-067).
  * The layers a group must declare: `implementation` always (every group is read by components' own properties); `semantic` when it has derived entries, roles or a constant guided as semantic;
  * `primitive` when it has a constant not guided as semantic, and in the colour system always (its scales, in tokens.palettes.css). `avoid` is optional: a semantic token may have none (no when-not-to has been written).
- * `schema` is { SYSTEMS, LAYERS, TOKEN_KINDS } from tokens/manifest.ts; `decisions` the D ids of docs/decisions.md; `open` the open Q ids.
+ * `schema` is { SYSTEMS, LAYERS, TOKEN_KINDS } from tokens/manifest.ts; `open` the open Q ids. The ids of decisions are check/id-rules.mjs's.
  */
-export function tokenSchemaProblems(groups, { SYSTEMS, LAYERS, TOKEN_KINDS }, { decisions = [], open = [] } = {}) {
+export function tokenSchemaProblems(groups, { SYSTEMS, LAYERS, TOKEN_KINDS }, { open = [] } = {}) {
   const out = [];
   const names = (g) => [...g.constants.map((c) => c.name), ...g.derived.map((d) => d.name)];
   const bySystem = new Map();
@@ -74,7 +74,6 @@ export function tokenSchemaProblems(groups, { SYSTEMS, LAYERS, TOKEN_KINDS }, { 
       if (['type', 'color'].includes(g.system) && guide.layer === 'semantic' && !(guide.what?.trim() && guide.use?.trim())) out.push(`${at}: ${label}: a semantic token of the ${g.system} system needs what and use`);
       for (const o of guide.on ?? []) if (!mine.has(o)) out.push(`${at}: ${label}: on names ${o}, which is not a token of the group`);
       for (const a of guide.avoid ?? []) if (!bySystem.get(g.system).has(a.instead)) out.push(`${at}: ${label}: avoid names ${a.instead} instead, which is no token of the ${g.system} system`);
-      if (guide.decision !== undefined && !decisions.includes(guide.decision)) out.push(`${at}: ${label}: decision ${guide.decision} is not in docs/decisions.md`);
       if (guide.question !== undefined && !open.includes(guide.question)) out.push(`${at}: ${label}: question ${guide.question} is not open in docs/STATE.md`);
     }
     for (const name of GUIDED_BY_NAME) if (mine.has(name)) { const gd = guided.get(name); if (!(gd?.what?.trim() && gd?.use?.trim())) out.push(`${at}: ${name} needs a guidance entry with what and use`); }
@@ -756,25 +755,25 @@ export function themeProblems(themes, { groups, families, scales, MATERIALS, fil
   if (ids[0] !== 'affine') out.push(`the first theme is ${ids[0] ?? 'none'}: Affine, today's inputs, comes first`);
   const override = (t, where, name, o, want) => {
     if (!o || typeof o !== 'object' || typeof o.value !== 'string') { out.push(`${t.id}: ${where} ${name} is not { value, reason }`); return; }
-    if (!o.reason?.trim()) out.push(`${t.id}: ${where} ${name} has no reason (D27: an input names its reason)`);
+    if (!o.reason?.trim()) out.push(`${t.id}: ${where} ${name} has no reason (an input names its reason)`); // D27
     const def = want.c.default;
     if (inputKind(o.value) !== inputKind(def)) out.push(`${t.id}: ${name} is ${o.value}, a ${inputKind(o.value)}; its default ${def} is a ${inputKind(def)}`);
     else if (o.value.trim() === def) out.push(`${t.id}: ${name} is its default ${def}: a theme sets only what it overrides`);
   };
   for (const t of themes) {
     if (!t || typeof t !== 'object') { out.push('a theme is not an object'); continue; }
-    for (const k of Object.keys(t)) if (!THEME_KEYS.includes(k)) out.push(`${t.id}: holds ${k}, which is no input: a theme holds only ${THEME_KEYS.join(', ')} (D75)`);
+    for (const k of Object.keys(t)) if (!THEME_KEYS.includes(k)) out.push(`${t.id}: holds ${k}, which is no input: a theme holds only ${THEME_KEYS.join(', ')}`); // D75
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(t.id ?? '')) out.push(`${JSON.stringify(t.id)}: an id is lower-case words joined by hyphens`);
     if (ids.filter((i) => i === t.id).length > 1) out.push(`${t.id}: the registry lists it twice`);
     if (!t.name?.trim() || !t.sentence?.trim()) out.push(`${t.id}: needs a name and a sentence`);
     if (!['experimental', 'stable'].includes(t.status)) out.push(`${t.id}: status ${JSON.stringify(t.status)} is not experimental or stable`);
     if (!t.colour || typeof t.colour !== 'object') out.push(`${t.id}: has no colour field ({} for none)`);
     for (const [scale, f] of Object.entries(t.colour ?? {})) {
-      if (!scales.includes(scale)) { out.push(`${t.id}: colour names ${scale}, which is no role scale (${scales.join(', ')}); a role or a step is the system's (D75)`); continue; }
-      for (const s of ['light', 'dark']) if (!families.includes(f?.[s])) out.push(`${t.id}: ${scale} in ${s} is ${JSON.stringify(f?.[s])}, ${f?.[s] ? 'no family of tokens/color/source/radix/' : 'missing: every theme has both schemes (D76)'}`);
+      if (!scales.includes(scale)) { out.push(`${t.id}: colour names ${scale}, which is no role scale (${scales.join(', ')}); a role or a step is the system's`); continue; } // D75
+      for (const s of ['light', 'dark']) if (!families.includes(f?.[s])) out.push(`${t.id}: ${scale} in ${s} is ${JSON.stringify(f?.[s])}, ${f?.[s] ? 'no family of tokens/color/source/radix/' : 'missing: every theme has both schemes'}`); // D76
       if (!f?.reason?.trim()) out.push(`${t.id}: ${scale}'s families have no reason`);
     }
-    if (!MATERIALS.includes(t.material)) out.push(`${t.id}: material ${JSON.stringify(t.material)} is none of ${MATERIALS.join(', ')} (D77)`);
+    if (!MATERIALS.includes(t.material)) out.push(`${t.id}: material ${JSON.stringify(t.material)} is none of ${MATERIALS.join(', ')}`); // D77
     else if (t.material !== 'flat' && !t.materialReason?.trim()) out.push(`${t.id}: material ${t.material} has no materialReason`);
     for (const [name, o] of Object.entries(t.elevation ?? {})) {
       const want = constantOf.get(name);
@@ -783,10 +782,10 @@ export function themeProblems(themes, { groups, families, scales, MATERIALS, fil
     }
     for (const [name, o] of Object.entries(t.constants ?? {})) {
       const want = constantOf.get(name);
-      if (!want) { out.push(`${t.id}: constants names ${name}, ${derivedOf.has(name) ? `a derived token of tokens/${derivedOf.get(name)}: a theme sets inputs, never a formula's result (D75)` : 'which is no constant of any token group'}`); continue; }
-      if (want.group === 'color') { out.push(`${t.id}: constants names ${name}, of the colour group: a role, a step or a face is the system's or its own field's (colour, faces; D75)`); continue; }
+      if (!want) { out.push(`${t.id}: constants names ${name}, ${derivedOf.has(name) ? `a derived token of tokens/${derivedOf.get(name)}: a theme sets inputs, never a formula's result` : 'which is no constant of any token group'}`); continue; } // D75
+      if (want.group === 'color') { out.push(`${t.id}: constants names ${name}, of the colour group: a role, a step or a face is the system's or its own field's (colour, faces)`); continue; } // D75
       if (want.group === 'elevation') { out.push(`${t.id}: constants names ${name}: an elevation constant goes in the elevation field, whose casts are generated again`); continue; }
-      if (/^--materials-relief-/.test(name)) { out.push(`${t.id}: constants names ${name}, a relief role: a material sets those (D77)`); continue; }
+      if (/^--materials-relief-/.test(name)) { out.push(`${t.id}: constants names ${name}, a relief role: a material sets those`); continue; } // D77
       override(t, 'constants', name, o, want);
     }
     if (t.faces !== undefined) {

@@ -64,8 +64,8 @@ export default defineComponent({
     { name: "--splitter-line-color", default: "var(--color-line, gainsboro)" },
     { name: "--splitter-hover-line-color", default: "var(--color-edge-hover, darkgray)", note: "The handle's line under the pointer, where a pointer can hover, and while it is held or dragged (`:active`): the scale's hovered border step." },
     { name: "--splitter-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)", note: "On the handle." },
-    { name: "--splitter-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
-    { name: "--splitter-ring-room", default: "2px", note: "How far the handle stops short of the element's edges along it: the focus ring's width, so the handle's ring at no offset (D66) stays inside the element, and a parent that clips does not cut it. The panes do not move; the handle's line is that much shorter at each end. A pick of L-038, not a derived length." },
+    { name: "--splitter-focus-offset", default: "0px", note: "On the element's own edge by default; a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
+    { name: "--splitter-ring-room", default: "2px", note: "How far the handle stops short of the element's edges along it: the focus ring's width, so the handle's ring at no offset stays inside the element, and a parent that clips does not cut it. The panes do not move; the handle's line is that much shorter at each end. Not a derived length." },
   ],
   a11y: {
     role: "group (on the element, named by its aria-label); the created handle is a separator with aria-valuenow, aria-valuemin, aria-valuemax, aria-orientation and aria-controls",
@@ -113,4 +113,8 @@ export default defineComponent({
     "Enter to collapse and restore (optional in the APG pattern) is not built. There is no disabled state.",
     "The panes are the author's and are never moved or wrapped; the element moves only its own created handle, to right after the start pane.",
   ],
+  decisions: {
+    "properties.--splitter-focus-offset": ["D66"],
+    "properties.--splitter-ring-room": ["D66", "L-038: a pick"],
+  },
 });

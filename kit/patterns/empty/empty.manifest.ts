@@ -35,12 +35,12 @@ export default definePattern({
     { name: "--pattern-empty-heading-font-size", default: "var(--type-title, 1.125em)" },
     { name: "--pattern-empty-heading-line-height", default: "var(--type-line-title, calc(26em / 18))" },
     { name: "--pattern-empty-heading-font-weight", default: "600" },
-    { name: "--pattern-empty-heading-fg", default: "var(--color-strong, black)", note: "The heading's colour: the strong text role (D113). A tone on an alert's heading wins over it." },
+    { name: "--pattern-empty-heading-fg", default: "var(--color-strong, black)", note: "The heading's colour: the strong text role. A tone on an alert's heading wins over it." },
     { name: "--pattern-empty-description-fg", default: "var(--color-muted, dimgray)" },
     { name: "--pattern-empty-actions-gap", default: "var(--control-row-gap, 0.875em)" },
     { name: "--pattern-empty-shadow", default: "var(--materials-relief-lifted-shadow, none)", note: "Its shadow: the lifted relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--pattern-empty-filter", default: "var(--materials-relief-lifted-filter, none)", note: "Its backdrop filter: the lifted relief's under a glass material, none otherwise." },
-    { name: "--pattern-empty-rim", default: "linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * calc(var(--_pattern-empty-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-empty-radius))))), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * calc(var(--_pattern-empty-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-empty-radius)))))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
+    { name: "--pattern-empty-rim", default: "linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * calc(var(--_pattern-empty-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-empty-radius))))), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * calc(var(--_pattern-empty-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-empty-radius)))))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
     { name: "--pattern-empty-media-size", default: "calc(2 * var(--control-height, 2.375em))", note: "The media icon's box and glyph, two control heights (2H: 60px at 14px text): a display icon that marks the empty place, where an icon's own default is a row's 1.25em. The user's word of 2026-11-27: \"Icons are way too small\"." },
     { name: "--pattern-empty-media-fg", default: "var(--color-muted, dimgray)", note: "The media icon's colour, quieter than the heading." },
   ],
@@ -53,6 +53,11 @@ export default definePattern({
     { title: "A heading directly in the empty state", markup: "<div class=\"empty\"><h3 data-part=\"heading\">No builds yet</h3><div data-part=\"actions\"><ui-button variant=\"primary\">Start a build</ui-button></div></div>", breaks: "head-holds-title", fix: "<div class=\"empty\"><div data-part=\"head\"><h3 data-part=\"heading\">No builds yet</h3></div><div data-part=\"actions\"><ui-button variant=\"primary\">Start a build</ui-button></div></div>" },
   ],
   notes: [
-    "A column with one gap (D51), as the dialog pattern: the media, the head and the actions are one gap apart. A heading or a description written directly in the box, outside the head, stands one gap from its neighbours and takes no title look. The validator refuses that markup (head-holds-title, D55).",
+    "A column with one gap, as the dialog pattern: the media, the head and the actions are one gap apart. A heading or a description written directly in the box, outside the head, stands one gap from its neighbours and takes no title look. The validator refuses that markup (head-holds-title).",
   ],
+  decisions: {
+    "properties.--pattern-empty-heading-fg": ["D113"],
+    "properties.--pattern-empty-rim": ["D90"],
+    "notes.A column with": ["D51", "D55"],
+  },
 });

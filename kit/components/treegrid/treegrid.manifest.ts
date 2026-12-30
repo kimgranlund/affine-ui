@@ -40,7 +40,7 @@ export default defineComponent({
   colors: ["--color-muted"],
   properties: [
     { name: "--treegrid-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)", note: "Drawn on the focused cell or row while focus is visible." },
-    { name: "--treegrid-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
+    { name: "--treegrid-focus-offset", default: "0px", note: "On the element's own edge by default; a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
     { name: "--treegrid-indent", default: "calc(var(--control-slot, 1.5em) + var(--control-gutter, 0.4375em))", note: "How far each level moves the first cell's content in." },
     { name: "--treegrid-toggle-size", default: "var(--control-slot, 1.5em)", note: "The box at the start of a body row's first cell that holds the caret." },
     { name: "--treegrid-caret-size", default: "var(--control-icon-sm, 1em)" },
@@ -106,8 +106,12 @@ export default defineComponent({
     "A row under a closed parent is marked data-folded and not drawn, and is never focused, even where a page's own CSS draws it; when a parent closes by a key, a click, an action or a property write while focus is on a row under it or in one of its cells, focus moves to the parent row (the nearest row above that is still shown). aria-setsize and aria-posinset count folded rows, not rows the author hid.",
     "A pointer's click in a parent's caret box (the start of its first cell) opens or closes it; elsewhere a click only focuses the cell. A script's click() opens nothing.",
     "The first cell of each body row starts with a caret box (a ::before) a slot wide and a gutter from the text; each level moves it in by a slot and a gutter, up to level 8; a row deeper than 8 keeps level 8's indent (by data-level, which the element writes).",
-    "The caret sits on the middle of the first cell's label in the cell's own font, whatever else the line holds (a button, an avatar). A label set larger than its cell (a span with its own font-size) sits off its caret, by 1.6 to 4.6px for a 1.5em label at 10 to 22px text and more for a larger one: to size a first cell's label, set the size on the cell, not on a span in it (D99).",
+    "The caret sits on the middle of the first cell's label in the cell's own font, whatever else the line holds (a button, an avatar). A label set larger than its cell (a span with its own font-size) sits off its caret, by 1.6 to 4.6px for a 1.5em label at 10 to 22px text and more for a larger one: to size a first cell's label, set the size on the cell, not on a span in it.",
     "Where scripting is on, a row under a closed parent is not drawn before the script runs when expanded names no key; a page without scripting shows every row. With a key, every row is drawn until the script runs.",
     "An agent's expand, collapse and toggle take a row's key or its first cell's text; items lists the parent rows.",
   ],
+  decisions: {
+    "properties.--treegrid-focus-offset": ["D66"],
+    "behaviour.The caret sits": ["D99"],
+  },
 });
