@@ -141,18 +141,18 @@ export function once() {
 export const lowerFirst = (text) => { const t = String(text ?? ''); return /^(?:`|ui-|[A-Z]{2,}\b)/.test(t) ? t : t.replace(/^[A-Z]/, (c) => c.toLowerCase()); };
 
 /** A setting: the attribute, its type, its default and one note cell, which holds the note (after "Required." where the prop is) and then each value of an enum on a line of its own, the value in mono and its note after it. `lines` is those values, for the cell's markup. */
-const settingRow = (p, seen) => {
+export const settingRow = (p, seen) => {
   const lines = p.type === 'enum' ? p.values.map((v) => [v, p.valueNotes?.[v] ?? '']) : [];
   const note = [p.required ? 'Required.' : '', seen.take('settings', p.note ?? '')].filter(Boolean).join(' ');
   const text = [note, ...lines.map(([v, n]) => (n ? `${v} ${n}` : v))].filter(Boolean).join(' ');
   return Object.assign([p.attribute === false ? `${p.name} (property only)` : p.attribute || kebab(p.name), p.type, String(p.default ?? ''), text], { note, lines });
 };
 /** A part with no name is the element's own children: the table says so rather than printing a schema word. What the element makes itself accepts nothing to say, so its Accepts cell is blank. */
-const partRow = (c, seen) => [c.part || 'Its children', c.by, c.by === 'element' ? '' : c.accepts ? (c.accepts.join(', ') || 'nothing') : 'anything', c.count ?? '', c.order ?? '', seen.take('parts', c.what)];
+export const partRow = (c, seen) => [c.part || 'Its children', c.by, c.by === 'element' ? '' : c.accepts ? (c.accepts.join(', ') || 'nothing') : 'anything', c.count ?? '', c.order ?? '', seen.take('parts', c.what)];
 /** An event's sentence, then (as a line of code under it) the shape of its detail. */
-const eventRow = (e, seen) => [e.name, [seen.take('events', e.when) + (e.value ? ` Value: ${e.value}.` : ''), e.detail].filter((x) => x?.trim()).join(' ').trim(), e.detail ?? ''];
-const stateRow = (s, seen) => (typeof s === 'string' ? [s, '', ''] : [s.name, seen.take('states', s.means), seen.take('states', s.reach)]);
-const propertyRow = (p, seen) => [p.name, p.default, seen.take('properties', p.note ?? '')];
+export const eventRow = (e, seen) => [e.name, [seen.take('events', e.when) + (e.value ? ` Value: ${e.value}.` : ''), e.detail].filter((x) => x?.trim()).join(' ').trim(), e.detail ?? ''];
+export const stateRow = (s, seen) => (typeof s === 'string' ? [s, '', ''] : [s.name, seen.take('states', s.means), seen.take('states', s.reach)]);
+export const propertyRow = (p, seen) => [p.name, p.default, seen.take('properties', p.note ?? '')];
 
 /** A key as the prose writes it: Arrow names without the prefix, Page Up and Page Down, Ctrl. A letter or a digit a test types is "a letter" or "a digit" alone and "letter" or "digit" in a chord. A name this does not know throws, so a new key is written here on purpose. */
 const KEY_NAMES = { ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', PageUp: 'Page Up', PageDown: 'Page Down', Control: 'Ctrl', Enter: 'Enter', Space: 'Space', Tab: 'Tab', Escape: 'Escape', Home: 'Home', End: 'End', Shift: 'Shift', Alt: 'Alt', Meta: 'Meta', F10: 'F10', Backspace: 'Backspace', Delete: 'Delete' };
@@ -526,6 +526,8 @@ function indexHtml(entries, label, { search = 'Filter', groups = null } = {}) {
   return { table: tb, html: `<block-index><ui-input data-part="search" type="search" aria-label="${esc(search)}" placeholder="Filter by name or summary"></ui-input>${tableHtml(tb, label, cells, { part: true, groups: groups ? groups.map((g) => ({ head: head(g), rows: g.entries.length })) : null })}<div data-part="stage"><div class="preview" data-part="preview" popover="manual"></div></div></block-index>` };
 }
 
+/** Where an entry's page is served as Markdown (D258, site/markdown.mjs), from the public site's root. */
+export const markdownPath = (layer, id) => `${layer}/${id}.md`;
 const page = (path, title, kind, id, body, tbs, spec, codeList = []) => ({ path, title: `${title} · Affine UI`, kind, id, tables: tbs, specimens: spec, codes: codeList, html: `<article class="sheet" aria-labelledby="site-title">${body}</article>` });
 
 /** The bar's tabs: a list of links for block-nav-menu, none current (site.js marks the one the route is under), and after them one more item, a menu button (the block's disclosure item, "Menu") whose panel lists the same tabs (L-053, the user's "A menu button").
@@ -616,7 +618,7 @@ function storyBody(story, ctx) {
   return { html: parts.join(''), tables: tbs, specimens: spec, codes: codeList };
 }
 
-export function sitePagesFrom({ index: registryIndex, catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [], palettes = {}, materials = [], reliefs = [], themes = [], themeType = '', compose = null, functions = null }) {
+export function sitePagesFrom({ index: registryIndex, catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [], palettes = {}, materials = [], reliefs = [], themes = [], themeType = '', compose = null, functions = null, base = '' }) {
   if (!registryIndex?.items) throw new Error('sitePagesFrom needs the index (scripts/build/registries.mjs indexFrom): the entries the indexes list come from its items');
   const values = tokenValues(tokens);
   const byTag = new Map(catalog.components.map((c) => [c.tag, c]));
@@ -628,6 +630,8 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
   const previewOf = (it) => (it.layer === 'components' || it.layer === 'shells' ? it.m.example : it.layer === 'patterns' && it.m.element !== 'dialog' ? it.m.example : null);
   const entries = registryIndex.items.filter((it) => it.layer in KIND).map((it) => ({ name: it.name, path: `/${it.layer}/${it.id}`, summary: it.summary, kind: KIND[it.layer], status: it.status ?? '', layer: it.layer, preview: previewOf(it) }));
 
+  // the address is whole: the site is also copied as one file, where a relative link leads nowhere
+  const asMarkdown = (layer, id) => part('markdown', 'For agents', `<ul><li><a href="${esc(base + markdownPath(layer, id))}">This page as Markdown</a></li></ul>`);
   const removedAll = [];
   components.forEach((m, n) => {
     const c = byTag.get(m.tag);
@@ -642,7 +646,7 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
     const live = specimens(atSizes(first.markup, 's')), more = rest.length ? specimens(others(rest)) : null;
     const use = `${useText ? `<p>${rich(useText)}</p>` : ''}${avoid.length ? `<ul>${avoid.map((t) => `<li>${rich(t)}</li>`).join('')}</ul>` : ''}`;
     const notes = (m.behaviour ?? []).map((t) => seen.take('notes', t)).filter((t) => t.trim());
-    const body = head(m.tag, c.summary) + (use ? part('use', 'Use', use) : '') + part('specimens', 'Specimens', live.html + codes(`${m.tag}, the example`, [{ markup: first.markup, title: 'Example, markup' }])) + counterPart(m.counterExamples, ledes) + (more ? part('examples', 'Examples', more.html) : '') + tablesHtml(sheet) + notesPart(notes, 'Behaviour');
+    const body = head(m.tag, c.summary) + (use ? part('use', 'Use', use) : '') + part('specimens', 'Specimens', live.html + codes(`${m.tag}, the example`, [{ markup: first.markup, title: 'Example, markup' }])) + counterPart(m.counterExamples, ledes) + (more ? part('examples', 'Examples', more.html) : '') + tablesHtml(sheet) + notesPart(notes, 'Behaviour') + asMarkdown('components', m.id);
     routes.push(page(`/components/${m.id}`, m.tag, 'component', m.id, body, tbs, [...live.markup, ...(more?.markup ?? [])], [first.markup, ...counterCodes(m.counterExamples)]));
     removedAll.push(...seen.removed.map((x) => ({ route: `/components/${m.id}`, ...x })));
   });
@@ -658,7 +662,7 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
     const live = op ? specimens(op.first) : asCode ? null : specimens(atSizes(r.example, 's')), more = op ? (op.more.length ? specimens(op.more) : null) : !asCode && all.length > 1 ? specimens(others(all.slice(1))) : null;
     const samples = r.element === 'dialog' ? all.map((e) => ({ markup: e.markup, title: `${e.title}, markup` })) : [{ markup: r.example, title: 'Example, markup' }];
     const shown = asCode ? part('example', 'Example', codes(`${r.selector}, the example`, samples)) : part('specimens', 'Specimens', live.html + codes(`${r.selector}, the example`, samples)) + (more ? part('examples', 'Examples', more.html) : '');
-    const body = head(r.selector, r.summary) + shown + tablesHtml(sheet) + notesPart((r.notes ?? []).map((t) => seen.take('notes', t)).filter((t) => t.trim()));
+    const body = head(r.selector, r.summary) + shown + tablesHtml(sheet) + notesPart((r.notes ?? []).map((t) => seen.take('notes', t)).filter((t) => t.trim())) + asMarkdown('patterns', r.id);
     routes.push(page(`/patterns/${r.id}`, r.selector, 'pattern', r.id, body, tbs, asCode ? [] : [...live.markup, ...(more?.markup ?? [])], r.element === 'dialog' ? all.map((e) => e.markup) : [r.example]));
     removedAll.push(...seen.removed.map((x) => ({ route: `/patterns/${r.id}`, ...x })));
   });
@@ -671,7 +675,7 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
       // A block is a live specimen at three sizes, except those in FRAMED (site/copy.mjs), each live in one frame of its own, the whole line wide.
       const live = FRAMED[kind === 'block' ? b.id : ''] ? null : specimens(atSizes(b.example, 's'));
       const shown = part('specimens', 'Specimens', (live ? live.html : frameHtml(b)) + codes(`${b.tag}, the example`, [{ markup: b.example, title: 'Example, markup' }]));
-      const body = head(b.tag, b.summary) + shown + tablesHtml(sheet) + notesPart((b.notes ?? []).map((t) => seen.take('notes', t)).filter((t) => t.trim()));
+      const body = head(b.tag, b.summary) + shown + tablesHtml(sheet) + notesPart((b.notes ?? []).map((t) => seen.take('notes', t)).filter((t) => t.trim())) + asMarkdown(folder, b.id);
       routes.push(page(`/${folder}/${b.id}`, b.tag, kind, b.id, body, tbs, live ? live.markup : [], [b.example]));
       removedAll.push(...seen.removed.map((x) => ({ route: `/${folder}/${b.id}`, ...x })));
     });

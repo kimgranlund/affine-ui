@@ -128,8 +128,14 @@ function wrap(text, depth) {
   return out;
 }
 
+// the elements a sentence holds: beside one, a space that the source does not have shows on the page
+const PHRASE = new Set(['a', 'abbr', 'b', 'cite', 'code', 'del', 'em', 'i', 'ins', 'kbd', 'mark', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var']);
+const joined = (node) => node.children.some((c, i) => c.type === 'el' && PHRASE.has(c.name) && [[node.children[i - 1], /\S$/], [node.children[i + 1], /^\S/]].some(([t, edge]) => t?.type === 'text' && edge.test(t.text)));
+/** A node on one line, no space added. */
+const inline = (node) => (node.type !== 'el' ? node.text.replace(/\s+/g, ' ') : `${openTag(node, 0).map((l) => l.trim()).join(' ')}${node.void ? '' : `${node.raw ?? node.children.map(inline).join('')}</${node.name}>`}`);
+
 /** @returns {string[]} */
-function lines(node, depth) {
+function lines(node, depth, exact = false) {
   const pad = INDENT.repeat(depth);
   if (node.type === 'text') return words(node.text) ? wrap(node.text, depth) : [];
   if (node.type === 'comment') return [`${pad}${node.text.trim()}`];
@@ -139,6 +145,7 @@ function lines(node, depth) {
     if (!node.raw.includes('\n')) { open[open.length - 1] += `${node.raw}</${node.name}>`; return open; }
     return [...open.slice(0, -1), `${open[open.length - 1]}${node.raw}</${node.name}>`];
   }
+  if (exact && joined(node)) return [`${pad}${inline(node)}`];
   const kids = node.children.filter((c) => c.type !== 'text' || words(c.text));
   if (kids.every((c) => c.type === 'text')) {
     const t = kids.map((c) => words(c.text)).join(' ');
@@ -147,11 +154,11 @@ function lines(node, depth) {
     const open = openTag(node, depth);
     return [...open, ...(t ? wrap(t, depth + 1) : []), `${pad}</${node.name}>`];
   }
-  return [...openTag(node, depth), ...kids.flatMap((c) => lines(c, depth + 1)), `${pad}</${node.name}>`];
+  return [...openTag(node, depth), ...kids.flatMap((c) => lines(c, depth + 1, exact)), `${pad}</${node.name}>`];
 }
 
-/** @param {string} source @returns {string} */
-export function formatMarkup(source) {
+/** `exact` keeps an element whose text touches a `span`, a `strong` or the like on one line, so the output drawn is the source drawn. @param {string} source @param {{ exact?: boolean }} [options] @returns {string} */
+export function formatMarkup(source, { exact = false } = {}) {
   const root = parse(String(source));
-  return root.children.flatMap((c) => lines(c, 0)).join('\n');
+  return root.children.flatMap((c) => lines(c, 0, exact)).join('\n');
 }

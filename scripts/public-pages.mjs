@@ -3,6 +3,7 @@
 // The folder keeps the repo's own layout under the site: a page served from its source (a demo, an example, a trial) finds kit/, tokens/ and the packages at the relative address it has in the repo. Every address is relative, since Pages serves the folder under /affine-ui/.
 // Left out: the live Runs board (kind `live` in docs/registry.ts), whose data is in its claude.ai artifact.
 import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { at, read, root } from './fs.mjs';
@@ -19,6 +20,7 @@ export async function publicPages() {
   const id = (p) => basename(dirname(p.local));
   const examples = (await readdir(at('examples/pages'))).filter((f) => f.endsWith('.html')).sort();
   return [
+    { group: 'For agents', title: 'llms.txt', what: 'Where an agent starts: how to load the kit, and every element with its page as Markdown.', path: 'llms.txt', from: 'site/dist/llms.txt' },
     { group: 'Demos', title: 'Components demo', what: 'Every component on one page, wired as an app would.', path: 'demo/', from: 'demo/dist/demo.html' },
     { group: 'Demos', title: 'Agent chat demo', what: 'A chat built only from the catalog, with a scripted reply.', path: 'demo/chat.html', from: 'demo/chat.html' },
     { group: 'Demos', title: 'App Shell demo', what: 'A page frame with a sidebar that docks and overlays.', path: 'demo/shell.html', from: 'demo/shell.html' },
@@ -92,6 +94,9 @@ export async function layPages(out, { proxy = process.env.AFFINE_CHAT_PROXY } = 
   const put = async (from, path) => { const to = join(out, path.endsWith('/') || !path ? `${path}index.html` : path); await mkdir(dirname(to), { recursive: true }); await cp(at(from), to); if (chat && from.endsWith('.html')) { const html = await read(from); if (html.includes(blank)) await writeFile(to, html.replace(blank, blank.replace('"">', `"${chat}">`))); } };
   await put('site/dist/site.html', '');
   for (const p of list) await put(p.from, p.path);
+  // each entry's page as Markdown (D258), at the address the site and llms.txt give it; never over a file already laid
+  const { ENTRY_DIR, entryPaths } = await import('./build/entry-pages.mjs');
+  for (const { path } of entryPaths()) { if (existsSync(join(out, path))) throw new Error(`${path} is taken: an entry's Markdown file would replace it`); await put(`${ENTRY_DIR}/${path}`, path); }
   await mkdir(join(out, 'pages'), { recursive: true });
   await writeFile(join(out, 'pages/index.html'), indexHtml(list, JSON.parse(await read('package.json')).version));
   await writeFile(join(out, '.nojekyll'), '');

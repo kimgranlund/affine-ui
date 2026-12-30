@@ -9,6 +9,7 @@ import { index } from '../build/registries.mjs';
 import { catalog } from '../build/catalog.mjs';
 import { siteData, siteAssets } from '../build/site-data.mjs';
 import { outputs, buildPackages, build, buildDiffers, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
+import { pruneEntryPages } from '../build/entry-pages.mjs';
 import { stripJs } from '../strip.mjs';
 import { jigBundle } from '../build/bundles.mjs';
 import { buildCache, forgetCached } from '../build/cache.mjs';
@@ -46,6 +47,7 @@ section('build');
   S.derived = { idx, cat, data: await siteData({ idx, cat }), assets: await siteAssets() };
   const planned = outputs(S.derived);
   const first = await build({ make: planned, cache: await buildCache() }); // writes each file whose bytes differ, and skips one whose inputs are unchanged (D244); every later section reads what is on disk
+  await pruneEntryPages();
   await buildPackages({ rows: planned, built: first }); // dist/packages/<name>/ (D123): the rows `build` just wrote, only pruned; read by the packages section
   for (const [path, r] of Object.entries(first)) if (r.error) check(false, `${path} builds`, r.error.message.split('\n')[0]);
   jigBundle.forget(); // or the second build would compare the first one's kept bundle with itself
@@ -81,10 +83,11 @@ section('build');
       const full = await read('.gitignore');
       await writeFile(join(fixDir, '.gitignore'), full.split('\n').filter((l) => l.trim() !== 'site/dist/').join('\n'));
       const fixIgnored = ignored(fixDir, GENERATED);
-      fixtureMissed = GENERATED.filter((p) => !fixIgnored.has(p)).join();
+      const left = GENERATED.filter((p) => !fixIgnored.has(p)), site = GENERATED.filter((p) => p.startsWith('site/dist/'));
+      fixtureMissed = left.join() === site.join() && site.includes('site/dist/site.html') ? '' : left.join();
     }
   } finally { rmSync(fixDir, { recursive: true, force: true }); }
-  check(!notIgnored.length && fixtureMissed === 'site/dist/site.html', `.gitignore ignores every generated file (${GENERATED.length}), and a fixture without its site/dist/ line leaves site/dist/site.html out`, notIgnored.length ? `not ignored: ${notIgnored.join(', ')}: add each to .gitignore` : `the fixture found "${fixtureMissed}" unignored, not site/dist/site.html`);
+  check(!notIgnored.length && !fixtureMissed, `.gitignore ignores every generated file (${GENERATED.length}), and a fixture without its site/dist/ line leaves what is in it out, and nothing else`, notIgnored.length ? `not ignored: ${notIgnored.join(', ')}: add each to .gitignore` : `the fixture found "${fixtureMissed}" unignored, not the files of site/dist/`);
   // Code rubric S8: the generators are modules of scripts/build/ and the rules of scripts/check/; scripts/lib.mjs, split by concern in L-376, is a re-export of the two names a caller that cannot move still reads.
   const built = (await readdir(at('scripts/build'))).filter((f) => f.endsWith('.mjs')).sort();
   const layerFiles = Object.fromEntries(await Promise.all(['scripts/lib.mjs', ...built.map((f) => `scripts/build/${f}`)].map(async (p) => [p, await read(p)])));
