@@ -53,6 +53,16 @@ test('the server sets the model, the effort, the length and its own rules first,
   assert.ok(b.cache_control && b.system[1].cache_control, 'the guide and the messages are cached');
 });
 
+test('both addresses the deployed settings name are answered, each with its own origin, and no neighbour of the second is', async () => {
+  const set = /^ALLOWED_ORIGINS = "([^"]*)"$/m.exec(await readFile(new URL('../proxy/wrangler.toml', import.meta.url), 'utf8'))[1];
+  for (const origin of [PAGE, 'https://affine.nonoun.io']) for (const method of ['GET', 'OPTIONS', 'POST']) {
+    const { go } = setup({ env: { ALLOWED_ORIGINS: set } }), r = await go(method === 'POST' ? ask : undefined, { origin, method });
+    assert.equal(r.status, method === 'OPTIONS' ? 204 : 200, `${method} from ${origin}`);
+    assert.equal(r.headers.get('access-control-allow-origin'), origin);
+  }
+  for (const origin of ['https://nonoun.io', 'http://affine.nonoun.io', 'https://x.affine.nonoun.io', 'https://affine.nonoun.io.example.com']) assert.equal((await setup({ env: { ALLOWED_ORIGINS: set } }).go(ask, { origin })).status, 403, origin);
+});
+
 test('another origin, or none, is refused before anything is counted or sent', async () => {
   for (const origin of ['https://example.com', 'http://kimgranlund.github.io', 'https://kimgranlund.github.io.example.com', 'null', null]) {
     const { go, sent, store } = setup();
@@ -179,7 +189,7 @@ test('a failure upstream says nothing of its text, in the answer or the log', as
 
 test('the settings name what the Worker reads', async () => {
   const toml = await readFile(new URL('../proxy/wrangler.toml', import.meta.url), 'utf8');
-  for (const line of ['ALLOWED_ORIGINS = "https://kimgranlund.github.io"', 'CALLS_PER_VISITOR = "40"', 'CALLS_PER_DAY = "200"', 'name = "USAGE"', `class_name = "${Usage.name}"`]) assert.ok(toml.includes(line), line);
+  for (const line of ['ALLOWED_ORIGINS = "https://kimgranlund.github.io, https://affine.nonoun.io"', 'CALLS_PER_VISITOR = "40"', 'CALLS_PER_DAY = "200"', 'name = "USAGE"', `class_name = "${Usage.name}"`]) assert.ok(toml.includes(line), line);
   assert.ok(!/api_key\s*=/i.test(toml));
   assert.match(toml, /\[\[migrations\]\]\ntag = "v1"\nnew_sqlite_classes = \["Usage"\]/);
   assert.match(toml, /^main = "entry\.mjs"$/m);
