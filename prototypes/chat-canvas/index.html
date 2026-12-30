@@ -27,6 +27,8 @@
 <link rel="stylesheet" href="../../kit/components/menu/menu.css">
 <link rel="stylesheet" href="../../kit/components/menu-item/menu-item.css">
 <link rel="stylesheet" href="../../kit/components/slider/slider.css">
+<link rel="stylesheet" href="../../kit/components/radio/radio.css">
+<link rel="stylesheet" href="../../kit/components/radio-group/radio-group.css">
 <link rel="stylesheet" href="../../kit/components/avatar/avatar.css">
 <link rel="stylesheet" href="../../kit/components/disclosure/disclosure.css">
 <link rel="stylesheet" href="../../kit/patterns/chip/chip.css">
@@ -61,21 +63,26 @@
   </section>
   <span class="cc-resize" data-for="chat" aria-label="Chat width"></span>
   <section class="cc-chat" aria-label="Chat">
-    <div class="cc-bar"><strong>Chat</strong><ui-button variant="quiet" size="sm" class="cc-chat-close cc-chat-toggle" aria-label="Close the chat"><ui-icon name="x"></ui-icon></ui-button></div>
+    <div class="cc-bar"><strong>Chat</strong>
+      <ui-button variant="quiet" size="sm" id="cc-setup">Sonnet 5.6 · Medium<ui-icon name="caret-down"></ui-icon></ui-button>
+      <ui-popover for="cc-setup" align="end" aria-label="Model and thinking" class="cc-setup">
+        <div><strong id="cc-model">Model</strong><ui-radio-group data-set="model" aria-labelledby="cc-model" value="sonnet"></ui-radio-group></div>
+        <div><strong id="cc-thinking">Thinking before it answers</strong><ui-radio-group data-set="thinking" aria-labelledby="cc-thinking" value="2"></ui-radio-group></div>
+      </ui-popover>
+      <ui-button variant="quiet" size="sm" class="cc-chat-close cc-chat-toggle" aria-label="Close the chat"><ui-icon name="x"></ui-icon></ui-button>
+    </div>
     <div class="cc-feed" role="log" aria-label="Conversation"></div>
     <div class="cc-dock">
       <block-composer model="sonnet" effort="2" efforts="None,Low,Medium,High">
         <div data-part="attachments" hidden></div>
         <ui-textarea data-part="input" aria-label="Message" placeholder="Ask, or describe what to make" rows="1"></ui-textarea>
         <div data-part="bar">
-          <span class="cc-adds"></span>
-          <ui-button data-part="model" variant="text">Claude Sonnet 5.6<ui-icon name="caret-down" size="sm"></ui-icon></ui-button>
-          <ui-menu data-part="models" aria-label="Model"><div role="group"><span data-part="label">Claude</span><ui-menu-item type="radio" value="sonnet" data-label="Claude Sonnet 5.6" checked>Sonnet 5.6<span>Everyday work</span></ui-menu-item><ui-menu-item type="radio" value="haiku" data-label="Claude Haiku 5.5">Haiku 5.5<span>Fastest</span></ui-menu-item></div></ui-menu>
-          <ui-button data-part="effort" variant="text">Medium</ui-button>
-          <ui-popover data-part="effort-panel" for="" aria-label="Thinking"><div><span data-part="effort-name"></span><ui-button data-part="effort-reset" variant="quiet" size="sm">Reset</ui-button><ui-slider data-part="effort-slider" min="0" max="3" step="1" value="2" aria-label="Thinking"></ui-slider></div></ui-popover>
-          <ui-button data-part="send" variant="primary" aria-label="Send" hidden><ui-icon name="arrow-up"></ui-icon></ui-button>
+          <ui-button variant="quiet" data-trigger="@">@ Context</ui-button>
+          <ui-button variant="quiet" data-trigger="/">/ Commands</ui-button>
+          <ui-button data-part="send" variant="primary" aria-label="Send" disabled><ui-icon name="arrow-up"></ui-icon></ui-button>
           <ui-button data-part="stop" variant="primary" aria-label="Stop" hidden><ui-icon name="stop"></ui-icon></ui-button>
         </div>
+        <div data-part="matches" aria-label="Context and commands"></div>
       </block-composer>
     </div>
   </section>
@@ -92,15 +99,14 @@
 
   <h3>The model</h3>
   <p><code>npm run serve</code> answers <code>/api/model</code> (<code>scripts/model-route.mjs</code>). The route reads <code>AFFINE_ANTHROPIC_API_KEY</code> from its own environment at each request, so the key never reaches the page; it accepts Sonnet 5.6 and Haiku 5.5 and nothing else, and refuses a request from another origin. A GET says only whether a key is set, which is how the page chooses between the live model and the stand-in before it spends anything. The model gets Compose's four tools (describe, read, plan, edit), and the page runs the tool loop, because the tools act on the document in the page.</p>
-  <p>The composer's thinking stops map to the API as it was documented on 2026-12-27. Low, Medium and High are adaptive thinking at that effort. None turns thinking off where the model allows it: <code>disabled</code> on Haiku. Sonnet 5.6 cannot turn thinking off at any effort, so None there is the lowest effort.</p>
+  <p>The thinking steps in the chat's header map to the API as it was documented on 2026-12-27. Low, Medium and High are adaptive thinking at that effort. None turns thinking off where the model allows it: <code>disabled</code> on Haiku. Sonnet 5.6 cannot turn thinking off at any effort, so None there is the lowest effort.</p>
 
   <h3>What the kit lacked</h3>
   <ul>
     <li>A drop indicator and a drag label for moving elements in a laid-out screen: the canvas draws its own.</li>
     <li>A tree with drag and drop and a property panel per row: <code>ui-tree</code> has no drag, so the outline is the page's own rows.</li>
     <li>A pane width in lengths: <code>ui-splitter</code> holds a share in percent, and the spec's limits (an outline of 220 to 360px, a chat of 280 to 480px) are lengths, so the two resize handles are the page's own.</li>
-    <li>The Context and Suggestions menus are plain buttons; <code>ui-menu</code> would do once the composer's bar takes another menu beside its own.</li>
-    <li>In a 340px chat with those two menus, the composer's model button has no room for its label and shows only its caret (its <code>compact</code> state, D189).</li>
+    <li>A way to add context and give commands in a narrow chat. The first build put two menus made by hand, the model and the thinking in one row, and at 340px the model shrank to a lone arrow. The kit's composer now has a list that opens when the person types <code>@</code> or <code>/</code> (D257), and this page uses it: <code>@</code> adds context; <code>/</code> sets the model or the thinking, or picks a suggestion. The model and the thinking are named in the chat's header, and "You could ask" follows the last answer.</li>
     <li>The constants of the token system come from <code>tokens/registry.ts</code>, which a browser cannot import, and the catalog does not list them. So the page's world has no constants, and a <code>token set</code> line is not checked against the system here, as it is in the CLI.</li>
   </ul>
 

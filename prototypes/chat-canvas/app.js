@@ -13,6 +13,9 @@ import '../../kit/components/checkbox/checkbox.define.js';
 import '../../kit/components/switch/switch.define.js';
 import '../../kit/components/select/select.define.js';
 import '../../kit/components/option/option.define.js';
+import '../../kit/components/popover/popover.define.js';
+import '../../kit/components/radio/radio.define.js';
+import '../../kit/components/radio-group/radio-group.define.js';
 import '../../kit/components/avatar/avatar.define.js';
 import '../../kit/components/disclosure/disclosure.define.js';
 import '../../kit/blocks/composer/composer.define.js';
@@ -47,9 +50,12 @@ let pending = null;
 
 // ---- the chat's parts ----
 const feed = root.querySelector('.cc-feed'), comp = root.querySelector('block-composer'), att = comp.querySelector('[data-part="attachments"]'), ta = comp.querySelector('ui-textarea');
+/** "You could ask": the prompts that fit, always the feed's last child; not announced, since it changes with every selection. */
+const asks = h('<div class="cc-asks" role="group" aria-labelledby="cc-asks" aria-live="off"></div>');
+feed.append(asks);
 function turn(from, html) {
   const a = h(`<article class="turn" data-from="${from}" aria-label="${from === 'agent' ? 'Assistant said' : 'You said'}">${from === 'agent' ? '<ui-avatar data-part="avatar" aria-label="Assistant"><span data-part="fallback">A</span></ui-avatar>' : ''}<div data-part="body">${html}</div></article>`);
-  feed.append(a); feed.scrollTop = feed.scrollHeight; return a;
+  feed.insertBefore(a, asks); feed.scrollTop = feed.scrollHeight; return a;
 }
 /** An answer's words as the kit's prose (kit/core/prose.js): the model writes Markdown (lists, bold, code), which a paragraph printed as raw marks. */
 const sayProse = (from, say, tail = '') => { const a = turn(from, `<div class="prose" data-say></div>${tail}`); renderProse(a.querySelector('[data-say]'), say); feed.scrollTop = feed.scrollHeight; return a; };
@@ -57,35 +63,21 @@ const linesHtml = (lines) => `<pre class="cc-lines">${lines.map(esc).join('\n')}
 const folded = (lines, label) => `<ui-disclosure class="cc-cmds"><span data-part="summary">${label ?? `${lines.length} command${lines.length === 1 ? '' : 's'}`}</span><div data-part="panel">${linesHtml(lines)}</div></ui-disclosure>`;
 const refusal = (error) => `<p class="cc-refused">${icon('warning', 'sm')} The kit refused it: ${esc(error.message)}${error.teach ? ` · try <code>${esc(error.teach)}</code>` : ''}</p>`;
 const chip = (x, { removable = true, live: on = false } = {}) => `<span class="chip${on ? ' cc-live' : ''}" data-kind="${x.kind}" data-value="${esc(x.value)}"><ui-icon data-part="media" name="${x.icon}"></ui-icon><span data-part="name">${esc(x.name)}</span>${x.meta ? `<span data-part="meta">${esc(x.meta)}</span>` : ''}${removable ? `<button type="button" data-part="remove" aria-label="Remove ${esc(x.name)}"><ui-icon name="x"></ui-icon></button>` : ''}</span>`;
-function setText(text) { ta.value = text; ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); }
-
-/** A small menu of plain buttons in the composer's bar (the kit's ui-menu would do: a kit gap the findings name). */
-function menu(host, label, iconName, items, onPick) {
-  const wrap = h(`<span class="cc-addmenu"><ui-button variant="quiet" size="sm" aria-expanded="false">${icon(iconName)}${label}</ui-button><span class="cc-menu" role="menu" aria-label="${label}" hidden></span></span>`);
-  const btn = wrap.querySelector('ui-button'), list = wrap.querySelector('.cc-menu');
-  const close = () => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
-  btn.addEventListener('click', () => {
-    if (list.hidden) { const { head, rows } = items(); list.innerHTML = `${head ? `<span class="cc-menu-h">${esc(head)}</span>` : ''}${rows.map((r, i) => `<button type="button" role="menuitem" data-i="${i}">${icon(r.icon)}<span>${esc(r.label)}</span></button>`).join('')}`; list._rows = rows; }
-    list.hidden = !list.hidden; btn.setAttribute('aria-expanded', String(!list.hidden)); if (!list.hidden) list.querySelector('button')?.focus();
-  });
-  list.addEventListener('click', (e) => { const b = e.target.closest('button[data-i]'); if (!b) return; onPick(list._rows[+b.dataset.i]); close(); });
-  list.addEventListener('keydown', (e) => {
-    const all = [...list.querySelectorAll('button')], i = all.indexOf(document.activeElement);
-    if (e.key === 'Escape') { e.stopPropagation(); close(); btn.focus(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); all[(i + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus(); }
-  });
-  document.addEventListener('pointerdown', (e) => { if (!wrap.contains(e.target)) close(); });
-  host.append(wrap);
+/** Words into the box where the caret is, as if typed: what was there stays, and Undo takes them out. */
+function putText(text) {
+  if (!ta.contains(document.activeElement)) ta.focus();
+  document.execCommand('insertText', false, `${ta.value && !/\s$/.test(ta.value) ? ' ' : ''}${text}`);
 }
 
 /** Prompts that fit the selection (spec, behaviour 5): picked by the selected tags. */
 function suggestions() {
   const s = v.s, sel = v.sel, tags = new Set([...sel, ...sel.flatMap((id) => descendants(s, id))].map((id) => node(s, id)?.tag));
   const out = [];
-  if (tags.has('ui-field') || sel.includes('form')) out.push('Add a promo code field like this one, above Pay', 'Add a note under this');
+  if (tags.has('ui-field') || sel.includes('form')) out.push('Add a promo code above Pay', 'Add a note under this');
   if (tags.has('ui-button')) out.push('Make this quieter');
   if (sel.length) out.push('Add a gift wrap switch here', 'Remove this');
   else out.push('Add a gift wrap switch', 'Make the corners rounder', 'Tighten the space between groups');
-  return { head: `For ${sel.length ? summary(s, sel) : 'the whole screen'}`, rows: out.map((label) => ({ label, icon: 'sparkle' })) };
+  return out;
 }
 
 // ---- the panes ----
@@ -95,7 +87,7 @@ function gesture(line, why, how) {
   changed(results);
   const words = line.replace(/^(\w+) /, (m, w) => ({ move: 'moved ', set: 'set ', text: 'changed the text of ' })[w] ?? m).replace(/@([\w-]+)/g, (_, id) => nameOf(v.s, id));
   const g = h(`<div class="cc-gesture">${bad ? refusal(bad.error) : `<span>${icon(how === 'tree' ? 'tree-structure' : 'dots-six-vertical', 'sm')} You ${esc(words)}</span><code>${esc(line)}</code>`}</div>`);
-  feed.append(g); feed.scrollTop = feed.scrollHeight;
+  feed.insertBefore(g, asks); feed.scrollTop = feed.scrollHeight;
 }
 /** After any change: drop gone ids, redraw, flash what moved. A change after an answer keeps the answer (Discard would undo the wrong thing). */
 function changed(results) {
@@ -144,7 +136,7 @@ const syncTree = () => tt.setAttribute('aria-pressed', String(treeShown()));
 tt.addEventListener('click', () => { if (narrow.matches) root.classList.toggle('tree-open'); else root.classList.toggle('no-tree'); syncTree(); requestAnimationFrame(() => v.canvas.paint()); });
 narrow.addEventListener('change', syncTree); syncTree();
 root.querySelector('.cc-chat-toggle').addEventListener('click', () => root.classList.toggle('chat-open'));
-root.querySelector('.cc-chat-close').addEventListener('click', () => root.classList.remove('chat-open'));
+root.querySelector('.cc-chat-close').addEventListener('click', () => { root.classList.remove('chat-open'); setup.open = false; root.querySelector('.cc-chat-toggle').focus(); });
 
 /** A side pane's width, dragged or set with the arrow keys (spec: tree 220 to 360, chat 280 to 480). ui-splitter holds a share in percent, not a length. */
 function resizer(handle, name, min, max, sign) {
@@ -163,11 +155,12 @@ function resizer(handle, name, min, max, sign) {
 resizer(root.querySelector('.cc-resize[data-for="tree"]'), '--tree-w', 220, 360, 1);
 resizer(root.querySelector('.cc-resize[data-for="chat"]'), '--chat-w', 280, 480, -1);
 
-// ---- the composer's context: the live chip, added chips, menus ----
+// ---- the composer's context: the live chip and the added ones ----
 function draw() {
   const on = v.sel.length && dismissed !== v.sel.join() ? [{ kind: 'selection', value: v.sel.join(' '), name: summary(v.s, v.sel), meta: v.sel.length > 1 ? 'selected' : '', icon: 'cursor-click' }] : [];
   att.innerHTML = on.map((x) => chip(x, { live: true })).join('') + extras.map((x) => chip(x)).join('');
   att.hidden = !att.children.length;
+  drawMatches(); drawAsks();
   tree.draw();
 }
 function onSelect() { if (dismissed && dismissed !== v.sel.join()) dismissed = null; draw(); }
@@ -177,12 +170,51 @@ att.addEventListener('click', (e) => {
   if (c.dataset.kind === 'selection') dismissed = v.sel.join(); else extras = extras.filter((x) => x.value !== c.dataset.value);
   draw();
 });
-const adds = comp.querySelector('.cc-adds');
-menu(adds, 'Context', 'plus', () => ({ rows: EXTRAS.map((x) => ({ ...x, label: `${x.kind === 'component' ? 'Component' : 'Token'}: ${x.name}` })) }), (x) => { if (!extras.some((y) => y.value === x.value)) extras.push(x); draw(); });
-menu(adds, 'Suggestions', 'sparkle', suggestions, (r) => setText(r.label));
+
+// ---- the model and the thinking: the header's panel, the rows under "/", and the composer's two props, which submit carries ----
+const MODELS = [{ value: 'sonnet', name: 'Sonnet 5.6', note: 'Everyday work' }, { value: 'haiku', name: 'Haiku 5.5', note: 'Fastest' }];
+const STEPS = ['None', 'Low', 'Medium', 'High'], THINKING = { None: 'none', Low: 'low', Medium: 'medium', High: 'high' };
+const setupButton = root.querySelector('#cc-setup'), setup = root.querySelector('.cc-setup');
+const [modelSet, thinkingSet] = ['model', 'thinking'].map((n) => setup.querySelector(`[data-set="${n}"]`));
+modelSet.innerHTML = MODELS.map((m) => `<ui-radio value="${m.value}">${m.name}, ${m.note.toLowerCase()}</ui-radio>`).join('');
+thinkingSet.innerHTML = STEPS.map((name, i) => `<ui-radio value="${i}">${name}</ui-radio>`).join('');
+function setModel({ model = comp.model, effort = comp.effort }) {
+  comp.model = model; comp.effort = effort;
+  const words = `${MODELS.find((m) => m.value === model).name} · ${STEPS[effort]}`;
+  setupButton.firstChild.data = words; setupButton.setAttribute('aria-label', `Model and thinking: ${words}`);
+  modelSet.value = model; thinkingSet.value = String(effort);
+  drawMatches();
+}
+modelSet.addEventListener('change', () => setModel({ model: modelSet.value }));
+thinkingSet.addEventListener('change', () => setModel({ effort: Number(thinkingSet.value) }));
+
+// ---- the composer's list: "@" adds context; "/" sets the model or the thinking, or picks a suggestion ----
+const matches = comp.querySelector('[data-part="matches"]');
+const row = (value, iconName, name, note = '', { used = false, off = false } = {}) => `<ui-option value="${esc(value)}"${used ? ' aria-selected="true"' : ''}${off ? ' disabled' : ''}>${icon(iconName)}<span data-part="label">${esc(name)}</span>${note ? `<span data-part="end">${esc(note)}</span>` : ''}</ui-option>`;
+const group = (trigger, label, rows) => `<div role="group" data-trigger="${trigger}"><span data-part="label">${esc(label)}</span>${rows.join('')}</div>`;
+let drawn = '';
+function drawMatches() {
+  const html = group('@', 'Add context', EXTRAS.map((x) => { const on = extras.includes(x); return row(x.value, x.icon, x.name, on ? 'Added' : x.kind === 'component' ? 'Component' : 'Token', { off: on }); }))
+    + group('/', 'Model', MODELS.map((m) => { const used = m.value === comp.model; return row(`model:${m.value}`, 'cpu', m.name, used ? 'In use' : m.note, { used }); }))
+    + group('/', 'Thinking', STEPS.map((name, i) => { const used = i === comp.effort; return row(`think:${i}`, 'brain', `Think: ${name}`, used ? 'In use' : '', { used }); }))
+    + group('/', 'You could ask', suggestions().map((words) => row(`ask:${words}`, 'sparkle', words)));
+  if (html !== drawn) matches.innerHTML = drawn = html;
+}
+comp.addEventListener('pick', (e) => {
+  const { trigger, value } = e.detail;
+  if (trigger === '@') { extras.push(EXTRAS.find((x) => x.value === value)); draw(); return; }
+  const [what, rest] = [value.slice(0, value.indexOf(':')), value.slice(value.indexOf(':') + 1)];
+  if (what === 'model') setModel({ model: rest }); else if (what === 'think') setModel({ effort: Number(rest) }); else putText(rest);
+});
+
+/** The suggestions after the last answer; gone while one is running. */
+function drawAsks() {
+  asks.hidden = !!busy;
+  asks.innerHTML = `<span class="cc-asks-h" id="cc-asks">You could ask</span>${suggestions().map((words) => `<button type="button">${icon('sparkle')}<span>${esc(words)}</span></button>`).join('')}`;
+}
+asks.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) putText(b.textContent); });
 
 // ---- asking and answers ----
-const THINKING = { None: 'none', Low: 'low', Medium: 'medium', High: 'high' };
 comp.addEventListener('submit', (e) => { if (busy) { e.preventDefault(); return; } send(e.detail.text, e.detail.model || 'sonnet', THINKING[e.detail.effort] ?? 'medium'); });
 comp.addEventListener('stop', () => busy?.abort());
 
@@ -191,16 +223,20 @@ async function send(text, model, thinking) {
   const sel = dismissed === v.sel.join() ? [] : [...v.sel], ctx = { sel, extras: [...extras] };
   const withWords = [...(sel.length ? [summary(v.s, sel)] : []), ...extras.map((x) => x.name)];
   turn('person', `<p>${esc(text)}</p>${withWords.length ? `<p class="cc-with">${icon('cursor-click', 'sm')} With: ${withWords.map(esc).join(' · ')}</p>` : ''}`);
-  extras = []; draw();
+  extras = [];
   if (pending) keep();
-  busy = new AbortController(); comp.setAttribute('busy', '');
+  busy = new AbortController(); comp.setAttribute('busy', ''); draw();
   const wait = turn('agent', `<p class="cc-note">${live ? `Asking ${model === 'haiku' ? 'Haiku' : 'Sonnet'}…` : 'The stand-in is answering…'}</p>`);
+  // What the answer brings is on the page before busy ends: a message queued meanwhile is sent as it ends (D159), and its turn comes after.
+  try { await answered({ text, ctx, model, thinking, wait }); } finally { busy = null; comp.removeAttribute('busy'); drawAsks(); feed.scrollTop = feed.scrollHeight; }
+}
+async function answered({ text, ctx, model, thinking, wait }) {
   let r;
   try { r = await answer({ world, s: v.s, text, ctx, model, thinking, history, signal: busy.signal, live }); }
   catch (error) {
     if (error instanceof NoRoute) { live = false; status(error.message); r = await answer({ world, s: v.s, text, ctx, model, thinking, history, live: false });  }
-    else { wait.remove(); turn('agent', `<p class="cc-refused">${busy.signal.aborted ? 'Stopped.' : `The model could not answer: ${esc(error.message)}`}</p>`); busy = null; comp.removeAttribute('busy'); return; }
-  } finally { busy = null; comp.removeAttribute('busy'); }
+    else { wait.remove(); turn('agent', `<p class="cc-refused">${busy.signal.aborted ? 'Stopped.' : `The model could not answer: ${esc(error.message)}`}</p>`); return; }
+  }
   wait.remove();
   // The answer's part of the agent session's script, replayed into the person's: its lines keep `by agent`, its proposals wait for a person.
   const before = new Set(v.s.proposals().map((p) => p.id)), hist = v.s.history().length;
@@ -238,6 +274,7 @@ try {
 } catch { status('this server has no model route'); }
 turn('person', `<p>${esc(FIRST_ASK)}</p>`);
 sayProse('agent', FIRST_SAY, folded(FIXTURE.split('\n'), '15 commands, one screen'));
-draw();
+setModel({}); draw();
+feed.scrollTop = feed.scrollHeight;
 // For the trial's checks: the state, and a way to drive an answer.
 window.__cc = { v, send, keep, world, get pending() { return pending; }, siblings, SCREEN };

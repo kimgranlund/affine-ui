@@ -36,18 +36,28 @@ The two options Kim marked are built as one. Where they overlap, each thing is i
 
 Every case at a chat 280, 340 and 480px wide unless it says otherwise.
 
+A quoted name is a test in `kit/test/block-composer-matches.test.js` (three engines). "Seen" is a look and a scripted drive of the page, 2026-12-29, not a check that runs again.
+
 | # | Kind | Case | Expected | Held by |
 |---|---|---|---|---|
-| 1 | Ordinary, 340px (the page's start) | Two chips and a two-line draft | The model and thinking in words in the header; Send in view; nothing cut or past the chat's edge | |
-| 2 | Lowest, 280px, and highest, 480px | The same | The same | |
-| 3 | Crowded | Every context chip, a long draft, `/` open | The list stays inside the chat and scrolls; the text being typed is not covered | |
-| 4 | `@` | Type `@sp`, Enter | "Space between groups" is a chip; `@sp` is gone from the text; Undo then works | |
-| 5 | `/` | Open it with another model in use | The model and thinking in use are marked; picking another changes the header | |
-| 6 | Not a trigger | `and/or`, an address, `a@b.c` | No list | |
-| 7 | Nothing matches | `@zzz`, Enter | No list; the text is sent as written | |
-| 8 | Composition | Enter while composing, list open | Neither picks nor sends | |
-| 9 | Pointer | Press "@ Context", pick with a press | As case 4; focus is on the text | |
-| 10 | Ending | Send, then the answer ends; send, then Stop | Suggestions go while it runs and come back after it; Send becomes Stop in the same place | |
-| 11 | Empty text | Nothing typed | Send is in view and disabled; the row does not move when a letter is typed | |
-| 12 | Fault on the page today | Open the header's panel by keyboard | Focus starts on the model in use; the thinking steps are named and none is cut off | |
-| 13 | Queue | Enter during an answer | The message is queued as D159 says, and sent when the answer ends | |
+| 1 | Ordinary, 340px (the page's start) | Two chips and a two-line draft | The model and thinking in words in the header; Send in view; nothing cut or past the chat's edge | seen in Chromium, Firefox and WebKit at 340px |
+| 2 | Lowest, 280px, and highest, 480px | The same | The same | seen in Chromium, Firefox and WebKit, light and dark |
+| 3 | Crowded | Every context chip, a long draft, `/` open | The list stays inside the chat and scrolls; the text being typed is not covered | "the list is as wide as the box, over it with a gap"; seen in Chromium, Firefox and WebKit at 280px |
+| 4 | `@` | Type `@sp`, Enter | "Space between groups" is a chip; `@sp` is gone from the text; Undo then works | "Enter picks at the caret"; the chip seen in Chromium, Firefox and WebKit. In WebKit one Undo takes the typing and the pick back together, as it does on a plain editable element |
+| 5 | `/` | Open it with another model in use | The model and thinking in use are marked; picking another changes the header | "the row in use is marked"; the header seen in Chromium, Firefox and WebKit |
+| 6 | Not a trigger | `and/or`, an address, `a@b.c` | No list | "a character inside a word opens nothing" |
+| 7 | Nothing matches | `@zzz`, Enter | No list; the text is sent as written | "with nothing matching the list is closed" |
+| 8 | Composition | Enter while composing, list open | Neither picks nor sends | "a composition is left alone", with synthetic composition events: no driver has an input method, so a real one is not tried |
+| 9 | Pointer | Press "@ Context", pick with a press | As case 4; focus is on the text | "a bar button opens the list at the caret"; seen in Chromium, Firefox and WebKit |
+| 10 | Ending | Send, then the answer ends; send, then Stop | Suggestions go while it runs and come back after it; Send becomes Stop in the same place | "with no voice part Send is always shown"; the suggestions seen in Chromium, Firefox and WebKit |
+| 11 | Empty text | Nothing typed | Send is in view and disabled; the row does not move when a letter is typed | "with no voice part Send is always shown" |
+| 12 | Fault on the page today | Open the header's panel by keyboard | Focus starts on the model in use; the thinking steps are named and none is cut off | seen in Chromium, Firefox and WebKit |
+| 13 | Queue | Enter during an answer | The message is queued as D159 says, and sent when the answer ends | "while busy a pick is not queued"; seen in Chromium, Firefox and WebKit |
+
+## Settled while building
+
+- The characters are not a prop: each group in the list says its own (`data-trigger`), so the list and what opens it cannot disagree.
+- A bar button opens the list with nothing written in the text; the letters typed next narrow it.
+- The list opens on the row in use when it opens whole, else on the first row that can be picked.
+- Only typing and erasing open it: a paste, an Undo or a moved caret does not, though each narrows or closes an open one.
+- On the page, thinking is a column of radios, since four in a row do not fit a 280px chat; context already added is listed as "Added" and cannot be picked twice; a suggestion goes in at the caret, so it never replaces a draft.

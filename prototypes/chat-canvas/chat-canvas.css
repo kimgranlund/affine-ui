@@ -21,7 +21,8 @@ code { font-family: var(--mono); font-size: 0.92em; overflow-wrap: anywhere; }
 .app.no-tree .cc-tree-pane, .app.no-tree .cc-resize[data-for="tree"] { visibility: hidden; }
 .cc-tree-pane, .cc-pane, .cc-chat { display: flex; flex-direction: column; min-height: 0; height: 100%; }
 .cc-tree-pane { background: var(--color-fill); overflow: hidden; position: relative; }
-.cc-chat { background: var(--color-fill); }
+/* Clipped: the composer's list keeps inside what clips it, so inside the chat. */
+.cc-chat { background: var(--color-fill); overflow: clip; --cc-room: var(--chat-w); }
 .cc-pane { position: relative; }
 .cc-resize { position: relative; z-index: 4; width: 0; cursor: col-resize; touch-action: none; }
 .cc-resize::before { content: ""; position: absolute; inset-block: 0; inset-inline: -4px; }
@@ -38,7 +39,7 @@ code { font-family: var(--mono); font-size: 0.92em; overflow-wrap: anywhere; }
   .app, .app.no-tree, .app:not(.tree-open) { grid-template-columns: 0 0 minmax(0, 1fr) 0 0; }
   .app.tree-open { grid-template-columns: var(--tree-w) 0 minmax(0, 1fr) 0 0; }
   .cc-resize[data-for="chat"] { visibility: hidden; }
-  .cc-chat { position: absolute; inset-block: 0; inset-inline-end: 0; width: min(360px, 92vw); z-index: 30; box-shadow: 0 0 32px rgb(0 0 0 / 0.24); translate: 100% 0; transition: translate 0.2s; visibility: hidden; }
+  .cc-chat { --cc-room: min(360px, 92vw); position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--cc-room); z-index: 30; box-shadow: 0 0 32px rgb(0 0 0 / 0.24); translate: 100% 0; transition: translate 0.2s; visibility: hidden; }
   .app.chat-open .cc-chat { translate: 0 0; visibility: visible; }
   .cc-bar .cc-chat-toggle { display: inline-flex; }
 }
@@ -46,6 +47,8 @@ code { font-family: var(--mono); font-size: 0.92em; overflow-wrap: anywhere; }
 /* ---- the chat ---- */
 .cc-feed { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 .cc-dock { padding: 8px 10px 10px; }
+/* A long draft scrolls in the box, so Send stays in the chat. */
+.cc-dock ui-textarea { max-height: 40vh; }
 .cc-lines { font-family: var(--mono); font-size: 12px; white-space: pre-wrap; margin: 6px 0 0; padding: 8px 10px; background: var(--color-track); border-radius: 8px; overflow-x: auto; }
 .cc-cmds { margin-top: 6px; font-size: 13px; }
 .cc-with { font-size: 12px; color: var(--color-muted); margin: 4px 0 0; display: flex; gap: 4px; align-items: center; }
@@ -56,12 +59,17 @@ code { font-family: var(--mono); font-size: 0.92em; overflow-wrap: anywhere; }
 .cc-proposal { margin-top: 8px; padding: 10px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-mid); display: grid; gap: 8px; font-size: 13px; }
 .cc-proposal > div { display: flex; gap: 6px; }
 .cc-proposal[data-closed] > div { display: none; }
-.cc-adds { display: inline-flex; gap: 2px; margin-inline-end: auto; }
-.cc-addmenu { position: relative; display: inline-flex; }
-.cc-menu { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 20; display: grid; min-width: 260px; padding: 4px; background: var(--color-mid); border: 1px solid var(--color-line); border-radius: 10px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.16); }
-.cc-menu button { font: inherit; display: flex; gap: 8px; align-items: center; text-align: start; padding: 7px 8px; border: 0; background: transparent; color: var(--color-ink); border-radius: 6px; cursor: pointer; }
-.cc-menu button:hover, .cc-menu button:focus-visible { background: var(--color-hover); outline: none; }
-.cc-menu-h { font-size: 12px; color: var(--color-muted); padding: 6px 8px 2px; }
+.cc-setup { --popover-cap: calc(var(--cc-room) - 20px); }
+.cc-setup > div { display: grid; gap: 8px; }
+.cc-setup > div + div { margin-top: 16px; }
+.cc-setup strong { font-weight: 500; }
+/* The page's own rows, not ui-button: a prompt wraps in a narrow chat, and a button is one line. */
+.cc-asks { display: grid; justify-items: start; gap: 2px; }
+.cc-asks-h { font-size: 12px; color: var(--color-muted); }
+.cc-asks button { font: inherit; display: flex; gap: 8px; align-items: baseline; text-align: start; padding: 6px 8px; margin-inline-start: -8px; border: 0; background: transparent; color: var(--color-ink); border-radius: 6px; cursor: pointer; }
+.cc-asks button ui-icon { color: var(--color-muted); translate: 0 0.15em; }
+.cc-asks button:hover { background: var(--color-hover); }
+.cc-asks button:focus-visible { outline: var(--color-focus-ring); }
 .chip.cc-live { box-shadow: inset 0 0 0 1px var(--color-accent); }
 
 /* ---- the canvas ---- */
