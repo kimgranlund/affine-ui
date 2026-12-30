@@ -29,3 +29,21 @@ Decisions: D258 and D259 (Kim, 2026-12-30). From a handoff Kim brought that day,
 - **Scripts and embedded pages** (after the review): the same section reads the packages' scripts with their comments taken out by esbuild, the jig, the demo and the documents the site embeds, and a kit attribute that draws text (`heading`, `help`). The one id left there, D101 in the jig's change-set instructions, is gone.
 - **Left:** the prototypes' own pages name a few ids in their findings; 27 "not confirmed" with no id beside them stay, since they tell a reader something true; the trace pattern's note names the code rubric's "L1" and the metric pattern's "issue #2", neither a decision nor a stack layer.
 - **Review** (Fable, at 4a50f017): pass, no blocking finding, ten notes. Built or corrected: the check's three blind spots, two sentences (upload, command), three check and guide lines. Not built: odd forms of an id (`D165s`, one split by a tag), none in any output; an illuminant such as D65 in a sentence would be refused as an id.
+
+## Step 2, built
+
+- **The files:** `npm run build` writes one Markdown file for each component, pattern, block and shell, and `llms.txt`, to `site/dist/`. GitHub Pages serves them at `components/button.md`, `patterns/table.md`, `blocks/command.md`, `shells/app.md` and `llms.txt`: the words of the site's own routes. `components/button.html` is free for step 3. They go live with the next release.
+- **The served `llms.txt`** is the repo's file and, after it, a line for each entry: its name, its whole address and the first sentence of its `use`. The packages' `llms.txt` is unchanged.
+- **The generator** is `site/markdown.mjs`, pure, on the rows `site/pages.mjs` prints; `scripts/build/entry-pages.mjs` gives it the data and the files to load, and removes the file of an entry that is gone.
+- **The site** links to the file at the foot of each entry's page, "This page as Markdown", at the whole public address. The palette and the `pages/` index name `llms.txt`.
+- **The check:** the section `entry pages` reads each file as Markdown and compares its settings, values, events, states, parts, keys and style properties with the manifest; it validates the example and every Do, and holds Load it to the example's elements and patterns. The section `ids` reads the files. `scripts/test/public-pages.test.mjs` follows every public and package address. Each has planted faults.
+
+Picks made alone, not confirmed:
+
+- The files sit in `site/dist/`, already ignored and denied to edits, not in a folder of their own.
+- Load it names what the first example needs, with the items the entry is written with (`ui-select` brings `ui-option`), not every element that may go inside.
+- `llms.txt` prints when to use an entry, not what it is: an agent reads it to choose.
+- A pattern's functions have a section, Functions, and a private component's parts stand under its owner's.
+- An example whose text touches a tag (`A<span>ffine</span>`) keeps that element on one line. The site's own samples still break there, which adds a space.
+
+Left: `index.json` in the catalog package names no Markdown address, and one per entry would help an agent that starts there. Ten style-property notes name Kim or "the user" with a date, in the manifests and so on the site and in these files; the ids check does not look for names. Button's ways to write it, its A2UI table and its measured geometry are step 4's.
