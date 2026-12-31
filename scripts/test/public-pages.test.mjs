@@ -160,14 +160,15 @@ test('no file of the folder names a Google font host, every page finds the folde
 });
 test('fonts/ holds each family once under its licence, in its weights and scripts, and every one is asked for', async () => {
   const names = await readdir(join(dir, 'fonts')), sheets = names.filter((f) => f.endsWith('.css')), faces = facesOf(await readFile('site/fonts/faces.css', 'utf8')), used = new Set();
-  assert.deepEqual(Object.fromEntries(Object.keys(FAMILIES).map((f) => [f, [...new Set(faces.filter((x) => x.family === f).map((x) => x.weight))]])), Object.fromEntries(Object.entries(FAMILIES).map(([f, { weights }]) => [f, weights])));
+  assert.deepEqual(Object.fromEntries(Object.keys(FAMILIES).map((f) => [f, [...new Set(faces.filter((x) => x.family === f).map((x) => x.set))]])), Object.fromEntries(Object.entries(FAMILIES).map(([f, { sets }]) => [f, sets.map((w) => w.join(';'))])));
+  assert.ok(faces.every((f) => f.set.split(';').includes(String(f.weight))));
   for (const s of sheets) for (const { family, weight, rule } of facesOf(await readFile(join(dir, 'fonts', s), 'utf8'))) {
     const file = /url\(([^)]+)\) format\('woff2'\)/.exec(rule)?.[1];
     assert.match(rule, /font-display: swap/); assert.match(rule, /unicode-range: U\+/);
     assert.equal((await readFile(join(dir, 'fonts', file))).toString('latin1', 0, 4), 'wOF2', file);
-    used.add(`${family} ${weight}`); used.add(file);
+    used.add(rule); used.add(file); assert.ok(faces.some((f) => f.family === family && f.weight === weight && f.rule === rule), rule);
   }
-  assert.deepEqual(faces.map((f) => `${f.family} ${f.weight}`).filter((x) => !used.has(x)), [], 'held and never asked for: take it out of FAMILIES');
+  assert.deepEqual(faces.filter((f) => !used.has(f.rule)).map((f) => `${f.family} ${f.set}`), [], 'held and never asked for: take it out of FAMILIES');
   assert.deepEqual(names.filter((f) => f.endsWith('.woff2') && !used.has(f)), []);
   for (const f of Object.keys(FAMILIES)) assert.match(await readFile(join(dir, 'fonts', licenceOf(f)), 'utf8'), /^Copyright [\s\S]*SIL Open Font License, Version 1\.1/i, f);
 });
@@ -177,7 +178,7 @@ test('a request is answered with its own families and weights, moved in a page, 
   const name = 'inter-tight-600_ibm-plex-mono-400-500.css', amp = q.replaceAll('&', '&amp;');
   assert.equal(movedFonts('a/b/x.html', `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="${G}${amp}"><i data-srcdoc="@import url(&quot;${G}${amp}&quot;);"></i>`, sheet), `<link rel="stylesheet" href="../../fonts/${name}?${amp}"><i data-srcdoc="@import url(&quot;../../fonts/${name}?${amp}&quot;);"></i>`);
   assert.equal(movedFonts('x.css', `@import url(${G}${q});a{}`, sheet), `@import url(fonts/${name}?${q});a{}`);
-  for (const [f, text] of [['x.html', `<link href="${G}family=Lato:wght@400&display=swap">`], ['x.html', `<link href="${G}family=Inter:wght@700&display=swap">`], ['x.html', `<link href="${G}family=Inter:ital,wght@1,400&display=swap">`], ['x.html', `<link href="${G}family=Inter:wght@400">`], ['x.html', '<link href="https://fonts.googleapis.com/css?family=Inter">'], ['x.css', '@font-face { src: url(//fonts.gstatic.com/s/x.woff2) }'], ['x.js', `load('${G}${q}')`]]) assert.throws(() => movedFonts(f, text, sheet), undefined, text);
+  for (const [f, text] of [['x.html', `<link href="${G}family=Lato:wght@400&display=swap">`], ['x.html', `<link href="${G}family=Inter:wght@700&display=swap">`], ['x.html', `<link href="${G}family=Inter:wght@400&display=swap">`], ['x.html', `<link href="${G}family=Inter:ital,wght@1,400&display=swap">`], ['x.html', `<link href="${G}family=Inter:wght@400">`], ['x.html', '<link href="https://fonts.googleapis.com/css?family=Inter">'], ['x.css', '@font-face { src: url(//fonts.gstatic.com/s/x.woff2) }'], ['x.js', `load('${G}${q}')`]]) assert.throws(() => movedFonts(f, text, sheet), undefined, text);
   const root = await mkdtemp(join(tmpdir(), 'affine-fonts-'));
   await mkdir(join(root, 'new'));
   await writeFile(join(root, 'new/index.html'), `<link rel="stylesheet" href="${G}${amp}">`);

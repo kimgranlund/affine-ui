@@ -6,21 +6,21 @@ import { dirname, extname, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { at, read } from './fs.mjs';
 
-/** What site/fonts/ holds: each family, the weights the pages ask for, and its folder in Google's font repository, where its licence is. */
+/** What site/fonts/ holds: each family, each set of weights a page asks for in one request (Google cuts other files for 600 alone than for 600 and 800, and they draw a little differently), and its folder in Google's font repository, where its licence is. */
 export const FAMILIES = {
-  'Inter': { weights: [400, 500, 600], from: 'inter' },
-  'Inter Tight': { weights: [600, 800], from: 'intertight' },
-  'IBM Plex Mono': { weights: [400, 500], from: 'ibmplexmono' },
-  'IBM Plex Sans': { weights: [400, 500, 600], from: 'ibmplexsans' },
-  'IBM Plex Serif': { weights: [500], from: 'ibmplexserif' },
-  'Newsreader': { weights: [500, 700], from: 'newsreader' },
+  'Inter': { sets: [[400, 500, 600]], from: 'inter' },
+  'Inter Tight': { sets: [[600, 800], [600]], from: 'intertight' },
+  'IBM Plex Mono': { sets: [[400, 500]], from: 'ibmplexmono' },
+  'IBM Plex Sans': { sets: [[400, 500, 600]], from: 'ibmplexsans' },
+  'IBM Plex Serif': { sets: [[500]], from: 'ibmplexserif' },
+  'Newsreader': { sets: [[500, 700]], from: 'newsreader' },
 };
 const HELD = 'site/fonts', RENEW = 'add it to FAMILIES in scripts/site-fonts.mjs and run node scripts/site-fonts.mjs --renew';
 const slug = (family) => family.toLowerCase().replaceAll(' ', '-');
 export const licenceOf = (family) => `${slug(family)}-OFL.txt`;
 
-/** The `@font-face` rules of a sheet: `[{ family, weight, rule }]`, `rule` with the comment that names its script. @param {string} css */
-export const facesOf = (css) => [...css.matchAll(/\/\* [\w-]+ \*\/\s*@font-face \{([^}]*)\}/g)].map((m) => ({ family: /font-family: '([^']+)'/.exec(m[1])?.[1] ?? '', weight: Number(/font-weight: (\d+)/.exec(m[1])?.[1]), rule: m[0] }));
+/** The `@font-face` rules of a sheet: `[{ family, weight, set, rule }]`, `rule` with the comment that names its script, `set` the weights asked for together (`600;800`), which faces.css says in a line over them. @param {string} css */
+export const facesOf = (css) => css.split(/^(?=\/\* set )/m).flatMap((part) => [...part.matchAll(/\/\* [\w-]+ \*\/\s*@font-face \{([^}]*)\}/g)].map((m) => ({ family: /font-family: '([^']+)'/.exec(m[1])?.[1] ?? '', weight: Number(/font-weight: (\d+)/.exec(m[1])?.[1]), set: /^\/\* set ([\d;]+) \*\//.exec(part)?.[1], rule: m[0] })));
 
 /** A Google Fonts query as `[{ family, weights }]`; anything but whole weights and `display=swap` is refused, since the folder could not answer it alike. @param {string} query */
 export function askedOf(query) {
@@ -36,11 +36,11 @@ export function askedOf(query) {
 }
 /** The stylesheet for a request: `{ name, css }`. @param {ReturnType<typeof askedOf>} asked @param {ReturnType<typeof facesOf>} faces */
 export function sheetFor(asked, faces) {
-  const rules = asked.flatMap(({ family, weights }) => weights.flatMap((w) => {
-    const own = faces.filter((f) => f.family === family && f.weight === w);
-    if (!own.length) throw new Error(`a public page asks Google Fonts for ${family} ${w}, which ${HELD}/ does not hold: ${RENEW}`);
+  const rules = asked.flatMap(({ family, weights }) => {
+    const own = faces.filter((f) => f.family === family && f.set === weights.join(';'));
+    if (!own.length) throw new Error(`a public page asks Google Fonts for ${family} ${weights.join(';')}, a set of weights ${HELD}/ does not hold: ${RENEW}`);
     return own.map((f) => f.rule);
-  }));
+  });
   const name = `${asked.map(({ family, weights }) => [slug(family), ...weights].join('-')).join('_')}.css`;
   return { name, css: `/* ${asked.map(({ family }) => `${family}: SIL Open Font License, ${licenceOf(family)}`).join('. ')}. */\n${rules.join('\n')}\n` };
 }
@@ -93,19 +93,23 @@ const AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHT
 async function renew() {
   const get = async (url) => { const r = await fetch(url, { headers: { 'user-agent': AGENT } }); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r; };
   const files = new Map(), licences = new Map(); let css = '';
-  for (const [family, { weights, from }] of Object.entries(FAMILIES)) {
-    // now and then Google answers with files cut for this one request (/l/font?kit=), which draw a little differently: the shared ones (/s/) are what a visitor gets most often
-    const ask = async () => (await get(`https://fonts.googleapis.com/css2?family=${family.replaceAll(' ', '+')}:wght@${weights.join(';')}&display=swap`)).text();
-    let got = await ask();
-    for (let i = 0; got.includes('/l/font') && i < 20; i++) got = await ask();
-    if (got.includes('/l/font')) throw new Error(`Google keeps answering ${family} with files cut for one request: run it again later`);
-    const uses = new Map(); // a variable font's file serves each weight
-    for (const [, url] of got.matchAll(/url\(([^)]+)\)/g)) uses.set(url, (uses.get(url) ?? 0) + 1);
-    css += got.replace(/(\/\* ([\w-]+) \*\/[^}]*?font-weight: (\d+)[^}]*?)url\(([^)]+)\)/g, (_, head, script, weight, url) => {
-      const name = `${slug(family)}-${script}${weights.length > 1 && uses.get(url) === 1 ? `-${weight}` : ''}.woff2`;
-      files.set(name, url);
-      return `${head}url(${name})`;
-    });
+  for (const [family, { sets, from }] of Object.entries(FAMILIES)) {
+    for (const [nth, weights] of sets.entries()) {
+      // now and then Google answers with files cut for this one request (/l/font?kit=), which draw a little differently: the shared ones (/s/) are what a visitor gets most often
+      const ask = async () => (await get(`https://fonts.googleapis.com/css2?family=${family.replaceAll(' ', '+')}:wght@${weights.join(';')}&display=swap`)).text();
+      let got = await ask();
+      for (let i = 0; got.includes('/l/font') && i < 20; i++) got = await ask();
+      if (got.includes('/l/font')) throw new Error(`Google keeps answering ${family} with files cut for one request: run it again later`);
+      const uses = new Map(); // a variable font's file serves each weight
+      for (const [, url] of got.matchAll(/url\(([^)]+)\)/g)) uses.set(url, (uses.get(url) ?? 0) + 1);
+      css += `/* set ${weights.join(';')} */\n`;
+      css += got.replace(/(\/\* ([\w-]+) \*\/[^}]*?font-weight: (\d+)[^}]*?)url\(([^)]+)\)/g, (_, head, script, weight, url) => {
+        const name = `${slug(family)}-${script}${nth || (weights.length > 1 && uses.get(url) === 1) ? `-${weight}` : ''}.woff2`;
+        if ((files.get(name) ?? url) !== url) throw new Error(`two files for ${name}: name the second apart`);
+        files.set(name, url);
+        return `${head}url(${name})`;
+      });
+    }
     licences.set(licenceOf(family), await (await get(`https://raw.githubusercontent.com/google/fonts/main/ofl/${from}/OFL.txt`)).text());
   }
   if (facesOf(css).length !== css.split('@font-face').length - 1 || fontHosts(css).length) throw new Error('Google\'s stylesheet has another form: read facesOf and renew');
