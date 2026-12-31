@@ -148,6 +148,10 @@ section('prototypes');
   const proxy = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at('scripts/test/proxy.test.mjs')], { encoding: 'utf8' });
   const held = /^# pass (\d+)/m.exec(proxy.stdout)?.[1] ?? '0';
   check(proxy.status === 0 && held !== '0', `the public chat's Worker: the key and a failure's text never reach the page, another origin or a body the page would not send is refused, the caps hold for one visitor and for the day, together and past midnight, and a missing setting refuses every call (${held} Node tests)`, `node --test scripts/test/proxy.test.mjs: ${(proxy.stdout + proxy.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join(' | ')}`);
+  // the two chats' own rules, over the same Worker's test of a request and Compose's session: a stand-in plays the model
+  const chats = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at('scripts/test/chats.test.mjs')], { encoding: 'utf8' });
+  const kept = /^# pass (\d+)/m.exec(chats.stdout)?.[1] ?? '0';
+  check(chats.status === 0 && kept !== '0', `the two trial chats: a failed message goes back to the box and is never in the conversation twice, the kit alone moves the chat's scroll, a cut answer says so and how to go on, and a reload brings back the words with the design they are about, or neither (${kept} Node tests)`, `node --test scripts/test/chats.test.mjs: ${(chats.stdout + chats.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join(' | ')}`);
   // the Worker takes the token editor's tools by name, and nothing else ties the two: a tool renamed there would be refused only once it is live
   const [{ TOOL, SHOW, MAX_TURNS, latest }, { TOOLS, faultIn }] = await Promise.all([import(at(PROTOTYPES, 'token-editor/chat-design.js')), import(at('scripts/proxy/worker.mjs'))]);
   check([TOOL, SHOW].join() === TOOLS.join(), `the public chat's Worker takes the token editor's two tools, ${TOOLS.join(' and ')}`, `the token editor sends ${TOOL} and ${SHOW}, and TOOLS in scripts/proxy/worker.mjs lists ${TOOLS.join(', ')}: make them the same`);

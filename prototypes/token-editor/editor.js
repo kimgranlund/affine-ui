@@ -669,6 +669,14 @@ startChat({
   design: () => state,
   /** Draws a design the chat changed: a row's typed fault goes with the value that replaces it. */
   draw: (keys) => { for (const name of keys) if (fields.has(name)) fault(name, ''); cancelAnimationFrame(frame); applyAll(); },
+  /** Takes the design a reload brought back whole. */
+  adopt: (design) => { state = design; applyAll(); },
+  /** What the page says of a reload: whether this tab keeps the design and the chat. */
+  kept(ok) {
+    $('ed-kept').textContent = ok ? 'It is kept until you close this tab' : 'Nothing is saved, and a reload clears it';
+    $('chat-kept').textContent = ok ? 'This chat and your changes stay until you close this tab.' : 'This browser keeps nothing for the page: a reload clears this chat and your changes.';
+    if (ok) delete $('chat-kept').dataset.tone; else $('chat-kept').dataset.tone = 'critical';
+  },
   brief: briefBody,
   sizes: chatSizes,
   colours: accentColours,

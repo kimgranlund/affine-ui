@@ -4,6 +4,7 @@
 // The live model is reached through POST /api/model on `npm run serve` (scripts/model-route.mjs), which holds the key; with no route or no key the
 // page says so and answers with a stand-in that knows a few requests.
 import { TOOLS, render } from '../../compose/session.js';
+import { early } from './turns.js';
 import { agentSession, node, nameOf, descendants, parentOf, topmost, isInside, mint, KIND, SCREEN } from './doc.js';
 
 /** The four tools, as the Messages API takes them. */
@@ -11,6 +12,8 @@ const tools = TOOLS.map((t) => ({ name: t.name, description: t.description, inpu
 const MAX_TURNS = 10;
 
 export class NoRoute extends Error {}
+/** The model gave no answer. Its message is the sentence the chat says. */
+export class ModelError extends Error {}
 
 const SYSTEM = `You edit one screen of a design document through the Compose command kernel of Affine UI, a kit of light-DOM web components.
 Your tools: describe (the commands and the kit), read (lines that only read, such as "tree" or "show @${SCREEN}"), plan (what lines would do) and edit (lines applied as one transaction with one reason).
@@ -34,16 +37,16 @@ function userText(s, text, ctx) {
 async function call(body, signal) {
   let res;
   try { res = await fetch('/api/model', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal }); }
-  catch (e) { if (signal?.aborted) throw e; throw new NoRoute('the page is not on npm run serve, so there is no model route'); }
+  catch (e) { if (signal?.aborted) throw e; throw new ModelError('The model could not be reached: check that npm run serve is still running and that you are online.'); } // the route was there when the page opened
   const json = await res.json().catch(() => ({ error: { message: `the route answered ${res.status} with no JSON` } }));
   if (res.status === 404 || res.status === 405) throw new NoRoute('this server has no model route: open the page from npm run serve');
   if (res.status === 503) throw new NoRoute(json.error?.message ?? 'the route has no key');
-  if (!res.ok) throw new Error(json.error?.message ?? `the model answered ${res.status}`);
+  if (!res.ok) throw new ModelError(`The model could not answer: ${json.error?.message ?? `it answered ${res.status}`}`);
   return json;
 }
 
 /**
- * One answer. Returns { say, tail, steps, source }: `tail` is the agent session's new script, to replay into the person's session; `steps` what
+ * One answer. Returns { say, tail, steps, source, cut, left }: `cut` says why it ended before its time, else ''; `left` whether it said or changed anything; `tail` is the agent session's new script, to replay into the person's session; `steps` what
  * the model did, for the chat (each tool call and its result, or the stand-in's lines).
  * @param {{ world: any, s: any, text: string, ctx: { sel: string[], extras: any[] }, model: string, thinking: string, history: any[], signal?: AbortSignal, live: boolean }} a
  */
@@ -51,25 +54,28 @@ export async function answer({ world, s, text, ctx, model, thinking, history, si
   const shadow = agentSession(world, s), start = shadow.script().length;
   const steps = [];
   const tail = () => shadow.script().slice(start);
-  if (!live) return { ...standIn(shadow, s, text, ctx, steps), tail: tail(), steps, source: 'stand-in' };
+  if (!live) return { ...standIn(shadow, s, text, ctx, steps), tail: tail(), steps, source: 'stand-in', cut: '', left: true };
   const messages = [...history, { role: 'user', content: userText(s, text, ctx) }];
-  let say = '';
+  let say = '', cut = `The answer was stopped after ${MAX_TURNS} requests without finishing.`;
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     const r = await call({ model, thinking, system: SYSTEM, messages, tools }, signal);
     messages.push({ role: 'assistant', content: r.content });
     say = r.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim() || say;
-    if (r.stop_reason === 'refusal') return { say: 'The model declined this request.', tail: tail(), steps, source: model };
-    if (r.stop_reason !== 'tool_use') break;
+    if (r.stop_reason === 'refusal') throw new ModelError('The model declined this request. Say it another way.');
+    const uses = r.content.filter((b) => b.type === 'tool_use');
+    if (r.stop_reason !== 'tool_use' || !uses.length) { cut = early(r.stop_reason); break; }
     const results = [];
-    for (const b of r.content.filter((x) => x.type === 'tool_use')) {
+    for (const b of uses) {
       const out = shadow.dispatch(b.name, b.input ?? {});
       steps.push({ tool: b.name, input: b.input, ok: out.ok, kind: out.kind, text: render(out), error: out.error });
       results.push({ type: 'tool_result', tool_use_id: b.id, content: render(out), ...(out.ok ? {} : { is_error: true }) });
     }
     messages.push({ role: 'user', content: results });
   }
-  history.push({ role: 'user', content: userText(s, text, ctx) }, { role: 'assistant', content: say || '(no words)' });
-  return { say: say || 'Done.', tail: tail(), steps, source: model };
+  const left = !cut || Boolean(say) || steps.some((x) => x.tool === 'edit' && x.ok);
+  // an answer cut before it said or did anything is no exchange: its message goes back to the box
+  if (left) history.push({ role: 'user', content: userText(s, text, ctx) }, { role: 'assistant', content: say || cut || '(no words)' });
+  return { say: say || (cut ? '' : 'Done.'), tail: tail(), steps, source: model, cut, left };
 }
 
 /** The stand-in: reads the words and the context, answers in words and lines, and sends the lines through the same agent session. */

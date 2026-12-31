@@ -64,6 +64,14 @@
   - One answer is one undo step. Undo goes key by key and takes back only what still holds the answer's value, so a slider moved since
     stays; undoing an older answer first hands its starting value on to the later one.
   - An answer that fails or is stopped keeps what it had applied, listed and undoable.
+  - A failed message was lost to the box (2026-12-30): its words stood only in the conversation. They go back to the box now, unless something
+    was typed since, and out of the conversation, so sending them again does not say them twice. A stop gives them back only when nothing had
+    been said or changed; a cut answer stands the same way, and "go on" continues it. The kit has no such thing: a page writes the text and
+    fires `input`, or block-composer does not see it.
+  - A reload kept nothing and did not say so. The tab now keeps the exchanges with their Undo, the design as its own keys and the text in the
+    box, and reads them back through the test every tool call goes through: all of it or none, since words about another design mislead. Not
+    the JSON's keys, for the reason above. An answer cut short by the reload counts as failed. A browser that refuses the storage is said so.
+    There is no "new chat" yet: a new tab is one.
   - The system computes no contrast (D74), so the page measures the drawn colors and tells the model both ratios, light and dark.
   - block-transcript follows the nearest scrolling box, so a small window takes it as it is; the composer sits under that box and stays in view.
   - As a tab of the sidebar the chat hid the constants it was changing. A window that moves and minimizes leaves both in use, and an answer
@@ -125,7 +133,7 @@
             </ui-stack>
             <ui-stack gap="group" role="group" aria-labelledby="ed-json-title">
               <h3 id="ed-json-title">Your changes as JSON</h3>
-              <ui-text variant="caption">Only what you changed. Nothing is saved, so copy it to keep it, and paste it here to go on. A name or a value that does not fit is skipped and listed.</ui-text>
+              <ui-text variant="caption">Only what you changed. <span id="ed-kept">It is kept until you close this tab</span>, so copy it to keep it longer, and paste it here to go on. A name or a value that does not fit is skipped and listed.</ui-text>
               <ui-textarea id="ed-json" mono rows="10" aria-label="Constants as JSON"></ui-textarea>
               <ui-stack row gap="row" class="ed-actions">
                 <ui-button id="ed-copy"><ui-icon name="copy"></ui-icon>Copy JSON</ui-button>
@@ -181,6 +189,7 @@
       </div>
       <p id="chat-open-note" class="chat-note" hidden>What you write here goes to Claude through Affine UI's server. Each visitor has a number of messages a day.</p>
     </div>
+    <p id="chat-kept" class="chat-note" hidden>This chat and your changes stay until you close this tab.</p>
     <block-transcript id="chat-transcript">
       <ui-list id="chat-feed" data-part="feed" follow aria-label="Conversation about the design"></ui-list>
       <ui-button data-part="jump" hidden><ui-icon name="arrow-down"></ui-icon>Jump to latest</ui-button>

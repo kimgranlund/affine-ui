@@ -31,9 +31,11 @@
 <link rel="stylesheet" href="../../kit/components/radio-group/radio-group.css">
 <link rel="stylesheet" href="../../kit/components/avatar/avatar.css">
 <link rel="stylesheet" href="../../kit/components/disclosure/disclosure.css">
+<link rel="stylesheet" href="../../kit/components/list/list.css">
 <link rel="stylesheet" href="../../kit/patterns/chip/chip.css">
 <link rel="stylesheet" href="../../kit/patterns/turn/turn.css">
 <link rel="stylesheet" href="../../kit/patterns/prose/prose.css">
+<link rel="stylesheet" href="../../kit/blocks/transcript/transcript.css">
 <link rel="stylesheet" href="../../kit/blocks/composer/composer.css">
 <link rel="stylesheet" href="chat-canvas.css">
 <script type="module" src="app.js"></script>
@@ -71,7 +73,12 @@
       </ui-popover>
       <ui-button variant="quiet" size="sm" class="cc-chat-close cc-chat-toggle" aria-label="Close the chat"><ui-icon name="x"></ui-icon></ui-button>
     </div>
-    <div class="cc-feed" role="log" aria-label="Conversation"></div>
+    <div class="cc-scroll">
+      <block-transcript>
+        <ui-list class="cc-feed" data-part="feed" follow aria-label="Conversation"></ui-list>
+        <ui-button data-part="jump" hidden><ui-icon name="arrow-down"></ui-icon>Jump to latest</ui-button>
+      </block-transcript>
+    </div>
     <div class="cc-dock">
       <block-composer model="sonnet" effort="2" efforts="None,Low,Medium,High">
         <div data-part="attachments" hidden></div>
@@ -84,6 +91,7 @@
         </div>
         <div data-part="matches" aria-label="Context and commands"></div>
       </block-composer>
+      <p class="cc-kept cc-note"></p>
     </div>
   </section>
 </main>
@@ -104,8 +112,15 @@
   <h3>The message box</h3>
   <p>The first build put two menus made by hand, the model and the thinking in one row, and at 340px the model shrank to a lone arrow. Since 2026-12-29 (D257) the box uses a list in the kit's composer that opens when the person types <code>@</code> or <code>/</code>: <code>@</code> adds context; <code>/</code> sets the model or the thinking, or picks a suggestion. The model and the thinking are named in the chat's header, and "You could ask" follows the last answer.</p>
 
+  <h3>When an answer does not come</h3>
+  <p>Four faults were found on 2026-12-30 and put right. A failed message was lost: it stood only in the chat, with the box empty. Now its words and its context chips go back to the box and out of the chat, so sending it again does not say it twice; whatever was typed since is left alone, and then the message stays in the chat. A stopped answer does the same, since it changes nothing here: its lines are replayed only at its end.</p>
+  <p>An answer cut off at its length, or out of requests, was shown as finished. It says so now and how to go on, and what it did up to then is kept; one cut before it did anything gives the message back. A refusal is a failure too, and none of its edits are applied.</p>
+  <p>The page scrolled the chat to its end at every turn, so a reader further up lost the place. The kit already does this right: <code>block-transcript</code> over <code>ui-list follow</code> keeps a reader who scrolled up in place, follows for one at the end, and offers "Jump to latest". A message sent from further up does not move the chat either.</p>
+  <p>A reload lost the chat and the screen, and nothing said so. The tab keeps both now, and the line under the box says it. The screen is kept as its session's script and must replay to the same digest; a chat whose screen does not is dropped whole. The offer to discard the last answer does not come back, but Undo does the same. There is no "new chat": a new tab is one.</p>
+
   <h3>What the kit lacked</h3>
   <ul>
+    <li>A way to give a message back: a page writes the text and fires <code>input</code>, or <code>block-composer</code> does not see it and leaves Send disabled.</li>
     <li>A drop indicator and a drag label for moving elements in a laid-out screen: the canvas draws its own.</li>
     <li>A tree with drag and drop and a property panel per row: <code>ui-tree</code> has no drag, so the outline is the page's own rows.</li>
     <li>A pane width in lengths: <code>ui-splitter</code> holds a share in percent, and the spec's limits (an outline of 220 to 360px, a chat of 280 to 480px) are lengths, so the two resize handles are the page's own.</li>
@@ -113,7 +128,7 @@
   </ul>
 
   <h3>Not verified</h3>
-  <p>No live model call was made while this was built: the session that built it had no key. The route's handling (the key, the models, the origin, the thinking settings) is held by Node tests against a fake upstream, run by <code>npm run check</code>.</p>
+  <p>No live model call was made while this was built, nor for the changes of 2026-12-30: a stand-in answered. The route's handling (the key, the models, the origin, the thinking settings) is held by Node tests against a fake upstream, run by <code>npm run check</code>.</p>
 </section>
 </body>
 </html>
