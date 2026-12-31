@@ -297,7 +297,7 @@ export const figure = (v) => (Number.isFinite(v) ? String(Number(v.toFixed(4))) 
 export function lineOf(at) {
   const all = Array.from({ length: 13 }, (_, i) => i + 10), n = (v) => Number(v.toFixed(4));
   const through = (F) => { const a = n(at(F + 1) - at(F)); return { a, b: n(at(F) - a * F) }; }, [low, high] = [through(10), through(21)], on = (l, F) => l.a * F + l.b;
-  const say = ({ a, b }) => (a === 0 ? String(b) : `${a === 1 ? '' : a}F${b ? ` ${b < 0 ? '-' : '+'} ${Math.abs(b)}` : ''}`);
+  const say = ({ a, b }) => (a === 0 ? String(b) : `${a === 1 ? '' : a === -1 ? '-' : a}F${b ? ` ${b < 0 ? '-' : '+'} ${Math.abs(b)}` : ''}`);
   for (const [f, name] of [[(x) => x, ''], [Math.max, 'max'], [Math.min, 'min']]) if (all.every((F) => Math.abs(f(on(low, F), on(high, F)) - at(F)) < 1e-6)) return name ? `${name}(${say(low)}, ${say(high)})` : say(low);
   throw new Error(`no line of the text size through ${all.map(at)}`);
 }

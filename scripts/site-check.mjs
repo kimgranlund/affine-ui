@@ -25,7 +25,7 @@ import { formatMarkup, isMarkup } from '../site/format.mjs';
 import { PICKERS } from '../site/pickers.mjs';
 import { startOf, waysOf, printed as printedWay } from '../site/ways.mjs';
 import { a2uiBasicCatalog } from '../kit/a2ui.ts';
-import { a2uiProblems, statesOf, wayBundle } from './check/way-rules.mjs';
+import { a2uiProblems, importProblems, namedIn, statesOf, wayBundle } from './check/way-rules.mjs';
 import { tree } from './validate.mjs';
 
 const kebab = (name) => name.replace(/[A-Z]/g, (x) => '-' + x.toLowerCase());
@@ -81,8 +81,14 @@ export const lengthTwin = (name, F, named) => {
   if (!/^[\d\s.,()+*/a-zA-Z-]+$/.test(sum) || sum.replace(/Math\.(max|min)|clamp/g, '').match(/[a-zA-Z]/)) throw new Error(`${name} is no length: ${sum.slice(0, 80)}`);
   return new Function('clamp', `return ${sum}`)((a, b, c) => Math.max(a, Math.min(b, c)));
 };
-/** A printed line at a text size: `4F − 26`, a bare figure, or the greater or the less of two. */
-export const printedLineAt = (line, F) => { const m = /^(max|min)\((.+), (.+)\)$/.exec(line), one = (t) => (/^[\d.]+$/.test(t) ? Number(t) : (() => { const x = /^([\d.]*)F(?: ([−+]) ([\d.]+))?$/.exec(t); return x ? Number(x[1] || 1) * F + (x[2] ? (x[2] === '−' ? -1 : 1) * Number(x[3]) : 0) : NaN; })()); return m ? Math[m[1]](one(m[2]), one(m[3])) : one(line); };
+/** A printed line at a text size: `4F − 26`, a bare figure, or the greater or the less of two, each with a sign before it or none. NaN for anything else, which no reader may take as near (`offLine`). */
+export const printedLineAt = (line, F) => {
+  const m = /^(max|min)\((.+), (.+)\)$/.exec(line), figure = (t) => Number(t.replace('−', '-'));
+  const one = (t) => { if (/^[−-]?\d+(\.\d+)?$/.test(t)) return figure(t); const x = /^([−-]?)(\d+(?:\.\d+)?)?F(?: ([−+]) (\d+(?:\.\d+)?))?$/.exec(t); return x ? (x[1] ? -1 : 1) * Number(x[2] ?? 1) * F + (x[4] ? (x[3] === '−' ? -1 : 1) * Number(x[4]) : 0) : NaN; };
+  return m ? Math[m[1]](one(m[2]), one(m[3])) : one(line);
+};
+/** The first whole size from 10 where a printed line does not give the value it should, as an index, or -1. A line that cannot be read is off at the first. */
+export const offLine = (line, values) => values.findIndex((v, i) => !(Math.abs(printedLineAt(line, i + 10) - v) <= 1e-6));
 /** The first sentence of a summary, cut by its own rule. */
 const sentence = (text) => String(text ?? '').split(/(?<=[.!?])\s/)[0];
 const strip = (text) => String(text ?? '').replace(/`/g, '');
@@ -725,7 +731,7 @@ export function siteProblems(html, data) {
       });
     }
     // each length's printed line gives the manifest's value at every whole text size from 10 to 22, not at the three that are printed alone
-    for (const [id, at] of Object.entries(want[r.path]?.page.lengths ?? {})) (got[id]?.rows ?? []).forEach((row) => { const f = at[row[1]], off = f && f.findIndex((v, i) => Math.abs(printedLineAt(row[2], i + 10) - v) > 1e-6); if (!f || off >= 0) problems.tables.push(`${r.path} ${id} ${row[1]}: the line "${row[2]}" ${f ? `gives ${printedLineAt(row[2], off + 10)} at ${off + 10}px, the manifest ${f[off]}` : 'is of no length the manifest has'}`); });
+    for (const [id, at] of Object.entries(want[r.path]?.page.lengths ?? {})) (got[id]?.rows ?? []).forEach((row) => { const f = at[row[1]], off = f && offLine(row[2], f); if (!f || off >= 0) problems.tables.push(`${r.path} ${id} ${row[1]}: the line "${row[2]}" ${f ? `gives ${printedLineAt(row[2], off + 10)} at ${off + 10}px, the manifest ${f[off]}` : 'is of no length the manifest has'}`); });
     specimensIn(r.html).forEach((markup, i) => {
       const { errors } = validate(markup, data.catalog, { fragment: true });
       if (errors.length) problems.specimens.push(`${r.path} specimen ${i + 1}: ${errors.map((e) => `${e.id} (${e.message})`).join('; ').slice(0, 200)}`);
@@ -761,7 +767,7 @@ export const gridProblems = (files) => {
 };
 
 /** Each picker's states with its forms' texts: `[[path, entry, [{ state, html, react, vue, svelte, jsx, a2ui, gap }]]]`. */
-const waysIn = () => Object.entries(PICKERS).map(([path, entry]) => [path, entry, statesOf(entry.picks).map((state) => { const ways = waysOf(entry, state); return { state, ...Object.fromEntries(ways.map((w) => [w.id, w.text])), gap: ways.find((w) => w.gap)?.gap ?? '' }; })]);
+const waysIn = () => Object.entries(PICKERS).map(([path, entry]) => [path, entry, statesOf(entry.picks).map((state) => { const ways = waysOf(entry, state); return { state, ...Object.fromEntries(ways.map((w) => [w.id, w.text])), gap: ways.find((w) => w.gap)?.gap ?? '', notes: Object.fromEntries(ways.map((w) => [w.id, w.note])) }; })]);
 /** `derived` is what the check's build section made once: `{ idx, cat, data, assets }` (the index, the catalog, the site's data and its assets; scripts/check/build.mjs). */
 export async function siteStatic({ check, derived }) {
   // site/dist/site.html is what check's build section wrote and held deterministic (D63); a site that does not build is a FAIL there.
@@ -1048,12 +1054,23 @@ export async function siteStatic({ check, derived }) {
     const a = a2uiProblems(entry, texts, a2uiBasicCatalog); covered += a.covered; count += texts.length;
     wayBad.push(...a.bad.map((b) => `${path} ${b}`), ...texts.flatMap((t) => validate(t.html, data.catalog, { fragment: true }).errors.map((e) => `${path} ${Object.values(t.state).join(' ')}: ${e.id} (${e.message})`)));
   }
-  check(!wayBad.length && covered > 0 && covered < count, `site: each of the ${count} states of the pickers validates as HTML, and ${covered} have an A2UI form, the ones kit/a2ui.ts covers, which the kit's adapter turns back into the same element; the others say what A2UI lacks`, `${wayBad.slice(0, 4).join(' | ') || `${covered} of ${count} covered`}. The states are in site/pickers.mjs, the forms in site/ways.mjs`);
+  check(!wayBad.length && covered > 0 && covered < count, `site: each of the ${count} states of the pickers validates as HTML, and ${covered} have an A2UI form, the ones kit/a2ui.ts covers, with what its catalog requires, which the kit's adapter turns back into the same element; the others say what A2UI lacks`, `${wayBad.slice(0, 4).join(' | ') || `${covered} of ${count} covered`}. The states are in site/pickers.mjs, the forms in site/ways.mjs`);
   {
     const [, entry, texts] = states[0], off = (edit) => a2uiProblems(entry, texts.map(edit), a2uiBasicCatalog).bad.length;
-    const wayCases = [['a covered state refused', off((t) => ({ ...t, a2ui: null, gap: t.gap || 'nothing' }))], ['another variant written', off((t) => ({ ...t, a2ui: t.a2ui?.replace('borderless', 'primary') ?? null }))], ['a gap that names nothing', off((t) => ({ ...t, gap: t.gap && 'A2UI has no form.' }))], ['a form for a state it lacks', off((t) => ({ ...t, a2ui: t.a2ui ?? texts.find((x) => x.a2ui).a2ui }))]];
+    const wayCases = [['a covered state refused', off((t) => ({ ...t, a2ui: null, gap: t.gap || 'nothing' }))], ['another variant written', off((t) => ({ ...t, a2ui: t.a2ui?.replace('borderless', 'primary') ?? null }))], ['a gap that names nothing', off((t) => ({ ...t, gap: t.gap && 'A2UI has no form.' }))], ['a Button with no action', off((t) => ({ ...t, a2ui: t.a2ui?.replace('"action"', '"does"') ?? null }))], ['an action with no event', off((t) => ({ ...t, a2ui: t.a2ui?.replace('"event"', '"does"') ?? null }))], ['a form for a state it lacks', off((t) => ({ ...t, a2ui: t.a2ui ?? texts.find((x) => x.a2ui).a2ui }))]];
     const missed = wayCases.filter(([, n]) => !n).map(([w]) => w);
+    // the files each form's note names, and what each registers, read from the file
+    const files = {}, registers = (f) => files[f] ?? []; for (const [, , t] of states) for (const f of new Set(t.flatMap((x) => Object.values(x.notes).flatMap(namedIn)))) files[f] = [...(await read(f.replace('@affine-ui/', '')).catch(() => '')).matchAll(/^define\('([\w-]+)'/gm)].map((m) => m[1]);
+    const unnamed = states.flatMap(([path, , t]) => importProblems(t, registers).map((b) => `${path} ${b}`)), cut = (text, to = '') => importProblems(texts.map((t) => ({ ...t, notes: { ...t.notes, html: t.notes.html.replace(text, to) } })), registers).length;
+    check(!unnamed.length && cut(/ and `[^`]*icon\.define\.js`/) > 0 && cut('button/button', 'button/buton') > 0, `site: the note over each form names the files that register its elements, no more and no fewer, in every state, and a file left out or misnamed is caught (2 fixtures)`, `${unnamed.slice(0, 3).join(' | ') || 'a fixture passed'}. imports in site/ways.mjs`);
     check(!missed.length, `site: the A2UI rule catches each fault in its fixtures (${wayCases.map(([w]) => w).join(', ')})`, `not caught: ${missed.join(', ')}. a2uiProblems in scripts/check/way-rules.mjs`);
+  }
+  // every form lineOf prints is read back as the length it was made from, and no other text is a length
+  {
+    const { lineOf, printLine } = await import('../site/pages.mjs'), forms = { '4F − 26': (F) => 4 * F - 26, 'F': (F) => F, '1.5F + 2': (F) => 1.5 * F + 2, '3': () => 3, '-3': () => -3, '0': () => 0, '-0.5F + 20': (F) => 20 - F / 2, '-F − 3': (F) => -F - 3, 'max(-3, F − 14)': (F) => Math.max(-3, F - 14), 'min(-14, -F)': (F) => Math.min(-F, -14), 'max(3, F − 9)': (F) => Math.max(3, F - 9), 'min(2F − 19, F − 5)': (F) => Math.min(2 * F - 19, F - 5) };
+    const sizes = Array.from({ length: 13 }, (_, i) => i + 10), lineBad = Object.entries(forms).flatMap(([want, f]) => { const got = printLine(lineOf(f)); return got !== want || offLine(got, sizes.map(f)) >= 0 ? [`${want} prints "${got}", read as ${printedLineAt(got, 10)} at 10px for ${f(10)}`] : []; });
+    for (const text of ['about half', '', 'F F', '4F - 26 px', '1.F', 'max(3, half)']) if (offLine(text, sizes.map(() => 3)) !== 0) lineBad.push(`"${text}" is read as a length`);
+    check(!lineBad.length, `site: a length's printed line is read back as the length it was made from, in each form there is (${Object.keys(forms).length}, falling and below nought with them), and six texts that are no line are refused`, `${lineBad.join('; ')}. lineOf in site/pages.mjs, printedLineAt in scripts/site-check.mjs`);
   }
   const badSample = [{ slug: 'x', title: 'x', summary: 'x', parts: [{ blocks: [{ code: { kind: 'html', validate: 'fragment', title: 't', text: '<ui-button variant="huge">x</ui-button>' } }, { code: { kind: 'html', files: true, title: 'f', text: '<link rel="stylesheet" href="kit/nowhere.css">' } }] }] }];
   const badLink = await storyProblems([{ slug: 'z', title: 'z', summary: 'z', parts: [{ blocks: [{ link: { to: '/components/nothing', text: 'x' } }, { link: { to: '/components/button', text: '' } }] }] }]);
@@ -1152,6 +1169,8 @@ export async function siteStatic({ check, derived }) {
     ['a picker on an entry with none', swapIn('/components/select', (h) => h.replace('<div class="specimens">', '<div class="site-picks"></div><div class="specimens">')), data, 'parts', '/components/select: a picker'],
     ['a wrong length', swapIn('/components/button', (h) => h.replace(/(--button-sm-end-width<\/span><\/code><\/td>(?:<td[^>]*>.*?<\/td>){2}<td[^>]*>)[\d.]+/, '$110')), data, 'tables', '/components/button lengths-sm row 5'],
     ['a line that is not the formula\'s', swapIn('/components/button', (h) => h.replace('>max(3, F − 9)<', '>max(3, 1.25F − 14.5)<')), data, 'tables', '/components/button lengths-sm --button-sm-radius: the line'],
+    ['a line in words', swapIn('/components/button', (h) => h.replace('>max(3, F − 9)<', '>about half<')), data, 'tables', '/components/button lengths-sm --button-sm-radius: the line "about half" gives NaN'],
+    ['a line of another sign', swapIn('/components/button', (h) => h.replace('>max(3, F − 9)<', '>−3<')), data, 'tables', '/components/button lengths-sm --button-sm-radius: the line "−3" gives -3'],
     ['a matrix row in another material', swapIn('/materials', (h) => h.replace('data-material="physical"', 'data-material="outline"')), data, 'parts', 'stands in the material outline, expected physical'],
     ['a matrix row dropped', swapIn('/materials', (h) => h.replace(/<figure data-part="specimen" data-wide data-material="flat">[\s\S]*?<!--\/specimen--><\/div><\/figure>/, '')), data, 'parts', '/materials: '],
     ['a theme input row dropped', swapIn('/themes', (h) => h.replace(/(data-table="theme-inputs"[\s\S]*?<tbody>)<tr>[\s\S]*?<\/tr>/, '$1')), data, 'tables', '/themes theme-inputs: '],
@@ -2963,7 +2982,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
   // D260: every state of a picker draws the one live element and each form's code as the forms say, by the picks alone; by keys the focus stays on the select, a tab shows its form, and Copy copies that form's source; another page and back starts it again
   for (const [path, entry, texts] of waysIn()) await line('a picker and its code', async () => {
     const o = await fresh(`#${path}`), bad = [], own = await open(`${base}/site/dist${path}.html`);
-    const want = texts.map((t) => ({ state: t.state, html: t.html, forms: waysOf(entry, t.state).map((x) => ({ id: x.id, text: x.text, printed: printedWay(x.text), gap: x.gap.replaceAll('`', '') })) }));
+    const want = texts.map((t) => ({ state: t.state, html: t.html, forms: waysOf(entry, t.state).map((x) => ({ id: x.id, text: x.text, printed: printedWay(x.text), note: x.note.replaceAll('`', ''), gap: x.gap.replaceAll('`', '') })) }));
     const sweep = (page, list) => page.evaluate(async (all) => {
       const part = document.querySelector('#page section[data-section="example"]'), out = [];
       const shape = (n) => (n.nodeType === 3 ? n.data.trim() : [n.localName, [...n.attributes].map((a) => `${a.name}=${a.value}`).sort(), [...n.childNodes].filter((c) => (c.nodeType === 1 ? c.localName !== 'svg' : c.nodeType === 3 && c.data.trim())).map(shape)]);
@@ -2976,7 +2995,8 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
         if (live.length !== 1 || JSON.stringify(shape(live[0])) !== JSON.stringify(shape(other.firstElementChild))) say(`the live element is ${live[0]?.outerHTML.slice(0, 120)}, not ${html}`);
         other.remove();
         for (const f of forms) {
-          const panel = part.querySelector(`ui-tab-panel[value="${f.id}"]`), pre = panel.querySelectorAll('pre'), copy = panel.querySelectorAll('[data-part="copy"]'), gap = panel.querySelector('[data-gap]')?.textContent ?? '';
+          const panel = part.querySelector(`ui-tab-panel[value="${f.id}"]`), pre = panel.querySelectorAll('pre'), copy = panel.querySelectorAll('[data-part="copy"]'), gap = panel.querySelector('[data-gap]')?.textContent ?? '', note = panel.querySelector('p:not([data-gap])')?.textContent;
+          if (note !== f.note) say(`the ${f.id} note is ${JSON.stringify(note).slice(0, 160)}, not ${JSON.stringify(f.note).slice(0, 160)}`);
           if (pre.length !== (f.text === null ? 0 : 1) || copy.length !== pre.length || (pre[0]?.textContent ?? '') !== f.printed || (copy[0]?.getAttribute('data-source') ?? null) !== f.text || gap !== f.gap) say(`the ${f.id} form shows ${JSON.stringify(pre[0]?.textContent ?? gap).slice(0, 90)} and copies ${JSON.stringify(copy[0]?.getAttribute('data-source') ?? null).slice(0, 60)}`);
         }
       }
@@ -3014,12 +3034,12 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     check(!bad.length, `${name}: site: ${path}: each of the ${texts.length} states of its picker draws one live element and the six forms of its code, or what A2UI lacks, with no Copy on it; its own page the same; by keys the focus stays on the pick, a tab shows its form and Copy copies that one; another page and back starts it again; a form that a pick brings copies as the others do`, `${bad.join(' | ')}. The picker is site/picker.js, its states site/pickers.mjs, the forms site/ways.mjs`);
   });
   // the forms in the frameworks the repo pins: what each renders is no engine's own, so one engine runs it
-  if (name === 'chromium') for (const [path, entry, texts] of waysIn()) await line('the ways, rendered', async () => {
-    const o = await fresh(), js = await wayBundle(entry, texts), run = async (code) => { await o.page.setContent('<!doctype html><title>ways</title>'); await o.page.addScriptTag({ content: code }); return o.page.evaluate(() => globalThis.waysRendered); };
+  if (name === 'chromium') for (const [path, , texts] of waysIn()) await line('the ways, rendered', async () => {
+    const o = await fresh(), js = await wayBundle(texts), run = async (code) => { await o.page.goto('about:blank'); /* a window of its own: the site's has every element registered */ await o.page.setContent('<!doctype html><title>ways</title>'); await o.page.addScriptTag({ content: code }); return o.page.evaluate(() => globalThis.waysRendered); };
     const { counts, bad } = await run(js), n = texts.length;
     for (const way of ['html', 'react', 'vue', 'svelte', 'jsx']) if (counts[way] !== n) bad.unshift(`${way} rendered ${counts[way] ?? 0} of ${n}`);
     await done(o, bad);
-    check(!bad.length, `${name}: site: ${path}: React, Vue, Svelte and the kit's JSX, at the versions the repo pins, each render every one of the ${n} states to the element its HTML gives, and a click runs its listener once, or not at all where it is disabled`, `${bad.length} differ: ${bad.slice(0, 3).join(' | ')}. The forms are site/ways.mjs's`);
+    check(!bad.length, `${name}: site: ${path}: React, Vue, Svelte and the kit's JSX, at the versions the repo pins, each render every one of the ${n} states to the element its HTML gives, registered by the files its note names, and a click runs its listener once, or not at all where it is disabled`, `${bad.length} differ: ${bad.slice(0, 3).join(' | ')}. The forms are site/ways.mjs's`);
   });
   // D260: the drawing's lengths are the live button's own: at each size, text size and pair of ends they are what the manifest's formulas give; a button made taller and padded draws so; a theme draws again; at 380px it scrolls in a region of its own
   for (const [path, { drawing }] of Object.entries(PICKERS)) if (drawing) await line('the measured drawing', async () => {
@@ -3050,6 +3070,8 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     if (bad.length > 4) bad.splice(4, bad.length, `and ${bad.length - 4} more`);
     const plain = await draw({ size: 'md', start: 'md', end: 'none', text: '14' }), planted = await draw(null, '#page [data-drawn] > ui-button { height: 41px; padding-inline-start: 5px; }');
     if (!near(planted.H, 41) || !near(planted.lead, plain.lead + 5)) bad.push(`a button made 41px tall and padded 5px is drawn ${planted.H} tall with a start of ${planted.lead}: the drawing does not measure`);
+    const slotted = await draw(null, '#page [data-drawn] > ui-button { --control-slot: 7px; --control-inset: 9px; }');
+    if (!near(slotted.slot, 7) || !near(slotted.inset, 9)) bad.push(`a slot of 7px and an inset of 9px set on the button are drawn ${slotted.slot} and ${slotted.inset}: they are not read there`);
     await o.page.evaluate(() => document.documentElement.setAttribute('data-affine-theme', 'editorial')); const themed = await draw(null);
     if (themed.svgs !== 1 || !near(themed.H, themed.box[1]) || !near(themed.total, themed.box[0])) bad.push(`under another theme the button is ${themed.box}, its drawing ${themed.total} by ${themed.H}`);
     if (JSON.stringify([themed.H, themed.lead, themed.label, themed.radius]) === JSON.stringify([plain.H, plain.lead, plain.label, plain.radius])) bad.push('the other theme changes no length here: the line proves nothing of it');

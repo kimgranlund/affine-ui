@@ -98,14 +98,24 @@ Left: the pages go live with the next release.
 - **One place:** `site/pickers.mjs` says which entries have these, a row each; Button's is the only one. No other code names an entry. A drawing can be of a button only, so far.
 - **With scripts off** the page shows the first state, its HTML and the tables; no pick, tab or drawing. The entry's own page is the same as the site's. The Markdown file has the first state in React, Vue, Svelte and JSX.
 - **The checks:** `scripts/check/way-rules.mjs` renders all 120 states in React 19.3.1, Vue 3.5.46, Svelte 5.59.2 and the kit's JSX, in Chromium: each gives the element its HTML gives, and a click runs its listener once, or never where it is disabled. A2UI's forms go through the kit's adapter and back. In each engine one line picks every state and compares the button, the forms and what Copy gives, then uses it by keys; another holds the drawing to the manifest's formulas in 56 states, within 1/64px. The site's static lines derive the picks, the tabs and the lengths a second time, at every whole text size from 10 to 22, and the grid walk knows the picks.
-- **Planted, each caught:** a state not written, Copy's source left behind, the picks not heard, a page given back with other picks, a drawing that does not follow a size, a pick or the root, a Vue form with the wrong event, a Svelte form with no listener, a React form with no icon, the other forms left visible with scripts off, picks off the grid, a form a pick brings under another's name; seven faults of the static lines, four of A2UI's and two of the Markdown's stand as fixtures. The ones that are not fixtures were planted in Chromium. The use by keys has none of its own.
+- **Planted, each caught:** a state not written, Copy's source left behind, the picks not heard, a page given back with other picks, a drawing that does not follow a size, a pick or the root, a Vue form with the wrong event, a Svelte form with no listener, a React form with no icon, the other forms left visible with scripts off, picks off the grid, a form a pick brings under another's name; seven faults of the static lines, four of A2UI's and two of the Markdown's stand as fixtures. The ones that are not fixtures were planted in Chromium. So were three of the keys: Down in a select, Right on a tab, and a focus lost by a pick.
 
 Picks made alone, not confirmed:
 
-- The slot and the inset have no box, so they are read from their tokens on the live button; the page says so.
+- The slot and the inset have no box, so they are read from their tokens on the live button itself; the page says so.
 - The page starts at the manifest's first example, word for word: primary, md, an icon at the start. Primary keeps `type="submit"` in every state.
 - The drawing's button is `inert`: it is there to be measured. The drawing's zoom is fixed at 4, and on a phone it scrolls in its own box.
 - A pick is not announced beyond what the select says.
 - The rendering check runs in Chromium alone, since what a framework renders is no engine's own; by hand it passed in all three.
+
+After the review (at f86ef248: fail, one blocking point, then four notes):
+
+- **A line that cannot be read** (blocking): the check took "about half" as right, since NaN is not greater than anything. It counts as off now, a figure or a slope below nought is read, and fixtures hold both, and every form `lineOf` prints is read back.
+- **The imports a note names** follow the state: the button's file, and the icon's where there is an icon, over all six forms. The static line reads each named file for what it registers. The rendering line loads the named files alone, in a window of its own; it ran in the site's before, where every element is registered already.
+- **The slot and the inset** were read on the button's parent. They are read on the button, and a plant sets both there.
+- **A2UI's Button requires `action`.** The repo pins no A2UI schema, only the address of the v1.0 catalog's guide; the catalog published beside it lists `component`, `child` and `action` as required. The form has an event named `run`, and the check requires it.
+- **The drawing waits a frame** after a size changes: read on the button, it made WebKit report a resize loop.
+
+- **Found by a line of step 3, and fixed:** a reload of Button's own page at `#style` landed 869px off in Firefox, in most runs. Its tabs shrink the page as they are made, and Firefox then took a scroll to the place it had restored as done. The page now tells it where it stands first.
 
 Left: nothing of the four steps. The pages go live with the next release.

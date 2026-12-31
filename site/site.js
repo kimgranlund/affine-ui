@@ -169,9 +169,11 @@ function showPart(id, ring) {
   if (!part) return false;
   const fold = /** @type {any} */ (part.querySelector('ui-disclosure.site-fold'));
   if (fold) fold.open = true;
-  part.scrollIntoView();
+  // On a reload Firefox moves the page as the elements above the part are made, and then takes a scroll to the place it had restored as done: the page is first told where it stands.
+  const show = () => { scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' }); part.scrollIntoView(); };
+  show();
   /** @type {HTMLElement | null} */ (part.querySelector(':scope > [data-part="label"]'))?.focus(/** @type {FocusOptions} */ ({ focusVisible: ring, preventScroll: true }));
-  const hold = new ResizeObserver(() => part.scrollIntoView()), over = new AbortController(), timer = setTimeout(() => release(), 1000);
+  const hold = new ResizeObserver(show), over = new AbortController(), timer = setTimeout(() => release(), 1000);
   release = () => { hold.disconnect(); over.abort(); clearTimeout(timer); };
   hold.observe(main);
   for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, () => release(), { signal: over.signal, capture: true, passive: true });

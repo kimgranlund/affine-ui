@@ -21,7 +21,6 @@ const SAID = /** @type {Record<string, { label: string, name: string, type?: str
 /** @type {Record<string, Entry>} */
 export const PICKERS = {
   '/components/button': {
-    define: '@affine-ui/kit/components/button/button.define.js',
     picks: [
       { id: 'variant', label: 'Variant', of: 'variant', values: [['default', 'default'], ['primary', 'primary'], ['quiet', 'quiet'], ['text', 'text']], start: 'primary' },
       { id: 'size', label: 'Size', of: 'size', values: [['md', 'md'], ['sm', 'sm']], start: 'md' },

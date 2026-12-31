@@ -34,6 +34,8 @@ function build(node) {
 /** What the controls of a part say, by the pick each is. @param {Element} part @returns {Record<string, string>} */
 const stateIn = (part) => Object.fromEntries([...part.querySelectorAll('[data-pick]')].map((c) => [c.getAttribute('data-pick'), String(/** @type {any} */ (c).value)]));
 
+/** A sentence in a paragraph, what stands between backticks as code. @param {Element | null | undefined} p @param {string} text */
+const say = (p, text) => p?.replaceChildren(...text.split('`').map((t, i) => (i % 2 ? Object.assign(document.createElement('code'), { textContent: t }) : t)));
 /** Draws the picked state in the Example part: the one live element, and each form of its code. @param {Element} part @param {import('./ways.mjs').Entry} entry */
 function example(part, entry) {
   const state = stateIn(part), live = part.querySelector('[data-specimen] > *');
@@ -42,10 +44,11 @@ function example(part, entry) {
   for (const way of waysOf(entry, state)) {
     const panel = part.querySelector(`.site-ways > ui-tab-panel[value="${way.id}"]`);
     let code = panel?.querySelector('section.story') ?? null, gap = panel?.querySelector('[data-gap]') ?? null;
+    say(panel?.querySelector(':scope > p:not([data-gap])'), way.note);
     if (way.text === null) {
       code?.remove();
       if (!gap) { gap = document.createElement('p'); gap.setAttribute('data-gap', ''); panel?.append(gap); }
-      gap.replaceChildren(...way.gap.split('`').map((t, i) => (i % 2 ? Object.assign(document.createElement('code'), { textContent: t }) : t)));
+      say(gap, way.gap);
       continue;
     }
     gap?.remove();
@@ -70,7 +73,7 @@ function measure(button, line) {
   const after = (/** @type {Element} */ i) => !!(text.compareDocumentPosition(i) & Node.DOCUMENT_POSITION_FOLLOWING);
   return {
     text: px(cs.fontSize), label: text.data.trim(), labelWidth: label.right - from, track, upper: cs.textTransform === 'uppercase', height: box.height, radius: Math.min(px(cs.borderTopLeftRadius), box.height / 2), border,
-    slot: line ? read(button.parentElement ?? button, line.slot) : null, inset: line ? read(button.parentElement ?? button, line.inset) : 0, width: box.width,
+    slot: line ? read(button, line.slot) : null, inset: line ? read(button, line.inset) : 0, width: box.width,
     ends: [end(from - box.left - border, icons.find((i) => !after(i))), end(box.right - border - label.right, icons.find(after))],
   };
 }
@@ -93,13 +96,15 @@ export function pickers(main, path) {
     sheet.replaceChildren(from);
   };
   const redraw = async () => { await Promise.all([...scope.querySelectorAll('*')].map((e) => /** @type {any} */ (e).settled)); draw(); };
-  const sizes = new ResizeObserver(redraw), look = new MutationObserver(redraw);
+  const sizes = new ResizeObserver(() => requestAnimationFrame(redraw)), // a frame later: a drawing made while the browser hands out sizes changes more of them (WebKit reports it as an error)
+    look = new MutationObserver(redraw);
   /** Puts the picked button in, at the picked text size. */
   const put = () => {
     const state = stateIn(part), button = build(drawing.node(state)), field = part.querySelector('[data-pick="text"]')?.closest('ui-field');
     scope.style.fontSize = `${state.text}px`;
     field?.setAttribute('help', `${state.text}px`);
     if (button.outerHTML !== was) { was = button.outerHTML; scope.replaceChildren(button); sizes.disconnect(); sizes.observe(button); }
+    draw(); // at once, its icons still to come, so the page below stands where it will stay when a part's address is shown
     redraw();
   };
   look.observe(document.documentElement, { attributes: true });
