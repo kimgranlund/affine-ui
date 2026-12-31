@@ -1,8 +1,10 @@
 # The site's own address: affine.nonoun.io
 
-Prepared 2026-12-30 (Kim: "Prepare after step 3"). Not merged and nothing outside the repo is changed: the domain, its DNS and the release are Kim's.
+Prepared 2026-12-30 (Kim: "Prepare after step 3"). Live since 2026-12-31: steps 1 and 2 were done that day at Kim's word, and Kim agreed to the merge ("Merge when green"). The release is Kim's.
 
 ## The order to go live
+
+Seen on 2026-12-31: the new address answers 200 over HTTPS, `http://` and the old address send 301 to it with the path kept. `/sitemap.xml` and the entries' HTML pages answer 404 until the next release, since 0.55.0 does not hold them.
 
 1. **DNS:** in `nonoun.io`'s zone, a CNAME `affine` to `kimgranlund.github.io`.
 2. **GitHub:** the repository's Settings, Pages, Custom domain `affine.nonoun.io`; when its check is green, Enforce HTTPS. From here the present release (0.55.0) is served at the new address, and GitHub sends the old one on to it. Every link in it is relative, so it works at either.

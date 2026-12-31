@@ -1,6 +1,6 @@
 # What the public site counts
 
-Built 2026-12-30 (D262), on the change that moves the site to its own address. It counts nothing until that address answers.
+Built 2026-12-30 (D262), on the change that moves the site to its own address. That address answers since 2026-12-31; the counting starts with the first release that holds this.
 
 ## What is sent, and when
 
@@ -21,15 +21,15 @@ Google's library adds to each request, by itself: a random visitor number and a 
 
 Settings, "Count visits". Off stops every open tab at once, removes both cookies and is remembered. A page that had been counting may then reach no other host until it loads again, because the library holds an event up to five seconds and would still send it. A browser that keeps no answer counts nothing.
 
-## What Kim sets in Google Analytics
+## The settings behind the login
 
-Nobody has looked at these. The code cannot turn them off, and each would send more than the consent text says.
+The code cannot make these. Read back on 2026-12-31 by the session `claude:god`, which set them at Kim's word: enhanced measurement off, Google signals off, granular location and device data off, event data and user data kept 2 months with "Reset on new user activity" on, and `entry` and `where` registered at event scope. Item 1's stream address was not reported. If one is changed, it may send more than the consent text says.
 
 1. **Admin, Data collection and modification, Data streams**, the stream: its address is `https://affine.nonoun.io` and its ID `G-EXQ1CNXK0K`.
 2. **The same page, Enhanced measurement: switch it off whole.** It adds `scroll`, `click` (a link's address), `view_search_results` (the words searched for), `form_start` and `form_submit`, `video_*`, `file_download`, and a second `page_view` at each change of the browser's history.
 3. **Google signals:** leave it off. The code refuses it too.
 4. **Granular location and device data:** off, unless the city and the device's model are wanted.
-5. **Data retention:** pick a period. The site promises none.
+5. **Data retention:** 2 months for both (Kim, 2026-12-31). The site promises no period.
 6. **Custom definitions:** `entry` and `where`, event scoped, or the reports do not show them.
 
 After the release: say yes on the public site, press each control once and look at Realtime. That is a real visit.
