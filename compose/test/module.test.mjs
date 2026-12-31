@@ -59,6 +59,16 @@ test('and for every kind of hole: binds, lists in lists, states over binds, hidi
   assert.ok(drawn.includes('${no} `tick` \\\\ end') && drawn.includes('Ada &lt;b&gt;'));
 });
 
+test('a form with a password is written to post, by both printers, and only then: the document stays as its lines made it', async () => {
+  const s = session('screen add @in "Sign in" ; form add @f "Sign in" in @in\nfield add email @mail "Email" in @f');
+  const open = () => /<form[^>]*>/.exec(print(s.doc, 'in').markup)[0];
+  assert.doesNotMatch(open(), /method/, 'no password, no method');
+  s.run('field add password @pass "Password" in @f');
+  assert.match(open(), / method="post"/); assert.equal(s.doc.nodes.f.attrs.method, undefined, 'a design saved before opens: its lines still make its document');
+  assert.match(s.run('export @in as=module base=/')[0].text, /<form[^>]* method="post"/); assert.equal(await parity(s), 1);
+  assert.ok(s.run('set @f method=get')[0].ok); assert.match(open(), / method="get"/, 'a method the design names is kept');
+});
+
 test('live data: a path that leads nowhere draws nothing, a value is text, a list is keyed by the ids its items have', async () => {
   const s = session(EVERY), m = await mod(s, 's');
   for (const none of [undefined, null, {}, { rows: 'no list', user: null }]) { const out = m.view(none)._html; assert.ok(out.includes('<p title="still"></p>') && !out.includes('<li') && !/undefined|null|\[object/.test(out), out); }
