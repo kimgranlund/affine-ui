@@ -1,11 +1,12 @@
 /* The question before anything is counted (site/consent.js, D262): a strip at the window's end. No length literal. */
 @layer site {
   .site-consent { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: var(--control-margin) var(--page-margin); font-size: var(--site-chrome-size, 1rem); padding: var(--control-slot) var(--site-margin, var(--page-margin-compact)); background: var(--color-over-2); color: var(--color-ink); border-block: var(--control-border) solid var(--color-line); }
+  /* Twelve control heights (360px at the site's 30px control) is the least width the text keeps beside the answers, about as wide as a phone; with less, the answers go below it. */
   .site-consent > p { flex: 1 1 calc(12 * var(--control-height)); max-inline-size: var(--layout-measure); margin: 0; }
-  /* Both answers are one button twice, as wide as each other; they take a line each where a phone's page is zoomed. */
+  /* Both answers are one button twice, as wide as each other; they take a line each under 20em (320px at the browser's own 16px), the narrowest phone: anything narrower is a zoomed page, where two would not fit beside each other. */
   .site-consent > [data-part="actions"] { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--control-row-gap); }
   @media (width < 20em) { .site-consent > [data-part="actions"] { grid-template-columns: 1fr; } }
-  /* In a low window (a phone on its side, large text) it stands in the page's flow, above the bar, and scrolls away. In any other it lies over the end of the window, and the page, its list and a focused control end above it. */
+  /* In a low window (a phone on its side, large text) it stands in the page's flow, above the bar, and scrolls away. In any other it lies over the end of the window, and the page, its list and a focused control end above it. The bound, 36em (576px at 16px), is above every phone on its side, about 450px at most, and leaves the strip under two fifths of the window at 320px wide with 22px text. A media query reads no token, so both bounds are written here. */
   @media (height >= 36em) {
     .site-consent { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 1; border-block-end: 0; }
     body:has(> .site-consent) { padding-block-end: var(--site-consent-block-size, 0px); }

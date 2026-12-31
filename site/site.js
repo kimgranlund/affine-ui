@@ -244,7 +244,9 @@ main.addEventListener('click', async (e) => {
   const button = e.target instanceof Element ? e.target.closest('[data-part="copy"]') : null;
   const pre = button?.previousElementSibling;
   if (!button || !pre?.matches('pre[data-part="code"]')) return;
-  try { await navigator.clipboard.writeText(button.getAttribute('data-source') ?? pre.textContent ?? ''); codeCopied(); await announce(`Copied: ${pre.getAttribute('aria-label') ?? 'the code'}`).settled; } catch { await announce('Copy failed: the browser did not allow the clipboard').settled; }
+  try { await navigator.clipboard.writeText(button.getAttribute('data-source') ?? pre.textContent ?? ''); } catch { await announce('Copy failed: the browser did not allow the clipboard').settled; return; }
+  announce(`Copied: ${pre.getAttribute('aria-label') ?? 'the code'}`);
+  codeCopied(); // last, and outside the try: a fault in the counting is no failed copy
 });
 
 // The Themes tab (L-064): choosing a theme's tab writes its root attributes (data-affine-theme, data-material; site/pages.mjs carries them on the tab as data-root-*) on the bento frame's root, and on the frame, so a reload of it keeps them.

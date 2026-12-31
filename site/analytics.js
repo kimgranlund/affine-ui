@@ -1,5 +1,5 @@
 // @ts-check
-/** What the public site may count, and the only code that talks to Google Analytics (D262). Nothing is asked of Google before a stored yes, and nothing at all away from the public address.
+/** What the public site may count, and the only code that talks to Google Analytics (D262). Nothing is asked of Google Analytics before a stored yes, and nothing at all away from the public address.
  *  site/consent.js asks and counts on the site; jig/count.js counts on the jig's own page. docs/loops/component-pages/analytics.md says what is sent. */
 
 const ID = 'G-EXQ1CNXK0K';
@@ -31,17 +31,21 @@ export function setAnswer(value) {
 }
 
 const off = `ga-disable-${ID}`, win = /** @type {any} */ (globalThis);
-/** `on`: the library was loaded and counts. `stopped`: it was on in this page and a no came. */
+/** `on`: the library was loaded and counts. `stopped`: it was on in this page and the yes went, so this page cannot send again until it is loaded anew. */
 let on = false, stopped = false;
 /** What every request says of the page: only this, never the address bar's own text. */
 let page = { page_location: '', page_title: '', page_referrer: '' };
 /** Google's library reads `arguments` objects, not arrays. @param {...any} _ */
 function gtag(..._) { win.dataLayer.push(arguments); }
 
-/** Loads the library, once. */
+/** The answer is yes, but this page was stopped before it: it counts again once it is reloaded. */
+export const waits = () => stopped && answer() === 'yes';
+
+/** Loads the library, once: only in a page that was not stopped. A no said earlier in it had thrown Google's own switch, which is taken back. */
 function start() {
   if (on) return;
   on = true;
+  delete win[off];
   win.dataLayer = win.dataLayer ?? [];
   gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
   gtag('set', page);
@@ -52,7 +56,7 @@ function start() {
   script.src = `https://www.googletagmanager.com/gtag/js?id=${ID}`;
   document.head.append(script);
 }
-/** Stops at once. The library keeps an event up to five seconds before it sends it, and its own switch does not hold back one it has: so the page is also forbidden to reach another host, which holds until it is loaded again. Its cookies go. */
+/** Stops at once. The library keeps an event up to five seconds before it sends it, and its own switch does not hold back one it has: so the page may also make no fetch, beacon or image request to another host, which holds until it is loaded again (a script, a style or a frame it still may). Its cookies go. */
 function stop() {
   win[off] = true;
   if (on) {
@@ -73,6 +77,12 @@ function follow() {
   if (answer() !== 'yes') stop();
   else if (!on && !stopped && viewed) { start(); gtag('event', 'page_view'); }
   told?.();
+}
+/** The answer is read again at each action: one that went with no event (storage emptied by this page itself) stops the page here. */
+function may() {
+  if (answer() === 'yes') return !stopped;
+  if (on) follow();
+  return false;
 }
 /** Hears every change of the answer, one made in another tab too. @param {() => void} fn */
 export const onAnswer = (fn) => { told = fn; };
@@ -96,7 +106,7 @@ export function view(path, title) {
   if (!isPublic) return;
   setPage(path, title);
   viewed = true;
-  if (stopped || answer() !== 'yes') return;
+  if (!may()) return;
   start();
   gtag('event', 'page_view');
 }
@@ -105,7 +115,7 @@ export function count(name, params = {}) {
   const allowed = Object.hasOwn(EVENTS, name) ? EVENTS[name] : null;
   if (!allowed) throw new Error(`${name} is no event of site/analytics.js`);
   for (const [k, v] of Object.entries(params)) if (!Object.hasOwn(allowed, k) || !allowed[k].test(v)) throw new Error(`${name} may not carry ${k} "${v}"`);
-  if (!isPublic || stopped || answer() !== 'yes') return;
+  if (!isPublic || !may()) return;
   start();
   gtag('event', name, params);
 }

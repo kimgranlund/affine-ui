@@ -58,7 +58,7 @@ export async function analyticsStatic({ check }) {
   for (const f of ['site/dist/site.html', 'site/dist/components/button.html']) if ((await read(f)).replace(/<script\b[\s\S]*?<\/script>/g, '').replace(/data-srcdoc="[^"]*"/g, '').includes('May we count')) bad.push(`${f} holds the question in its markup: with scripts off it would show`);
   const css = stripCss(await read('site/consent.css')).replace(/@media[^{]*\{/g, '{');
   if (/\d(?:px|em|rem)\b/.test(css.replace(/, (?:1rem|0px)\)/g, ')'))) bad.push('site/consent.css holds a length of its own: read a token');
-  check(!bad.length, `site: what the public site may count is Kim's list and no more, each parameter held to its form, only site/analytics.js speaks to Google, at the one address of scripts/public-pages.mjs, and no page holds the question in its markup (D262)`, bad.join('; '));
+  check(!bad.length, `site: what the public site may count is Kim's list and no more, each parameter held to its form, only site/analytics.js speaks to Google Analytics, at the one address of scripts/public-pages.mjs, and no page holds the question in its markup (D262)`, bad.join('; '));
 }
 
 /** The file an address of the public site serves, as scripts/public-pages.mjs lays them out: the pages these lines open. */
@@ -79,6 +79,7 @@ export async function analyticsBrowser({ newContext, base, name, check, beat = (
       if (r.url().startsWith(base)) return route.continue();
       const start = [PUBLIC, elsewhere].find((s) => r.url().startsWith(s));
       if (start) { const file = at(fileOf(u.pathname.slice(1))); try { return await route.fulfill({ contentType: TYPES[extname(file)] ?? 'text/plain', body: await readFile(file) }); } catch { return route.fulfill({ status: 404, body: '' }); } }
+      if (u.hostname === 'from.example') return route.fulfill({ contentType: 'text/html', body: `<!doctype html><meta name="referrer" content="unsafe-url"><a href="${PUBLIC}">go</a>` });
       if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) return route.abort();
       other.push(r.url());
       return route.fulfill({ status: 204 });
@@ -140,7 +141,7 @@ export async function analyticsBrowser({ newContext, base, name, check, beat = (
     const again = await v.everything();
     if (await v.asked(again)) bad.push('the question is shown again after a no');
     await quiet(v, bad, 'after a no'); say(bad, v);
-    check(!bad.length, `${name}: site: before an answer and after a no nothing is asked of Google and no cookie set, on the site, an entry's own page and the jig; the question is a named strip that takes no focus, reached by Tab, its two answers alike, and a no is kept`, `${bad.join(' | ')}. site/consent.js asks, site/analytics.js counts`);
+    check(!bad.length, `${name}: site: before an answer and after a no nothing is asked of Google Analytics and no cookie set, on the site, an entry's own page and the jig; the question is a named strip that takes no focus, reached by Tab, its two answers alike, and a no is kept`, `${bad.join(' | ')}. site/consent.js asks, site/analytics.js counts`);
   });
 
   // 2. after a yes: a page view a page, each event once, with nothing but its parameter; then a withdrawal
@@ -206,6 +207,64 @@ export async function analyticsBrowser({ newContext, base, name, check, beat = (
     check(!back.length, `${name}: site: a yes taken back in Settings stops every open tab and the jig at once, removes the cookies and is kept, and Settings turns it on again`, `${back.join(' | ')}. stop() in site/analytics.js`);
   });
 
+  // 2b. every other way an answer changes
+  /** The switch, its help, the kept answer and Google's own switch, as a tab has them. */
+  const state = (tab) => tab.evaluate(([id, k]) => { const s = /** @type {any} */ (document.querySelector('ui-switch[data-site="visits"]')); return { on: s.checked, help: s.closest('ui-field').getAttribute('help'), kept: localStorage.getItem(k), off: /** @type {any} */ (window)[`ga-disable-${id}`] === true }; }, [ID, KEY]);
+  const names = (list) => list.map((h) => `${h.name}${h.off ? ' with the library switched off' : ''}`).join(', ') || 'nothing';
+  await visitor(async (v) => {
+    const bad = [], tab = await v.go(PUBLIC), other = await v.go(PUBLIC);
+    await tab.click('[data-answer="no"]'); await until(async () => (await state(other)).off); await v.settle(other);
+    if (!(await state(tab)).off || !(await state(other)).off) bad.push('a no does not throw Google\'s own switch in both tabs');
+    await v.flip(tab); await until(() => v.hits().length >= 2); await v.settle(other);
+    if (names(v.hits()) !== 'page_view, page_view') bad.push(`a no and then a yes in one page, heard in a second tab, sent ${names(v.hits())}; expected a page view of each`);
+    for (const [t, what] of [[tab, 'the page that said it'], [other, 'the tab that heard it']]) { const n = v.hits().length; await v.to(t, '#/components/button'); await v.copyCode(t); await until(() => v.hits().length > n + 1); if (!v.hits().slice(n).length || v.hits().slice(n).some((h) => h.off) || (await state(t)).off) bad.push(`after a no and a yes ${what} sent ${names(v.hits().slice(n))}, Google's switch off ${(await state(t)).off}`); }
+    // both count now: off and on in one, and the other, stopped behind its wall, stays so and says it
+    await v.flip(tab); await until(async () => (await state(other)).off);
+    await tab.click('#site-bar-settings'); await Promise.all([tab.waitForEvent('load'), tab.click('ui-switch[data-site="visits"]')]); await until(async () => (await state(other)).on); await v.settle(tab);
+    const n = v.hits().length; await v.to(other, '#/tokens'); await v.to(other, '#/components/button'); await v.copyCode(other);
+    const s = await state(other);
+    if (v.hits().length !== n || !s.off) bad.push(`a tab that was stopped sent ${names(v.hits().slice(n))} after a yes elsewhere, Google's switch off ${s.off}`);
+    if (!s.on || s.help !== 'Reload this page to count here again') bad.push(`its switch is on ${s.on} and says "${s.help}"`);
+    await other.reload(); await until(() => v.hits().length > n); await v.settle(other);
+    const after = await state(other); if (names(v.hits().slice(n)) !== 'page_view' || after.off || after.help !== 'Google Analytics, with cookies') bad.push(`loaded again it sent ${names(v.hits().slice(n))} and says "${after.help}"`);
+    say(bad, v);
+    check(!bad.length, `${name}: site: a no and then a yes counts at once, in that page and in a tab that heard both, with the library's own switch back on; a tab that had counted before the no stays stopped until it is loaded again, and its switch says so`, `${bad.join(' | ')}. start(), stop() and waits() in site/analytics.js`);
+  });
+  await visitor(async (v) => {
+    const bad = [], fresh = async (path = '') => { const t = await v.go(PUBLIC + path); await t.evaluate((k) => localStorage.setItem(k, 'yes'), KEY); const n = v.hits().length; await t.reload(); await until(() => v.hits().length > n); await v.settle(t); return t; };
+    const stopped = async (t, what) => { const s = await state(t), c = await v.cookies(); if (!s.off || s.on || c.length) bad.push(`${what}: Google's switch off ${s.off}, Settings on ${s.on}, cookies ${c.join(', ') || 'none'}`); };
+    // emptied in another tab: one event, with no key
+    let tab = await fresh(); const other = await v.context.newPage(); await other.goto(`${PUBLIC}demo/`); await other.evaluate(() => localStorage.clear()); await until(async () => (await state(tab)).off); await stopped(tab, 'storage emptied in another tab'); await other.close(); await tab.close();
+    // emptied in the counting tab: no event, so the next page or press stops it
+    for (const [what, act] of [['the next page', (t) => v.to(t, '#/tokens')], ['the next press', (t) => v.copyCode(t)]]) { tab = await fresh('#/components/button'); const n = v.hits().length; await tab.evaluate(() => localStorage.clear()); await act(tab); await stopped(tab, `storage emptied in the tab itself, at ${what}`); if (v.hits().length !== n) bad.push(`${what} after it sent ${names(v.hits().slice(n))}`); await tab.close(); }
+    // a page the browser kept whole and shows again: the answer changed behind it, with no event
+    tab = await fresh(); await tab.evaluate((k) => { localStorage.setItem(k, 'no'); dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }, KEY); await v.settle(tab); await stopped(tab, 'a kept page shown again after a no'); await tab.close();
+    // Back to an entry's own page, a no said meanwhile: a page loaded anew gets its controls' old states from the browser
+    tab = await fresh('components/button.html'); await tab.evaluate((k) => localStorage.removeItem(k), KEY); await tab.reload(); await v.settle(tab); await tab.click('[data-answer="yes"]'); await v.settle(tab);
+    await v.go(`${PUBLIC}components/switch.html`, tab); await v.settle(tab); const said = await v.go(PUBLIC); await v.flip(said); await said.close();
+    await tab.goBack(); await tab.waitForFunction(() => customElements.get('shell-app')); await until(async () => !(await state(tab)).on); await v.settle(tab);
+    const s = await state(tab); if (s.on || s.kept !== 'no') bad.push(`Back to a page left at yes, after a no: Settings on ${s.on}, "${s.kept}" kept`);
+    say(bad, v);
+    check(!bad.length, `${name}: site: an answer that goes any other way stops the page too: storage emptied in another tab, or in this one by its next page or press, and a page shown again by Back, where Settings' switch says the answer kept`, `${bad.join(' | ')}. follow() and may() in site/analytics.js, the switch in site/consent.js`);
+  });
+  await visitor(async (v) => {
+    const bad = [], tab = await v.go(PUBLIC); await tab.evaluate((k) => localStorage.setItem(k, 'yes'), KEY);
+    const shown = async (what, go, want) => { const n = v.hits().length; await go(); await until(() => v.hits().length > n); await v.settle(tab); const h = v.hits().slice(n); if (h.length !== 1 || !want.includes(h[0].about.page_referrer)) bad.push(`${what} sent ${JSON.stringify(h.map((x) => x.about))}`); return tab.evaluate(() => document.referrer); };
+    await tab.goto('https://from.example/inbox?q=secret'); await shown('a visit from a link on another site', () => tab.click('a'), ['https://from.example/inbox', 'https://from.example/']); // an engine may cut it to the origin itself
+    const from = await shown("an entry's own page from an address with a query", async () => { await tab.evaluate((u) => { history.replaceState(null, '', '/?mail=secret'); location.href = u; }, `${PUBLIC}components/button.html`); }, [PUBLIC]);
+    if (!from.includes('secret')) bad.push(`the browser itself gave the referrer as "${from}", so this proves nothing`);
+    if (/secret/.test(JSON.stringify(v.google))) bad.push('a query of the page before went out');
+    // the clipboard refused is no copy; a fault in the counting is no failed copy
+    const copy = async (works) => { await tab.evaluate((ok) => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { if (!ok) throw new Error('refused'); } } }); }, works); await tab.locator('main [data-part="copy"]').first().click(); await v.settle(tab); return tab.evaluate(() => document.querySelector('[data-kit-live="polite"]')?.textContent ?? ''); };
+    const n = v.hits().length, refused = await copy(false);
+    if (v.hits().length !== n || !refused.startsWith('Copy failed')) bad.push(`a copy the browser refused sent ${names(v.hits().slice(n))} and said "${refused}"`);
+    await tab.evaluate(() => { /** @type {any} */ (window).dataLayer.push = () => { throw new Error('planted'); }; }); const threw = await copy(true);
+    if (!threw.startsWith('Copied: ')) bad.push(`a copy whose counting threw said "${threw}"`);
+    if (!v.errors.some((e) => e.includes('planted'))) bad.push('the planted fault was not reached'); v.errors.splice(0, v.errors.length, ...v.errors.filter((e) => !e.includes('planted')));
+    say(bad, v);
+    check(!bad.length, `${name}: site: the page before is sent without its query, from another site and from this one; a copy the browser refused is not counted, and a fault in the counting does not call a copy failed`, `${bad.join(' | ')}. bare() in site/analytics.js, the Copy button in site/site.js`);
+  });
+
   // 3. storage refused, and any other address
   await visitor(async (v) => {
     const bad = [];
@@ -215,7 +274,7 @@ export async function analyticsBrowser({ newContext, base, name, check, beat = (
     await tab.click('[data-answer="yes"]'); await v.settle(tab); await v.to(tab, '#/components/button'); await v.copyCode(tab);
     if (await v.flip(tab)) bad.push('the switch says yes though nothing was kept');
     await quiet(v, bad, 'after a yes the browser would not keep'); say(bad, v);
-    check(!bad.length, `${name}: site: where the browser refuses storage a yes is no answer: nothing is asked of Google`, bad.join(' | '));
+    check(!bad.length, `${name}: site: where the browser refuses storage a yes is no answer: nothing is asked of Google Analytics`, bad.join(' | '));
   });
   await visitor(async (v) => {
     const bad = [], file = pathToFileURL(resolve(root, 'site/dist/site.html')).href;

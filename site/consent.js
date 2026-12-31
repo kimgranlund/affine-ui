@@ -1,10 +1,11 @@
 // @ts-check
 /** The question before anything is counted, its switch in Settings, and what the site counts (D262). It draws nothing away from the public address, and nothing without a script. What is sent, and how, is site/analytics.js's. */
 import { announce } from '@affine-ui/kit/core/live.js';
-import { answer, count, isPublic, onAnswer, setAnswer, view } from './analytics.js';
+import { answer, count, isPublic, onAnswer, setAnswer, view, waits } from './analytics.js';
 
 /** The question, word for word Kim's (D262). */
 const TEXT = 'May we count visits? With your yes, Google Analytics sets cookies and records which pages are opened and three actions: copying code, opening the packages, copying a theme. It never records what you type. You can change this in Settings.';
+const HELP = 'Google Analytics, with cookies';
 const root = document.documentElement;
 /** @param {string} html @returns {any} */
 const made = (html) => { const t = document.createElement('template'); t.innerHTML = html; return document.importNode(t.content, true).firstElementChild; };
@@ -35,12 +36,16 @@ function open() {
 
 if (isPublic) {
   if (answer() === null) open();
-  const row = made('<ui-field label="Count visits" layout="inline" help="Google Analytics, with cookies"><ui-switch name="visits" data-site="visits" aria-label="Count visits"></ui-switch></ui-field>');
+  const row = made('<ui-field label="Count visits" layout="inline" help="${HELP}"><ui-switch name="visits" data-site="visits" aria-label="Count visits"></ui-switch></ui-field>');
   document.querySelector('.site-settings [data-site="grid"]')?.closest('ui-field')?.after(row);
   toggle = row.querySelector('ui-switch');
-  toggle.checked = answer() === 'yes';
-  toggle.addEventListener('change', () => { choose(toggle.checked ? 'yes' : 'no'); toggle.checked = answer() === 'yes'; });
-  onAnswer(() => { toggle.checked = answer() === 'yes'; if (answer() !== null) close(); });
+  /** The switch shows the kept answer, and its help says so where this page was stopped and a yes came from another tab: it is not loaded anew by itself, since that would drop what the reader has set in it. */
+  const show = () => { toggle.checked = answer() === 'yes'; row.setAttribute('help', waits() ? 'Reload this page to count here again' : HELP); };
+  show();
+  toggle.addEventListener('change', () => { choose(toggle.checked ? 'yes' : 'no'); show(); });
+  onAnswer(() => { show(); if (answer() !== null) close(); });
+  // Back to a page: the browser gives its switch the state it was left in, after this script and perhaps after a new answer elsewhere.
+  addEventListener('pageshow', () => setTimeout(show));
 
   // A link to the packages says which of the two it opens. A middle press opens it too.
   for (const type of ['click', 'auxclick']) document.addEventListener(type, (e) => {
