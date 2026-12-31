@@ -118,4 +118,26 @@ After the review (at f86ef248: fail, one blocking point, then four notes):
 
 - **Found by a line of step 3, and fixed:** a reload of Button's own page at `#style` landed 869px off in Firefox, in most runs. Its tabs shrink the page as they are made, and Firefox then took a scroll to the place it had restored as done. The page now tells it where it stands first.
 
+The comparisons, added after the four steps (the template's Variants part, missed in the handoff):
+
+- **Variants:** for each variant what the manifest says it is for, and under it four live buttons: md, sm, pressed, disabled. **Icons:** start, end, both, alone. **Materials:** primary, default and quiet in each material the tokens list. All of it is `compare` in Button's row of `site/pickers.mjs`; no other code names an entry, and the notes and the materials are read, not typed.
+- **A press** sets the four picks, draws the state and its code, scrolls to the example, puts the focus on its label (a ring after a key, none after a click) and says what the example shows. The address and the history stay. A disabled one has no state to load.
+- **With scripts off** the comparison is a picture: the sentence that says to press is gone, and its buttons have no role, tab stop, hover or pointer. The disabled ones are dimmed by the site there, since the kit dims by a state its script sets. The icons are blank there, as every icon of the site is.
+- **Removed, each fact kept:** three examples drawn at 14px. "A quiet button" is the quiet row; "An icon button, named by aria-label" is Icons, Alone; "A text button with a caret" is the text row, with Icons at End one pick away. The 10 and 22px specimens stay, under "Text sizes". What each variant is for moved from Settings to Variants, as a sentence is printed once on a sheet.
+- **The Markdown file** had the table already ("Values": each variant and what it is for, from the manifest), so it is unchanged.
+- **The checks:** the static lines derive every cell, name, loaded state, material and sentence a second time, with nine faults as fixtures. In each engine a line presses all 20, by a click and by Enter, on the site and, one in five, on the entry's own page. The grid walk holds each button to its column at every width.
+- **Planted by hand, each caught:** no move to the example, a ring after a click, nothing said, a wrong state, a disabled one made live, the own page with no states, the pointer or the sentence left with scripts off, a button off its text edge or past its column.
+
+Picks made alone, not confirmed:
+
+- What a variant is for stands over its four buttons and not beside them as in the template: beside four button columns the words have two of the body's ten, 185px at a 1440px window, and the longest runs a dozen lines. On a phone each button is led by its column's name.
+- A compared button is named by its label and what it shows ("Download, size sm"), so 20 names differ; the example and its code have no such name.
+- A press moves the focus to the example's label, so by keys the place in the comparison is lost, and Back does not return to it: a pick makes no history.
+- With scripts off the comparison stays as a picture rather than going, and the site dims the disabled ones.
+- An example of the manifest is left out by rule, when some state writes it but for its words and its icons' names; a later example of such a shape would go the same way, with no message.
+- The variants are compared with no icon, and the icons on the default variant.
+- The buttons in the materials load nothing: a material is no pick.
+- Settings' Tier leaves the two tables as they are, as it does every table; it makes the materials' buttons larger, as every specimen.
+- A second entry needs table ids of its own; the build stops on one used twice.
+
 Left: nothing of the four steps. The pages go live with the next release.

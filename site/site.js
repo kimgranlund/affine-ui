@@ -10,7 +10,7 @@ import { announce } from '@affine-ui/kit/core/live.js';
 import { toast } from '@affine-ui/kit/core/toast.js';
 import { startLens } from '@affine-ui/kit/core/lens.js';
 import { codeCopied, pageShown } from './consent.js';
-import { picked, pickers, read } from './picker.js';
+import { loaded, picked, pickers, read } from './picker.js';
 
 // The bar's icons (site/index.html) are named here; their paths are site/icons.js's, the first thing the bundle runs.
 document.querySelector('.site-bar ui-icon[data-site="gear"]')?.setAttribute('name', 'gear');
@@ -346,6 +346,14 @@ main.addEventListener('input', (e) => {
 // ---- an entry's picker (site/picker.js): a pick redraws the example and its code; a page the browser gives back with its picks kept draws them ----
 const examplePart = () => main.querySelector('section[data-section="example"]:has([data-pick])');
 main.addEventListener('input', (e) => { if (e.target instanceof Element && e.target.closest('[data-pick]') && e.target.closest('section[data-section="example"]')) picked(examplePart(), shown ?? '/'); });
+// A comparison's button loads its state there: the page goes to the example, its label takes the focus, and what it shows is said (a disabled button fires no click and has no state to load).
+main.addEventListener('click', (e) => {
+  const from = e.target instanceof Element ? e.target.closest('[data-load]') : null, part = from && examplePart();
+  if (!from || !part) return;
+  const said = loaded(part, shown ?? '/', from.getAttribute('data-load') ?? '');
+  showPart('example', cause());
+  announce(said);
+});
 if (own) addEventListener('pageshow', () => setTimeout(() => { if (examplePart()) picked(examplePart(), own); pickers(main, own); }));
 
 // ---- the Settings popover (site/index.html): scheme, theme, material, text size, width and the grid, stored; "Show everything" and "Tune" open the dialogs outside it ----

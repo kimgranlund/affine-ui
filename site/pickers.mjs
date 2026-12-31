@@ -3,6 +3,8 @@
 //   picks    the selects over the example: `of` names the setting whose values they are (the build stops where they are not its manifest's); `start` is the state the page is built in, and there the node is the manifest's first example, word for word
 //   node     the element in a state, which site/ways.mjs writes each way
 //   a2ui     what of it A2UI's component can say, by attribute and value (kit/a2ui.ts; `check` holds the two equal)
+//   compare  the head of the Variants part: tables of the node, a live element a cell, each loading its state into the example when pressed. A table's `columns` are a pick's values, its rows those of the pick `of` (each with what the manifest says it is for) or one row; a pick neither names is as `at` says, else at its first value.
+//            `materials` draws the values of the pick `of` in each material of the tokens. A manifest example some state writes, its words and icons aside, is not drawn again below
 //   drawing  the Geometry part: its own picks, the text sizes, the button drawn, the tokens with no box of their own on it, and the lengths its tables list, each a property of the manifest or a token
 
 /** @typedef {import('./ways.mjs').Entry} Entry */
@@ -36,6 +38,14 @@ export const PICKERS = {
       };
     },
     a2ui: { component: 'Button', attrs: { variant: { primary: 'primary', quiet: 'borderless' } } },
+    compare: {
+      says: 'Press a button to load it into the example, with its code.',
+      tables: [
+        { id: 'compare', of: 'variant', columns: [['size', 'md'], ['size', 'sm'], ['state', 'pressed'], ['state', 'disabled']] },
+        { id: 'compare-icons', title: 'Icons', says: 'An icon takes the end it is written at. Alone, it needs an `aria-label`.', columns: [['icons', 'start'], ['icons', 'end'], ['icons', 'both'], ['icons', 'alone']] },
+      ],
+      materials: { title: 'Materials', says: '`data-material` on a region changes how everything in it is drawn. No button changes its markup.', of: 'variant', values: ['primary', 'default', 'quiet'] },
+    },
     drawing: {
       says: 'Each length in the drawing is measured on the live button above it. The slot and the inset, which have no box of their own, are read from their tokens there.',
       lede: 'What the formulas give in the default theme, in px, at three text sizes. F is the text size, and nothing is rounded.',

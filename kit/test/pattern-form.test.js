@@ -46,3 +46,27 @@ await test('pattern form: a public property set on an ancestor reaches it', asyn
   near(r('b2').left - r('b1').right, 20, 'actions gap');
   eq(getComputedStyle($('e')).color, 'rgb(1, 2, 3)', 'error colour');
 });
+
+for (const f of [10, 14, 22]) {
+  await test(`pattern form at ${f}px: data-width="narrow" is three quarters of the measure wide at most, at the start edge, and as wide as a narrower parent; without it the form fills its parent`, async () => {
+    const most = 33 * f;
+    for (const dir of ['ltr', 'rtl']) for (const box of ['display:block', 'display:flex;flex-direction:column', 'display:grid']) for (const wide of [most * 2, most - 40]) {
+      await mount(markup(f, 'light', `${box};width:${wide}px`).replace('<div ', `<div dir="${dir}" `));
+      const form = $('a'), r = () => form.getBoundingClientRect(), p = form.parentElement.getBoundingClientRect(), at = `${dir}, ${box}, ${wide}px`;
+      near(r().width, wide, `${at}: with no data-width it fills`);
+      form.setAttribute('data-width', 'narrow');
+      near(token(form.parentElement, '--layout-measure') * 3 / 4, most, 'three quarters of the measure is 33F');
+      near(r().width, Math.min(most, wide), `${at}: narrow`);
+      near(dir === 'ltr' ? r().left - p.left : p.right - r().right, 0, `${at}: at the start edge`);
+      near($('f1').getBoundingClientRect().width, r().width, `${at}: the fields fill it`);
+      eq(form.scrollWidth <= form.clientWidth, true, `${at}: nothing runs out of it`);
+    }
+  });
+}
+
+await test('pattern form: --pattern-form-narrow-max-width on an ancestor sets a narrow form\'s width, and a form that is not narrow does not read it', async () => {
+  await mount(markup(14, 'light', 'width:600px;--pattern-form-narrow-max-width:250px'));
+  near($('a').getBoundingClientRect().width, 600, 'not narrow');
+  $('a').setAttribute('data-width', 'narrow');
+  near($('a').getBoundingClientRect().width, 250, 'narrow');
+});

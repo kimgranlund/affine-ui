@@ -36,7 +36,7 @@ function open() {
 
 if (isPublic) {
   if (answer() === null) open();
-  const row = made('<ui-field label="Count visits" layout="inline" help="${HELP}"><ui-switch name="visits" data-site="visits" aria-label="Count visits"></ui-switch></ui-field>');
+  const row = made(`<ui-field label="Count visits" layout="inline" help="${HELP}"><ui-switch name="visits" data-site="visits" aria-label="Count visits"></ui-switch></ui-field>`);
   document.querySelector('.site-settings [data-site="grid"]')?.closest('ui-field')?.after(row);
   toggle = row.querySelector('ui-switch');
   /** The switch shows the kept answer, and its help says so where this page was stopped and a yes came from another tab: it is not loaded anew by itself, since that would drop what the reader has set in it. */
