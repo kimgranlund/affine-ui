@@ -74,6 +74,7 @@ export function chatWindow() {
   });
 
   addEventListener('resize', place);
+  new ResizeObserver(() => requestAnimationFrame(place)).observe(win); // WebKit applies no rule until every stylesheet has loaded, so the first place is worked out from an unstyled box
   phone.addEventListener('change', place);
   // the first visit: open where there is room beside the kit, minimized on a phone
   show(typeof kept.open === 'boolean' ? kept.open : !phone.matches, false);
