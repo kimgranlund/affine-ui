@@ -1,6 +1,6 @@
 // The public pages (D241): everything this repo publishes to GitHub Pages, as one list, and the folder it is served from. `node scripts/public-pages.mjs [folder]` writes it (default _pages), after `npm run build`.
 // .github/workflows/pages.yml runs it on a release tag; the site's palette (Mod+K) and the index at pages/ read the same list, so a page added here is found in both.
-// The folder keeps the repo's own layout under the site: a page served from its source (a demo, an example, a trial) finds kit/, tokens/ and the packages at the relative address it has in the repo. Every address is relative, since Pages serves the folder under /affine-ui/.
+// The folder keeps the repo's own layout under the site: a page served from its source (a demo, an example, a trial) finds kit/, tokens/ and the packages at the relative address it has in the repo. Every address is relative, so the folder works at a domain's root, under a path and on a disk.
 // Left out: the live Runs board (kind `live` in docs/registry.ts), whose data is in its claude.ai artifact.
 import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -9,8 +9,8 @@ import { pathToFileURL } from 'node:url';
 import { at, read, root } from './fs.mjs';
 import { PROTOTYPES, prototypes } from './build/registries.mjs';
 
-/** Where GitHub Pages serves the folder. */
-export const PUBLIC = 'https://kimgranlund.github.io/affine-ui/';
+/** The public site's address (D261), GitHub Pages behind a domain of its own: named here alone, and every canonical link, sitemap line, share tag and Markdown address is made from it. The domain is set in the repository's Settings, Pages, not by a file: a workflow's deployment ignores a CNAME file. */
+export const PUBLIC = 'https://affine.nonoun.io/';
 const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const titleOf = async (file) => { const t = /<title>([^<]*)<\/title>/.exec(await read(file))?.[1]?.trim(); if (!t) throw new Error(`${file} has no <title>`); return t; };
 
@@ -69,6 +69,15 @@ ${list.filter((p) => p.group === g).map((p) => `    <div class="item"><div data-
 /** sitemap.xml: the address of every HTML page, for a search engine. @param {string[]} paths */
 export const sitemap = (paths) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `<url><loc>${esc(PUBLIC + p)}</loc></url>`).join('\n')}\n</urlset>\n`;
 
+/** robots.txt: every page may be read, and where the sitemap is. A crawler asks for it at a domain's root alone. */
+export const robots = () => `User-agent: *\nAllow: /\n\nSitemap: ${PUBLIC}sitemap.xml\n`;
+/** The picture a link to the site is shown with (1280 by 640), beside the pages. */
+const SHARE = 'share.png';
+const SHARE_ALT = 'Affine UI, shown by its own components';
+/** What a chat, a search engine or a social site shows for a link to `path`: the page's one address, its sentence and its picture. @param {{ title: string, summary: string, path?: string }} page */
+export const shareHead = ({ title, summary, path = '' }) => [['name', 'description', summary], ['property', 'og:type', 'website'], ['property', 'og:site_name', 'Affine UI'], ['property', 'og:title', title], ['property', 'og:description', summary], ['property', 'og:url', PUBLIC + path], ['property', 'og:image', PUBLIC + SHARE], ['property', 'og:image:width', '1280'], ['property', 'og:image:height', '640'], ['property', 'og:image:alt', SHARE_ALT], ['name', 'twitter:card', 'summary_large_image']]
+  .map(([key, name, value]) => `<meta ${key}="${name}" content="${esc(value)}">`).join('\n') + `\n<link rel="canonical" href="${esc(PUBLIC + path)}">`;
+
 /** What a page served from its source loads: folders of the repo, by the file kinds a browser asks for. */
 const RUNTIME = ['kit', 'tokens', 'compose', 'dist/packages/kit', 'dist/packages/tokens', 'demo', PROTOTYPES, 'examples/pages'];
 const SERVED = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.png', '.woff2']);
@@ -103,6 +112,8 @@ export async function layPages(out, { proxy = process.env.AFFINE_CHAT_PROXY } = 
   await mkdir(join(out, 'pages'), { recursive: true });
   await writeFile(join(out, 'pages/index.html'), indexHtml(list, JSON.parse(await read('package.json')).version));
   await writeFile(join(out, 'sitemap.xml'), sitemap(['', 'pages/', ...list.map((p) => p.path).filter((p) => p.endsWith('/') || p.endsWith('.html')), ...entryPaths().map((e) => e.html)]));
+  await writeFile(join(out, 'robots.txt'), robots());
+  await put(`site/${SHARE}`, SHARE);
   await writeFile(join(out, '.nojekyll'), '');
   return list;
 }

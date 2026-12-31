@@ -1,5 +1,5 @@
 // The site (site/dist/site.html): the data its pages are made from, the assets and frames it inlines and the file itself.
-import { PUBLIC, publicPages } from '../public-pages.mjs';
+import { PUBLIC, publicPages, shareHead } from '../public-pages.mjs';
 import { readdir } from 'node:fs/promises';
 import { themeAttributes, themeFromDesign, themeFromSetCss } from '../theme.mjs';
 import { at, read, root } from '../fs.mjs';
@@ -227,7 +227,7 @@ export async function siteHtml({ pages, assets, version, registered = false } = 
   const p = pages ?? await sitePages(), templates = templatesHtml(p);
   const bad = pageScriptProblem(templates);
   if (bad) throw new Error(bad);
-  const out = await shellHtml(p, { version, registered, marks: { STYLES: styles, LIST: entryListHtml(p), PAGES: templates, FRAMES: Object.entries(frames ?? {}).map(([id, doc]) => `<template data-frame-doc="${id}" data-srcdoc="${doc}"></template>`).join('\n'), SCRIPT: `<script type="module">${entry}</script>` } });
+  const out = await shellHtml(p, { version, registered, marks: { HEAD: shareHead({ title: 'Affine UI', summary: JSON.parse(await read('package.json')).description }), STYLES: styles, LIST: entryListHtml(p), PAGES: templates, FRAMES: Object.entries(frames ?? {}).map(([id, doc]) => `<template data-frame-doc="${id}" data-srcdoc="${doc}"></template>`).join('\n'), SCRIPT: `<script type="module">${entry}</script>` } });
   return out.replace('__JIG__', () => jig ?? '');
 }
 /** Where a block's live frame is loaded from on an entry's own page: the jig's public page, or a file of its own beside the pages. */
@@ -240,8 +240,8 @@ export async function entryHtml({ pages: p, route, version, registered = true })
   const [, layer, id] = route.path.split('/'), text = (t) => String(t).replaceAll('`', '').replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
   const bad = pageScriptProblem(route.html);
   if (bad) throw new Error(`${route.path}: ${bad}`);
-  const head = [`<title>${text(route.title)}</title>`, `<meta name="description" content="${text(route.summary)}">`, `<link rel="canonical" href="${PUBLIC}${htmlPath(layer, id)}">`, `<link rel="alternate" type="text/markdown" href="${PUBLIC}${markdownPath(layer, id)}">`].join('\n');
-  const html = await shellHtml(p, { own: route, version, registered, marks: { STYLES: '<link rel="stylesheet" href="../site.css">', LIST: entryListHtml(p, route), PAGE: route.html.replace(/<iframe data-frame="([\w-]+)"/g, (all, f) => `${all} src="../${framePath(f)}" loading="lazy"`), PARTS: route.sections, SCRIPT: '<script type="module" src="../site.js"></script>' } });
+  const head = [`<title>${text(route.title)}</title>`, shareHead({ title: route.title.replaceAll('`', ''), summary: route.summary.replaceAll('`', ''), path: htmlPath(layer, id) }), `<link rel="alternate" type="text/markdown" href="${PUBLIC}${markdownPath(layer, id)}">`].join('\n');
+  const html = await shellHtml(p, { own: route, version, registered, marks: { HEAD: '', STYLES: '<link rel="stylesheet" href="../site.css">', LIST: entryListHtml(p, route), PAGE: route.html.replace(/<iframe data-frame="([\w-]+)"/g, (all, f) => `${all} src="../${framePath(f)}" loading="lazy"`), PARTS: route.sections, SCRIPT: '<script type="module" src="../site.js"></script>' } });
   const [top, ...body] = ownPage(html.replace(/<title>[^<]*<\/title>\n/, ''), route, PUBLIC).split('</head>');
   return `${top}${head}\n</head>${body.join('</head>')}`;
 }

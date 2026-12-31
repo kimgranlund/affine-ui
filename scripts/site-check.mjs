@@ -495,7 +495,7 @@ function pageProblems(r, w, out, routePaths, version) {
   // an entry's page: its status and its links under the summary, then its parts, each word, label and table in the order the page's contract gives (D260)
   const parts = els.filter((n) => n.tag === 'section' && attr(n, 'data-section') !== undefined);
   if (w.entry) {
-    const PUBLIC_AT = 'https://kimgranlund.github.io/affine-ui';
+    const PUBLIC_AT = 'https://affine.nonoun.io';
     const tag = inHead.find((n) => n.tag === 'span' && attr(n, 'class') === 'status'), links = inHead.filter((n) => n.tag === 'a').map((n) => `${attr(n, 'href')} ${text(n)}`);
     if (attr(tag ?? { attrs: [] }, 'data-status') !== w.entry.status || text(tag) !== w.entry.status) say(`the head's status is ${text(tag)}, expected ${w.entry.status}`);
     const wantLinks = [`${PUBLIC_AT}${r.path}.md This page as Markdown`, `${PUBLIC_AT}${r.path}.html A page of its own`];
@@ -1048,7 +1048,7 @@ export async function siteStatic({ check, derived }) {
     ['a variant beside the example', swapIn('/components/button', (h) => { const f = /<figure data-part="specimen"[^>]*><figcaption>10px[\s\S]*?<!--\/specimen--><\/div><\/figure>/.exec(h)[0]; return h.replace(f, '').replace('<!--/specimen--></div></figure>', (m) => m + f); }), data, 'parts', '/components/button: the example shows 2 specimens'],
     ['the style properties unfolded', swapIn('/components/button', (h) => h.replace(' hidden="until-found"', '')), data, 'parts', '/components/button: the style properties are not folded'],
     ['a related answer that leads elsewhere', swapIn('/components/button', (h) => h.replace(/(data-section="related"[\s\S]*?href="#\/components\/)tooltip"/, '$1card"')), data, 'parts', '/components/button: Related answers'],
-    ['a relative Markdown link', swapIn('/components/button', (h) => h.replace('https://kimgranlund.github.io/affine-ui/components/button.md', 'components/button.md')), data, 'parts', "/components/button: the head's links"],
+    ['a relative Markdown link', swapIn('/components/button', (h) => h.replace('https://affine.nonoun.io/components/button.md', 'components/button.md')), data, 'parts', "/components/button: the head's links"],
     ['a story link to another page', swapIn('/stories/nesting', (h) => h.replace('href="#/components/card"', 'href="#/components/badge"')), data, 'parts', '/stories/nesting: story links'],
     ['a specimen showing another example', swapIn('/components/button', (h) => h.replace(/(data-specimen>)[\s\S]*?(<!--\/specimen--><\/div><\/figure>)/, '$1<ui-badge>x</ui-badge>$2')), data, 'parts', '/components/button: specimen 1 shows'],
     ['an index link to #/nowhere', built.replace('href="#/components/button"', 'href="#/nowhere/button"'), data, 'parts', 'a link to #/nowhere/button'],

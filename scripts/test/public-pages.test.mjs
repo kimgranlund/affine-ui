@@ -2,6 +2,7 @@
 // It needs the built files (npm run build); check builds them first. A request a script makes by a name it computes is not seen here: a browser walk of the folder is.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -109,6 +110,23 @@ test('sitemap.xml lists every HTML page once, each at the address it is served a
 });
 test('an entry\'s HTML page holds its words, its example and its tables without a script, and shares its script and styles', async () => {
   for (const { html } of entries) { const text = await readFile(join(dir, html), 'utf8'); assert.match(text, /<main id="page"[\s\S]*<h1[\s\S]*<pre data-part="code"[\s\S]*<table/, html); assert.ok(text.length < 200000, `${html} is ${text.length} characters`); }
+});
+test('the site names its one address, robots.txt names the sitemap there, and the shared picture is served', async () => {
+  const home = await readFile(join(dir, 'index.html'), 'utf8'), head = home.split('</head>')[0];
+  assert.deepEqual([...head.matchAll(/(?:rel="canonical" href|property="og:(?:url|image)" content)="([^"]*)"/g)].map((m) => m[1]).sort(), [PUBLIC, PUBLIC, `${PUBLIC}share.png`]);
+  assert.equal((await readFile(join(dir, 'robots.txt'), 'utf8')).match(/^Sitemap: (.*)$/m)?.[1], `${PUBLIC}sitemap.xml`);
+  const png = await readFile(join(dir, 'share.png'));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1280, 640]);
+});
+// The address the site had before D261. What keeps it: records of the past, the published pages' bytes until they are published again, and the chat server, which still answers pages at the old origin.
+const OLD = 'kimgranlund.github.io', KEEPS = [/^docs\/(?:loops\/|decisions\.md|STATE\.md)/, /^artifacts\//, /^site\/news\.mjs$/, /^scripts\/proxy\//, /^scripts\/test\/(?:proxy|public-pages)\.test\.mjs$/, /^\.claude\/skills\/chat-server\//];
+const heldIn = (files) => files.filter(([path, text]) => text.includes(OLD) && !KEEPS.some((k) => k.test(path))).map(([path]) => path);
+test('the old address is in no tracked file but the records, and one put back is caught', async () => {
+  const ls = spawnSync('git', ['grep', '-lIF', OLD], { encoding: 'utf8' });
+  assert.ok(ls.status === 0 && ls.stdout, `git grep: ${ls.stderr}`); // the records name it, so a run that finds nothing did not look
+  assert.deepEqual(heldIn(ls.stdout.trim().split('\n').map((f) => [f, OLD])), []);
+  assert.deepEqual(heldIn([['README.md', `https://${OLD}/affine-ui/`], ['docs/decisions.md', OLD]]), ['README.md']);
+  for (const f of ['index.html', 'llms.txt', 'sitemap.xml', 'components/button.md', 'components/button.html']) assert.ok(!(await readFile(join(dir, f), 'utf8')).includes(`https://${OLD}`), f); // the news says the old name in words
 });
 test('no source, test or secret is in it', async () => {
   for (const f of ['kit/test', 'kit/registry.ts', 'kit/components/button/button.manifest.ts', '.env', 'demo/dist', 'node_modules']) assert.ok(!existsSync(join(dir, f)), f);
