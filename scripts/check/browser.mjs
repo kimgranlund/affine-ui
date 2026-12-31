@@ -21,6 +21,7 @@ import { siteBrowser, heavySite, materialWalk, MATERIAL_WALK_FIXTURE } from '../
 import { topLevel } from '../token-schema.mjs'; // the token schema and the vocabulary
 import { fails, notRun, onlyArg, section, checkLine, check, say, launchShared } from './shared.mjs';
 import { stripCss } from '../strip.mjs';
+import { publicFontLines } from './public-fonts.mjs'; // the public folder asks no font host (D263)
 import { iconCspLines } from './icon-csp.mjs'; // the icons README's page under a strict content security policy (D223)
 import { fromCdnText } from '../build/readme.mjs'; // a published page served offline from the built packages (L-442)
 import { composePages, composeApiPages, composeModulePages } from './compose-pages.mjs'; // compose's exported screens drawn (L-443); the published package's typed API in a page
@@ -2563,6 +2564,10 @@ if (!process.argv.includes('--static')) {
       say('time', `${name}: the site's lines ${siteEnd === TIMED_OUT || siteEnd?.error ? 'ended after' : 'finished in'} ${((Date.now() - siteStart) / 1000).toFixed(1)}s`, console);
       if (siteEnd?.error) { abandoned = true; report(false, `${name}: the site failed: ${first(siteEnd.error)}`, `a call on /site/dist/site.html or the heavy fixture threw (scripts/site-check.mjs). The ${name} browser was closed and the other engines ran.`); }
       else if (siteEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the site timed out: ${siteWhy}`, `/site/dist/site.html or the heavy fixture stopped: a page hangs, or a settled never resolves (a slow part is not a hang: the bound is ${SITE_STALL_MS / 1000}s with no line or walk beat, ${SITE_CAP_MS / 1000}s in all). Open the page in a browser and look at the console. The ${name} browser was closed and the other engines ran.`); }
+    }
+    // the folder GitHub Pages serves, laid out once for the engines: each page asks no Google font host and loads the folder's own faces (D263)
+    if (!abandoned && (!partial || only.has('site'))) {
+      await publicFontLines({ browser, name, check, routes: (c) => routeOffline(c, [], () => {}) }).catch((error) => check(false, `${name}: the public pages' fonts could not be read`, first(error)));
     }
     if (env) clearInterval(env.timer);
     await closeBrowser(browser);

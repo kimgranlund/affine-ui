@@ -45,9 +45,13 @@ async function constantsOf(id) {
   return out;
 }
 
+/** The faces a theme imports. On the public site they are the site's own, at an address relative to the token files that keeps what was asked for after its `?`: this page sits elsewhere, and a reader's project has no such file. */
+const OWN_FACES = /url\("(\.\.\/fonts\/[^"?]*)\?([^"]*)"\)/g;
+const facesHere = (css) => css.replace(OWN_FACES, (_, file, asked) => `url("${new URL(`tokens/${file}?${asked}`, new URL(ROOT, document.baseURI)).href}")`);
+const facesThere = (css) => css.replace(OWN_FACES, 'url("https://fonts.googleapis.com/css2?$2")'); // names Google Fonts: the stylesheet is for the reader's own project
 /** A stylesheet whose root rules are moved onto main, so its tokens resolve there and not on the page. @imports go first. */
 function scopedSheet(css) {
-  const imports = [...css.matchAll(IMPORT)].map((m) => m[0]);
+  const imports = [...css.matchAll(IMPORT)].map((m) => facesHere(m[0]));
   const style = document.createElement('style');
   style.textContent = `${imports.join('\n')}\n${css.replace(IMPORT, '').replaceAll(':root', '#kit')}`;
   return style;
@@ -600,7 +604,7 @@ function drawCss() {
   const name = String($('ed-name').value ?? '').trim(), wrong = sys.nameFault(name);
   if (wrong) { $('ed-name-field').setAttribute('error', wrong); return false; }
   $('ed-name-field').removeAttribute('error');
-  $('ed-css-text').value = sys.css(state, name, 'made in the token editor');
+  $('ed-css-text').value = facesThere(sys.css(state, name, 'made in the token editor'));
   return true;
 }
 $('ed-name').addEventListener('input', drawCss);

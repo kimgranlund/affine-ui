@@ -90,8 +90,8 @@ export async function siteAssets() {
   sheets.push(['jig/drawing.css', await read('jig/drawing.css')]); // the jig's drawing, which an entry's Geometry part draws with (D260)
   sheets.push(['site/site.css', await read('site/site.css')]);
   for (const [f, css] of sheets) if (css.includes('</style')) throw new Error(`${f} contains </style and cannot be inlined`);
-  // the entries' own pages link the same script and styles as two files (entryHtml); an @import counts only at the head of a file
-  const imports = /^@import [^;]*;$/gm, text = sheets.map(([, css]) => css.trimEnd()).join('\n');
+  // the entries' own pages link the same script and styles as two files (entryHtml); an @import counts only at the head of a file, and its address may hold a semicolon
+  const imports = /^@import .*;$/gm, text = sheets.map(([, css]) => css.trimEnd()).join('\n');
   const joined = [...(text.match(imports) ?? []), text.replace(imports, '')].join('\n');
   const sheet = (await es.transform(joined, { loader: 'css', minifyWhitespace: true, legalComments: 'none' })).code; // served to a reader: no comment of the source is in it
   return { entry, sheet, styles: sheets.map(([, css]) => `<style>\n${css.trimEnd()}\n</style>`).join('\n'), jig: await siteJig(), frames: await siteFrames() };
