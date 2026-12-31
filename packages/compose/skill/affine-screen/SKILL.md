@@ -15,7 +15,7 @@ npx affine-ui-compose describe
 npx affine-ui-compose design.json 'document rename "Acme sign-in"'
 ```
 
-A line is one argument in single quotes, after the file's name. The file is made by the first line that changes something; its name is the title of every page.
+A line is one argument in single quotes, after the file's name. The file is made by the first line that changes something; its name is the title of every page. Screens of one product share a file; a screen for something else gets a file of its own.
 
 If npm cannot be reached or Node is older, say so and stop: a page written by hand is not checked.
 

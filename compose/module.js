@@ -11,7 +11,7 @@
  * A place html.js cannot fill is refused: a node that comes and goes inside an svg, and a hole inside a <title> or a <template>.
  */
 import { refuse, screenOf, segments } from './document.js';
-import { dataFor, VOID, KEEPS_SPACE, esc, escAttr } from './print.js';
+import { attrsOf, dataFor, VOID, KEEPS_SPACE, esc, escAttr } from './print.js';
 
 /** @typedef {import('./document.js').Doc} Doc */
 
@@ -58,13 +58,13 @@ function template(doc, screen) {
 
   /** @param {string} id @param {import('./document.js').ElementNode} n @param {[string, any][]} p @param {boolean} inEach @param {number} depth @param {boolean} svg @param {boolean} line @returns {string} */
   function element(id, n, p, inEach, depth, svg, line) {
-    const tag = named(n.tag), binds = n.bind?.attrs ?? {};
+    const tag = named(n.tag), attrs = attrsOf(doc, n), binds = n.bind?.attrs ?? {};
     const value = (/** @type {unknown} */ v) => (v === true ? '' : v ?? null);
     let open = `<${tag}`;
-    for (const name of new Set([...Object.keys(n.attrs), ...Object.keys(binds), ...p.flatMap(([, x]) => Object.keys(x.attrs ?? {}))])) {
+    for (const name of new Set([...Object.keys(attrs), ...Object.keys(binds), ...p.flatMap(([, x]) => Object.keys(x.attrs ?? {}))])) {
       named(name);
       const over = p.flatMap(([st, x]) => (x.attrs && Object.hasOwn(x.attrs, name) ? [/** @type {[string, unknown]} */ ([st, value(x.attrs[name])])] : name === 'hidden' && x.hidden === false ? [/** @type {[string, unknown]} */ ([st, null])] : []));
-      const own = n.attrs[name], bound = Object.hasOwn(binds, name);
+      const own = attrs[name], bound = Object.hasOwn(binds, name);
       if (!over.length && !bound) { open += own === true ? ` ${name}` : ` ${name}="${lit(escAttr(own))}"`; continue; }
       open += ` ${name}=\${${chosen(over, bound ? `attr(${read(binds[name], inEach)}${own === undefined ? '' : `, ${js(value(own))}`})` : js(value(own)))}}`;
     }
