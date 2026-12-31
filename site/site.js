@@ -9,6 +9,7 @@ import { fitSpecimens } from '@affine-ui/kit/core/specimens.js';
 import { announce } from '@affine-ui/kit/core/live.js';
 import { toast } from '@affine-ui/kit/core/toast.js';
 import { startLens } from '@affine-ui/kit/core/lens.js';
+import { codeCopied, pageShown } from './consent.js';
 import { loaded, picked, pickers, read } from './picker.js';
 
 // The bar's icons (site/index.html) are named here; their paths are site/icons.js's, the first thing the bundle runs.
@@ -196,7 +197,7 @@ function route(ring = null, first = false) {
   const hash = location.hash;
   release();
   if (own) {
-    if (first) { shown = own; settle(); keepList(); reveal(); }
+    if (first) { shown = own; settle(); keepList(); reveal(); pageShown(own); }
     const id = hash.slice(1);
     // On a first load the browser jumps to the #name again at `load` and takes the focus off, so the part is shown once more after it, unless the reader has gone elsewhere.
     if (id && showPart(id, ring ?? false) && first && document.readyState !== 'complete') addEventListener('load', () => setTimeout(() => { if (location.hash === hash && document.activeElement === document.body) showPart(id, false); }), { once: true });
@@ -219,6 +220,7 @@ function route(ring = null, first = false) {
     beside(shown ?? '/', sections);
     settle();
     document.title = tpl.dataset.title ?? document.title;
+    pageShown(shown ?? '/');
   }
   if (part && showPart(part, ring ?? false)) return;
   window.scrollTo(0, 0);
@@ -242,7 +244,9 @@ main.addEventListener('click', async (e) => {
   const button = e.target instanceof Element ? e.target.closest('[data-part="copy"]') : null;
   const pre = button?.previousElementSibling;
   if (!button || !pre?.matches('pre[data-part="code"]')) return;
-  try { await navigator.clipboard.writeText(button.getAttribute('data-source') ?? pre.textContent ?? ''); await announce(`Copied: ${pre.getAttribute('aria-label') ?? 'the code'}`).settled; } catch { await announce('Copy failed: the browser did not allow the clipboard').settled; }
+  try { await navigator.clipboard.writeText(button.getAttribute('data-source') ?? pre.textContent ?? ''); } catch { await announce('Copy failed: the browser did not allow the clipboard').settled; return; }
+  announce(`Copied: ${pre.getAttribute('aria-label') ?? 'the code'}`);
+  codeCopied(); // last, and outside the try: a fault in the counting is no failed copy
 });
 
 // The Themes tab (L-064): choosing a theme's tab writes its root attributes (data-affine-theme, data-material; site/pages.mjs carries them on the tab as data-root-*) on the bento frame's root, and on the frame, so a reload of it keeps them.

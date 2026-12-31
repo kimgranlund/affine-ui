@@ -34,7 +34,9 @@ export default defineBlock({
     patterns: [],
   },
   private: [],
-  events: [],
+  events: [
+    { name: "copied", when: "The change set is on the clipboard, by Copy as prompt or Copy JSON. Bubbles, composed, cancelable (this.emit; cancelling changes nothing); no detail." },
+  ],
   states: [],
   provides: [],
   consumes: [],

@@ -76,10 +76,10 @@ export async function siteAssets() {
   const es = await esbuild();
   if (!es) throw new Error('esbuild is not installed: run `npm install`');
   const els = await elements();
-  // package.json's sideEffects does not list site/, so esbuild would drop icons.js, which comes before every element, and site.js as free of effects: both are marked as having them.
-  const own = { name: 'site-own', setup: (b) => { b.onResolve({ filter: /^\.\/site\/(icons|site)\.js$/ }, ({ path }) => ({ path: at(path), sideEffects: true })); } };
+  // package.json's sideEffects does not list site/, so esbuild would drop icons.js, which comes before every element, site.js and its consent.js as free of effects: each is marked as having them.
+  const own = { name: 'site-own', setup: (b) => { b.onResolve({ filter: /^\.\/site\/(icons|site)\.js$/ }, ({ path }) => ({ path: at(path), sideEffects: true })); b.onResolve({ filter: /^\.\/consent\.js$/ }, ({ importer }) => (importer === at('site/site.js') ? { path: at('site/consent.js'), sideEffects: true } : undefined)); } };
   const contents = ["import './site/icons.js';", ...els.map((e) => `import './${e.define}';`), "import './site/site.js';"].join('\n');
-  const result = await es.build({ plugins: [own], stdin: { contents, resolveDir: root, sourcefile: 'site-entry.js' }, bundle: true, format: 'esm', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
+  const result = await es.build({ plugins: [own], stdin: { contents, resolveDir: root, sourcefile: 'site-entry.js' }, define: { AFFINE_PUBLIC: JSON.stringify(PUBLIC) }, bundle: true, format: 'esm', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
   const entry = result.outputFiles[0].text.trim();
   if (entry.includes('</script')) throw new Error('the site bundle contains </script and cannot be inlined');
   const sheets = [];
@@ -88,7 +88,7 @@ export async function siteAssets() {
   for (const f of ['tokens/fonts.css', 'tokens/reset.css']) sheets.push([f, await read(f)]);
   sheets.push(['kit', await kitCss([...els.map((e) => e.key), ...(await patternItems()).map((r) => r.key)])]);
   sheets.push(['jig/drawing.css', await read('jig/drawing.css')]); // the jig's drawing, which an entry's Geometry part draws with (D260)
-  sheets.push(['site/site.css', await read('site/site.css')]);
+  for (const f of ['site/site.css', 'site/consent.css']) sheets.push([f, await read(f)]);
   for (const [f, css] of sheets) if (css.includes('</style')) throw new Error(`${f} contains </style and cannot be inlined`);
   // the entries' own pages link the same script and styles as two files (entryHtml); an @import counts only at the head of a file
   const imports = /^@import [^;]*;$/gm, text = sheets.map(([, css]) => css.trimEnd()).join('\n');

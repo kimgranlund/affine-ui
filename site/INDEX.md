@@ -11,6 +11,8 @@ ways.mjs         that element written each way: HTML, React, Vue, Svelte, the ki
 picker.js        the picks and the drawing on the page shown: puts the picked element in, or the one a compared button stands for, writes its code, measures the live button and draws it with the jig's buttonDrawing
 icons.js         the path data of every icon the site draws, the first thing the bundle runs; it turns the CDN off in the built file (its `affine-icons` line; at `/` a missing icon loads, D71)
 site.css         the site's own rules, in `@layer site`; no pattern class, no length literal; the bar, the popover's width and place
+analytics.js     what the public site may count: the events and their parameters, the kept answer, and the only calls to Google Analytics (D262); jig/count.js uses it too
+consent.js       the question before anything is counted, its switch in Settings, and the presses it counts; consent.css its strip
 pages.mjs        sitePagesFrom(data): every route with its tables as data and its HTML; pure, called by scripts/build/site-data.mjs; the indexes' entries are the index's items (`indexFrom`), the pages themselves the manifests
 markdown.mjs     entryMarkdown and llmsServed: the same pages as Markdown, a file per entry, and the served llms.txt (D258); pure, on pages.mjs's rows, called by scripts/build/entry-pages.mjs
 copy.mjs         the words and numbers no manifest holds, each an input with its reason (D27): the lede, the layer sentences, the tabs, FRAMED, WIDTHS, the two tabs' inputs (MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO)

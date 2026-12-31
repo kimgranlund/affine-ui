@@ -3,6 +3,7 @@ import { stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { elements, patternItems } from './registries.mjs';
 import { at, read, root } from '../fs.mjs';
+import { PUBLIC } from '../public-pages.mjs'; // the one address site/analytics.js counts at
 
 /** How often esbuild really ran for each kept bundle, for the tests. */
 export const bundleRuns = { jig: 0, testKit: 0 };
@@ -59,7 +60,7 @@ export const jigBundle = keptUntilChanged(async () => {
   bundleRuns.jig++;
   const es = await esbuild();
   if (!es) throw new Error('esbuild is not installed: run `npm install`');
-  const options = { entryPoints: [at('jig/kit.js')], bundle: true, minify: true, target: 'es2022', write: false, logLevel: 'silent', metafile: true, absWorkingDir: root };
+  const options = { entryPoints: [at('jig/kit.js')], define: { AFFINE_PUBLIC: JSON.stringify(PUBLIC) }, bundle: true, minify: true, target: 'es2022', write: false, logLevel: 'silent', metafile: true, absWorkingDir: root };
   const iife = await es.build({ ...options, format: 'iife', globalName: 'AffineUI' });
   const esm = await es.build({ ...options, format: 'esm' }); // an iife reports no exports; the same entry as a module does
   const inputs = Object.values(iife.metafile.outputs).flatMap((o) => Object.entries(o.inputs).filter(([, v]) => v.bytesInOutput > 0).map(([k]) => k));
