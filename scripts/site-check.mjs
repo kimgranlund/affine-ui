@@ -23,7 +23,7 @@ import { stripCss } from './strip.mjs';
 import { LEDE, LAYERS, TABS, FRAMED, WIDTHS, COMPOSE_WAYS, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO, THEME_META, operableSpecimens } from '../site/copy.mjs';
 import { formatMarkup, isMarkup } from '../site/format.mjs';
 import { PICKERS } from '../site/pickers.mjs';
-import { startOf, waysOf, printed as printedWay } from '../site/ways.mjs';
+import { htmlOf, startOf, waysOf, printed as printedWay } from '../site/ways.mjs';
 import { a2uiBasicCatalog } from '../kit/a2ui.ts';
 import { a2uiProblems, importProblems, namedIn, statesOf, wayBundle } from './check/way-rules.mjs';
 import { tree } from './validate.mjs';
@@ -185,9 +185,9 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     return [id, out];
   }));
   let once = printOnce();
-  const settings = (props) => props.map((p) => {
+  const settings = (props, told = []) => props.map((p) => {
     const note = [p.required ? 'Required.' : '', once('settings', p.note ?? '')].filter(Boolean).join(' ');
-    const values = p.type === 'enum' ? p.values.map((v) => (p.valueNotes && p.valueNotes[v] ? `${v} ${p.valueNotes[v]}` : v)) : [];
+    const values = p.type === 'enum' ? p.values.map((v) => (p.valueNotes && p.valueNotes[v] && !told.includes(p.name) ? `${v} ${p.valueNotes[v]}` : v)) : [];
     return [p.attribute === false ? `${p.name} (property only)` : (p.attribute ? p.attribute : kebab(p.name)), p.type, `${p.default ?? ''}`, [note, ...values].filter(Boolean).join(' ')];
   });
   const parts = (children) => children.map((c) => [c.part === '' ? 'Its children' : c.part, c.by, c.by === 'element' ? '' : !c.accepts ? 'anything' : c.accepts.length ? c.accepts.join(', ') : 'nothing', c.count || '', c.order || '', once('parts', c.what)]);
@@ -223,7 +223,22 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     const text = once('use', x.use ?? ''), avoid = (x.avoid ?? []).map((a) => once('use', `Not when ${lower(a.when)}: use ${a.instead}. ${a.why}`)).filter((t) => t.trim());
     const pairs = m.counterExamples ?? [], ruled = rules(x.rules, pairs.map((c) => c.breaks));
     const ledes = pairs.map((c) => { const rule = (x.rules ?? []).find((r) => typeof r !== 'string' && r.id === c.breaks); return `${c.title}.${rule ? ` ${once('counter', rule.text)}` : ''} ${c.breaks}`; });
-    const tables = { settings: settings(x.props ?? []), exports: (x.exports ?? []).map((e) => [e.name, e.signature, e.what || '']) };
+    // the head of Variants (`compare` in site/pickers.mjs): each table's rows and cells by the state each stands for, then the values in each material; the notes it prints are not in Settings, and an example it can show is not drawn below
+    const chosen = PICKERS[path], given = chosen?.compare, told = (given?.tables ?? []).flatMap((t) => (t.of ? chosen.picks.filter((p) => p.id === t.of).map((p) => p.of) : []));
+    const plainState = (more) => Object.assign(Object.fromEntries((chosen?.picks ?? []).map((p) => [p.id, p.values[0][0]])), more), nameless = (html) => html.replace(/ aria-label="[^"]*"/, ''), wordsOf = (html) => squash(textOf(parse(html).nodes[0]));
+    const compare = given && {
+      says: [given.says, ...given.tables.flatMap((t) => t.says ?? []), ...(given.materials ? [given.materials.says] : [])], heads: [...given.tables.flatMap((t) => t.title ?? []), ...(given.materials ? [given.materials.title] : []), 'Text sizes'],
+      tables: given.tables.map((t) => ({ id: t.id, rows: (t.of ? chosen.picks.find((p) => p.id === t.of).values.map(([v]) => v) : [null]).map((v) => ({
+        value: v, what: v && (m.props.find((p) => p.name === chosen.picks.find((q) => q.id === t.of).of).valueNotes?.[v] ?? ''),
+        cells: t.columns.map(([id, to]) => { const state = plainState({ ...t.at, ...(v && { [t.of]: v }), [id]: to }), html = htmlOf(chosen.node(state)), off = / disabled[ >]/.test(html); return { html: nameless(html), words: wordsOf(html), says: wordsOf(html) || / aria-label="([^"]*)"/.exec(html)[1], load: off ? null : Object.entries(state).map((x) => x.join('=')).join(' '), of: `${chosen.picks.find((p) => p.id === id).label} ${chosen.picks.find((p) => p.id === id).values.find((x) => x[0] === to)[1]}`.toLowerCase() }; }),
+      })) })),
+    };
+    if (given) {
+      const outline = (html) => JSON.stringify(elementsIn(parse(html).nodes).map((n) => [n.tag, n.attrs.map((a) => (['name', 'aria-label'].includes(a.name) ? a.name : `${a.name}=${a.value}`)).sort(), n.children.map((c) => (c.type === 'element' ? c.tag : 'words'))]));
+      const known = statesOf(chosen.picks).map((s) => outline(htmlOf(chosen.node(s))));
+      more = [...(given.materials ? materials.map((id) => ({ size: 14, caption: id, material: id, markup: given.materials.values.map((v) => { const html = htmlOf(chosen.node(plainState({ [given.materials.of]: v }))); return styled(html, `${wordsOf(html)}, ${id}`, 'aria-label'); }).join('') })) : []), ...more.filter((s) => s.size !== 14 || !known.includes(outline(s.markup)))];
+    }
+    const tables = { ...Object.fromEntries((compare?.tables ?? []).map((t) => [t.id, t.rows.map((r) => r.cells.map((c) => c.words))])), settings: settings(x.props ?? [], told), exports: (x.exports ?? []).map((e) => [e.name, e.signature, e.what || '']) };
     tables.states = states(x.states ?? []);
     tables.events = events(x.events ?? []);
     const k = a11y(x.a11y, m.a11y);
@@ -242,10 +257,10 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     const specimens = [...first, ...more];
     // each part: its word, its label, the tables in it, and whether the page has it
     const sections = [
-      ['example', 'Example', [], true], ['variants', 'Variants and sizes', [], more.length > 0], ['geometry', 'Geometry', (drawing?.tables ?? []).map((t) => t.id)], ['use', 'Use', [], !!(text || avoid.length || ruled.length || pairs.length)], ['settings', 'Settings', has('settings')], ['functions', 'Functions', has('exports')],
+      ['example', 'Example', [], true], ['variants', 'Variants and sizes', (compare?.tables ?? []).map((t) => t.id), more.length > 0], ['geometry', 'Geometry', (drawing?.tables ?? []).map((t) => t.id)], ['use', 'Use', [], !!(text || avoid.length || ruled.length || pairs.length)], ['settings', 'Settings', has('settings')], ['functions', 'Functions', has('exports')],
       ['states', 'States and events', has('states', 'events')], ['keyboard', 'Keyboard and accessibility', has('keys'), !!k.lines], ['parts', 'Parts', has('parts', 'regions')], ['notes', 'Notes', [], said.length > 0], ['related', 'Related', has('uses'), related.length > 0 || 'uses' in kept], ['style', 'Style properties', has('properties')],
     ].filter(([, , ids, shown]) => shown ?? ids.length > 0).map(([id, label, ids]) => ({ id, label, tables: ids }));
-    out[path] = { page: info(name, name, m.summary, { entry: { status: m.status, sections, first: first.length, related, picker }, use: { text, avoid, rules: ruled }, counter: ledes, a11y: { lines: k.lines, list: k.list }, specimens, frames, codes: [...codes, ...pairs.flatMap((c) => [c.markup, c.fix])], notes: said, lengths: Object.fromEntries((drawing?.tables ?? []).map((t) => [t.id, Object.fromEntries(t.rows.map(([, token]) => [token, Array.from({ length: 13 }, (_, i) => lengthTwin(token, i + 10, (x) => formulas[x]))]))])) }), tables: kept };
+    out[path] = { page: info(name, name, m.summary, { entry: { status: m.status, sections, first: first.length, related, picker, compare }, use: { text, avoid, rules: ruled }, counter: ledes, a11y: { lines: k.lines, list: k.list }, specimens, frames, codes: [...codes, ...pairs.flatMap((c) => [c.markup, c.fix])], notes: said, lengths: Object.fromEntries((drawing?.tables ?? []).map((t) => [t.id, Object.fromEntries(t.rows.map(([, token]) => [token, Array.from({ length: 13 }, (_, i) => lengthTwin(token, i + 10, (x) => formulas[x]))]))])) }), tables: kept };
     index.push({ name, summary: m.summary, kind, status: m.status || '', path, layer: folder, preview });
   };
   /** The example at 14px, then the other examples at 14px, then the example at the two other sizes. */
@@ -558,6 +573,31 @@ function pageProblems(r, w, out, routePaths, version) {
     if (!!stage !== !!picker.drawing) say(`${stage ? 'a' : 'no'} drawing, against site/pickers.mjs`);
     const button = stage && elementsIn(stage.children).find((n) => attr(n, 'data-drawn') !== undefined);
     if (stage && (attr(button ?? { attrs: [] }, 'inert') === undefined || !elementsIn(stage.children).some((n) => attr(n, 'data-drawing') !== undefined && attr(n, 'role') === 'region' && attr(n, 'aria-label') && attr(n, 'tabindex') === '0'))) say('the drawing has no inert button, or no named region a key can scroll');
+  }
+  // the comparison at the head of Variants (`compare` in site/pickers.mjs): its sentences and headings, a value's name and what it is for over each row, and in each cell the node of its state, named apart, with the state a press loads or, disabled, none
+  const versus = w.entry?.compare, side = partOf('variants'), cellsIn = side ? elementsIn(side.children).filter((n) => attr(n, 'data-case') !== undefined) : [];
+  if (!versus) { if (cellsIn.length || els.some((n) => attr(n, 'data-load') !== undefined)) say('a comparison that site/pickers.mjs does not give it'); }
+  else {
+    const inside = side ? elementsIn(side.children) : [], prose = inside.filter((n) => n.tag === 'p').map(text), subs = inside.filter((n) => n.tag === 'h3').map(text);
+    if (JSON.stringify(prose) !== JSON.stringify(versus.says.map((x) => squash(strip(x))))) say(`Variants says ${JSON.stringify(prose).slice(0, 200)}, expected ${JSON.stringify(versus.says).slice(0, 200)}`);
+    if (JSON.stringify(subs) !== JSON.stringify(versus.heads)) say(`Variants is headed ${JSON.stringify(subs)}, expected ${JSON.stringify(versus.heads)}`);
+    if (attr(inside.find((n) => n.tag === 'p') ?? { attrs: [] }, 'data-press') === undefined) say('the sentence that says to press is not marked data-press: with scripts off it would still be shown');
+    const names = new Set(), drawn = [...r.html.matchAll(/<td data-case data-label="([^"]*)">(.*?)<\/td>/g)].map((x) => ({ label: x[1], html: x[2] })), of = (html, name) => unesc(new RegExp(`^<[^>]* ${name}="([^"]*)"`).exec(html)?.[1] ?? '');
+    if (drawn.length !== cellsIn.length || drawn.length !== versus.tables.flatMap((t) => t.rows.flatMap((x) => x.cells)).length) say(`${drawn.length} elements compared, expected ${versus.tables.flatMap((t) => t.rows.flatMap((x) => x.cells)).length}`);
+    let nth = 0;
+    for (const t of versus.tables) {
+      const at = inside.find((n) => attr(n, 'data-table') === t.id), rows = at ? elementsIn(at.children).filter((n) => n.tag === 'tr') : [], over = rows.filter((n) => attr(n, 'data-value') !== undefined).map((n) => [attr(n, 'data-value'), ...elementsIn(n.children).filter((c) => c.tag === 'th' || c.tag === 'td').map(text)]);
+      const wantOver = t.rows.filter((x) => x.value).map((x) => [x.value, x.value, squash(strip(x.what))]);
+      if (JSON.stringify(over) !== JSON.stringify(wantOver)) say(`${t.id} explains ${JSON.stringify(over).slice(0, 160)}, expected ${JSON.stringify(wantOver).slice(0, 160)}`);
+      t.rows.forEach((want) => want.cells.forEach((c, j) => {
+        const { html = '', label } = drawn[nth++] ?? {}, where = `${t.id} ${want.value ?? ''} ${HEADS[t.id][j]}`, name = of(html, 'aria-label'), load = of(html, 'data-load') || null, bare = html.replace(/ (?:aria-label|data-load)="[^"]*"/g, '');
+        if (bare !== c.html) say(`${where} draws ${bare.slice(0, 120)}, expected ${c.html.slice(0, 120)}`);
+        if (load !== c.load) say(`${where} loads ${load}, expected ${c.load}`);
+        if (name !== `${c.says}, ${c.of}` || names.has(name)) say(`${where} is named "${name}"${names.has(name) ? ', as another is' : ''}, expected "${c.says}, ${c.of}"`);
+        if (label !== HEADS[t.id][j]) say(`${where}: its cell is labelled ${label}`);
+        names.add(name);
+      }));
+    }
   }
   // Use: its sentence and its "Not when" list, the rules no pair shows, then a sentence over each pair of samples, each under its label
   const use = partOf('use');
@@ -1166,6 +1206,15 @@ export async function siteStatic({ check, derived }) {
     ['a value the manifest has and the picker has not', swapIn('/components/button', (h) => h.replace('<ui-option value="quiet">quiet</ui-option>', '')), data, 'parts', '/components/button: the picks '],
     ['the React form with no listener', swapIn('/components/button', (h) => h.replaceAll(' onClick={run}', '')), data, 'parts', '/components/button: '],
     ['a way with no code and no reason', swapIn('/components/button', (h) => h.replace(/<p data-gap>[\s\S]*?<\/p>/, '')), data, 'parts', 'the a2ui way shows no code and says nothing'],
+    ['a compared button in another state', swapIn('/components/button', (h) => h.replace(/(<td data-case data-label="Pressed"><ui-button[^>]*?) aria-pressed="true"/, '$1')), data, 'parts', '/components/button: compare default Pressed draws '],
+    ['a compared button that loads another state', swapIn('/components/button', (h) => h.replace('data-load="variant=default size=sm', 'data-load="variant=default size=md')), data, 'parts', '/components/button: compare default sm loads '],
+    ['a disabled one that loads its state', swapIn('/components/button', (h) => h.replace(/(<td data-case data-label="Disabled"><ui-button) /, '$1 data-load="variant=default size=md icons=none state=disabled" ')), data, 'parts', '/components/button: compare default Disabled loads '],
+    ['two compared buttons of one name', swapIn('/components/button', (h) => h.replace('aria-label="Download, size sm"', 'aria-label="Download, size md"')), data, 'parts', 'compare default sm is named "Download, size md", as another is'],
+    ['what a variant is for changed over its row', swapIn('/components/button', (h) => h.replace('The one main action of a form', 'A main action of a form')), data, 'parts', '/components/button: compare explains '],
+    ['the sentence that says to press left out', swapIn('/components/button', (h) => h.replace(/<p data-press>.*?<\/p>/, '')), data, 'parts', '/components/button: Variants says '],
+    ['a material the comparison leaves out', swapIn('/components/button', (h) => h.replace(/<figure data-part="specimen" data-wide data-material="outline">[\s\S]*?<!--\/specimen--><\/div><\/figure>/, '')), data, 'parts', '/components/button: '],
+    ['an example the comparison shows drawn again', swapIn('/components/button', (h) => h.replace('>Text sizes</h3><div class="specimens">', (at) => `${at}<figure data-part="specimen"><figcaption>A quiet button, 14px</figcaption><div class="scope" style="font-size: 14px" data-specimen><ui-button variant="quiet">Cancel</ui-button><!--/specimen--></div></figure>`)), data, 'parts', '/components/button: 9 specimens, expected 8'],
+    ['a comparison on an entry with none', swapIn('/components/select', (h) => h.replace('<div class="specimens">', '<p data-load="x"></p><div class="specimens">')), data, 'parts', '/components/select: a comparison'],
     ['a picker on an entry with none', swapIn('/components/select', (h) => h.replace('<div class="specimens">', '<div class="site-picks"></div><div class="specimens">')), data, 'parts', '/components/select: a picker'],
     ['a wrong length', swapIn('/components/button', (h) => h.replace(/(--button-sm-end-width<\/span><\/code><\/td>(?:<td[^>]*>.*?<\/td>){2}<td[^>]*>)[\d.]+/, '$110')), data, 'tables', '/components/button lengths-sm row 5'],
     ['a line that is not the formula\'s', swapIn('/components/button', (h) => h.replace('>max(3, F − 9)<', '>max(3, 1.25F − 14.5)<')), data, 'tables', '/components/button lengths-sm --button-sm-radius: the line'],
@@ -1233,7 +1282,7 @@ export async function siteStatic({ check, derived }) {
     const got = siteProblems(html, protoData)[kind];
     if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
   }
-  check(!faults.length, 'site: the page rules catch each fault in their fixtures (a pick or a pick\'s value dropped, a form with no listener, a way with neither code nor reason, a picker on an entry with none, a wrong length, a line that is not the formula\'s, an index item with a wrong summary, status or layer, a pattern item with its status dropped or changed, and a token group item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body or alone in a code sample, a package pinned to another version, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X, a state row dropped from the size-by-state matrix, a control added to it by hand, a variant row dropped and an interaction row unmarked, a primitive row dropped, the Primitives part cut, a palette swatch drawn by another value and one labelled in ink again, and pages from a manifest whose state the matrix drops or whose kinds it would let in; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
+  check(!faults.length, 'site: the page rules catch each fault in their fixtures (a pick or a pick\'s value dropped, a form with no listener, a way with neither code nor reason, a picker on an entry with none, a compared button in another state, loading another or named as another, a disabled one that loads, what a variant is for changed, the sentence that says to press or a material left out, a compared example drawn again, a comparison on an entry with none, a wrong length, a line that is not the formula\'s, an index item with a wrong summary, status or layer, a pattern item with its status dropped or changed, and a token group item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body or alone in a code sample, a package pinned to another version, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X, a state row dropped from the size-by-state matrix, a control added to it by hand, a variant row dropped and an interaction row unmarked, a primitive row dropped, the Primitives part cut, a palette swatch drawn by another value and one labelled in ink again, and pages from a manifest whose state the matrix drops or whose kinds it would let in; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
 }
 
 // ---- the browser lines ----
@@ -1357,6 +1406,8 @@ export const spansTwin = (modes) => {
   }
   return out;
 };
+// an entry's comparisons (site/pickers.mjs): a column headed by each value they name, all of one mode
+for (const { compare, picks } of Object.values(PICKERS)) for (const t of compare?.tables ?? []) { HEADS[t.id] = t.columns.map(([id, value]) => Object.fromEntries(picks.find((p) => p.id === id).values)[value]); SIZE_TWIN[t.id] = HEADS[t.id].map(() => 'fill'); }
 /** The spans of each table's columns in both layouts of a sheet's body, from its modes: beside a label the body is ten columns, folded under it twelve. */
 export const SPAN_TWIN = Object.fromEntries(Object.entries(SIZE_TWIN).map(([id, modes]) => [id, spansTwin(modes)]));
 /** Every table heading of the file names its column's mode (data-size) and carries that mode's spans (data-span, data-span-folded), after a column no row fills has given its spans to the last (DROP), which then reads fill: it holds what the others leave. */
@@ -1488,7 +1539,7 @@ export const gridWalk = async ({ paths, twin, heads }) => {
         if ((getComputedStyle(tb).display === 'block') !== listedRows) say(`the ${id} table's rows are ${listedRows ? 'not ' : ''}stacked at ${vw}px`);
         if (listedRows) {
           if (tb.tHead.getClientRects().length) say(`the stacked ${id} table draws its headings`);
-          for (const c of tb.querySelectorAll(':scope > tbody > tr > :is(td, th)')) { if (!c.getClientRects().length) continue; const cr = c.getBoundingClientRect(), tr = textRect(c); if (Math.abs(cr.left - lines[b]) > TOL || Math.abs(cr.right - lines[cols]) > TOL) say(`a stacked cell "${name(c)}" of ${id} runs ${cr.left}..${cr.right}, not ${lines[b]}..${lines[cols]}`); if (tr && !c.dataset.label) want(`a stacked cell "${name(c)}" of ${id}`, tr.left, lines[b] + inset); }
+          for (const c of tb.querySelectorAll(':scope > tbody > tr > :is(td, th)')) { if (!c.getClientRects().length) continue; const cr = c.getBoundingClientRect(), tr = textRect(c); if (Math.abs(cr.left - lines[b]) > TOL || Math.abs(cr.right - lines[cols]) > TOL) say(`a stacked cell "${name(c)}" of ${id} runs ${cr.left}..${cr.right}, not ${lines[b]}..${lines[cols]}`); const it = c.matches('[data-case]') && c.firstElementChild.getBoundingClientRect(); if (it && it.right > cr.right + TOL) say(`a stacked cell's element "${c.firstElementChild.getAttribute('aria-label')}" of ${id} ends at ${it.right}, past ${cr.right}`); if (tr && !c.dataset.label) want(`a stacked cell "${name(c)}" of ${id}`, tr.left, lines[b] + inset); }
           n++; seen++;
           continue;
         }
@@ -1534,6 +1585,9 @@ export const gridWalk = async ({ paths, twin, heads }) => {
             const at = `a cell "${name(cell)}" of ${id} (${names[Math.min(c - span, names.length - 1)]}, ${stacked ? 'folded' : 'beside'})`;
             if (Math.abs(cr.left - lines[first]) > TOL || Math.abs(cr.right - lines[end]) > TOL) say(`${at} runs ${cr.left}..${cr.right}, not column lines ${first + 1}..${end + 1} (${lines[first]}..${lines[end]})`);
             const endAligned = getComputedStyle(cell).textAlign === 'end' || getComputedStyle(cell).textAlign === 'right';
+            // a compared element (site/pickers.mjs, `compare`) is a box like a control: it starts on the text edge and ends inside its column
+            const it = cell.matches('[data-case]') && cell.firstElementChild.getBoundingClientRect();
+            if (it) { want(`${at}, its element`, it.left, lines[first] + inset); if (it.right > lines[end] + TOL) say(`${at}: its element ends at ${it.right}, past its column's ${lines[end]}`); }
             const tr = textRect(cell, endAligned);
             if (!tr) continue;
             if (endAligned) want(at, tr.right, lines[end] - inset, 'right');
@@ -1822,7 +1876,8 @@ export const hierarchyWalk = async ({ paths, extent, colour }) => {
     for (const t of tables) {
       const th = t.querySelector('thead th'), rows = [...t.tBodies].flatMap((b) => [...b.rows]);
       if (th && rgb(getComputedStyle(th).backgroundImage) !== edge) say(`${t.dataset.table}: the rule under the head is ${rgb(getComputedStyle(th).backgroundImage)}, the edge role is ${edge}`);
-      const td = rows[0]?.querySelector('td');
+      const td = rows.find((r) => !r.dataset.value)?.querySelector('td'), lead = rows.find((r) => r.dataset.value)?.querySelector('td'); // a compared value's words and its elements are one row: the rule is under the second line only
+      if (lead && rgb(getComputedStyle(lead).backgroundImage)) say(`${t.dataset.table}: a rule parts what a value is for from its elements`);
       if (td && rows.length > 1 && rgb(getComputedStyle(td).backgroundImage) !== line) say(`${t.dataset.table}: a row's rule is ${rgb(getComputedStyle(td).backgroundImage)}, the line role is ${line}`);
       const lastCell = rows.at(-1)?.querySelector('td, th');
       if (lastCell && getComputedStyle(lastCell).backgroundImage !== 'none') say(`${t.dataset.table}: the last row draws a rule`);
@@ -1890,7 +1945,7 @@ export const pool = (limit) => {
   return (fn) => new Promise((ok, fail) => { waiting.push({ fn, ok, fail }); next(); });
 };
 /** The seconds a wiring line takes, measured; a line not listed counts one. The shards share the lines out by these, the same way in each (siteWiring). */
-export const WIRING_COST = { 'row previews on the stage and floating': 31, 'a part by its address': 20, "the entries' own pages": 16, "the matrix's interaction rows": 11, 'the measured drawing': 8, 'a picker and its code': 6, 'the ways, rendered': 3 };
+export const WIRING_COST = { 'row previews on the stage and floating': 31, 'a part by its address': 20, "the entries' own pages": 16, "the matrix's interaction rows": 11, 'the measured drawing': 8, 'a picker and its code': 6, 'a comparison pressed': 3, 'the ways, rendered': 3 };
 
 export async function siteBrowser({ context, base, name, check, beat = () => {}, newContext, ownContext, derived, heavyOf }) {
   const { routes } = await sitePages(derived.data);
@@ -2337,7 +2392,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
       await still.route((u) => u.hostname !== new URL(base).hostname, (r) => r.abort());
       for (const [path, width] of [...pages.map((p) => [p, 1500]), [pages[0], 380]]) {
         const page = await still.newPage(); await page.setViewportSize({ width, height: 900 }); await page.goto(`${folder}${path}.html`);
-        const s = await page.evaluate(() => { const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility === 'visible'; }, sheet = document.querySelector('#page article'), of = (sel) => [...sheet.querySelectorAll(sel)].filter((e) => !e.closest('[data-specimen]')); return { h1: seen(sheet.querySelector('h1')), code: of('[data-section="example"] pre').filter(seen).length === 1, tables: of('table').length, hid: [...of('table tbody tr'), ...of('[data-section] > [data-part="label"]')].filter((e) => !seen(e)).length, wide: document.documentElement.scrollWidth - innerWidth, list: seen(document.querySelector('.site-list')) === innerWidth > 1000, mark: document.querySelector('.site-bar > a').getBoundingClientRect().top, dead: [...document.querySelectorAll('#site-bar-search, #site-bar-settings, #site-here-button, .site-bar block-nav-menu, .site-fold button, main#page [data-part="copy"], #page .site-picks, #page .site-drawing, #page ui-tabs.site-ways > [data-part="list"], #page .site-ways > ui-tab-panel ~ ui-tab-panel')].filter((e) => e.getClientRects().length).length }; });
+        const s = await page.evaluate(() => { const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility === 'visible'; }, sheet = document.querySelector('#page article'), of = (sel) => [...sheet.querySelectorAll(sel)].filter((e) => !e.closest('[data-specimen]')); return { h1: seen(sheet.querySelector('h1')), code: of('[data-section="example"] pre').filter(seen).length === 1, tables: of('table').length, hid: [...of('table tbody tr'), ...of('[data-section] > [data-part="label"]')].filter((e) => !seen(e)).length, wide: document.documentElement.scrollWidth - innerWidth, list: seen(document.querySelector('.site-list')) === innerWidth > 1000, mark: document.querySelector('.site-bar > a').getBoundingClientRect().top, dead: [...document.querySelectorAll('#site-bar-search, #site-bar-settings, #site-here-button, .site-bar block-nav-menu, .site-fold button, main#page [data-part="copy"], #page .site-picks, #page .site-drawing, #page ui-tabs.site-ways > [data-part="list"], #page .site-ways > ui-tab-panel ~ ui-tab-panel, #page [data-press]')].filter((e) => e.getClientRects().length).length + [...document.querySelectorAll('#page [data-case] > *')].filter((e) => !e.getClientRects().length || getComputedStyle(e).pointerEvents !== 'none' || e.tabIndex >= 0 || e.hasAttribute('role') || (getComputedStyle(e).opacity < 1) !== e.hasAttribute('disabled')).length }; });
         if (!s.h1 || !s.code || !s.tables || s.hid || s.wide > 0 || !s.list || !(s.mark >= 0) || s.dead) bad.push(`${path}.html at ${width}px with scripts off: ${JSON.stringify(s)}`);
         await page.close();
       }
@@ -2984,6 +3039,38 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
 
   // L-057: the size-by-state matrix's interaction rows are live: each specimen marked to operate takes the state its row names by a trusted pointer or key, from the opposite state, without its box moving
   // D260: every state of a picker draws the one live element and each form's code as the forms say, by the picks alone; by keys the focus stays on the select, a tab shows its form, and Copy copies that form's source; another page and back starts it again
+  // each button of a comparison loads its own state into the example, by a click with no ring on the label and by Enter with one, and says so; a disabled one does nothing, forced too; on the site and on the entry's own page
+  for (const [path, entry] of waysIn().filter(([, e]) => e.compare)) await line('a comparison pressed', async () => {
+    const o = await fresh(`#${path}`), own = await open(`${base}/site/dist${path}.html`), bad = [], sel = '#page [data-section="variants"] [data-case] > *';
+    const cells = entry.compare.tables.flatMap((t) => (t.of ? entry.picks.find((p) => p.id === t.of).values.map(([v]) => ({ [t.of]: v })) : [{}]).flatMap((row) => t.columns.map(([id, v]) => ({ ...Object.fromEntries(entry.picks.map((p) => [p.id, p.values[0][0]])), ...t.at, ...row, [id]: v }))));
+    const read = (page) => page.evaluate(() => { const part = document.querySelector('#page section[data-section="example"]'), label = part.querySelector('h2'), top = label.getBoundingClientRect().top; return { state: Object.fromEntries([...part.querySelectorAll('[data-pick]')].map((c) => [c.dataset.pick, c.value])), code: part.querySelector('ui-tab-panel[value="html"] pre').textContent, focus: document.activeElement === label, ring: label.matches(':focus-visible'), seen: top >= 0 && top < innerHeight / 2, said: document.querySelector('[data-kit-live="polite"]')?.textContent ?? '', url: location.href, steps: history.length }; });
+    for (const [where, page, every] of [['', o.page, 1], ['on its own page, ', own.page, 5]]) {
+      await page.waitForFunction(() => customElements.get('shell-app')); await settle(page);
+      const n = await page.locator(sel).count(); if (n !== cells.length) { bad.push(`${where}${n} compared buttons, expected ${cells.length}`); continue; }
+      for (let i = 0; i < n; i += every) {
+        const state = cells[i], html = htmlOf(entry.node(state)), off = / disabled[ >]/.test(html), at = `${where}${Object.values(state).join(' ')}`, el = page.locator(sel).nth(i), keys = i % 2 === 1, before = await read(page);
+        await el.scrollIntoViewIfNeeded();
+        if (off) {
+          await el.click({ force: true, timeout: CLICK_MS }); await el.evaluate((b) => { b.focus(); b.click(); }); await page.keyboard.press('Enter'); await settle(page);
+          const s = await read(page), takes = await el.evaluate((b) => b.tabIndex >= 0 || document.activeElement === b);
+          if (takes || JSON.stringify(s.state) !== JSON.stringify(before.state) || s.code !== before.code || s.focus !== false && !before.focus) bad.push(`${at}: disabled, and a press ${takes ? 'gave it the focus' : `loaded ${Object.values(s.state).join(' ')}`}`);
+          continue;
+        }
+        if (keys) { await el.focus(); await page.keyboard.press('Enter'); } else await el.click({ timeout: CLICK_MS });
+        await settle(page); await page.waitForTimeout(150);
+        const s = await read(page), want = printedWay(waysOf(entry, state)[0].text), miss = entry.picks.filter((p) => !s.said.includes(`${p.label} ${p.values.find(([v]) => v === state[p.id])[1]}`.toLowerCase()));
+        if (JSON.stringify(s.state) !== JSON.stringify(state)) bad.push(`${at}: the picks say ${Object.values(s.state).join(' ')}`);
+        if (s.code !== want) bad.push(`${at}: the code is ${JSON.stringify(s.code).slice(0, 100)}`);
+        if (!s.focus || !s.seen || s.ring !== keys) bad.push(`${at}: by ${keys ? 'Enter' : 'a click'} the Example label ${s.focus ? 'has' : 'lacks'} the focus, ${s.ring ? 'a' : 'no'} ring, ${s.seen ? 'in' : 'out of'} view`);
+        if (miss.length) bad.push(`${at}: it says ${JSON.stringify(s.said)}`);
+        if (s.url !== before.url || s.steps !== before.steps) bad.push(`${at}: the address or the history changed`);
+        const kept = await el.evaluate((b) => b.outerHTML.includes('aria-pressed="true"')); if (kept !== html.includes('aria-pressed="true"')) bad.push(`${at}: a press changed the compared button itself`);
+      }
+    }
+    bad.push(...o.errors, ...own.errors);
+    await own.page.close(); await done(o, []);
+    check(!bad.length, `${name}: site: ${path}: each of the ${cells.length} compared buttons loads its state, its code and its focus into the example and says so, by a click and by Enter, a disabled one nothing; its own page the same`, `${bad.slice(0, 5).join(' | ')}. The click listener on [data-load] in site/site.js, loaded() in site/picker.js, compareOf in site/pages.mjs`);
+  });
   for (const [path, entry, texts] of waysIn()) await line('a picker and its code', async () => {
     const o = await fresh(`#${path}`), bad = [], own = await open(`${base}/site/dist${path}.html`);
     const want = texts.map((t) => ({ state: t.state, html: t.html, forms: waysOf(entry, t.state).map((x) => ({ id: x.id, text: x.text, printed: printedWay(x.text), note: x.note.replaceAll('`', ''), gap: x.gap.replaceAll('`', '') })) }));
