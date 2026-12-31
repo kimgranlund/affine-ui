@@ -208,15 +208,15 @@ export const EDITS = [
       }
       return [{ op: 'insertTree', args: { ...at, tree } }];
     } },
-  { name: 'form add', words: ['form', 'add'], effect: 'edit', summary: 'Add a form (the form pattern) named by its text, with its actions part and a submit button; field add puts fields before the actions.',
-    params: [{ name: 'id', kind: 'id' }, { name: 'label', kind: 'text' }], preps: PLACE, keys: { submit: 'submit' },
+  { name: 'form add', words: ['form', 'add'], effect: 'edit', summary: 'Add a form (the form pattern) named by its text, with its actions part and a submit button; field add puts fields before the actions. --narrow keeps it from stretching over a wide page.',
+    params: [{ name: 'id', kind: 'id' }, { name: 'label', kind: 'text' }], preps: PLACE, keys: { submit: 'submit' }, flags: { narrow: 'boolean' },
     example: 'form add @signup "Create your account" in @home submit="Sign up"',
     compile(a, ctx) {
       if (holds(ctx.doc, a.id)) refuse('id-taken', `@${a.id} is already in this document: a form needs a new id`, this.example);
       const submit = a.submit === undefined ? a.label : String(a.submit);
       if (!String(a.label).trim()) refuse('form', 'a form needs words for its name: its label names it, and its submit button when no submit= is given', this.example);
       if (!submit.trim()) refuse('form', 'the submit button needs words: give submit="…", or leave it out to use the label', this.example);
-      return [{ op: 'insertTree', args: { ...place(ctx, a, this.example), tree: { id: a.id, tag: 'form', attrs: { class: 'form', 'aria-label': a.label }, children: [
+      return [{ op: 'insertTree', args: { ...place(ctx, a, this.example), tree: { id: a.id, tag: 'form', attrs: { class: 'form', 'aria-label': a.label, ...(a.narrow ? { 'data-width': 'narrow' } : {}) }, children: [
         { id: own(ctx, `${a.id}-actions`), tag: 'div', attrs: { 'data-part': 'actions' }, children: [{ id: own(ctx, `${a.id}-submit`), tag: 'ui-button', attrs: { type: 'submit', variant: 'primary' }, children: [{ id: ctx.mint(), text: submit }] }] }] } } }];
     } },
   { name: 'layout app', words: ['layout', 'app'], effect: 'edit', summary: 'Frame a screen as an app: a shell-app with a header that holds its title, a main that takes what the screen held, and with --sidebar a sidebar.',

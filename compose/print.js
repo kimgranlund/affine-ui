@@ -13,6 +13,8 @@
  * A path that leads nowhere, or an `each` that is no list, is a problem `{ node, code: 'binding', message }` and writes nothing.
  * The markup: an element with text directly in it is one line, exactly as its children say; any other element opens and closes on lines of
  * its own, its children indented. `lines[n]` lists the nodes whose start tag is on line n + 1 (the validator names a fault by line and tag).
+ * A form that holds a password field and names no `method` is written with `method="post"` (`attrsOf`, which module.js uses too): without one the browser puts the password in the address
+ * when no script takes the submit. It is the printers' and not `form add`'s, since a saved design's lines replay to the document it was saved with (doors/store.mjs refuses another).
  * `ids: true` writes each element's id as `data-node`, which `markup` (commands.js) reads back, so a printed screen imports to the same ids.
  */
 import { refuse, screenOf, getPath } from './document.js';
@@ -39,6 +41,12 @@ function stateOf(doc, screen, state) {
   if (!Object.hasOwn(s.states, state)) refuse('unknown-state', `@${screen} has no state ${JSON.stringify(state)}: it has base${Object.keys(s.states).map((n) => ', ' + n).join('')}`);
   return { s, st: s.states[state] };
 }
+/** What a node's start tag says before a bind or a state: its own attributes, and the method a form with a password needs. @param {Doc} doc @param {import('./document.js').ElementNode} node @returns {Record<string, string | true>} */
+export function attrsOf(doc, node) {
+  /** @param {string} id @returns {boolean} */
+  const secret = (id) => { const n = doc.nodes[id]; return 'tag' in n && (String(n.attrs.type).toLowerCase() === 'password' || n.children.some(secret)); };
+  return node.tag !== 'form' || 'method' in node.attrs || node.bind?.attrs?.method !== undefined || !node.children.some(secret) ? { ...node.attrs } : { ...node.attrs, method: 'post' };
+}
 /** @param {Doc} doc @param {string} screen @param {string} [state] */
 export const dataFor = (doc, screen, state = 'base') => merge(doc.data, stateOf(doc, screen, state).st.data);
 
@@ -55,7 +63,7 @@ export function resolve(doc, screen, state = 'base') {
     const miss = (/** @type {string} */ path, /** @type {string} */ what) => { problems.push({ node: id, code: 'binding', message: `@${id} binds ${what} to ${path}, which is not in the data${state === 'base' ? '' : ` of the state ${state}`}: set it (data set ${path} …) or bind another path` }); };
     /** @param {Record<string, unknown>} sc @returns {Resolved} */
     const build = (sc) => {
-      /** @type {Record<string, string | true>} */ const attrs = { ...node.attrs };
+      /** @type {Record<string, string | true>} */ const attrs = attrsOf(doc, node);
       for (const [name, path] of Object.entries(node.bind?.attrs ?? {})) {
         const v = read(path, sc);
         if (v === undefined) miss(path, name); else if (v === false || v === null) delete attrs[name]; else attrs[name] = v === true ? true : typeof v === 'object' ? JSON.stringify(v) : String(v);

@@ -10,7 +10,9 @@ import { formatMarkup, isMarkup } from './format.mjs';
 /** @typedef {{ id: string, label: string, values: [string, string][], start: string, of?: string }} Pick */
 /** @typedef {Record<string, string>} State */
 /** @typedef {{ component: string, attrs: Record<string, Record<string, string>> }} A2ui */
-/** @typedef {{ picks: Pick[], node: (state: State) => Node, a2ui: A2ui, drawing?: any }} Entry */
+/** @typedef {{ picks: Pick[], node: (state: State) => Node, a2ui: A2ui, compare?: Compare, drawing?: any }} Entry */
+/** @typedef {{ id: string, title?: string, says?: string, of?: string, at?: State, columns: [string, string][] }} CompareTable */
+/** @typedef {{ says: string, tables: CompareTable[], materials?: { title: string, says: string, of: string, values: string[] } }} Compare */
 
 const esc = (/** @type {string} */ s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 /** An element as markup. `listen` writes its listener, `short` closes an empty element in its own tag. @param {Node} node @param {(event: string) => string} [listen] @param {boolean} [short] @returns {string} */
