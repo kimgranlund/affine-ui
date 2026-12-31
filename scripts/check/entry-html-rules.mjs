@@ -29,6 +29,8 @@ export function entryHtmlProblems(html, path, world) {
   only(/<title>([^<]*)<\/title>/g, 'the title', plain(world.route.title));
   only(/<meta name="description" content="([^"]*)">/g, 'the description', world.summary.replaceAll('`', ''));
   only(/<link rel="canonical" href="([^"]*)">/g, 'the canonical address', world.base + path);
+  only(/<meta property="og:url" content="([^"]*)">/g, 'the shared address', world.base + path);
+  only(/<meta property="og:image" content="([^"]*)">/g, 'the shared picture', `${world.base}share.png`);
   only(/<link rel="alternate" type="text\/markdown" href="([^"]*)">/g, 'the Markdown address', world.base + path.replace(/\.html$/, '.md'));
   only(/<link rel="stylesheet" href="([^"]*)">/g, 'the stylesheet', '../site.css');
   if (/<style\b/.test(html)) out.push('it holds a stylesheet of its own: the pages share site.css');
