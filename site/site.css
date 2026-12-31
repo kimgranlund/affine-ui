@@ -142,7 +142,7 @@
     shell-app:has(> .site-here:not([hidden])) { grid-template-rows: auto auto minmax(0, 1fr); }
   }
   /* What needs the script is not drawn without it: the popover's row, a sample's Copy, and the bar's buttons and tabs, which lead to pages the script draws. */
-  @media (scripting: none) { .site-here, ui-popover, main#page [data-part="copy"], .site-bar :is(ui-button, block-nav-menu), main#page :is(.site-picks, .site-drawing, .site-ways > [data-part="list"], .site-ways > ui-tab-panel ~ ui-tab-panel) { display: none; } .site-fold > [data-part="summary"] { padding-inline: var(--page-inset); cursor: text; } }
+  @media (scripting: none) { main#page td[data-case] > * { pointer-events: none; } main#page td[data-case] > [disabled] { opacity: var(--control-disabled-opacity, 0.45); } .site-here, ui-popover, main#page [data-part="copy"], .site-bar :is(ui-button, block-nav-menu), main#page :is([data-press], .site-picks, .site-drawing, .site-ways > [data-part="list"], .site-ways > ui-tab-panel ~ ui-tab-panel) { display: none; } .site-fold > [data-part="summary"] { padding-inline: var(--page-inset); cursor: text; } }
   /* A part's link lands below what sticks. */
   html:has(.site-here:not([hidden])) { scroll-padding-block-start: calc(var(--site-bar-block-size, var(--layout-header-height)) + var(--site-here-block-size, 0px)); }
   /* A part's label takes the focus from its link: the ring as the h1's. */
@@ -167,6 +167,9 @@
   main#page .site-ways ui-tab-panel { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--control-margin); }
   main#page .site-drawing { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--control-slot); margin-inline: 0; padding-inline: 0; }
   main#page .site-drawing > :not(.site-picks) { margin-inline: var(--page-inset); }
+  /* A comparison (site/pickers.mjs): what a value is for and its buttons are one row, so no rule between the two lines; the buttons share a middle. */
+  main#page table[data-grid] > tbody > tr[data-value] > * { background-image: none; padding-block-start: var(--control-margin); }
+  main#page table[data-grid] > tbody > tr > td[data-case] { vertical-align: middle; padding-block-end: var(--control-margin); }
   /* On a phone a table of an entry is a list: each row its cells one under the other, a cell led by its column's name, the headings gone. */
   @container site-page (width < 44em) {
     main#page section[data-section] { --pattern-index-min-width: 0px; }
@@ -175,7 +178,9 @@
       & > tbody > tr { padding-block: var(--control-margin); border-block-end: var(--control-border) solid var(--color-line); }
       & > tbody > tr > :is(th, td) { padding-block: 0; background-image: none; text-align: start; }
       & > tbody > tr > td[data-label]::before { content: attr(data-label) ": "; color: var(--color-muted); font-family: var(--font-sans); }
-      & > tbody > tr > td[data-label] > * { display: inline; }
+      & > tbody > tr > td[data-label]:not([data-case]) > * { display: inline; }
+      & > tbody > tr[data-value] { padding-block-end: 0; border-block-end: 0; }
+      & > tbody > tr > td[data-case] { padding-block: calc(var(--control-margin) / 2); }
       & > tbody > tr > td:is(:empty, [data-empty]) { display: none; } }
   }
   /* The twelve columns, over the page when "Show grid" is on: the page margin each side, no gap, each column a share of what is left (tokens/page), drawn as one hairline of the edge role at each of the thirteen column lines. */

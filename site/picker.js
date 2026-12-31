@@ -113,5 +113,13 @@ export function pickers(main, path) {
   put();
   stop = () => { gone = true; last(); sizes.disconnect(); look.disconnect(); document.fonts?.removeEventListener('loadingdone', redraw); part.removeEventListener('input', put); };
 }
+/** Loads the state a comparison's button stands for (`data-load`, site/pages.mjs) into the picks and draws it; gives what the example then shows, in words. @param {Element} part @param {string} path @param {string} load */
+export function loaded(part, path, load) {
+  const entry = PICKERS[path], state = Object.fromEntries(load.split(' ').map((x) => x.split('=')));
+  if (!entry) return '';
+  for (const c of part.querySelectorAll('[data-pick]')) /** @type {any} */ (c).value = state[c.getAttribute('data-pick') ?? ''];
+  example(part, entry);
+  return `The example shows ${entry.picks.map((p) => `${p.label.toLowerCase()} ${p.values.find(([v]) => v === state[p.id])?.[1].toLowerCase()}`).join(', ')}.`;
+}
 /** A pick in the Example part, or a page given back by the browser with its picks kept. @param {Element | null} part @param {string} path */
 export function picked(part, path) { const entry = PICKERS[path]; if (part && entry) example(part, entry); }

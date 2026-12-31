@@ -90,6 +90,7 @@ export const SIZES_OF = {
   'compose-edits': ['name', 'name', 'fill', 'fill'], 'compose-reads': ['name', 'name', 'fill', 'fill'], 'compose-history': ['name', 'name', 'fill', 'fill'], 'compose-steps': ['name', 'name', 'fill', 'fill'], 'compose-types': ['name', 'fill', 'fill'],
   'commands': ['fill', 'name', 'fill'], 'fn-state': ['fill', 'wider', 'fill'], 'fn-markup': ['fill', 'wider', 'fill'], 'fn-page': ['fill', 'wider', 'fill'], 'fn-color': ['fill', 'wider', 'fill'], 'fn-agent': ['fill', 'wider', 'fill'], 'fn-compose': ['fill', 'wider', 'fill'], 'fn-check': ['fill', 'wider', 'fill'], 'fn-author': ['fill', 'wider', 'fill'], 'tools': ['hug', 'name', 'name', 'fill'], 'formats': ['name', 'fill', 'fill', 'name'], 'fn-roadmap': ['wider', 'fill', 'fill'],
 };
+for (const t of Object.values(PICKERS).flatMap((e) => e.compare?.tables.map((x) => ({ ...x, picks: e.picks })) ?? [])) { COLUMNS[t.id] = t.columns.map(([id, v]) => t.picks.find((p) => p.id === id).values.find(([x]) => x === v)[1]); SIZES_OF[t.id] = t.columns.map(() => 'fill'); } // an entry's comparisons (site/pickers.mjs): a column a state, in even shares
 /** A table's modes as spans, `{ beside, folded }`; throws on a mode it does not know, a table with no fill, and a fill under one column beside or two folded. */
 export function spansOf(modes) {
   const at = (k, total, least) => {
@@ -143,9 +144,9 @@ export function once() {
 /** The first letter of a sentence joined to a prefix is lower case, unless the sentence begins with a name in code (`ui-…`, a backtick) or an acronym (two capitals or more). */
 export const lowerFirst = (text) => { const t = String(text ?? ''); return /^(?:`|ui-|[A-Z]{2,}\b)/.test(t) ? t : t.replace(/^[A-Z]/, (c) => c.toLowerCase()); };
 
-/** A setting: the attribute, its type, its default and one note cell, which holds the note (after "Required." where the prop is) and then each value of an enum on a line of its own, the value in mono and its note after it. `lines` is those values, for the cell's markup. */
-export const settingRow = (p, seen) => {
-  const lines = p.type === 'enum' ? p.values.map((v) => [v, p.valueNotes?.[v] ?? '']) : [];
+/** A setting: the attribute, its type, its default and one note cell, which holds the note (after "Required." where the prop is) and then each value of an enum on a line of its own, the value in mono and its note after it. `lines` is those values, for the cell's markup; `noted` false leaves their notes out, where the page's comparison has said them. */
+export const settingRow = (p, seen, noted = true) => {
+  const lines = p.type === 'enum' ? p.values.map((v) => [v, (noted && p.valueNotes?.[v]) || '']) : [];
   const note = [p.required ? 'Required.' : '', seen.take('settings', p.note ?? '')].filter(Boolean).join(' ');
   const text = [note, ...lines.map(([v, n]) => (n ? `${v} ${n}` : v))].filter(Boolean).join(' ');
   return Object.assign([p.attribute === false ? `${p.name} (property only)` : p.attribute || kebab(p.name), p.type, String(p.default ?? ''), text], { note, lines });
@@ -313,10 +314,10 @@ export function table(id, rows) {
 }
 
 /** What a manifest's page holds below its specimens and its Use, in the order it is printed: `tables` (each a table() with its own cells), `a11y` (the role and name lines, and the key sentences as a list where no key row exists: `list`), an entry's `notes` and a token group's `rules`. `seen` is the sheet's `once()`, which the caller has already given the parts above. */
-export function tables(kind, x, { manifest, values, seen = once(), readers = null, derived = [], palettes = null, notes = [] } = {}) {
+export function tables(kind, x, { manifest, values, seen = once(), readers = null, derived = [], palettes = null, notes = [], compared = [] } = {}) {
   const t = (id, rows) => table(id, rows);
   const ev = (list) => Object.assign(t('events', list.map((e) => eventRow(e, seen)).map((r) => r.slice(0, 2))), { details: list.map((e) => e.detail ?? '') });
-  const settings = (props) => { const rows = props.map((p) => settingRow(p, seen)), tb = t('settings', rows); if (tb.columns.at(-1) === 'Note') tb.cells = rows.map((r) => tb.columns.map((c, j) => (j === tb.columns.length - 1 ? noteCell(r.note, r.lines) : undefined))); return tb; };
+  const settings = (props) => { const rows = props.map((p) => settingRow(p, seen, !compared.includes(p.name))), tb = t('settings', rows); if (tb.columns.at(-1) === 'Note') tb.cells = rows.map((r) => tb.columns.map((c, j) => (j === tb.columns.length - 1 ? noteCell(r.note, r.lines) : undefined))); return tb; };
   const a11y = (a, source = a) => {
     const lines = a11yData(a, seen), rows = keyRows(source, seen), keyed = rows.some((r) => r[0] !== '');
     return { lines, table: keyed ? t('keys', rows) : null, list: !keyed && rows.length ? rows.map((r) => r[1]) : [] };
@@ -522,6 +523,29 @@ const pickField = (p) => (p.values ? `<ui-field label="${esc(p.label)}"><ui-sele
 const picksHtml = (picks, label) => `<div class="site-picks" role="group" aria-label="${esc(label)}">${picks.map(pickField).join('')}</div>`;
 /** The forms of the first state, a tab each; a form that cannot say it says why. */
 const waysHtml = (entry) => { const ways = waysOf(entry, startOf(entry.picks)); return `<ui-tabs class="site-ways" aria-label="The example's code" value="${ways[0].id}"><div data-part="list">${ways.map((w) => `<ui-tab value="${w.id}">${esc(w.label)}</ui-tab>`).join('')}</div>${ways.map((w) => `<ui-tab-panel value="${w.id}"><p>${rich(w.note)}</p>${w.text === null ? `<p data-gap>${rich(w.gap)}</p>` : codes(`The example in ${w.label}`, [{ markup: w.text, title: `Example, ${w.label}` }])}</ui-tab-panel>`).join('')}</ui-tabs>`; };
+/** The head of an entry's Variants part (`compare` in site/pickers.mjs): its tables, then the values in each material. `props` are the manifest's, for what each value is for; `{ html, tables, markup, compared, more }`: `markup` the specimens', `compared` the props whose values it explains, `more` the examples it does not already show.
+ *  A cell's element is the node of its state, named apart from the others in its row by the value it shows; `data-load` is that state, which site.js loads into the picker, and a disabled one has none. */
+function compareOf({ picks, node, compare }, props, materials, examples) {
+  const pick = (id) => picks.find((p) => p.id === id), base = Object.fromEntries(picks.map((p) => [p.id, (p.values ?? [])[0]?.[0]]));
+  const cellOf = (state, [id, value]) => {
+    const full = { ...state, [id]: value }, n = node(full), said = n.attrs['aria-label'] ?? n.children.filter((c) => typeof c === 'string').join(''), off = n.attrs.disabled;
+    const { disabled, ...attrs } = n.attrs, name = pick(id).values.find(([v]) => v === value)[1];
+    return { text: n.children.filter((c) => typeof c === 'string').join(''), html: `<td data-case data-label="${esc(name)}">${htmlOf({ ...n, attrs: { ...attrs, 'aria-label': `${said}, ${pick(id).label.toLowerCase()} ${name.toLowerCase()}`, ...(off ? { disabled } : { 'data-load': Object.entries(full).map(([k, v]) => `${k}=${v}`).join(' ') }) } })}</td>` };
+  };
+  const tbs = [], compared = [];
+  const blocks = compare.tables.map((t) => {
+    const at = { ...base, ...t.at }, prop = t.of && props.find((p) => p.name === pick(t.of).of), values = t.of ? pick(t.of).values : [[null, null]];
+    if (prop) compared.push(prop.name);
+    const cells = values.map(([v]) => t.columns.map((c) => cellOf(v === null ? at : { ...at, [t.of]: v }, c))), tb = table(t.id, cells.map((r) => r.map((c) => c.text))), id = t.title ? `site-variants-${t.id}` : 'site-variants';
+    tbs.push(tb);
+    const groups = prop && values.map(([v]) => ({ rows: 1, head: `<tr data-value="${esc(v)}"><th scope="rowgroup"><code>${esc(v)}</code></th><td colspan="${t.columns.length - 1}"><span data-part="text">${rich(prop.valueNotes?.[v] ?? '')}</span></td></tr>` }));
+    return (t.title ? `<h3 class="site-sub" id="${id}">${esc(t.title)}</h3>` : '') + (t.says ? `<p>${rich(t.says)}</p>` : '') + tableHtml(tb, id, cells.map((r) => r.map((c) => c.html)), { groups });
+  });
+  const m = compare.materials, drawn = m && specimens(materials.map((id, i) => ({ markup: m.values.map((v) => { const n = node({ ...base, [m.of]: v }); return htmlOf({ ...n, attrs: { ...n.attrs, 'aria-label': `${n.children.filter((c) => typeof c === 'string').join('')}, ${id}` } }); }).join(''), size: 14, caption: id, material: id, wide: true, suffix: `x${i + 1}` })));
+  // an example some state of the picks writes, its words and its icons' names aside, is in the tables or one pick from them
+  const shape = (html) => html.replace(/ (name|aria-label)="[^"]*"/g, ' $1').replace(/>[^<]+</g, '>…<'), shapes = new Set(picks.reduce((all, p) => all.flatMap((s) => p.values.map(([v]) => ({ ...s, [p.id]: v }))), [{}]).map((s) => shape(htmlOf(node(s)))));
+  return { html: `<p data-press>${rich(compare.says)}</p>${blocks.join('')}${m ? `<h3 class="site-sub">${esc(m.title)}</h3><p>${rich(m.says)}</p>${drawn.html}` : ''}`, tables: tbs, markup: drawn?.markup ?? [], compared, more: examples.filter((x) => x.size !== 14 || !shapes.has(shape(x.markup))) };
+}
 /** The rows of a drawing's table: a length, the property or the token it is, its line, and its value at each size. */
 const lengthRows = (rows, values) => rows.map(([name, token]) => [name, token, printLine(lineOf((F) => values(token, F))), ...SIZES.map((F) => figure(values(token, F)))]);
 
@@ -682,9 +706,11 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
     seen.take('head', x.summary);
     const useText = seen.take('use', x.use ?? ''), avoid = (x.avoid ?? []).map((a) => `Not when ${lowerFirst(a.when)}: use ${a.instead}. ${a.why}`).map((t) => seen.take('use', t)).filter((t) => t.trim());
     const pairs = m.counterExamples ?? [], rules = ruleItems(x.rules, new Set(pairs.map((c) => c.breaks)), seen), ledes = counterLedes(pairs, x.rules, seen);
-    const sheet = tables(kind, x, { manifest: m, seen, notes }), tb = (id) => sheet.tables.find((y) => y.id === id && y.rows.length);
+    const compared = PICKERS[path]?.compare && compareOf(PICKERS[path], m.props, materials, more);
+    const sheet = tables(kind, x, { manifest: m, seen, notes, compared: compared?.compared }), tb = (id) => sheet.tables.find((y) => y.id === id && y.rows.length);
     const tableIn = (...ids) => ids.filter(tb).map((id) => [id, TITLES[id], (label) => tableHtml(tb(id), label, tb(id).cells, { labels: true })]);
-    const variants = more.length ? specimens(more) : null;
+    const rest = compared ? compared.more : more, plain = rest.length ? specimens(rest) : null;
+    const variants = compared ? { html: compared.html + (plain ? `<h3 class="site-sub">Text sizes</h3>${plain.html}` : ''), markup: [...compared.markup, ...(plain?.markup ?? [])] } : plain;
     // the picker, the ways to write what is picked and the measured drawing, for an entry that has a row in site/pickers.mjs
     const picker = PICKERS[path], start = picker && startOf(picker.picks);
     if (picker) {
@@ -717,7 +743,7 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
     // the addresses are whole: the site is also copied as one file, where a relative link leads nowhere
     const about = `<div class="site-about"><span class="status" data-status="${esc(m.status)}">${esc(m.status)}</span><a href="${esc(base + markdownPath(layer, m.id))}">This page as Markdown</a><a href="${esc(base + htmlPath(layer, m.id))}" data-site="own">A page of its own</a></div>`;
     const body = head(name, x.summary, '', about) + have.map((sec) => sectionHtml(sec, bodies[sec[0]])).join('');
-    routes.push({ ...page(path, name, kind, m.id, body, [...lengths.map((t) => t.table), ...sheet.tables], [...shown.markup, ...(variants?.markup ?? [])], [...(picker ? waysOf(picker, start).flatMap((w) => w.text ?? []) : samples.map((c) => c.markup)), ...counterCodes(pairs)]), name, group: groupOf(kind, m), summary: x.summary, sections: sectionsHtml(path, have.map(([id]) => id)) });
+    routes.push({ ...page(path, name, kind, m.id, body, [...(compared?.tables ?? []), ...lengths.map((t) => t.table), ...sheet.tables], [...shown.markup, ...(variants?.markup ?? [])], [...(picker ? waysOf(picker, start).flatMap((w) => w.text ?? []) : samples.map((c) => c.markup)), ...counterCodes(pairs)]), name, group: groupOf(kind, m), summary: x.summary, sections: sectionsHtml(path, have.map(([id]) => id)) });
     removedAll.push(...seen.removed.map((r) => ({ route: path, ...r })));
   };
   const sample = (markup) => [{ markup, title: 'Example, markup' }];
