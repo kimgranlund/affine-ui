@@ -31,6 +31,7 @@ export const WEBKIT_ABSENT = [
 export const CHROMIUM_ONLY = [
   { line: 'a removed ui-field waiting on an element that is never defined is collected', find: 'waiting on an element that is never defined is collected', file: 'scripts/check/browser.mjs', why: 'only Chromium lets a test ask for a garbage collection' },
   { line: 'materials: under prefers-reduced-transparency a button, a card, a dialog surface and a menu are solid', find: 'materials: under prefers-reduced-transparency a button', file: 'scripts/check/browser.mjs', why: 'Firefox and WebKit do not know the query; the check prints a note, not a pass' },
+  { line: "site: /components/button: React, Vue, Svelte and the kit's JSX render the same button", find: "React, Vue, Svelte and the kit's JSX, at the versions the repo pins", file: 'scripts/site-check.mjs', why: 'the frameworks are built and run once, in one engine' },
 ];
 /** Whether the engines' pass counts `per` ([chromium, firefox, webkit]) keep the gap of a full run, allowing the stated WebKit skip lines of `out`: Chromium the CHROMIUM_ONLY lines over Firefox, Firefox the WEBKIT_ABSENT lines over WebKit and at most one more for each stated WebKit line. */
 export const engineGapsOk = (per, out, platform = process.platform) => {
