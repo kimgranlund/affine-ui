@@ -6,7 +6,7 @@
 //     pages     every entry, { kind, key, name, path, summary }: a name another entry's sentence gives is linked to its file
 //   llmsServed({ llms, pages, base }) → the repo's llms.txt and, after it, a line per entry
 import { formatMarkup } from './format.mjs';
-import { eventRow, partRow, propertyRow, settingRow, stateRow } from './pages.mjs';
+import { eventRow, pageNamed, partRow, propertyRow, settingRow, stateRow } from './pages.mjs';
 
 /** Rows as the manifest says them: nothing is left out as said before, since a row is read alone here. */
 const ALL = { take: (_, text) => String(text ?? '') };
@@ -25,12 +25,6 @@ const list = (items) => items.map((t) => `- ${t}`).join('\n');
 const either = (names) => names.join(', ').replace(/, (?=[^,]*$)/, ' or ');
 const sentence = (text) => (/[.!?:]$/.test(text) ? text : `${text}.`);
 
-/** What an option or an `instead` names: the entry's page, or null for a native element. */
-const pageOf = (use, pages) => {
-  const native = /^a native <(\w+) class="([\w-]+)">$/.exec(use);
-  const name = native ? `${native[1]}.${native[2]}` : use.split(' ')[0];
-  return pages.find((p) => p.name === name) ?? null;
-};
 const COUNT = { many: ' Any number.', one: ' Exactly one.', optional: ' At most one.' }, ORDER = { first: ' It comes first.', last: ' It comes last.' };
 const named = (use) => (/^a native </.test(use) ? `a native ${codeSpan(use.slice('a native '.length))}` : codeSpan(use));
 
@@ -59,11 +53,11 @@ const shownOnly = (e, m) => {
 };
 export function entryMarkdown({ kind, entry: e, manifest: m, own = [], load, choices, pages, version, base }) {
   const me = pages.find((p) => p.kind === kind && p.key === (e.tag ?? `pattern-${e.id}`)), cdn = `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@${version}/`;
-  const link = (use) => { const p = pageOf(use, pages); return p && p !== me ? `[${named(use)}](${base}${p.path})` : named(use); };
+  const link = (use) => { const p = pageNamed(use, pages); return p && p !== me ? `[${named(use)}](${base}${p.path})` : named(use); };
   const out = [`# ${me.name}`, `> ${prose(e.summary)}`, `Affine UI ${version} · ${e.status} · ${kind}`, list([
     `Catalog entry (JSON, the full contract, ${e.examples.length === 1 ? 'one example' : `${e.examples.length} examples`}): ${cdn}entries/${me.key}.json`,
     `Every element, with a page that loads any of them: ${cdn}index.json`,
-    `Drawn live: ${base}#/${me.path.replace(/\.md$/, '')}`,
+    `Drawn live: ${base}${me.path.replace(/\.md$/, '.html')}`,
     `Check your markup: \`npx -p @affine-ui/catalog@${version} affine-ui-validate --fragment page.html\``,
   ]), '## Example', markup(e.examples[0].markup), ...shownOnly(e, m), ...loadPart(load, e, version, link)];
   const add = (title, ...parts) => { const have = parts.flat().filter(Boolean); if (have.length) out.push(`## ${title}`, ...have); };
@@ -92,7 +86,7 @@ export function entryMarkdown({ kind, entry: e, manifest: m, own = [], load, cho
   add('Parts', e.within?.length ? `Sits only inside ${either(e.within.map(codeSpan))}.` : e.needs?.length && e.needs.map((n) => `Works only inside ${either(n.from.map(link))}.`).join(' '), e.children.length && list(e.children.map(part)),
     ...(e.private ?? []).flatMap((x) => [`Inside ${codeSpan(x.tag)}: ${prose(x.summary)}`, list(x.children.map(part))]));
 
-  add('Related', choices.filter((c) => c.options.some((o) => pageOf(o.use, pages) === me)).flatMap((c) => [`**${prose(c.question)}**`, list(c.options.map((o) => `${prose(sentence(flat(o.when)))} Use ${link(o.use)}${pageOf(o.use, pages) === me ? ' (this page)' : ''}.`))]));
+  add('Related', choices.filter((c) => c.options.some((o) => pageNamed(o.use, pages) === me)).flatMap((c) => [`**${prose(c.question)}**`, list(c.options.map((o) => `${prose(sentence(flat(o.when)))} Use ${link(o.use)}${pageNamed(o.use, pages) === me ? ' (this page)' : ''}.`))]));
 
   const properties = [m, ...own].flatMap((x) => x.properties ?? []);
   add('Style properties', properties.length && list(properties.map((p) => { const [name, value, note] = propertyRow(p, ALL); return `${codeSpan(name)}: ${codeSpan(value)}${note ? `. ${prose(note)}` : ''}`; })));

@@ -201,7 +201,7 @@ export function shadowLayer(layer) {
 const shadowsOf = (g) => new Set((g?.guidance ?? []).filter((e) => e.kind === 'shadow').flatMap((e) => e.tokens));
 /** A shadow as the site prints it (L-064): a row of the Casts table, not its formula (450 to 990 characters, which tokens/tokens.geometry.css holds as built): its far drop at 10, 14 and 22px, its count of layers and what it is for (CAST_USE in site/copy.mjs). */
 export const castRows = (g, values) => g.derived.filter((d) => shadowsOf(g).has(d.name)).map((d) => [d.name, ...SIZES.map((F) => figure(shadowDrop(d.formula, values('--control-margin', F)))), String(shadowLayers(d.formula).length), CAST_USE[d.name.replace(/^--elevation-/, '')] ?? '']);
-/** A table whose first column is a token's name, drawn as a box that never breaks inside (`td[data-tokens]`, the index pattern), so a narrow column scrolls rather than cutting `--elevation-h0` mid-word. */
+/** A table whose first column is a token's name, drawn as a box that breaks inside only where the column cannot hold it (`td[data-tokens]`, the index pattern). */
 const withTokenNames = (tb) => Object.assign(tb, { cells: tb.rows.map((r) => [`<td data-tokens><code><span data-token>${esc(r[0])}</span></code></td>`]) });
 /** Each cast as a specimen: the card's first example at 14px with its shadow property set to the cast, captioned by its height. */
 const castSpecimens = (g, card, prefix) => g.derived.filter((d) => shadowsOf(g).has(d.name)).map((d, i) => ({ markup: withAttr(card.example, 'style', `--card-shadow: var(${d.name})`), size: 14, caption: d.name.replace(/^--elevation-/, ''), suffix: `${prefix}${i + 1}` }));
@@ -299,8 +299,8 @@ export function table(id, rows) {
   return { id, columns: cols.map((c) => c.name), modes: cols.map((c) => c.mode), spans: cols.map((c) => c.span), folded: cols.map((c) => c.folded), rows: rows.map((r) => cols.map((c) => r[c.i])) };
 }
 
-/** What a manifest's page holds below its specimens, in the order it is printed: `tables` (each a table() with its own cells), `a11y` (the role and name lines, and the key sentences as a list where no key row exists: `list`), `rules` (the rules no counter-example shows). `seen` is the sheet's `once()`, which the caller has already given the parts above. */
-export function tables(kind, x, { manifest, values, seen = once(), readers = null, derived = [], palettes = null } = {}) {
+/** What a manifest's page holds below its specimens and its Use, in the order it is printed: `tables` (each a table() with its own cells), `a11y` (the role and name lines, and the key sentences as a list where no key row exists: `list`), an entry's `notes` and a token group's `rules`. `seen` is the sheet's `once()`, which the caller has already given the parts above. */
+export function tables(kind, x, { manifest, values, seen = once(), readers = null, derived = [], palettes = null, notes = [] } = {}) {
   const t = (id, rows) => table(id, rows);
   const ev = (list) => Object.assign(t('events', list.map((e) => eventRow(e, seen)).map((r) => r.slice(0, 2))), { details: list.map((e) => e.detail ?? '') });
   const settings = (props) => { const rows = props.map((p) => settingRow(p, seen)), tb = t('settings', rows); if (tb.columns.at(-1) === 'Note') tb.cells = rows.map((r) => tb.columns.map((c, j) => (j === tb.columns.length - 1 ? noteCell(r.note, r.lines) : undefined))); return tb; };
@@ -308,25 +308,24 @@ export function tables(kind, x, { manifest, values, seen = once(), readers = nul
     const lines = a11yData(a, seen), rows = keyRows(source, seen), keyed = rows.some((r) => r[0] !== '');
     return { lines, table: keyed ? t('keys', rows) : null, list: !keyed && rows.length ? rows.map((r) => r[1]) : [] };
   };
-  const covered = new Set((manifest?.counterExamples ?? []).map((c) => c.breaks));
-  if (kind === 'component') { const s = settings(x.props), e = ev(x.events), k = a11y(x.a11y, manifest?.a11y ?? x.a11y); return { tables: [s, e, ...(k.table ? [k.table] : []), t('parts', x.children.map((c) => partRow(c, seen))), t('states', x.states.map((c) => stateRow(c, seen))), t('properties', (manifest?.properties ?? []).map((p) => propertyRow(p, seen)))], a11y: k, rules: ruleItems(x.rules, covered, seen) }; }
-  if (kind === 'pattern') { const k = a11y(x.a11y); return { tables: [t('exports', (x.exports ?? []).map((e) => [e.name, e.signature, e.what ?? ''])), ...(k.table ? [k.table] : []), t('parts', x.children.map((c) => partRow(c, seen))), t('properties', x.properties.map((p) => propertyRow(p, seen)))], a11y: k, rules: ruleItems(x.rules, covered, seen) }; }
-  if (kind === 'block' || kind === 'shell') { const s = settings(x.props), e = ev(x.events), k = a11y(x.a11y); return { tables: [s, e, ...(k.table ? [k.table] : []), t('regions', x.regions.map((r) => [r.part || 'Its children', r.required ? 'yes' : 'no', seen.take('regions', r.what)])), t('uses', [[x.uses.components.join(', '), x.uses.patterns.join(', ')]]), t('states', x.states.map((c) => stateRow(c, seen))), t('properties', x.properties.map((p) => propertyRow(p, seen)))], a11y: k, rules: ruleItems(x.rules, covered, seen) }; }
-  if (kind === 'tokens') {
-    const shadows = new Set((x.guidance ?? []).filter((g) => g.kind === 'shadow').flatMap((g) => g.tokens));
-    // a shadow (the elevation group, D82) has no one length: its figure is its far layer's drop, the drop of its last layer, in px
-    const at = (n, F) => { if (!GEOMETRY(x.id)) return ''; try { return figure(shadows.has(n) ? shadowDrop(x.derived.find((d) => d.name === n)?.formula, values('--control-margin', F)) : values(n, F)); } catch { return ''; } };
-    // a shadow (L-064) is not a row of Derived: its formula is the built token file's, and the Casts table prints it as a summary
-    const plain = x.derived.filter((d) => !shadows.has(d.name));
-    const derivedTb = t('derived', plain.map((d) => [d.name, printLine(d.line), ...SIZES.map((F) => at(d.name, F)), d.formula]));
-    for (const d of plain) seen.take('derived', d.formula); // the sheet's once() knows each formula the Derived table prints, so a later part does not print it again
-    const castTb = shadows.size ? withTokenNames(t('casts', castRows(x, values))) : null;
-    // the guidance (L-052): a geometry or motion group's entries after the derived table, before the constants' notes, so a sentence prints in the part a reader meets first
-    const guides = ['geometry', 'motion'].includes(x.system) || x.id === 'materials' ? guidanceTable(x, seen) : null; // materials (L-067): the colour system's group with what, use and scales
-    const prim = primitivesTable(x, derived, palettes, seen);
-    return { tables: [derivedTb, ...(castTb ? [castTb] : []), ...(guides ? [guides] : []), t('constants', x.constants.map((c) => [c.name, c.default, seen.take('constants', c.note ?? '')])), ...(readers ? [readersTable(x, readers)] : []), ...(prim ? [prim] : [])], a11y: null, rules: ruleItems(x.rules, covered, seen) };
+  if (kind !== 'tokens') { // an entry: every table in the order the page prints it (SECTIONS), so the sheet's `once()` leaves a sentence in the part a reader meets first
+    const m = manifest ?? x, s = settings(x.props ?? []), fns = t('exports', (x.exports ?? []).map((e) => [e.name, e.signature, e.what ?? ''])), st = t('states', (x.states ?? []).map((c) => stateRow(c, seen))), e = ev(x.events ?? []), k = a11y(x.a11y, m.a11y);
+    const parts = x.regions ? t('regions', x.regions.map((r) => [r.part || 'Its children', r.required ? 'yes' : 'no', seen.take('regions', r.what)])) : t('parts', x.children.map((c) => partRow(c, seen)));
+    const said = notes.map((n) => seen.take('notes', n)).filter((n) => n.trim());
+    return { tables: [s, fns, st, e, ...(k.table ? [k.table] : []), parts, ...(x.regions && x.uses.components.length + x.uses.patterns.length ? [t('uses', [[x.uses.components.join(', '), x.uses.patterns.join(', ')]])] : []), t('properties', (m.properties ?? []).map((p) => propertyRow(p, seen)))], a11y: k, notes: said };
   }
-  return { tables: [], a11y: null, rules: [] };
+  const shadows = new Set((x.guidance ?? []).filter((g) => g.kind === 'shadow').flatMap((g) => g.tokens));
+  // a shadow (the elevation group, D82) has no one length: its figure is its far layer's drop, the drop of its last layer, in px
+  const at = (n, F) => { if (!GEOMETRY(x.id)) return ''; try { return figure(shadows.has(n) ? shadowDrop(x.derived.find((d) => d.name === n)?.formula, values('--control-margin', F)) : values(n, F)); } catch { return ''; } };
+  // a shadow (L-064) is not a row of Derived: its formula is the built token file's, and the Casts table prints it as a summary
+  const plain = x.derived.filter((d) => !shadows.has(d.name));
+  const derivedTb = t('derived', plain.map((d) => [d.name, printLine(d.line), ...SIZES.map((F) => at(d.name, F)), d.formula]));
+  for (const d of plain) seen.take('derived', d.formula); // the sheet's once() knows each formula the Derived table prints, so a later part does not print it again
+  const castTb = shadows.size ? withTokenNames(t('casts', castRows(x, values))) : null;
+  // the guidance (L-052): a geometry or motion group's entries after the derived table, before the constants' notes, so a sentence prints in the part a reader meets first
+  const guides = ['geometry', 'motion'].includes(x.system) || x.id === 'materials' ? guidanceTable(x, seen) : null; // materials (L-067): the colour system's group with what, use and scales
+  const prim = primitivesTable(x, derived, palettes, seen);
+  return { tables: [derivedTb, ...(castTb ? [castTb] : []), ...(guides ? [guides] : []), t('constants', x.constants.map((c) => [c.name, c.default, seen.take('constants', c.note ?? '')])), ...(readers ? [readersTable(x, readers)] : []), ...(prim ? [prim] : [])], a11y: null, rules: ruleItems(x.rules, new Set(), seen) };
 }
 
 /**
@@ -403,7 +402,7 @@ function readersTable(g, { readBy, pages }) {
   const rows = [...g.derived, ...g.constants].map((d) => d.name).filter((n) => readBy[n] && ['components', 'patterns', 'blocks', 'shells'].some((l) => readBy[n][l]?.length))
     .map((n) => ({ name: n, cols: [who(readBy[n], ['components']), who(readBy[n], ['patterns']), who(readBy[n], ['blocks', 'shells'])] }));
   const tb = table('readers', rows.map((r) => [r.name, ...r.cols.map((list) => list.map((x) => x.label).join(', '))]));
-  // as a default cell is: each name a box that never breaks inside (`td[data-tokens]`, the index pattern), its comma with it, so a line breaks only after a comma
+  // as a default cell is: each name a box that breaks inside only where the cell cannot hold it (`td[data-tokens]`, the index pattern), its comma with it, so a line breaks only after a comma
   const link = (x, k, all) => `<span data-token>${x.path ? `<a href="#${x.path}">${esc(x.label)}</a>` : esc(x.label)}${k < all.length - 1 ? ',' : ''}</span>`;
   tb.cells = rows.map((r) => tb.columns.map((c) => { const i = COLUMNS.readers.indexOf(c); return i === 0 ? undefined : r.cols[i - 1].length ? `<td data-tokens><code>${r.cols[i - 1].map(link).join(' ')}</code></td>` : '<td></td>'; }));
   return tb;
@@ -454,14 +453,16 @@ const tokenSpans = (text) => esc(text).split(' ').map((w) => `<span data-token>$
 const codeCell = (text, isFigure, isDefault) => (text === '' ? `<td${isFigure ? ' data-figure' : ''}></td>` : isDefault ? `<td data-tokens><code>${tokenSpans(text)}</code></td>` : `<td${isFigure ? ' data-figure' : ''}><code>${esc(text)}</code></td>`);
 /** A settings note: the sentence, then each value of an enum on a line of its own, the value in code and what it means after it. White space between the lines is real, so a cell's text reads in order. */
 const noteCell = (note, lines) => `<td>${[note ? `<span data-part="text">${rich(note)}</span>` : '', ...lines.map(([v, n]) => `<span data-part="text" data-value><code>${esc(v)}</code>${n ? ` ${rich(n)}` : ''}</span>`)].filter(Boolean).join('\n')}</td>`;
-function tableHtml(tb, label, cells, { part: isPart = false, groups = null } = {}) {
+/** `labels`: every cell but a row's name and its prose carries its column's name (`data-label`), which a phone prints before it, its rows stacked and the headings gone (site.css). */
+function tableHtml(tb, label, cells, { part: isPart = false, groups = null, labels = false } = {}) {
   const figs = FIGURES[tb.id] ?? [];
   const mono = MONO[tb.id] ?? [];
   const texts = TEXT[tb.id] ?? [];
   const head = tb.columns.map((c, j) => `<th scope="col" data-size="${tb.modes[j]}" data-span="${tb.spans[j]}" data-span-folded="${tb.folded[j]}"${figs.includes(c) ? ' data-figure' : ''}${(PROSE[tb.id] ?? []).includes(c) ? ' data-prose' : ''}>${esc(c)}</th>`).join('');
   const detail = (i, v) => { const d = tb.details?.[i]; if (!d) return null; const text = v.endsWith(d) ? v.slice(0, v.length - d.length).trim() : v; return `<td>${text ? `<span data-part="text">${rich(text)}</span> ` : ''}<code data-part="detail">${esc(d)}</code></td>`; };
   const plain = (j, v) => j === 0 && v === 'Its children';
-  const rowsHtml = tb.rows.map((r, i) => `<tr>${r.map((v, j) => (cells?.[i]?.[j] ?? (tb.id === 'events' && j === 1 ? detail(i, v) : null) ?? (plain(j, v) ? cell(v, false, false) : mono.includes(tb.columns[j]) ? codeCell(v, figs.includes(tb.columns[j]), ['Default', 'Value'].includes(tb.columns[j])) : cell(v, figs.includes(tb.columns[j]), texts.includes(tb.columns[j]))))).join('')}</tr>`);
+  const labelled = (td, v, j) => (labels && j && v && !(PROSE[tb.id] ?? []).includes(tb.columns[j]) ? td.replace(/^<td/, `<td data-label="${esc(tb.columns[j])}"`) : td);
+  const rowsHtml = tb.rows.map((r, i) => `<tr>${r.map((v, j) => labelled(cells?.[i]?.[j] ?? (tb.id === 'events' && j === 1 ? detail(i, v) : null) ?? (plain(j, v) ? cell(v, false, false) : mono.includes(tb.columns[j]) ? codeCell(v, figs.includes(tb.columns[j]), ['Default', 'Value'].includes(tb.columns[j])) : cell(v, figs.includes(tb.columns[j]), texts.includes(tb.columns[j]))), v, j)).join('')}</tr>`);
   // A grouped table: a tbody per group, a heading row (th[scope=rowgroup]) first in each; block-index reads it (kit/blocks/index).
   let at = 0;
   const body = groups ? groups.map((g) => { const rows = rowsHtml.slice(at, at + g.rows); at += g.rows; return `<tbody>${g.head}${rows.join('')}</tbody>`; }).join('') : `<tbody>${rowsHtml.join('')}</tbody>`;
@@ -471,18 +472,32 @@ function tableHtml(tb, label, cells, { part: isPart = false, groups = null } = {
 const part = (id, label, body, { count } = {}) => `<section data-part="part" aria-labelledby="site-${id}"><h2 data-part="label" class="ty t-label t-kicker" id="site-${id}">${esc(label)}${count === undefined ? '' : ` <code data-count>${count}</code>`}</h2><div data-part="body">${body}</div></section>`;
 /** A table's part, labelled by its title; no count. */
 const tablePart = (tb, cells) => (tb.rows.length ? part(tb.id, TITLES[tb.id], (tb.lede ? `<p>${rich(tb.lede)}</p>` : '') + tableHtml(tb, `site-${tb.id}`, tb.cells ?? cells)) : '');
-/** The accessibility part: the role and the name rule as two lines, then the keys: a table where the manifest's keymap says which keys, else the sentences as a list. */
-const a11yPart = (k) => {
-  if (!k?.lines) return '';
-  const lines = [k.lines.role, k.lines.name].filter((l) => l.trim()).map((l) => `<p>${rich(l)}</p>`).join('');
-  const keys = k.table ? tableHtml(k.table, 'site-a11y') : k.list.length ? `<ul>${k.list.map((l) => `<li>${rich(l)}</li>`).join('')}</ul>` : '';
-  return part('a11y', 'Accessibility', lines + keys);
-};
+/** The accessibility part's body: the role and the name rule as two lines, then the keys: a table where the manifest's keymap says which keys, else the sentences as a list. */
+const a11yBody = (k) => (!k?.lines ? '' : [k.lines.role, k.lines.name].filter((l) => l.trim()).map((l) => `<p>${rich(l)}</p>`).join('') + (k.table ? tableHtml(k.table, 'site-keyboard', undefined, { labels: true }) : listHtml(k.list)));
+const listHtml = (list) => (list.length ? `<ul>${list.map((t) => `<li>${rich(t)}</li>`).join('')}</ul>` : '');
+/** The parts of an entry's page, in order: the word its address ends in and its label. The words are an address (`#/components/button/settings`, `components/button.html#settings`), the same on every entry, so one is never renamed; a page leaves out a part it has nothing for.
+ *  `geometry` is kept for the measured drawing, between `variants` and `use`. */
+export const SECTIONS = [['example', 'Example'], ['variants', 'Variants and sizes'], ['geometry', 'Geometry'], ['use', 'Use'], ['settings', 'Settings'], ['functions', 'Functions'], ['states', 'States and events'], ['keyboard', 'Keyboard and accessibility'], ['parts', 'Parts'], ['notes', 'Notes'], ['related', 'Related'], ['style', 'Style properties']];
+/** One part of an entry: a sheet part named by its word (`data-section`, an id on the entry's own HTML page), whose label a link to it focuses. */
+const sectionHtml = ([id, label], body) => `<section data-part="part" data-section="${id}" aria-labelledby="site-${id}"><h2 data-part="label" class="ty t-label t-kicker" id="site-${id}" tabindex="-1">${esc(label)}</h2><div data-part="body">${body}</div></section>`;
+/** Blocks of one part, each under a heading of its own where there is more than one: `[[id, title, html]]`; `html` takes the id that names its table. */
+const under = (id, blocks) => (blocks.length > 1 ? blocks.map(([k, title, html]) => `<h3 class="site-sub" id="site-${id}-${k}">${esc(title)}</h3>${html(`site-${id}-${k}`)}`).join('') : blocks.map(([, , html]) => html(`site-${id}`)).join(''));
+/** The links to a page's parts, one list: the router moves it under the current page in the list, and into "On this page" (site.js); an entry's own page holds it in both from the build. */
+export const sectionsHtml = (path, ids) => `<ul class="site-sections">${SECTIONS.filter(([id]) => ids.includes(id)).map(([id, label]) => `<li><a class="nav-item" href="#${path}/${id}"><span data-part="label">${esc(label)}</span></a></li>`).join('')}</ul>`;
+/** The list's groups, in order. A component is in the first one that names a kind of its manifest's `kinds`; the other layers are one group each. A component with no such kind stops the build. */
+const COMPONENT_GROUPS = [['action', 'Actions'], ['form-control', 'Form controls'], ['field', 'Fields'], ['option', 'Options and items'], ['control', 'Menus, tabs and grids'], ['surface', 'Cards and popovers'], ['group', 'Groups and layout'], ['part', 'Content and status'], ['page', 'Page settings']];
+const ENTRY_GROUPS = [...COMPONENT_GROUPS, ['pattern', 'Patterns'], ['block', 'Blocks'], ['shell', 'Shells']];
+const groupOf = (kind, m) => { if (kind !== 'component') return kind; const g = COMPONENT_GROUPS.find(([k]) => (m.kinds ?? []).includes(k)); if (!g) throw new Error(`${m.tag} has no kind the list groups by (COMPONENT_GROUPS in site/pages.mjs): ${m.kinds}`); return g[0]; };
+/** The list beside an entry's page: every entry, a component by what it is for, the rest by layer. `at` marks one as the current page, with its parts under it, as site.js does on the site. */
+export const entryListHtml = ({ routes }, at = null) => ENTRY_GROUPS.map(([kind, title]) => `<p class="ty t-label t-kicker" id="site-list-${kind}">${title}</p><ul aria-labelledby="site-list-${kind}">${routes.filter((r) => r.group === kind).map((r) => `<li><a class="nav-item" href="#${r.path}"${r === at ? ' aria-current="page"' : ''}><span data-part="label">${esc(r.name)}</span></a>${r === at ? r.sections : ''}</li>`).join('')}</ul>`).join('');
+
+/** A token sheet's tables, each a part, then its rules. */
+const tablesHtml = (sheet) => sheet.tables.map((tb) => tablePart(tb)).join('') + rulesPart(sheet.rules);
 /** The rules no counter-example shows: each sentence, then its id in code. */
-const tablesHtml = (sheet) => { let out = '', done = false; const a = a11yPart(sheet.a11y); for (const tb of sheet.tables) { if (tb.id === 'keys') continue; if (!done && (tb.id === 'parts' || tb.id === 'regions')) { out += a; done = true; } out += tablePart(tb); } return out + (done ? '' : a) + rulesPart(sheet.rules); };
-const rulesPart = (list) => (list.length ? part('rules', 'Rules', `<ul>${list.map((r) => `<li>${rich(r.text)}${r.id ? ` <code>${esc(r.id)}</code>` : ''}</li>`).join('')}</ul>`) : '');
-/** The head of a sheet: the name in the display role and one sentence under it, in a wrapper that holds neither a label nor a body, so the sheet pattern pads it by the inset and both start on the sheet's left text edge at every width (L-010). */
-const head = (name, summary, tier = '') => `<header data-part="head"><div class="site-head${tier ? ` scope tier-${tier}` : ''}"><h1 class="ty t-display" id="site-title" tabindex="-1">${esc(name)}</h1><p data-part="summary" class="ty t-title">${rich(summary)}</p></div></header>`;
+const ruleList = (list) => `<ul>${list.map((r) => `<li>${rich(r.text)}${r.id ? ` <code>${esc(r.id)}</code>` : ''}</li>`).join('')}</ul>`;
+const rulesPart = (list) => (list.length ? part('rules', 'Rules', ruleList(list)) : '');
+/** The head of a sheet: the name in the display role and one sentence under it, in a wrapper that holds neither a label nor a body, so the sheet pattern pads it by the inset and both start on the sheet's left text edge at every width (L-010). `about` is an entry's line under them: its status and its links. */
+const head = (name, summary, tier = '', about = '') => `<header data-part="head"><div class="site-head${tier ? ` scope tier-${tier}` : ''}"><h1 class="ty t-display" id="site-title" tabindex="-1">${esc(name)}</h1><p data-part="summary" class="ty t-title">${rich(summary)}</p>${about}</div></header>`;
 /** Markup shown as code, in the story pattern's code part: a pre that keeps its lines, focusable and named, and its Copy button after it, both in a sample whose top end corner the button sits in. Markup is printed formatted (site/format.mjs), anything else as written.
  *  Copy is an icon button named "Copy" that copies the raw source, the text as the manifest or the story holds it, carried in its data-source (site.js), not the formatted text (L-053, the user's word, D69). */
 const code = (text, name) => `<div data-part="sample"><pre data-part="code" tabindex="0" aria-label="${esc(name)}">${esc(isMarkup(text) ? formatMarkup(text) : text)}</pre><ui-button data-part="copy" size="sm" aria-label="Copy" data-source="${esc(text)}"><ui-icon name="copy" size="sm"></ui-icon></ui-button></div>`;
@@ -498,12 +513,13 @@ function specimens(list) {
 }
 /** A block live in a frame (FRAMED): one specimen the whole line wide (data-wide), its exhibit an iframe named by its tag; site/site.js gives it its document, held once in the file under [data-frame-doc="<id>"]. */
 export const frameHtml = (b) => `<div class="specimens"><figure data-part="specimen" data-wide><figcaption>Live, in a frame</figcaption><iframe data-frame="${esc(b.id)}" title="${esc(b.tag)}, live"></iframe></figure></div>`;
-const atSizes = (markup, prefix) => SIZES.map((size) => ({ markup, size, caption: `${size}px`, suffix: `${prefix}${size}` }));
 const others = (examples) => examples.map((e, i) => ({ markup: e.markup, size: 14, caption: `${e.title}, 14px`, suffix: `e${i + 1}` }));
-const notesPart = (notes, label = 'Notes') => (notes?.length ? part('notes', label, `<ul>${notes.map((n) => `<li>${rich(n)}</li>`).join('')}</ul>`) : '');
+/** An example at each text size, as `{ one, sizes }`: at 14px, the whole line wide beside its code, and the other sizes, which close the variants. */
+const bySize = (list) => ({ one: list.filter((x) => x.size === 14).map((x) => ({ ...x, wide: true })), sizes: list.filter((x) => x.size !== 14) });
+const atSizes = (markup) => bySize(SIZES.map((size) => ({ markup, size, caption: `${size}px`, suffix: `s${size}` })));
 /** A manifest's counter-examples, each a pair: one sentence above says what breaks (the example's title, the rule's sentence where the manifest has one, the rule's id in code), then the markup that breaks it under "Do not" and its fix under "Do", side by side while two halves of the body are each at least a figure wide, else one under the other. `lede` is the sentence as text, after the sheet's dedupe; `rules` finds a rule's text by its id. */
 const counterLedes = (list, rules, seen) => (list ?? []).map((x) => { const rule = (rules ?? []).find((r) => typeof r !== 'string' && r.id === x.breaks); const sentence = rule ? seen.take('counter', rule.text) : ''; return { title: x.title, sentence, id: x.breaks, hasRule: !!rule }; });
-const counterPart = (list, ledes) => (list?.length ? part('counter', 'Do and do not', `<section class="story" data-ruled aria-label="Do and do not">${list.map((x, i) => { const l = ledes[i]; return `<p data-part="lede">${esc(l.title)}.${l.sentence ? ` ${rich(l.sentence)}` : ''} <code>${esc(l.id)}</code></p><div data-part="pair"><div data-part="side"><p data-part="figure">Do not</p>${code(x.markup, `${x.title}, do not`)}</div><div data-part="side"><p data-part="figure">Do</p>${code(x.fix, `${x.title}, do`)}</div></div>`; }).join('')}</section>`) : '');
+const counterHtml = (list, ledes) => (list?.length ? `<section class="story" data-ruled aria-label="Do and do not">${list.map((x, i) => { const l = ledes[i]; return `<p data-part="lede">${esc(l.title)}.${l.sentence ? ` ${rich(l.sentence)}` : ''} <code>${esc(l.id)}</code></p><div data-part="pair"><div data-part="side"><p data-part="figure">Do not</p>${code(x.markup, `${x.title}, do not`)}</div><div data-part="side"><p data-part="figure">Do</p>${code(x.fix, `${x.title}, do`)}</div></div>`; }).join('')}</section>` : '');
 /** What the counter-examples print, in order: each one's markup then its fix. */
 export const counterCodes = (list) => (list ?? []).flatMap((x) => [x.markup, x.fix]);
 
@@ -528,6 +544,13 @@ function indexHtml(entries, label, { search = 'Filter', groups = null } = {}) {
 
 /** Where an entry's page is served as Markdown (D258, site/markdown.mjs), from the public site's root. */
 export const markdownPath = (layer, id) => `${layer}/${id}.md`;
+/** Where the same page is served as HTML of its own, beside it. */
+export const htmlPath = (layer, id) => `${layer}/${id}.html`;
+/** What an option of kit/choices.ts or an `instead` names, among `pages` by their `name`: an entry, or null for a native element with no page. */
+export const pageNamed = (use, pages) => {
+  const native = /^a native <(\w+) class="([\w-]+)">$/.exec(use), name = native ? `${native[1]}.${native[2]}` : use.split(' ')[0];
+  return pages.find((p) => p.name === name) ?? null;
+};
 const page = (path, title, kind, id, body, tbs, spec, codeList = []) => ({ path, title: `${title} · Affine UI`, kind, id, tables: tbs, specimens: spec, codes: codeList, html: `<article class="sheet" aria-labelledby="site-title">${body}</article>` });
 
 /** The bar's tabs: a list of links for block-nav-menu, none current (site.js marks the one the route is under), and after them one more item, a menu button (the block's disclosure item, "Menu") whose panel lists the same tabs (L-053, the user's "A menu button").
@@ -630,55 +653,58 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
   const previewOf = (it) => (it.layer === 'components' || it.layer === 'shells' ? it.m.example : it.layer === 'patterns' && it.m.element !== 'dialog' ? it.m.example : null);
   const entries = registryIndex.items.filter((it) => it.layer in KIND).map((it) => ({ name: it.name, path: `/${it.layer}/${it.id}`, summary: it.summary, kind: KIND[it.layer], status: it.status ?? '', layer: it.layer, preview: previewOf(it) }));
 
-  // the address is whole: the site is also copied as one file, where a relative link leads nowhere
-  const asMarkdown = (layer, id) => part('markdown', 'For agents', `<ul><li><a href="${esc(base + markdownPath(layer, id))}">This page as Markdown</a></li></ul>`);
   const removedAll = [];
-  components.forEach((m, n) => {
+  /** The page of one entry, the four kinds alike: `m` its manifest, `x` what its tables read (a component's catalog entry, else the manifest), `shown` its first example `{ html, markup }`, `more` its variants' specimens, `samples` its code. */
+  const entryPage = (layer, kind, m, x, { shown, more = [], samples, notes = [] }) => {
+    const name = m.selector ?? m.tag, path = `/${layer}/${m.id}`, seen = once();
+    seen.take('head', x.summary);
+    const useText = seen.take('use', x.use ?? ''), avoid = (x.avoid ?? []).map((a) => `Not when ${lowerFirst(a.when)}: use ${a.instead}. ${a.why}`).map((t) => seen.take('use', t)).filter((t) => t.trim());
+    const pairs = m.counterExamples ?? [], rules = ruleItems(x.rules, new Set(pairs.map((c) => c.breaks)), seen), ledes = counterLedes(pairs, x.rules, seen);
+    const sheet = tables(kind, x, { manifest: m, seen, notes }), tb = (id) => sheet.tables.find((y) => y.id === id && y.rows.length);
+    const tableIn = (...ids) => ids.filter(tb).map((id) => [id, TITLES[id], (label) => tableHtml(tb(id), label, tb(id).cells, { labels: true })]);
+    const variants = more.length ? specimens(more) : null;
+    // the questions of kit/choices.ts this entry answers, each with its other answers
+    const me = entries.find((e) => e.path === path);
+    const related = (catalog.choices ?? []).filter((c) => c.options.some((o) => pageNamed(o.use, entries) === me)).map((c) => `<h3 class="site-sub">${rich(c.question)}</h3><ul>${c.options.map((o) => { const to = pageNamed(o.use, entries), it = `<code>${esc(o.use.replace(/^a native /, ''))}</code>`; return `<li>${rich(o.when)}: ${/^a native /.test(o.use) ? 'a native ' : ''}${to && to !== me ? `<a href="#${to.path}">${it}</a>` : it}${to === me ? ', this page' : ''}</li>`; }).join('')}</ul>`).join('');
+    const properties = tb('properties');
+    const bodies = {
+      example: shown.html + codes(`${name}, the example`, samples),
+      variants: variants?.html,
+      use: (useText ? `<p>${rich(useText)}</p>` : '') + listHtml(avoid) + (rules.length ? `<h3 class="site-sub">Rules</h3>${ruleList(rules)}` : '') + (pairs.length ? `<h3 class="site-sub">Do and do not</h3>${counterHtml(pairs, ledes)}` : ''),
+      settings: under('settings', tableIn('settings')),
+      functions: under('functions', tableIn('exports')),
+      states: under('states', tableIn('states', 'events')),
+      keyboard: a11yBody(sheet.a11y),
+      parts: under('parts', tableIn('parts', 'regions')),
+      notes: listHtml(sheet.notes),
+      related: related + (tb('uses') ? `<h3 class="site-sub" id="site-uses">Made from</h3>${tableHtml(tb('uses'), 'site-uses', undefined, { labels: true })}` : ''),
+      // long, and read by few: folded. The browser's find still reads it and opens it at a match, and so does its link (site.js)
+      style: properties && `<ui-disclosure class="site-fold"><span data-part="summary">${properties.rows.length} ${properties.rows.length === 1 ? 'property' : 'properties'}</span><div data-part="panel" hidden="until-found">${tableHtml(properties, 'site-style', undefined, { labels: true })}</div></ui-disclosure>`,
+    };
+    const have = SECTIONS.filter(([id]) => bodies[id]);
+    // the addresses are whole: the site is also copied as one file, where a relative link leads nowhere
+    const about = `<div class="site-about"><span class="status" data-status="${esc(m.status)}">${esc(m.status)}</span><a href="${esc(base + markdownPath(layer, m.id))}">This page as Markdown</a><a href="${esc(base + htmlPath(layer, m.id))}" data-site="own">A page of its own</a></div>`;
+    const body = head(name, x.summary, '', about) + have.map((sec) => sectionHtml(sec, bodies[sec[0]])).join('');
+    routes.push({ ...page(path, name, kind, m.id, body, sheet.tables, [...shown.markup, ...(variants?.markup ?? [])], [...samples.map((c) => c.markup), ...counterCodes(pairs)]), name, group: groupOf(kind, m), summary: x.summary, sections: sectionsHtml(path, have.map(([id]) => id)) });
+    removedAll.push(...seen.removed.map((r) => ({ route: path, ...r })));
+  };
+  const sample = (markup) => [{ markup, title: 'Example, markup' }];
+  for (const m of components) {
     const c = byTag.get(m.tag);
     if (!c) throw new Error(`the catalog has no ${m.tag}`);
-    const seen = once();
-    seen.take('head', c.summary);
-    const useText = seen.take('use', c.use), avoid = (c.avoid ?? []).map((a) => `Not when ${lowerFirst(a.when)}: use ${a.instead}. ${a.why}`).map((t) => seen.take('use', t)).filter((t) => t.trim());
-    const ledes = counterLedes(m.counterExamples, c.rules, seen);
-    const sheet = tables('component', c, { manifest: m, seen });
-    const tbs = sheet.tables;
-    const [first, ...rest] = c.examples;
-    const live = specimens(atSizes(first.markup, 's')), more = rest.length ? specimens(others(rest)) : null;
-    const use = `${useText ? `<p>${rich(useText)}</p>` : ''}${avoid.length ? `<ul>${avoid.map((t) => `<li>${rich(t)}</li>`).join('')}</ul>` : ''}`;
-    const notes = (m.behaviour ?? []).map((t) => seen.take('notes', t)).filter((t) => t.trim());
-    const body = head(m.tag, c.summary) + (use ? part('use', 'Use', use) : '') + part('specimens', 'Specimens', live.html + codes(`${m.tag}, the example`, [{ markup: first.markup, title: 'Example, markup' }])) + counterPart(m.counterExamples, ledes) + (more ? part('examples', 'Examples', more.html) : '') + tablesHtml(sheet) + notesPart(notes, 'Behaviour') + asMarkdown('components', m.id);
-    routes.push(page(`/components/${m.id}`, m.tag, 'component', m.id, body, tbs, [...live.markup, ...(more?.markup ?? [])], [first.markup, ...counterCodes(m.counterExamples)]));
-    removedAll.push(...seen.removed.map((x) => ({ route: `/components/${m.id}`, ...x })));
-  });
-  patterns.forEach((r, n) => {
-    const seen = once();
-    seen.take('head', r.summary);
-    const sheet = tables('pattern', r, { seen });
-    const tbs = sheet.tables;
+    const [first, ...rest] = c.examples, { one, sizes } = atSizes(first.markup);
+    entryPage('components', 'component', m, c, { shown: specimens(one), more: [...others(rest), ...sizes], samples: sample(first.markup), notes: m.behaviour });
+  }
+  for (const r of patterns) {
     const all = [{ title: 'Example', markup: r.example }, ...(r.examples ?? [])];
     // A dialog, a drawer and a toast are shown operable (L-105, operableSpecimens in site/copy.mjs): a trigger and the pattern's own example, closed. Any other pattern on a native dialog is shown as code: its example is written open, and an open dialog sits over the page.
-    const op = operableSpecimens(r);
-    const asCode = r.element === 'dialog' && !op;
-    const live = op ? specimens(op.first) : asCode ? null : specimens(atSizes(r.example, 's')), more = op ? (op.more.length ? specimens(op.more) : null) : !asCode && all.length > 1 ? specimens(others(all.slice(1))) : null;
-    const samples = r.element === 'dialog' ? all.map((e) => ({ markup: e.markup, title: `${e.title}, markup` })) : [{ markup: r.example, title: 'Example, markup' }];
-    const shown = asCode ? part('example', 'Example', codes(`${r.selector}, the example`, samples)) : part('specimens', 'Specimens', live.html + codes(`${r.selector}, the example`, samples)) + (more ? part('examples', 'Examples', more.html) : '');
-    const body = head(r.selector, r.summary) + shown + tablesHtml(sheet) + notesPart((r.notes ?? []).map((t) => seen.take('notes', t)).filter((t) => t.trim())) + asMarkdown('patterns', r.id);
-    routes.push(page(`/patterns/${r.id}`, r.selector, 'pattern', r.id, body, tbs, asCode ? [] : [...live.markup, ...(more?.markup ?? [])], r.element === 'dialog' ? all.map((e) => e.markup) : [r.example]));
-    removedAll.push(...seen.removed.map((x) => ({ route: `/patterns/${r.id}`, ...x })));
-  });
-  for (const [kind, list, folder] of [['block', blocks, 'blocks'], ['shell', shells, 'shells']]) {
-    list.forEach((b, n) => {
-      const seen = once();
-      seen.take('head', b.summary);
-      const sheet = tables(kind, b, { seen });
-      const tbs = sheet.tables;
-      // A block is a live specimen at three sizes, except those in FRAMED (site/copy.mjs), each live in one frame of its own, the whole line wide.
-      const live = FRAMED[kind === 'block' ? b.id : ''] ? null : specimens(atSizes(b.example, 's'));
-      const shown = part('specimens', 'Specimens', (live ? live.html : frameHtml(b)) + codes(`${b.tag}, the example`, [{ markup: b.example, title: 'Example, markup' }]));
-      const body = head(b.tag, b.summary) + shown + tablesHtml(sheet) + notesPart((b.notes ?? []).map((t) => seen.take('notes', t)).filter((t) => t.trim())) + asMarkdown(folder, b.id);
-      routes.push(page(`/${folder}/${b.id}`, b.tag, kind, b.id, body, tbs, live ? live.markup : [], [b.example]));
-      removedAll.push(...seen.removed.map((x) => ({ route: `/${folder}/${b.id}`, ...x })));
-    });
+    const op = operableSpecimens(r), asCode = r.element === 'dialog' && !op, { one, sizes } = op ? bySize(op.first) : atSizes(r.example);
+    entryPage('patterns', 'pattern', r, r, { shown: asCode ? { html: '', markup: [] } : specimens(one), more: asCode ? [] : [...(op ? op.more : others(all.slice(1))), ...sizes], samples: r.element === 'dialog' ? all.map((e) => ({ markup: e.markup, title: `${e.title}, markup` })) : sample(r.example), notes: r.notes });
+  }
+  for (const [kind, list, folder] of [['block', blocks, 'blocks'], ['shell', shells, 'shells']]) for (const b of list) {
+    // A block is a live specimen at three sizes, except those in FRAMED (site/copy.mjs), each live in one frame of its own, the whole line wide.
+    const framed = kind === 'block' && FRAMED[b.id], { one, sizes } = atSizes(b.example);
+    entryPage(folder, kind, b, b, { shown: framed ? { html: frameHtml(b), markup: [] } : specimens(one), more: framed ? [] : sizes, samples: sample(b.example), notes: b.notes });
   }
   tokens.forEach((g, n) => {
     const seen = once();
@@ -925,5 +951,18 @@ export const paletteHtml = ({ routes }, beside = [], base = '') => {
   return groups.filter(([, list]) => list.length).map(([g, list]) => `<div role="group" aria-label="${esc(g)}">${list.map(([value, label]) => `<ui-option value="${esc(value)}">${esc(label)}</ui-option>`).join('')}</div>`).join('');
 };
 
+/**
+ * An entry's part of the site as a page of its own, `<layer>/<id>.html` on the public site: the same markup, its addresses alone changed. A part is an anchor (`#settings`), an entry its own file, any other page the site's,
+ * and what the public site serves is reached from the folder the page is in; the link to this page is one to the site's. `html` is any markup of the site (the article, the list, the tabs, the palette); samples and specimens hold no such address.
+ */
+export const ownPage = (html, route, base = '') => html
+  .replaceAll(` href="${esc(base + htmlPath(...route.path.slice(1).split('/')))}" data-site="own">A page of its own`, ` href="../#${route.path}" data-site="own">This page on the site`)
+  .replaceAll(` href="${esc(base)}`, ' href="../')
+  .replace(/ data-section="([a-z]+)"/g, ' data-section="$1" id="$1"')
+  .replace(/ (href|value)="#(\/[^"]*)"/g, (_, name, path) => {
+    const [, layer, id, part] = path.split('/');
+    if (!id || !['components', 'patterns', 'blocks', 'shells'].includes(layer)) return ` ${name}="../#${path}"`;
+    return ` ${name}="${part && path === `${route.path}/${part}` ? `#${part}` : `../${layer}/${id}.html${part ? `#${part}` : ''}`}"`;
+  });
 /** Every page as a template, for site/index.html's PAGES mark. A route's template ends with a comment of its own, so a reader can cut the file per route without parsing it. */
-export const templatesHtml = ({ routes }) => routes.map((r) => `<template data-route="${esc(r.path)}" data-title="${esc(r.title)}">${r.html}</template><!--/route-->`).join('\n');
+export const templatesHtml = ({ routes }) => routes.map((r) => `<template data-route="${esc(r.path)}" data-title="${esc(r.title)}">${r.sections ?? ''}${r.html}</template><!--/route-->`).join('\n');

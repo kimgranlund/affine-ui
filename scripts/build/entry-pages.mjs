@@ -1,19 +1,23 @@
+// The entries' HTML pages and the two files those share (D260), site/dist/<layer>/<id>.html, site/dist/site.js and site/dist/site.css (ownRows).
 // The entries' Markdown files and the served llms.txt (D258), site/dist/<layer>/<id>.md and site/dist/llms.txt: what site/markdown.mjs writes them from, their paths, and the removal of a file whose entry is gone.
 import { readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { entryMarkdown, llmsServed } from '../../site/markdown.mjs';
-import { markdownPath } from '../../site/pages.mjs';
+import { htmlPath, markdownPath } from '../../site/pages.mjs';
 import { at, read } from '../fs.mjs';
 import { runtimePath, withSpecifiers } from './package-paths.mjs';
 import { catalogEntries, loaderTable, pageUses } from './package-schemas.mjs';
 import { agentKeys } from './packages.mjs';
+import { entryHtml, framePath } from './site-data.mjs';
 
 /** Where the build writes them, beside the built site; scripts/public-pages.mjs serves each at the path after it. */
 export const ENTRY_DIR = 'site/dist';
 const LAYER = { ui: 'components', pattern: 'patterns', block: 'blocks', shell: 'shells' };
-const pathOf = (key) => { const [, prefix, id] = /^([a-z]+)-(.+)$/.exec(key); return markdownPath(LAYER[prefix], id); };
+const pathOf = (key, to = markdownPath) => { const [, prefix, id] = /^([a-z]+)-(.+)$/.exec(key); return to(LAYER[prefix], id); };
 /** The served path of every entry's file, `components/button.md`, from the manifest folders at once: `outputs()` lists paths without waiting. */
-export const entryPaths = () => agentKeys().map(({ key }) => ({ key, path: pathOf(key) }));
+export const entryPaths = () => agentKeys().map(({ key }) => ({ key, path: pathOf(key), html: pathOf(key, htmlPath) }));
+/** The files every entry's HTML page shares, by served path: the site's script, its styles, and the document of the one framed block that is no page of its own (the jig is). */
+export const SHARED = ['site.js', 'site.css', framePath('trigger')];
 
 /**
  * The files an entry's example needs, `{ css, define }` as repo paths, from the loader's table: its own row, those it brings (`with`: its items, what its script makes, a block's components), and those of every element and pattern the example holds; `need` is their names.
@@ -49,8 +53,15 @@ export function entryRows(data) {
   const all = () => (made ??= Promise.all([data(), read('llms.txt')]).then(([d, llms]) => entryPagesFrom({ data: d, llms })));
   return [...entryPaths().map((p) => p.path), 'llms.txt'].map((path) => [`${ENTRY_DIR}/${path}`, async () => { const t = (await all()).get(path); if (!t) throw new Error(`no entry for ${path}: its manifest folder is not in a registry`); return t; }]);
 }
+/** The rows of `outputs()` for the entries' HTML pages, from the site's own pages and assets: one renderer (site/pages.mjs), so a page says what the site's says. */
+export const ownRows = (pages, assets) => [
+  ...entryPaths().map(({ html }) => [`${ENTRY_DIR}/${html}`, async () => { const p = await pages(), route = p.routes.find((r) => `${r.path}.html` === `/${html}`); if (!route) throw new Error(`no page for ${html}`); return entryHtml({ pages: p, route }); }]),
+  [`${ENTRY_DIR}/site.js`, async () => `${(await assets()).entry}\n`],
+  [`${ENTRY_DIR}/site.css`, async () => (await assets()).sheet],
+  [`${ENTRY_DIR}/${framePath('trigger')}`, async () => (await assets()).frames.trigger.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&amp;', '&')],
+];
 /** Removes the files of entries that are gone, so none stays to be read or served; `dir` is a fixture's. */
 export async function pruneEntryPages(dir = at(ENTRY_DIR)) {
-  const want = new Set(entryPaths().map((p) => p.path));
-  for (const layer of Object.values(LAYER)) for (const f of await readdir(join(dir, layer)).catch(() => [])) if (f.endsWith('.md') && !want.has(`${layer}/${f}`)) await rm(join(dir, layer, f), { force: true });
+  const want = new Set(entryPaths().flatMap((p) => [p.path, p.html]));
+  for (const layer of Object.values(LAYER)) for (const f of await readdir(join(dir, layer)).catch(() => [])) if (/\.(?:md|html)$/.test(f) && !want.has(`${layer}/${f}`)) await rm(join(dir, layer, f), { force: true });
 }

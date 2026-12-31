@@ -10,7 +10,7 @@ import { colorSrgbFile, paletteFile, scaleDataFile } from './colour.mjs';
 import { THEMES, themeFile } from './themes.mjs';
 import { demoHtml, jigHtml } from './pages.mjs';
 import { catalogText } from './catalog-text.mjs';
-import { entryRows } from './entry-pages.mjs';
+import { entryRows, ownRows } from './entry-pages.mjs';
 import { packageRows, themeDataFile } from './packages.mjs';
 import { at, read } from '../fs.mjs';
 import { PACKAGES, PACKAGES_DIR } from './package-paths.mjs';
@@ -24,6 +24,7 @@ export function outputs({ idx: haveIdx, cat: haveCat, data: haveData, assets: ha
   const cat = () => (kit ??= haveCat ?? idx().then((i) => catalog({ idx: i })));
   const data = () => (sd ??= haveData ?? Promise.all([idx(), cat()]).then(([i, c]) => siteData({ idx: i, cat: c })));
   const assets = () => (sa ??= haveAssets ?? siteAssets());
+  let sp; const pages = () => (sp ??= Promise.resolve(data()).then((d) => sitePages(d)));
   const base = [
     ['tokens/tokens.geometry.css', () => tokenFile('geometry')],
     ['tokens/tokens.color.css', () => tokenFile('color')],
@@ -37,8 +38,9 @@ export function outputs({ idx: haveIdx, cat: haveCat, data: haveData, assets: ha
     ['demo/dist/demo.html', () => demoHtml({ registered: true })],
     ['kit/catalog.json', async () => catalogJson(await cat())],
     ['kit/catalog.md', async () => catalogText(await cat())],
-    ['site/dist/site.html', async () => siteHtml({ registered: true, pages: await sitePages(await data()), assets: await assets() })],
+    ['site/dist/site.html', async () => siteHtml({ registered: true, pages: await pages(), assets: await assets() })],
     ...entryRows(data),
+    ...ownRows(pages, assets),
     ['compose/registry.json', async () => JSON.stringify(composeRegistry(JSON.parse(await read('package.json')).version), null, 2) + '\n'],
     ['compose/api.js', async () => composeApiText(composeRegistry(JSON.parse(await read('package.json')).version))],
   ];

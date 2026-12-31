@@ -6,8 +6,10 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
+import { outside } from '../check/entry-html-rules.mjs';
 import { addressesIn } from '../check/entry-page-rules.mjs';
 import { chatProxy, layPages, PUBLIC } from '../public-pages.mjs';
+import { entryPaths } from '../build/entry-pages.mjs';
 import { stripCss, stripJs } from '../strip.mjs';
 
 let dir, list;
@@ -19,10 +21,10 @@ const fileOf = (path) => (path === '' || path.endsWith('/') ? `${path}index.html
 const refs = (path, text) => {
   if (/\.m?js$/.test(path)) return [...stripJs(text).matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["']([^"'\n]+)["']/g)].map((m) => m[1]).filter((r) => r.startsWith('.') || r.startsWith('/'));
   if (path.endsWith('.css')) return [...stripCss(text).matchAll(/(?:@import\s+(?:url\(\s*)?|\burl\(\s*)["']?([^"')\s;]+)/g)].map((m) => m[1]);
-  const bare = text.replace(/<!--[\s\S]*?-->/g, ''), inline = [...bare.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*type="module"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).filter((s) => s.length < 20000);
+  const bare = outside(text).replace(/<!--[\s\S]*?-->/g, ''), inline = [...bare.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*type="module"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).filter((s) => s.length < 20000);
   const map = /<script type="importmap">([\s\S]*?)<\/script>/.exec(bare)?.[1], imports = map ? Object.entries(JSON.parse(map).imports) : [];
   const mods = inline.flatMap((s) => [...s.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["']([^"'\n]+)["']/g)].map((m) => m[1])).map((r) => { const hit = imports.find(([k]) => r.startsWith(k)); return hit ? hit[1] + r.slice(hit[0].length) : r; });
-  // a specimen's link inside a template is the sheet's sample, not an address; the prototypes' list is the one template that links beside the site
+  // a specimen's link, on an entry's own page or inside a template, is the sheet's sample, not an address; the prototypes' list is the one template that links beside the site
   const own = bare.replace(/<script\b(?![^>]*\bsrc=)[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<template\b([^>]*)>([\s\S]*?)<\/template>/g, (m, attrs) => (attrs.includes('"/prototypes"') ? m : '')).replace(/\bdata-srcdoc="[^"]*"/g, '');
   return [...[...own.matchAll(/\s(?:href|src)="([^"]*)"/g)].map((m) => m[1]), ...mods];
 };
@@ -48,7 +50,8 @@ export async function missing(root, pages) {
 }
 /** What a script imports only as a command in Node, so no page asks for it. */
 const NODE_ONLY = ['scripts/validate.mjs: ./lib.mjs'];
-const all = () => ['', 'pages/', ...list.map((p) => p.path)];
+const entries = entryPaths();
+const all = () => ['', 'pages/', ...list.map((p) => p.path), ...entries.map((e) => e.html)];
 
 test('every published page and everything it loads is in the folder, at a relative address', async () => {
   const { out, files } = await missing(dir, all());
@@ -92,12 +95,20 @@ test('every address in the entries\' Markdown files and in llms.txt leads somewh
   assert.deepEqual(out, []);
   assert.ok(files > 50 && read > files * 5, `${files} files, ${read} addresses`);
   const file = join(dir, 'components/button.md'), text = await readFile(file, 'utf8');
-  for (const [from, to] of [['components/tooltip.md', 'components/tooltips.md'], ['#/components/button', '#/components/buttons'], ['button/button.css', 'button/buttons.css'], ['entries/ui-button.json', 'entries/button.json'], [/@affine-ui\/kit@[\d.]+\//, '@affine-ui/kit@0.0.1/']]) {
+  for (const [from, to] of [['components/tooltip.md', 'components/tooltips.md'], ['components/button.html', 'components/buttons.html'], ['button/button.css', 'button/buttons.css'], ['entries/ui-button.json', 'entries/button.json'], [/@affine-ui\/kit@[\d.]+\//, '@affine-ui/kit@0.0.1/']]) {
     await writeFile(file, text.replace(from, to));
     const { out: got } = await lost(dir);
     assert.equal(got.length, 1, `${from}: ${got.join('; ')}`);
   }
   await writeFile(file, text);
+});
+test('sitemap.xml lists every HTML page once, each at the address it is served at', async () => {
+  const urls = [...(await readFile(join(dir, 'sitemap.xml'), 'utf8')).matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
+  assert.deepEqual([...urls].sort(), all().filter((p) => p === '' || /(?:\/|\.html)$/.test(p)).map((p) => PUBLIC + p).sort());
+  for (const u of urls) assert.ok(existsSync(join(dir, fileOf(u.slice(PUBLIC.length)))), u);
+});
+test('an entry\'s HTML page holds its words, its example and its tables without a script, and shares its script and styles', async () => {
+  for (const { html } of entries) { const text = await readFile(join(dir, html), 'utf8'); assert.match(text, /<main id="page"[\s\S]*<h1[\s\S]*<pre data-part="code"[\s\S]*<table/, html); assert.ok(text.length < 200000, `${html} is ${text.length} characters`); }
 });
 test('no source, test or secret is in it', async () => {
   for (const f of ['kit/test', 'kit/registry.ts', 'kit/components/button/button.manifest.ts', '.env', 'demo/dist', 'node_modules']) assert.ok(!existsSync(join(dir, f)), f);

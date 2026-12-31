@@ -122,10 +122,10 @@ export function loadProblems(text, { styleOf, registers, patterns, functions = '
   for (const { selector, css } of patterns) { const [el, name] = selector.split('.'); if (new RegExp(`<${el}\\b[^>]*\\sclass="(?:[^"]* )?${name}[" ]`).test(example) && !cdn.css.includes(`@affine-ui/kit/${css}`)) out.push(`${selector} is in the example and ${css} is not loaded`); }
   return out;
 }
-/** The files the folder holds against the registries' `[{ path }]`: one missing, one that belongs to nothing, one llms.txt does not list. */
-export const coverageProblems = (files, want, llms, base) => [
+/** The files the folder holds against the registries' `[{ path }]`: one missing, one that belongs to nothing, one of `listed` llms.txt does not list. */
+export const coverageProblems = (files, want, llms, base, listed = want) => [
   ...want.filter((p) => !files.includes(p)).map((p) => `${p} is missing`), ...files.filter((f) => !want.includes(f)).map((f) => `${f} belongs to no registry entry`),
-  ...want.filter((p) => llms.split(`](${base}${p}): `).length !== 2).map((p) => `llms.txt does not list ${p} once`),
+  ...listed.filter((p) => llms.split(`](${base}${p}): `).length !== 2).map((p) => `llms.txt does not list ${p} once`),
 ];
 /** Every address a Markdown text gives, in its text, links and code. */
 export const addressesIn = (text) => [...new Set([...text.matchAll(/https?:\/\/[^\s"'`<>|)]+/g)].map((m) => m[0].replace(/[.,;:]+$/, '')))];

@@ -66,6 +66,9 @@ ${list.filter((p) => p.group === g).map((p) => `    <div class="item"><div data-
 `;
 };
 
+/** sitemap.xml: the address of every HTML page, for a search engine. @param {string[]} paths */
+export const sitemap = (paths) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `<url><loc>${esc(PUBLIC + p)}</loc></url>`).join('\n')}\n</urlset>\n`;
+
 /** What a page served from its source loads: folders of the repo, by the file kinds a browser asks for. */
 const RUNTIME = ['kit', 'tokens', 'compose', 'dist/packages/kit', 'dist/packages/tokens', 'demo', PROTOTYPES, 'examples/pages'];
 const SERVED = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.png', '.woff2']);
@@ -94,11 +97,12 @@ export async function layPages(out, { proxy = process.env.AFFINE_CHAT_PROXY } = 
   const put = async (from, path) => { const to = join(out, path.endsWith('/') || !path ? `${path}index.html` : path); await mkdir(dirname(to), { recursive: true }); await cp(at(from), to); if (chat && from.endsWith('.html')) { const html = await read(from); if (html.includes(blank)) await writeFile(to, html.replace(blank, blank.replace('"">', `"${chat}">`))); } };
   await put('site/dist/site.html', '');
   for (const p of list) await put(p.from, p.path);
-  // each entry's page as Markdown (D258), at the address the site and llms.txt give it; never over a file already laid
-  const { ENTRY_DIR, entryPaths } = await import('./build/entry-pages.mjs');
-  for (const { path } of entryPaths()) { if (existsSync(join(out, path))) throw new Error(`${path} is taken: an entry's Markdown file would replace it`); await put(`${ENTRY_DIR}/${path}`, path); }
+  // each entry's page as Markdown (D258) and as HTML (D260), with the files the HTML ones share, at the address the site and llms.txt give it; never over a file already laid
+  const { ENTRY_DIR, entryPaths, SHARED } = await import('./build/entry-pages.mjs');
+  for (const path of [...entryPaths().flatMap((e) => [e.path, e.html]), ...SHARED]) { if (existsSync(join(out, path))) throw new Error(`${path} is taken: an entry's file would replace it`); await put(`${ENTRY_DIR}/${path}`, path); }
   await mkdir(join(out, 'pages'), { recursive: true });
   await writeFile(join(out, 'pages/index.html'), indexHtml(list, JSON.parse(await read('package.json')).version));
+  await writeFile(join(out, 'sitemap.xml'), sitemap(['', 'pages/', ...list.map((p) => p.path).filter((p) => p.endsWith('/') || p.endsWith('.html')), ...entryPaths().map((e) => e.html)]));
   await writeFile(join(out, '.nojekyll'), '');
   return list;
 }
