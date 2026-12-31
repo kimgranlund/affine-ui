@@ -88,6 +88,7 @@ export async function siteAssets() {
   sheets.push(...await themeSheets()); // L-064: Settings' Theme sets data-affine-theme on the root, so every theme's file is in the page
   for (const f of ['tokens/fonts.css', 'tokens/reset.css']) sheets.push([f, await read(f)]);
   sheets.push(['kit', await kitCss([...els.map((e) => e.key), ...(await patternItems()).map((r) => r.key)])]);
+  sheets.push(['jig/drawing.css', await read('jig/drawing.css')]); // the jig's drawing, which an entry's Geometry part draws with (D260)
   sheets.push(['site/site.css', await read('site/site.css')]);
   for (const [f, css] of sheets) if (css.includes('</style')) throw new Error(`${f} contains </style and cannot be inlined`);
   // the entries' own pages link the same script and styles as two files (entryHtml); an @import counts only at the head of a file
