@@ -4,6 +4,7 @@ A live panel that tunes the system's constants against the real components, and 
 
 ```
 kit.js           SOURCE. The block's define file, which brings every ui-* tag the jig uses, and `registerIcons`.
+count.js         SOURCE. On the public site, counts that a change set was copied, if the visitor told the site yes (D262); silent in a frame and anywhere else.
 jig.src.html     SOURCE. The head, palette, faces and panel CSS, and the body: `<block-jig>` with its regions `panel`, `stage`, `homes` and `themes`. Ten marks the build fills.
 dist/jig.html    GENERATED single file, not in git (D63; npm run build): a green batch's copy is what gets published. Never edit.
 ```

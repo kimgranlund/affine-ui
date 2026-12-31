@@ -8,6 +8,8 @@ site.js          the router: `#/<path>` clones `template[data-route]` into `main
                  an entry's part by its address (`#/components/button/settings`, or `#settings` on its own page), the list beside it and "On this page" (D260); it wires the popover (scheme, theme, material, text size, width and grid, stored; "Show everything"; "Tune"), the Copy buttons, the specimens' fit (kit/core/specimens.js) and the bar's fold
 icons.js         the path data of every icon the site draws, the first thing the bundle runs; it turns the CDN off in the built file (its `affine-icons` line; at `/` a missing icon loads, D71)
 site.css         the site's own rules, in `@layer site`; no pattern class, no length literal; the bar, the popover's width and place
+analytics.js     what the public site may count: the events and their parameters, the kept answer, and the only calls to Google Analytics (D262); jig/count.js uses it too
+consent.js       the question before anything is counted, its switch in Settings, and the presses it counts; consent.css its strip
 pages.mjs        sitePagesFrom(data): every route with its tables as data and its HTML; pure, called by scripts/build/site-data.mjs; the indexes' entries are the index's items (`indexFrom`), the pages themselves the manifests
 markdown.mjs     entryMarkdown and llmsServed: the same pages as Markdown, a file per entry, and the served llms.txt (D258); pure, on pages.mjs's rows, called by scripts/build/entry-pages.mjs
 copy.mjs         the words and numbers no manifest holds, each an input with its reason (D27): the lede, the layer sentences, the tabs, FRAMED, WIDTHS, the two tabs' inputs (MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO)
