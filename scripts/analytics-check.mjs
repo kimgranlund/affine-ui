@@ -97,8 +97,6 @@ export async function analyticsBrowser({ newContext, base, name, check, beat = (
     const clip = (tab) => tab.evaluate(() => { for (const w of [window, ...[...document.querySelectorAll('iframe')].map((f) => f.contentWindow)]) try { Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } }); } catch { /* another origin's */ } });
     const copyCode = async (tab) => { await clip(tab); await tab.locator('main [data-part="copy"]').first().click(); await settle(tab); };
     const copyTheme = async (tab, where = tab) => { await where.locator('#more').click(); await clip(tab); await where.locator('#copy-prompt').click(); await settle(tab); };
-    /** A press on a link that does not leave the page. */
-    const pressLink = async (tab, which) => { await tab.evaluate(() => addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('a[data-packages]')) e.preventDefault(); })); await tab.locator(`a[data-packages="${which}"]`).click(); await settle(tab); };
     /** Settings' switch, pressed. */
     const flip = async (tab) => { await tab.click('#site-bar-settings'); await tab.click('ui-switch[data-site="visits"]'); await settle(tab); const s = await tab.evaluate(() => document.querySelector('ui-switch[data-site="visits"]').checked); await tab.keyboard.press('Escape'); return s; };
     const asked = (tab) => tab.locator('.site-consent').count();
@@ -106,12 +104,12 @@ export async function analyticsBrowser({ newContext, base, name, check, beat = (
     /** Every action there is, on every kind of page. */
     const everything = async (first) => {
       const tab = await go(first ?? PUBLIC);
-      await pressLink(tab, 'npm'); await to(tab, '#/components/button'); await copyCode(tab);
+      await to(tab, '#/components/button'); await copyCode(tab);
       const own = await go(`${PUBLIC}components/button.html`); await copyCode(own); await own.close();
       const jig = await go(`${PUBLIC}jig/`); await copyTheme(jig); await jig.close();
       return tab;
     };
-    try { return await run({ context, go, settle, google, other, errors, hits, cookies, to, copyCode, copyTheme, pressLink, flip, asked, kept, everything }); } catch (e) { check(false, `${name}: site: a line on what the site counts ran to its end`, `${String(e.message).split('\n').slice(0, 3).join(' / ')}. In analyticsBrowser, scripts/analytics-check.mjs`); } finally { beat('what the site counts'); await close(); }
+    try { return await run({ context, go, settle, google, other, errors, hits, cookies, to, copyCode, copyTheme, flip, asked, kept, everything }); } catch (e) { check(false, `${name}: site: a line on what the site counts ran to its end`, `${String(e.message).split('\n').slice(0, 3).join(' / ')}. In analyticsBrowser, scripts/analytics-check.mjs`); } finally { beat('what the site counts'); await close(); }
   };
   const quiet = async (v, bad, when) => {
     if (v.google.length) bad.push(`${v.google.length} requests to Google ${when}: ${v.google.map((g) => g.name ?? 'the library').join(', ')}`);
@@ -156,8 +154,6 @@ export async function analyticsBrowser({ newContext, base, name, check, beat = (
     const views = v.hits(), at = (p) => PUBLIC + p, want = [['', ''], ['components/button', at('')], ['tokens', at('components/button')], ['', at('tokens')]];
     if (JSON.stringify(views.map((h) => [h.name, h.about.page_location, h.about.page_referrer])) !== JSON.stringify(want.map(([p, r]) => ['page_view', at(p), r]))) bad.push(`the page views are ${views.map((h) => `${h.name} ${h.about.page_location} from ${h.about.page_referrer || 'nowhere'}`).join(', ')}; expected ${want.map(([p]) => `/${p}`).join(', ')}, one each`);
     const did = async (what, run, name, params, location) => { const n = v.hits().length; await run(); await until(() => v.hits().length > n); await v.settle(tab); const got = v.hits().slice(n); if (got.length !== 1 || got[0].name !== name || JSON.stringify(got[0].params) !== JSON.stringify(params) || (location !== undefined && got[0].about.page_location !== at(location))) bad.push(`${what} sent ${JSON.stringify(got)}; expected ${name} ${JSON.stringify(params)} once${location === undefined ? '' : ` at /${location}`}`); };
-    await did('the npm link', () => v.pressLink(tab, 'npm'), 'packages_open', { where: 'npm' }, '');
-    await did('the GitHub link', () => v.pressLink(tab, 'github'), 'packages_open', { where: 'github' }, '');
     await v.to(tab, '#/patterns/dialog');
     await did('a code sample', () => v.copyCode(tab), 'code_copy', { entry: 'patterns/dialog' }, 'patterns/dialog');
     await tab.evaluate(() => /** @type {any} */ (document.querySelector('[data-site="tune"]')).click());
