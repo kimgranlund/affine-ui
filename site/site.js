@@ -163,6 +163,8 @@ function beside(path, sections) {
 }
 /** Ends the hold of the last part shown. */
 let release = () => {};
+/** The reader did something since the last part was shown. */
+let acted = false;
 /** Shows one part of the page: opens it where it is folded, scrolls it below the bar and focuses its label. Specimens still settling above it would push it away, so it is held there until the reader does anything, one second at most. False where the page has no such part.
  * @param {string} id @param {boolean} ring */
 function showPart(id, ring) {
@@ -173,11 +175,16 @@ function showPart(id, ring) {
   // On a reload Firefox moves the page as the elements above the part are made, and then takes a scroll to the place it had restored as done: the page is first told where it stands.
   const show = () => { scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' }); part.scrollIntoView(); };
   show();
-  /** @type {HTMLElement | null} */ (part.querySelector(':scope > [data-part="label"]'))?.focus(/** @type {FocusOptions} */ ({ focusVisible: ring, preventScroll: true }));
+  const label = /** @type {HTMLElement | null} */ (part.querySelector(':scope > [data-part="label"]'));
+  const focus = () => label?.focus(/** @type {FocusOptions} */ ({ focusVisible: ring, preventScroll: true }));
+  focus();
   const hold = new ResizeObserver(show), over = new AbortController(), timer = setTimeout(() => release(), 1000);
   release = () => { hold.disconnect(); over.abort(); clearTimeout(timer); };
   hold.observe(main);
-  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, () => release(), { signal: over.signal, capture: true, passive: true });
+  acted = false;
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, () => { acted = true; release(); }, { signal: over.signal, capture: true, passive: true });
+  // WebKit takes the focus off to nowhere when a stylesheet the page still waits for (its fonts') comes in, up to some 300ms after `load`.
+  label?.addEventListener('blur', () => setTimeout(() => { if (!over.signal.aborted && document.activeElement === document.body) focus(); }), { signal: over.signal });
   return true;
 }
 /** What a page needs once it is in the document. */
@@ -199,8 +206,8 @@ function route(ring = null, first = false) {
   if (own) {
     if (first) { shown = own; settle(); keepList(); reveal(); pageShown(own); }
     const id = hash.slice(1);
-    // On a first load the browser jumps to the #name again at `load` and takes the focus off, so the part is shown once more after it, unless the reader has gone elsewhere.
-    if (id && showPart(id, ring ?? false) && first && document.readyState !== 'complete') addEventListener('load', () => setTimeout(() => { if (location.hash === hash && document.activeElement === document.body) showPart(id, false); }), { once: true });
+    // On a first load the browser jumps to the #name again at `load` and takes the focus off, so the part is shown and held once more after it, unless the reader has done anything or gone elsewhere.
+    if (id && showPart(id, ring ?? false) && first && document.readyState !== 'complete') addEventListener('load', () => setTimeout(() => { if (location.hash === hash && !acted && (document.activeElement === document.body || document.activeElement?.closest('section[data-section]')?.getAttribute('data-section') === id)) showPart(id, ring ?? false); }), { once: true });
     return;
   }
   if (!first && hash && hash !== '#' && !hash.startsWith('#/')) return;
