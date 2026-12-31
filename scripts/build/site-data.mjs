@@ -78,9 +78,9 @@ export async function siteAssets() {
   const els = await elements();
   // site.js is the entry's own code, not an import: package.json's sideEffects does not list it, so esbuild would drop `import './site/site.js'` as free of effects.
   // icons.js comes before every element, and is an import, so it is marked as having effects.
-  const icons = { name: 'site-icons', setup: (b) => { b.onResolve({ filter: /^\.\/site\/icons\.js$/ }, () => ({ path: at('site/icons.js'), sideEffects: true })); } };
+  const icons = { name: 'site-icons', setup: (b) => { b.onResolve({ filter: /^\.\/site\/icons\.js$/ }, () => ({ path: at('site/icons.js'), sideEffects: true })); b.onResolve({ filter: /^\.\/consent\.js$/ }, () => ({ path: at('site/consent.js'), sideEffects: true })); } };
   const contents = ["import './site/icons.js';", ...els.map((e) => `import './${e.define}';`), await read('site/site.js')].join('\n');
-  const result = await es.build({ plugins: [icons], stdin: { contents, resolveDir: root, sourcefile: 'site-entry.js' }, bundle: true, format: 'esm', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
+  const result = await es.build({ plugins: [icons], stdin: { contents, resolveDir: root, sourcefile: 'site-entry.js' }, define: { AFFINE_PUBLIC: JSON.stringify(PUBLIC) }, bundle: true, format: 'esm', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
   const entry = result.outputFiles[0].text.trim();
   if (entry.includes('</script')) throw new Error('the site bundle contains </script and cannot be inlined');
   const sheets = [];
@@ -88,7 +88,7 @@ export async function siteAssets() {
   sheets.push(...await themeSheets()); // L-064: Settings' Theme sets data-affine-theme on the root, so every theme's file is in the page
   for (const f of ['tokens/fonts.css', 'tokens/reset.css']) sheets.push([f, await read(f)]);
   sheets.push(['kit', await kitCss([...els.map((e) => e.key), ...(await patternItems()).map((r) => r.key)])]);
-  sheets.push(['site/site.css', await read('site/site.css')]);
+  for (const f of ['site/site.css', 'site/consent.css']) sheets.push([f, await read(f)]);
   for (const [f, css] of sheets) if (css.includes('</style')) throw new Error(`${f} contains </style and cannot be inlined`);
   // the entries' own pages link the same script and styles as two files (entryHtml); an @import counts only at the head of a file
   const imports = /^@import [^;]*;$/gm, text = sheets.map(([, css]) => css.trimEnd()).join('\n');

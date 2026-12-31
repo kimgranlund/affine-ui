@@ -773,7 +773,7 @@ function jig(block, homes, themes, again) {
   /* Copying never waits on a check: a failing check is information, not a lock. */
   function copy(text, what) {
     var fail = function () { say("Copy was blocked. Open “Current change set” below and copy it by hand."); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { say("Copied " + what + "."); }, fail); else fail();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { say("Copied " + what + "."); block.dispatchEvent(new CustomEvent("copied", { bubbles: true })); }, fail); else fail();
   }
   listen($("copy-json"), "click", function () { copy(JSON.stringify(changeSet(), null, 2), "the change set as JSON"); });
   listen($("copy-prompt"), "click", function () { copy(promptText(), "the change set as a prompt"); });

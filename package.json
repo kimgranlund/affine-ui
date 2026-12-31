@@ -19,6 +19,7 @@
   "sideEffects": [
     "./kit/**/*.define.js",
     "./demo/icons.js",
+    "./jig/count.js",
     "**/*.css"
   ],
   "scripts": {

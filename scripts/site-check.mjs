@@ -2,6 +2,7 @@
 // The static lines read site/dist/site.html as built and hold it to the manifests by a second derivation written here, not by site/pages.mjs, so a fault in the generator cannot pass for its own expectation.
 // Held to the manifests: each route and its tables; per page the title, the h1, the summary, a component's Use part, a pattern's, block's and shell's Notes, which example each specimen shows at which size, the Home and Components indexes' links and each row's preview, and every `#/` link. What no line derives (the markup around those, `site.css`, the order of the parts) rests on its generator alone (the build section holds it deterministic, D63).
 // `siteProblems` is the rule set: check runs it on the real site and on fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, and seven faults of the generator's own), each of which must fail with its own problem. `assetProblems` holds that every registered stylesheet and define file is in the file.
+import { analyticsBrowser } from './analytics-check.mjs';
 import { at, read } from './fs.mjs';
 import { siteFormLine } from './gate.mjs'; // a stated skip (D195, D196)
 /** The least page that shows the engine fault behind siteFormLine (L-403): a form-associated element, required while its contenteditable anchor is empty. In WebKit on Linux, after reportValidity() a click and typing write nothing. */
@@ -1853,6 +1854,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
   const subset = GRID_PAGES.filter((p) => paths.includes(p));
   const barPaths = ['/', '/components', '/components/button', '/shells/app', '/prototypes'].filter((p) => paths.includes(p));
   const wiringT = [0, 1, 2].map((shard) => later((open) => siteWiring({ open, base, name, shard, of: 3, beat }), { own: true }));
+  const countedT = later(async () => { const got = []; await analyticsBrowser({ newContext, base, name, beat, check: (...args) => got.push(args) }); return got; });
   const fitT = [380, 768, 1280, 2000].map((width) => later(async (open) => {
     const o = await open(siteUrl); await o.page.setViewportSize({ width, height: 900 });
     const bad = [], tight = [];
@@ -2098,6 +2100,8 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
 
   // the wiring lines ran in shards of their own: their checks are made here, in the order the lines stand
   for (const w of (await Promise.all(wiringT.map((t) => t()))).flat().sort((a, b) => a.at - b.at)) check(...w.args);
+  // what the public site counts, and when (scripts/analytics-check.mjs)
+  for (const args of await countedT()) check(...args);
 }
 
 /** The host a published frame wraps the site in (docs/loops/site-wiring): its style is unlayered and comes after the site's. */

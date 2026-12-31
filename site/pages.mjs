@@ -8,7 +8,7 @@
 // A row is an array of cell texts; the HTML holds each as the text of its cell, so a cell's textContent (white space collapsed) equals the model.
 
 import { formatMarkup, isMarkup } from './format.mjs';
-import { LEDE, LAYERS, TABS, FRAMED, PROTOTYPES_NOTE, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, THEME_META, MATERIALS_COPY, COMPOSE_WAYS, COMPOSE_EXAMPLE_LEDE, operableSpecimens } from './copy.mjs';
+import { LEDE, PACKAGES, LAYERS, TABS, FRAMED, PROTOTYPES_NOTE, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, THEME_META, MATERIALS_COPY, COMPOSE_WAYS, COMPOSE_EXAMPLE_LEDE, operableSpecimens } from './copy.mjs';
 
 const esc = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 /** A line as printed: a true minus between terms. */
@@ -776,7 +776,7 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
   const startPart = startCode ? part('start', 'Start', `<p>Link the token files, then one stylesheet and one define file for each component, and write the tag. <a href="#/stories/start">${esc(start.title)}</a> goes through it, and <a href="#/stories/install-and-theme">Install and theme</a> does it in a project of your own.</p><section class="story" data-ruled aria-label="Start">${code(startCode.text, startCode.title)}</section>`) : '';
   const newsTable = table('news', news.map((n) => [n.version, n.what]));
   const newsPart = news.length ? part('news', 'New', tableHtml(newsTable, 'site-news')) : '';
-  const homeBody = head('Affine', LEDE, 'brand') + rule + layers + startPart + newsPart + part('index', 'Index', index.html);
+  const homeBody = head('Affine', LEDE, 'brand', `<p>The packages are on <a href="${PACKAGES.npm}" data-packages="npm">npm</a>, and their source is on <a href="${PACKAGES.github}" data-packages="github">GitHub</a>.</p>`) + rule + layers + startPart + newsPart + part('index', 'Index', index.html);
   routes.unshift(page('/', 'Home', 'home', '', homeBody, [layersTable, newsTable, index.table].filter((t) => t.rows.length), ruleSpecimens, [...(startCode ? [startCode.text] : [])]));
   return { routes, removed: removedAll };
 }
