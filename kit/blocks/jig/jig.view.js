@@ -63,9 +63,104 @@ export const Levels = ({ cells }) => LEVEL_NAMES.map((name, i) =>
 
 /**
  * The dimensioned drawing of the button: the svg and what it draws, the shapes written by the script from measured values.
- * @param {{ width: number, height: number }} p @param {unknown[]} shapes
+ * @param {{ width: number, height: number, says?: string }} p @param {unknown[]} shapes
  */
-export const Schematic = ({ width, height }, shapes) => h('svg', { xmlns: 'http://www.w3.org/2000/svg', width, height, viewBox: '0 0 ' + width + ' ' + height, role: 'img', 'aria-label': 'Dimensioned drawing of the button' }, shapes);
+export const Schematic = ({ width, height, says = 'Dimensioned drawing of the button' }, shapes) => h('svg', { xmlns: 'http://www.w3.org/2000/svg', width, height, viewBox: '0 0 ' + width + ' ' + height, role: 'img', 'aria-label': says }, shapes);
+
+/**
+ * A button drawn with its dimensions, from its lengths in px, unrounded: the jig gives those its host's tokens resolve to, the site those it measures on a live button (D260). An end is an icon's cell or empty.
+ * `zoom` is how many px one of the button's is drawn as, `label` its text, `labelWidth` with its tracking, `slot` null where no slot is drawn (a small button), `says` the name a screen reader reads.
+ * @param {{ zoom: number, text: number, label: string, labelWidth: number, track?: number, upper?: boolean, height: number, radius: number, border: number, inset?: number, slot?: number | null, says?: string,
+ *   ends: { kind: 'cell' | 'end', width: number, icon?: { name: string, size: number, path: string } }[] }} p
+ */
+export function buttonDrawing({ zoom: Z, text: n, label, labelWidth: labelW, track = 0, upper = false, height, radius, border: B, inset = 0, slot = null, says, ends }) {
+  const round = (/** @type {number} */ v) => Math.round(v * 100) / 100, inside = height - 2 * B, o = /** @type {unknown[]} */ ([]);
+  /** The first row in which a text from left to right touches no other. @param {number[]} taken @param {number} left @param {number} right */
+  const rowFor = (taken, left, right) => { for (let i = 0; i < taken.length; i++) if (left >= taken[i] + 6) { taken[i] = right; return i; } taken.push(right); return taken.length - 1; };
+  const [start, end] = ends.map((e, i) => ({ name: e.kind, w: e.width, dim: i ? 'trail' : 'lead', kind: e.kind, icon: e.icon }));
+  /** @type {{ name: string, w: number, dim?: string, kind?: string, icon?: { name: string, size: number, path: string } }[]} */
+  const parts = [{ name: 'border', w: B }, start, { name: 'label', w: labelW, dim: 'label' }, end, { name: 'border', w: B }];
+  const W = parts.reduce((a, p) => a + p.w, 0);
+  const mL = 104, mR = slot === null ? 94 : 170, mT = 78, mB = 112, bw = W * Z, bh = height * Z, x0 = mL, y0 = mT;
+  const ix = x0 + B * Z, iy = y0 + B * Z, iw = bw - 2 * B * Z, ih = bh - 2 * B * Z, ir = Math.max(0, radius - B) * Z;
+  const svgW = round(mL + bw + mR), svgH = round(mT + bh + mB);
+  o.push(h('defs', null, h('clipPath', { id: 'clip' }, h('rect', { x: round(ix), y: round(iy), width: round(iw), height: round(ih), rx: round(ir) }))));
+  /* The border at its true thickness: an outer shape in ink, then the inside. */
+  o.push(h('rect', { class: B > 0 ? 'edge' : 'guide', x: x0, y: y0, width: round(bw), height: round(bh), rx: round(radius * Z) }));
+  o.push(h('rect', { class: 'body', x: round(ix), y: round(iy), width: round(iw), height: round(ih), rx: round(ir) }));
+  /* Where each part starts: the bands describe the label's line, so they run the label's span and no further. */
+  const xs = [x0]; parts.forEach((p) => { xs.push(xs[xs.length - 1] + p.w * Z); });
+  const lx = xs[2], lw = labelW * Z;
+  if (slot !== null && inset > 0) o.push(h('g', { 'clip-path': 'url(#clip)' }, h('rect', { class: 'band', x: round(lx), y: round(iy), width: round(lw), height: round(inset * Z) }), h('rect', { class: 'band', x: round(lx), y: round(iy + (inset + slot) * Z), width: round(lw), height: round(inset * Z) })));
+  const tops = [], marks = [x0];
+  parts.forEach((p, i) => {
+    const x = xs[i], w = p.w * Z;
+    if (p.kind === 'cell' || p.kind === 'end') {
+      o.push(h('rect', { class: 'guide', 'data-end': p.kind, x: round(x), y: round(iy), width: round(w), height: round(ih), style: p.kind === 'end' ? 'opacity:.55' : null }));
+    }
+    if (p.kind === 'cell') {
+      const { name, size, path } = p.icon, offx = (p.w - size) / 2 * Z, offy = (inside - size) / 2 * Z;
+      o.push(h('svg', { class: 'glyph', x: round(x + offx), y: round(iy + offy), width: round(size * Z), height: round(size * Z), viewBox: '0 0 256 256' }, h('path', { d: path })));
+      tops.push({ a: x + offx, b: x + offx + size * Z, text: name + ' ' + round(size) });
+    }
+    if (p.dim === 'label') {
+      const cy = y0 + bh / 2;
+      o.push(h('rect', { class: 'em', x: round(x), y: round(cy - n * Z / 2), width: round(w), height: round(n * Z) }));
+      o.push(h('text', { class: 'label', x: round(x + track * Z), y: round(cy), 'dominant-baseline': 'central', style: 'font-size:' + round(n * Z) + 'px;letter-spacing:' + round(track * Z) + 'px' + (upper ? ';text-transform:uppercase' : '') }, label));
+      tops.push({ a: x, b: x + w, text: 'label · ' + n + 'px text' + (upper || track ? ' · ' + (upper ? 'caps ' : '') + round(track) + ' tracking' : '') });
+    }
+    marks.push(x + w);
+  });
+  const yt = y0 - 14, topRows = [];
+  tops.forEach((t) => {
+    const half = t.text.length * 6.7 / 2, c = (t.a + t.b) / 2, r = rowFor(topRows, c - half, c + half);
+    o.push(h('path', { class: 'dim', d: 'M' + round(t.a) + ' ' + (yt - 4) + 'V' + (yt + 4) + 'M' + round(t.a) + ' ' + yt + 'H' + round(t.b) + 'M' + round(t.b) + ' ' + (yt - 4) + 'V' + (yt + 4) }));
+    o.push(h('text', { x: round(c), y: yt - 10 - r * 14, 'text-anchor': 'middle' }, t.text));
+  });
+  const yb = y0 + bh + 20, botRows = [];
+  o.push(h('path', { class: 'dim', d: 'M' + x0 + ' ' + round(yb) + 'H' + round(x0 + bw) }));
+  marks.forEach((mx) => {
+    o.push(h('path', { class: 'ext', d: 'M' + round(mx) + ' ' + round(y0 + bh + 3) + 'V' + round(yb - 6) }), h('path', { class: 'dim', d: 'M' + round(mx) + ' ' + round(yb - 5) + 'V' + round(yb + 5) }));
+  });
+  parts.forEach((p, i) => {
+    const a = marks[i], b = marks[i + 1]; if (b - a < 0.5) return;
+    const full = p.name + ' ' + round(p.w), text = (full.length * 6.7 <= b - a - 4) ? full : String(round(p.w));
+    const half = text.length * 6.7 / 2, c = (a + b) / 2, r = rowFor(botRows, c - half, c + half);
+    o.push(h('text', { 'data-dim': p.dim ? p.dim : null, 'data-kind': p.dim && p.kind ? p.kind : null, x: round(c), y: round(yb + 18 + r * 14), 'text-anchor': 'middle' }, text));
+  });
+  /* The whole button's width, one line under the parts. */
+  const yw = yb + 18 + Math.max(1, botRows.length) * 14 + 8;
+  o.push(h('path', { class: 'ext', d: 'M' + x0 + ' ' + round(yb + 5) + 'V' + round(yw + 5) + 'M' + round(x0 + bw) + ' ' + round(yb + 5) + 'V' + round(yw + 5) }));
+  o.push(h('path', { class: 'dim', d: 'M' + x0 + ' ' + round(yw) + 'H' + round(x0 + bw) + 'M' + x0 + ' ' + round(yw - 5) + 'V' + round(yw + 5) + 'M' + round(x0 + bw) + ' ' + round(yw - 5) + 'V' + round(yw + 5) }));
+  o.push(h('text', { class: 'strong', 'data-dim': 'total', x: round(x0 + bw / 2), y: round(yw + 18), 'text-anchor': 'middle' }, 'width ' + round(W)));
+  /* (`-20 + x0`: minified, `x0 - 20` can read as an id.) Left chain: the cell is the inside height, a square of it, with a border above and below. Labels keep 13px apart. */
+  const cellWord = parts[1].kind === 'cell' || parts[3].kind === 'cell' ? 'cell' : 'inside';
+  const xl = -20 + x0, stack = /** @type {[string, number][]} */ ([['border', B], [cellWord, inside], ['border', B]]), ym = [y0], mids = [];
+  stack.forEach((v) => { ym.push(ym[ym.length - 1] + v[1] * Z); });
+  o.push(h('path', { class: 'dim', d: 'M' + xl + ' ' + y0 + 'V' + round(y0 + bh) }));
+  ym.forEach((my) => { o.push(h('path', { class: 'dim', d: 'M' + (xl - 5) + ' ' + round(my) + 'H' + (xl + 5) })); });
+  stack.forEach((v, i) => { mids[i] = (ym[i] + ym[i + 1]) / 2; });
+  mids[0] = Math.min(mids[0], mids[1] - 13); mids[2] = Math.max(mids[2], mids[1] + 13);
+  stack.forEach((v, i) => {
+    if (v[1] <= 0) return;
+    o.push(h('text', { 'data-dim': i === 1 ? 'inside' : null, x: xl - 10, y: round(mids[i]), 'text-anchor': 'end', 'dominant-baseline': 'central' }, v[0] + ' ' + round(v[1])));
+  });
+  /* Right: where the label's line sits (inset, slot, inset, over the label's span), where a button has one; then the height of the whole box. */
+  const xr = x0 + bw + 20;
+  if (slot !== null) {
+    const sb = /** @type {[string, number][]} */ ([['inset', inset], ['slot', slot], ['inset', inset]]), yy = [iy], sm = [];
+    sb.forEach((v) => { yy.push(yy[yy.length - 1] + v[1] * Z); });
+    o.push(h('path', { class: 'dim', d: 'M' + round(xr) + ' ' + round(yy[0]) + 'V' + round(yy[3]) }));
+    yy.forEach((my) => { o.push(h('path', { class: 'ext', d: 'M' + round(lx + lw) + ' ' + round(my) + 'H' + round(xr - 6) }), h('path', { class: 'dim', d: 'M' + round(xr - 5) + ' ' + round(my) + 'H' + round(xr + 5) })); });
+    sb.forEach((v, i) => { sm[i] = (yy[i] + yy[i + 1]) / 2; });
+    sm[0] = Math.min(sm[0], sm[1] - 13); sm[2] = Math.max(sm[2], sm[1] + 13);
+    sb.forEach((v, i) => { if (v[1] > 0) o.push(h('text', { x: xr + 10, y: round(sm[i]), 'dominant-baseline': 'central' }, v[0] + ' ' + round(v[1]))); });
+  }
+  const xh = slot === null ? xr : xr + 76;
+  o.push(h('path', { class: 'dim', d: 'M' + round(xh) + ' ' + y0 + 'V' + round(y0 + bh) + 'M' + round(xh - 5) + ' ' + y0 + 'H' + round(xh + 5) + 'M' + round(xh - 5) + ' ' + round(y0 + bh) + 'H' + round(xh + 5) }));
+  o.push(h('text', { class: 'strong', 'data-dim': 'H', x: round(xh + 10), y: round(y0 + bh / 2), 'dominant-baseline': 'central' }, 'H ' + round(height)));
+  return Schematic({ width: svgW, height: svgH, says }, o);
+}
 
 
 /* ---- the lists: options, the check lists, the solve rows, the import errors and the lint lines ---- */
@@ -256,7 +351,8 @@ export const examples = [
   { title: 'The fine tuning disclosure', build: () => Tune({ count: 12 }) },
   { title: 'The canvas button\'s content', build: () => h(Hero, { leading: signal('md'), trailing: signal('none'), label: signal('Label') }) },
   { title: 'The levels table rows', build: () => h(Levels, { cells: LEVEL_NAMES.map(() => [signal('5 px'), signal('5 px'), signal('none'), signal('1 px')]) }) },
-  { title: 'The schematic', build: () => Schematic({ width: 200, height: 100 }, [h('rect', { class: 'body', x: 10, y: 10, width: 100, height: 50, rx: 8 }), h('text', { x: 20, y: 30 }, 'label')]) },
+  { title: 'The schematic', build: () => buttonDrawing({ zoom: 4, text: 14, label: 'Label', labelWidth: 34, height: 30, radius: 8, border: 1, inset: 4, slot: 20, ends: [{ kind: 'cell', width: 28, icon: { name: 'icon-md', size: 17, path: 'M0 0h256v256z' } }, { kind: 'end', width: 9 }] }) },
+  { title: 'The schematic of a small button, which has no slot', build: () => buttonDrawing({ zoom: 4, text: 12, label: 'Label', labelWidth: 29, height: 20, radius: 5, border: 1, ends: [{ kind: 'end', width: 9 }, { kind: 'end', width: 9 }] }) },
   { title: 'A read-out that moved', build: () => ReadLine({ label: 'Slot (S)', formula: 'slot-slope × F + slot-offset', text: signal('20 px'), was: signal('18 px') }) },
   { title: 'The theme picker\'s options', build: () => h('ui-select', { 'aria-label': 'Theme' }, h('div', { 'data-part': 'list' }, h(Options, { items: signal([{ id: 'affine', label: 'Affine' }, { id: 'glass', label: 'Glass' }]) }))) },
   { title: 'A list of held and failed checks and notes', build: () => h('ul', null, h(StateLines, { lines: [{ state: 'pass', text: 'Holds: R1 H = S + 2 × I + 2 × B' }, { state: 'fail', text: 'Fails: P2 a rule. Now 3 px.' }, { state: 'note', text: 'Note: Padding reaches zero at 10px text' }] })) },

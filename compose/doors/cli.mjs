@@ -25,14 +25,14 @@ import { startChat } from './chat.mjs';
 import { createSession, render } from '../session.js';
 import { Refusal } from '../document.js';
 
-const USAGE = 'affine-ui-compose <file> \'<line>\' | affine-ui-compose <file> --plan \'<line>\' | affine-ui-compose <file> - | affine-ui-compose <file> --json \'<line>\' | affine-ui-compose <file> mcp | affine-ui-compose <file> preview [--port=N] | affine-ui-compose <file> chat [--model=M] [--effort=E] [--port=N] | affine-ui-compose diff <before> <after> | affine-ui-compose describe [topic]';
+const USAGE = ['describe [topic]', "<file> '<line>'", "<file> --plan '<line>'", '<file> -', "<file> --json '<line>'", 'diff <before> <after>', '<file> mcp', '<file> preview [--port=N]', '<file> chat [--model=M] [--effort=E] [--port=N]'].map((f) => `affine-ui-compose ${f}`).join('\n'); // the form that teaches the rest first
 
 /** @param {string[]} argv @param {{ world: any, out: (s: string) => void, err: (s: string) => void, stdin?: () => string, input?: any, output?: any, random?: () => number, env?: Record<string, string | undefined>, fetch?: typeof globalThis.fetch, served?: (s: { url: string, close: () => Promise<void> }) => any }} io @returns {Promise<number>} */
 export async function cli(argv, { world, out, err, stdin, input, output, random, env = {}, fetch, served }) {
   const args = argv.filter((a) => a !== '--plan' && a !== '--json'), plan = argv.includes('--plan'), json = argv.includes('--json');
   const print = (/** @type {object} */ value) => out(`${JSON.stringify(value, null, 2)}\n`);
   const stop = (/** @type {string} */ text, /** @type {object} */ why) => { if (json) print({ ok: false, ...why }); else err(text); return 2; };
-  if (!args.length) return stop(`${USAGE}\n`, { failed: `usage: ${USAGE}` });
+  if (!args.length) return stop(`${USAGE}\n`, { failed: `usage: ${USAGE.replaceAll('\n', ' | ')}` });
   if (args[0] === '--help' || args[0] === '-h') { out(`${USAGE}\n`); return 0; }
   if (args[0] === 'describe') { const r = createSession({ world, surface: 'cli' }).run(args.join(' '))[0]; if (json) print({ ok: r.ok, results: [r] }); else (r.ok ? out : err)(render(r) + '\n'); return r.ok ? 0 : 1; }
   const [file, ...rest] = args;

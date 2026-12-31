@@ -142,7 +142,7 @@
     shell-app:has(> .site-here:not([hidden])) { grid-template-rows: auto auto minmax(0, 1fr); }
   }
   /* What needs the script is not drawn without it: the popover's row, a sample's Copy, and the bar's buttons and tabs, which lead to pages the script draws. */
-  @media (scripting: none) { .site-here, ui-popover, main#page [data-part="copy"], .site-bar :is(ui-button, block-nav-menu) { display: none; } .site-fold > [data-part="summary"] { padding-inline: var(--page-inset); cursor: text; } }
+  @media (scripting: none) { .site-here, ui-popover, main#page [data-part="copy"], .site-bar :is(ui-button, block-nav-menu), main#page :is(.site-picks, .site-drawing, .site-ways > [data-part="list"], .site-ways > ui-tab-panel ~ ui-tab-panel) { display: none; } .site-fold > [data-part="summary"] { padding-inline: var(--page-inset); cursor: text; } }
   /* A part's link lands below what sticks. */
   html:has(.site-here:not([hidden])) { scroll-padding-block-start: calc(var(--site-bar-block-size, var(--layout-header-height)) + var(--site-here-block-size, 0px)); }
   /* A part's label takes the focus from its link: the ring as the h1's. */
@@ -156,6 +156,17 @@
   .site-fold { margin-inline: 0; padding-inline: 0; --disclosure-caret-margin-inline: calc(var(--page-inset) - (var(--control-slot) - var(--control-icon-sm)) / 2); --disclosure-summary-padding-inline: calc(var(--page-inset) + var(--control-slot)) var(--control-text-edge); --disclosure-panel-padding-inline-start: 0px; }
   /* A lede in a part is running text, not the opening of a story. */
   main#page section[data-section] { --pattern-story-lede-font-size: var(--type-body); }
+  /* The picks over an example or a drawing: fields on the page's columns, two of a body's ten beside its label, three of twelve folded, two a row on a phone. A field's box starts one inset past its line, as a text does. */
+  main#page .site-picks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: var(--control-margin); margin-inline: 0; padding-inline: 0; }
+  main#page .site-picks > ui-field { min-inline-size: 0; margin-inline: var(--page-inset); }
+  main#page .site-picks :is(ui-select, ui-slider) { --select-width: 100%; --slider-width: 100%; inline-size: 100%; min-inline-size: 0; }
+  @container sheet-part (width < 72em) { main#page .site-picks { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @container site-page (width < 44em) { main#page .site-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* The ways to write the example, a tab each, and the drawing: each on the part's text edge. */
+  main#page .site-ways p, main#page .site-drawing > p { margin: 0; max-inline-size: var(--layout-measure); }
+  main#page .site-ways ui-tab-panel { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--control-margin); }
+  main#page .site-drawing { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--control-slot); margin-inline: 0; padding-inline: 0; }
+  main#page .site-drawing > :not(.site-picks) { margin-inline: var(--page-inset); }
   /* On a phone a table of an entry is a list: each row its cells one under the other, a cell led by its column's name, the headings gone. */
   @container site-page (width < 44em) {
     main#page section[data-section] { --pattern-index-min-width: 0px; }
