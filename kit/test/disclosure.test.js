@@ -202,3 +202,34 @@ await test('ui-disclosure: an agent finds it by its summary\'s text and opens it
   const named = await mount(`<ui-disclosure aria-label="Delivery">${body}</ui-disclosure>`);
   eq([named.getAttribute('aria-label'), named.hasAttribute('aria-labelledby')], ['Delivery', false], 'an author\'s aria-label is kept, and no aria-labelledby is written');
 });
+
+await test('ui-disclosure: a panel written hidden="until-found" is found while closed and opens at a match; a refusal and disabled keep it shut', async () => {
+  const markup = '<span data-part="summary">Shipping</span><div data-part="panel" hidden="until-found"><p>Two days.</p></div>';
+  const el = await mount(`<ui-disclosure>${markup}</ui-disclosure>`), p = panelOf(el), log = changes(el);
+  const match = () => p.dispatchEvent(new Event('beforematch', { bubbles: true }));
+  eq([p.getAttribute('hidden'), p.firstElementChild.checkVisibility({ contentVisibilityAuto: true }), p.getBoundingClientRect().height], ['until-found', false, 0], 'closed: the browser may search it, nothing is drawn and it takes no room');
+  match(); await el.settled;
+  eq([shape(el), p.hasAttribute('hidden'), log], [OPEN, false, [true]], 'a match opens it, one change');
+  await drive([{ click: mid(summaryOf(el)) }]); await el.settled;
+  eq([el.open, p.getAttribute('hidden')], [false, 'until-found'], 'closed again, it may be searched again');
+  const stop = (e) => e.preventDefault(); el.addEventListener(BEFORECHANGE, stop);
+  match(); await el.settled;
+  eq([el.open, p.getAttribute('hidden')], [false, ''], 'refused: still closed, and plainly hidden, so the browser shows nothing');
+  const off = await mount(`<ui-disclosure disabled>${markup}</ui-disclosure>`);
+  eq(panelOf(off).getAttribute('hidden'), '', 'disabled: plainly hidden');
+});
+
+// The browser's own jump, not an event a test sends: what the browser does to `hidden` after `beforematch` is its own (Firefox takes it off whatever a listener wrote).
+await test('ui-disclosure: a link to an id inside a closed hidden="until-found" panel opens it; refused, it stays shut and undrawn', async () => {
+  const was = location.href, frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50))));
+  const make = (id) => mount(`<ui-disclosure><span data-part="summary">Shipping</span><div data-part="panel" hidden="until-found"><p id="${id}">Two days.</p></div></ui-disclosure>`);
+  try {
+    const el = await make('jump-open'), log = changes(el);
+    location.hash = '#jump-open'; await frames(); await el.settled;
+    eq([shape(el), panelOf(el).hasAttribute('hidden'), log], [OPEN, false, [true]], 'the jump opens it, one change');
+    const shut = await make('jump-shut'), p = panelOf(shut); let asked = 0;
+    shut.addEventListener(BEFORECHANGE, (e) => { asked++; e.preventDefault(); });
+    location.hash = '#jump-shut'; await frames(); await shut.settled;
+    eq([asked, shut.open, p.getAttribute('hidden'), p.getBoundingClientRect().height, summaryOf(shut).getAttribute('aria-expanded')], [1, false, '', 0, 'false'], 'refused: asked once, closed, hidden and not drawn');
+  } finally { history.replaceState(null, '', was); }
+});

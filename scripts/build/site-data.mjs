@@ -70,15 +70,17 @@ export async function sitePages(data) {
   const { sitePagesFrom } = await import('../../site/pages.mjs');
   return sitePagesFrom(data ?? await siteData());
 }
-/** The parts of site.html that do not depend on the pages: the styles, each its own <style> in cascade order (the token files, fonts.css, reset.css, every kit stylesheet, site.css), and the entry: every define file of every layer and site/site.js, bundled. */
+/** The parts of site.html that do not depend on the pages: the styles, each its own <style> in cascade order (the token files, fonts.css, reset.css, every kit stylesheet, site.css), and the entry: site/icons.js, every define file of every layer and site/site.js, bundled. */
 export async function siteAssets() {
   work.siteAssets++;
   const es = await esbuild();
   if (!es) throw new Error('esbuild is not installed: run `npm install`');
   const els = await elements();
   // site.js is the entry's own code, not an import: package.json's sideEffects does not list it, so esbuild would drop `import './site/site.js'` as free of effects.
-  const contents = [...els.map((e) => `import './${e.define}';`), await read('site/site.js')].join('\n');
-  const result = await es.build({ stdin: { contents, resolveDir: root, sourcefile: 'site-entry.js' }, bundle: true, format: 'esm', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
+  // icons.js comes before every element, and is an import, so it is marked as having effects.
+  const icons = { name: 'site-icons', setup: (b) => { b.onResolve({ filter: /^\.\/site\/icons\.js$/ }, () => ({ path: at('site/icons.js'), sideEffects: true })); } };
+  const contents = ["import './site/icons.js';", ...els.map((e) => `import './${e.define}';`), await read('site/site.js')].join('\n');
+  const result = await es.build({ plugins: [icons], stdin: { contents, resolveDir: root, sourcefile: 'site-entry.js' }, bundle: true, format: 'esm', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
   const entry = result.outputFiles[0].text.trim();
   if (entry.includes('</script')) throw new Error('the site bundle contains </script and cannot be inlined');
   const sheets = [];
@@ -88,7 +90,11 @@ export async function siteAssets() {
   sheets.push(['kit', await kitCss([...els.map((e) => e.key), ...(await patternItems()).map((r) => r.key)])]);
   sheets.push(['site/site.css', await read('site/site.css')]);
   for (const [f, css] of sheets) if (css.includes('</style')) throw new Error(`${f} contains </style and cannot be inlined`);
-  return { entry, styles: sheets.map(([, css]) => `<style>\n${css.trimEnd()}\n</style>`).join('\n'), jig: await siteJig(), frames: await siteFrames() };
+  // the entries' own pages link the same script and styles as two files (entryHtml); an @import counts only at the head of a file
+  const imports = /^@import [^;]*;$/gm, text = sheets.map(([, css]) => css.trimEnd()).join('\n');
+  const joined = [...(text.match(imports) ?? []), text.replace(imports, '')].join('\n');
+  const sheet = (await es.transform(joined, { loader: 'css', minifyWhitespace: true, legalComments: 'none' })).code; // served to a reader: no comment of the source is in it
+  return { entry, sheet, styles: sheets.map(([, css]) => `<style>\n${css.trimEnd()}\n</style>`).join('\n'), jig: await siteJig(), frames: await siteFrames() };
 }
 /** Every theme's built file, to inline after the token files: `[path, css]`. A theme's faces are copied into its file (L-067), so an inlined file carries them. */
 export async function themeSheets() {
@@ -125,15 +131,15 @@ export async function siteFrames() {
   out.themes = forAttr(await themesFrame(els));
   return out;
 }
-/** The path data site/site.js registers for these icon names, by weight: the one home of the site's icons, read from its registerIcons calls. @param {string[]} names @returns {Promise<Record<string, Record<string, string>>>} */
+/** The path data site/icons.js registers for these icon names, by weight: the one home of the site's icons, read from its registerIcons calls. @param {string[]} names @returns {Promise<Record<string, Record<string, string>>>} */
 export async function siteIcons(names) {
   const out = {};
-  const src = await read('site/site.js');
+  const src = await read('site/icons.js');
   for (const [, set, weight] of src.matchAll(/^registerIcons\((\{\n[\s\S]*?\n\}), '(\w+)'\);$/gm)) {
     const all = new Function(`return ${set}`)();
-    out[weight] = Object.fromEntries([...new Set(names)].map((n) => { if (!all[n]) throw new Error(`site/site.js registers no ${weight} "${n}", which a frame draws`); return [n, all[n]]; }));
+    out[weight] = Object.fromEntries([...new Set(names)].map((n) => { if (!all[n]) throw new Error(`site/icons.js registers no ${weight} "${n}", which a frame draws`); return [n, all[n]]; }));
   }
-  if (Object.keys(out).length !== 3) throw new Error('site/site.js does not register three weights');
+  if (Object.keys(out).length !== 3) throw new Error('site/icons.js does not register three weights');
   return out;
 }
 /**
@@ -195,30 +201,47 @@ export function pageScriptProblem(templates) {
   if ((templates.match(/<\/script/gi) ?? []).length !== open.length) return 'a page holds a </script with no script of its own and cannot be inlined';
   return '';
 }
-/** site/dist/site.html: site/index.html with its marks filled. `pages` defaults to the repo's; check builds a fixture site through the same function with its own pages. */
-export async function siteHtml({ pages, assets, version, registered = false } = {}) {
-  const { templatesHtml, tabsHtml, paletteHtml } = await import('../../site/pages.mjs');
-  const { entry, styles, jig, frames } = assets ?? await siteAssets();
-  const p = pages ?? await sitePages();
-  const v = version ?? JSON.parse(await read('package.json')).version;
-  const fill = (text, mark, value) => { if (!text.includes(mark)) throw new Error(`site/index.html has no ${mark}`); return text.split(mark).join(value); };
-  const templates = templatesHtml(p);
-  const bad = pageScriptProblem(templates);
-  if (bad) throw new Error(bad);
-  let out = await read('site/index.html');
-  out = fill(out, '<!--STYLES-->', styles);
-  out = fill(out, '<!--PAGES-->', templates);
-  out = fill(out, '<!--TABS-->', tabsHtml());
-  out = fill(out, '<!--PALETTE-->', paletteHtml(p, [...await publicPages(), { group: 'Records', title: 'All published pages', path: 'pages/' }], PUBLIC));
-  // Settings' Theme and Material (L-064): an option per theme of tokens/themes/registry.ts, carrying the material it draws in, and one per material of MATERIALS
+/** site/index.html with its marks filled: the frame of the site and of an entry's own page. `marks` is each mark's text; an own page leaves out what is between SITE marks (what only the whole site has: the other pages, the modal index, Tune). */
+async function shellHtml(p, { marks, own = null, version, registered }) {
+  const { tabsHtml, paletteHtml } = await import('../../site/pages.mjs');
   const { MATERIALS } = await import(at('tokens/manifest.ts'));
   const attrEsc = (t) => String(t).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
-  out = fill(out, '<!--THEME-OPTIONS-->', THEMES.map((t) => `<ui-option value="${attrEsc(t.id)}" data-material="${attrEsc(t.material)}">${attrEsc(t.name)}</ui-option>`).join(''));
-  out = fill(out, '<!--MATERIAL-OPTIONS-->', MATERIALS.map((m) => `<ui-option value="${m}">${materialLabel(m)}</ui-option>`).join(''));
-  out = fill(out, '/*ENTRY*/', entry);
-  out = fill(out, '__VERSION__', v);
-  out = fill(out, '__JIG__', jig ?? '');
-  out = fill(out, '<!--FRAMES-->', Object.entries(frames ?? {}).map(([id, doc]) => `<template data-frame-doc="${id}" data-srcdoc="${doc}"></template>`).join('\n'));
+  let out = await read('site/index.html');
+  if (own) out = out.replace(/\s*<!--SITE-->[\s\S]*?<!--\/SITE-->/g, '').replace(/ data-site="(here|list)"([^>]*) hidden>/g, ' data-site="$1"$2>').replace('<main id="page">', `<main id="page" data-path="${attrEsc(own.path)}">`);
+  else out = out.replace(/<!--\/?SITE-->\n?/g, '');
+  // Settings' Theme and Material (L-064): an option per theme of tokens/themes/registry.ts, carrying the material it draws in, and one per material of MATERIALS
+  const all = { TABS: tabsHtml(), PALETTE: paletteHtml(p, [...await besidePages(), { group: 'Records', title: 'All published pages', path: 'pages/' }], PUBLIC), PAGE: '', PARTS: '',
+    'THEME-OPTIONS': THEMES.map((t) => `<ui-option value="${attrEsc(t.id)}" data-material="${attrEsc(t.material)}">${attrEsc(t.name)}</ui-option>`).join(''), 'MATERIAL-OPTIONS': MATERIALS.map((m) => `<ui-option value="${m}">${materialLabel(m)}</ui-option>`).join(''), ...marks };
+  // __VERSION__ first: a page's own text is never read for a mark
+  out = out.replace('__VERSION__', version ?? JSON.parse(await read('package.json')).version);
+  for (const [mark, value] of Object.entries(all)) { const m = `<!--${mark}-->`; if (!out.includes(m)) throw new Error(`site/index.html has no ${m}`); out = out.split(m).join(value); }
   if (registered) out = registeredOnly(out, 'site/index.html');
   return out.replace(/^(<!doctype html>\s*\n)/i, '$1<!-- GENERATED by scripts/build.mjs from site/, tokens/, kit/ and jig/. Do not edit. -->\n');
+}
+let beside;
+const besidePages = () => (beside ??= publicPages());
+/** site/dist/site.html: site/index.html with its marks filled. `pages` defaults to the repo's; check builds a fixture site through the same function with its own pages. */
+export async function siteHtml({ pages, assets, version, registered = false } = {}) {
+  const { templatesHtml, entryListHtml } = await import('../../site/pages.mjs');
+  const { entry, styles, jig, frames } = assets ?? await siteAssets();
+  const p = pages ?? await sitePages(), templates = templatesHtml(p);
+  const bad = pageScriptProblem(templates);
+  if (bad) throw new Error(bad);
+  const out = await shellHtml(p, { version, registered, marks: { STYLES: styles, LIST: entryListHtml(p), PAGES: templates, FRAMES: Object.entries(frames ?? {}).map(([id, doc]) => `<template data-frame-doc="${id}" data-srcdoc="${doc}"></template>`).join('\n'), SCRIPT: `<script type="module">${entry}</script>` } });
+  return out.replace('__JIG__', () => jig ?? '');
+}
+/** Where a block's live frame is loaded from on an entry's own page: the jig's public page, or a file of its own beside the pages. */
+export const framePath = (id) => (id === 'jig' ? 'jig/' : `frames/${id}.html`);
+/**
+ * An entry's page of its own, `<layer>/<id>.html` on the public site (D260): the site's frame around the route's own markup, no second rendering, with every address moved by ownPage (site/pages.mjs) and the site's script and styles linked as two files the pages share.
+ */
+export async function entryHtml({ pages: p, route, version, registered = true }) {
+  const { entryListHtml, htmlPath, markdownPath, ownPage } = await import('../../site/pages.mjs');
+  const [, layer, id] = route.path.split('/'), text = (t) => String(t).replaceAll('`', '').replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+  const bad = pageScriptProblem(route.html);
+  if (bad) throw new Error(`${route.path}: ${bad}`);
+  const head = [`<title>${text(route.title)}</title>`, `<meta name="description" content="${text(route.summary)}">`, `<link rel="canonical" href="${PUBLIC}${htmlPath(layer, id)}">`, `<link rel="alternate" type="text/markdown" href="${PUBLIC}${markdownPath(layer, id)}">`].join('\n');
+  const html = await shellHtml(p, { own: route, version, registered, marks: { STYLES: '<link rel="stylesheet" href="../site.css">', LIST: entryListHtml(p, route), PAGE: route.html.replace(/<iframe data-frame="([\w-]+)"/g, (all, f) => `${all} src="../${framePath(f)}" loading="lazy"`), PARTS: route.sections, SCRIPT: '<script type="module" src="../site.js"></script>' } });
+  const [top, ...body] = ownPage(html.replace(/<title>[^<]*<\/title>\n/, ''), route, PUBLIC).split('</head>');
+  return `${top}${head}\n</head>${body.join('</head>')}`;
 }

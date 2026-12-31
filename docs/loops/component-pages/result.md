@@ -1,13 +1,13 @@
 # Component pages: an address each, and an order that answers first
 
-Decisions: D258 and D259 (Kim, 2026-12-30). From a handoff Kim brought that day, built on 0.55.0 (`HANDOFF.md` in `affine-docs-template` in Kim's Downloads, not in git): a finished Button page to port from, never to drop in.
+Decisions: D258, D259 and D260 (Kim, 2026-12-30). From a handoff Kim brought that day, built on 0.55.0 (`HANDOFF.md` in `affine-docs-template` in Kim's Downloads, not in git): a finished Button page to port from, never to drop in.
 
 ## The order of the work
 
 1. **Ids out of what readers see (D259).** First, since the Markdown files may hold none.
 2. **A Markdown file per entry, and `llms.txt`, on GitHub Pages (D258).** Every entry of the catalog has a file; the site links to it; no file holds an id, and a test that plants one fails; a test holds each file's settings, events and parts to its manifest.
-3. **The page order, the list beside it and the HTML page per entry (D258).** Example and variants first, style properties folded. Two of the handoff's questions are Kim's and still open here: whether the list shows from 88 text sizes (it recommends it), and what a section's link looks like, since the hash holds the page's.
-4. **Button's picker, code switch and measured drawing.** The handoff asks whether the jig's drawing code is shared (it recommends it).
+3. **The page order, the list beside it and the HTML page per entry (D260).** Example and variants first, style properties folded.
+4. **Button's picker, code switch and measured drawing (D260).**
 
 ## Step 1, the spec
 
@@ -54,3 +54,38 @@ Picks made alone, not confirmed:
 - An example whose text touches a tag (`A<span>ffine</span>`) keeps that element on one line. So do two such tags that touch. Beside any other element a break is still added. The site's own samples still break there, which adds a space.
 
 Left: `index.json` in the catalog package names no Markdown address, and one per entry would help an agent that starts there. "Picked, not confirmed" stands in some 25 public sentences: it names nobody, and stays until it is asked about. The packages' stylesheets and scripts keep their comments, with ids and names (17 files name who asked, from 11 of the source). Button's ways to write it, its A2UI table and its measured geometry are step 4's.
+
+## Step 3, built
+
+- **The order:** all four kinds of page read Example, Variants and sizes, Use, Settings, Functions, States and events, Keyboard and accessibility, Parts, Notes, Related, Style properties; a part with nothing to say is not drawn. The last is folded, and the browser's find opens it. Geometry's place is reserved between Variants and Use for step 4. Every fact of the old pages is on the new ones, compared by text; only the App Shell's empty "Made from" headings went. Related is new, from `kit/choices.ts`; Use, with its rules and pairs of Do not and Do, is now on patterns, blocks and shells too.
+- **The list** stands beside an entry's page from 88 text sizes (1232px at 14px text). Under 88, "On this page" stands under the bar; under 44, a table's rows stack. Token, story and layer pages keep their layout and have neither.
+- **A part's address** is `#/components/button/settings` on the site and `#settings` on the entry's own page. The words are fixed: example, variants, geometry, use, settings, functions, states, keyboard, parts, notes, related, style.
+- **The HTML pages:** `components/button.html` beside `button.md`, 95 in all, from the site's own templates (`ownPage` changes addresses, nothing else) in the site's own shell. They share `site.js` and `site.css`, served once. `sitemap.xml` lists every public page. "Drawn live" in a Markdown file leads to the HTML page.
+- **The kit:** `ui-disclosure` keeps a panel written `hidden="until-found"`, so the browser's find opens it.
+- **The checks:** the site's static lines derive the order, the parts, their addresses, Use and Related a second time. The section `entry pages` compares each HTML page to the site's template, tag for tag, and follows every address on it (21 faults, each caught), its headings and its landmarks' names. Four lines in each engine walk the list, a part's address, "On this page" by keys, and six HTML pages with scripts on and off; each fails on planted faults. The grid walk now knows the list and the stacked rows.
+- **Found by those lines and fixed:** the first part opened from another page landed under the "On this page" row; the HTML pages asked the icon CDN for each icon, so the paths moved to `site/icons.js`, which runs before any element; with scripts off the bar showed buttons and tabs that did nothing.
+- **After step 2's review:** the comment in `kit/core/loader.js` says what `with` lists now, and `index.json`'s opening says what `creates` is.
+- **What ran:** `npm run build`, `npm run check:static`, the site's lines in Chromium, Firefox and WebKit with the faults planted in the built files, and `node scripts/touched.mjs origin/main`, which is the full check in three engines, since `scripts/build/` changed. Screenshots of six pages at six widths, light and dark, on the site and alone, were looked at.
+
+After the review (at ec047007: fail, two blocking points, then five notes), and Kim's word to go on:
+
+- **A refused opening in Firefox** (blocking): Firefox takes `hidden` off after `beforematch` whatever a listener wrote, so a refused `ui-disclosure` was drawn. `hidden` is put back before the next paint. The test follows a real link to an id, opened and refused, in three engines; without the fix it fails in Firefox alone.
+- **The focus after a first load at `#style`** (blocking): the check read it before `load`, where WebKit takes it off. The page now shows the part again after `load`, and the check reads once, 400ms after it, in each engine; without the fix it fails in WebKit.
+- **The two exhibits** let off at 1280px are named, not their pages.
+- **From one entry's own page to the next** the row pressed stays where it was, by `sessionStorage`; refused, the list starts at the page's row.
+- **With scripts off** the fold's summary is plain text, and the check counts a button there as dead. With scripts on it is a `span` that the kit makes a button, and the grid walk holds its words one slot past the text edge, after the caret.
+- **The served `site.css`** holds no comment (736 KB before, 494 KB now), and the ids check reads it.
+- **The lines bite:** a list that shifts by 60px, a bar that hides what Tab reaches, a row not kept, a dead button with scripts off: one fault each, each caught. Closing "On this page" by hand when a part is chosen is not caught when taken out, since the focus leaving closes it.
+- **The components in the list are grouped by purpose**, from their manifests' `kinds`: Actions, Form controls, Fields, Options and items, Menus, tabs and grids, Cards and popovers, Groups and layout, Content and status, Page settings. The check derives the list a second time.
+- **A long default** in Style properties wraps inside its column and is whole on the page; it was cut at the column's edge. It holds for every column grid of the index pattern.
+
+Picks made alone, not confirmed:
+
+- The groups' words and order are above; inside a group, and for patterns, blocks and shells, the registries' order. `kinds` puts `ui-field-group` and `ui-context-menu` under Groups and layout, away from `ui-field` and `ui-menu`.
+- "Notes" is the word on every kind; the pages said Notes, Behaviour or Guidance before.
+- Between 88 and about 95 text sizes the list is there and a part's label stands above its body, not beside it.
+- With scripts off, under 88 text sizes, there is no list and no "On this page".
+- A reader who chose dark by hand may see an HTML page in light for a moment, since no script is in the page itself.
+- At 1280px a scroller's row and a code's long line scroll inside their own box, since the list takes a column's room there.
+
+Left: the pages go live with the next release. Button's picker, its code switch and its measured drawing are step 4.

@@ -8,6 +8,7 @@ How each kind of text in this repo is phrased, so a reader, human or agent, take
 
 - One sentence, one claim. A number where a boundary is meant: "at most eight rows", never "a few".
 - Present tense for a fact, the imperative for a duty. A duty names who carries it ("the orchestrator writes", "a builder never commits").
+- An imperative in an instruction binds like MUST, and "never" like MUST NOT; what is optional says "may".
 - No "should": state the fact or the duty. No hedges ("usually", "simply", "basically"), no "note that", no "please".
 - "layer", "level" and "tier" only in the senses the vocabulary gives them; a retired label only when it is quoted as the old name.
 

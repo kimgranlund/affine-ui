@@ -179,8 +179,8 @@ for (const f of [10, 14, 22]) {
   });
 }
 
-// L-011: a default (td[data-tokens]) never breaks inside a name.
-await test('pattern index: a default breaks only after a space, never inside a token, and a token wider than its cell scrolls in the cell', async () => {
+// L-011: a default (td[data-tokens]) breaks inside a name only where the cell cannot hold it.
+await test('pattern index: a default breaks only after a space, and a token wider than its cell wraps inside it, nothing cut', async () => {
   const tok = (t) => t.split(' ').map((x) => `<span data-token>${x}</span>`).join(' ');
   await mount(`<div class="scope" id="w" style="font-size:14px;width:240px"><table class="index" data-grid id="t"><thead><tr><th scope="col" data-span="10">Default</th></tr></thead><tbody><tr><td data-tokens id="d"><code id="cd">${tok('calc(var(--control-text-edge, 0.875em) - var(--control-border, 1px)) + calc(var(--control-margin, 0.4375em) * 2) + var(--control-gutter, 1em) + var(--control-slot, 1.75em)')}</code></td></tr><tr><td data-tokens id="e"><code id="ce">${tok('var(--a-very-long-property-name-that-no-cell-can-hold-anywhere-at-all-ever-more, 1px)')}</code></td></tr></tbody></table></div>`);
   const line = token($('w'), '--type-line-body');
@@ -188,7 +188,7 @@ await test('pattern index: a default breaks only after a space, never inside a t
   eq(spans.map((x) => x.getBoundingClientRect().height <= line + 0.02), spans.map(() => true), 'each token is one line: no break inside a name or a call');
   eq($('cd').getBoundingClientRect().height > line + 0.02, true, 'the default wraps between tokens');
   const wide = $('ce');
-  eq([wide.scrollWidth > wide.clientWidth, css('ce').overflowX], [true, 'auto'], 'a token wider than the cell scrolls inside it');
+  eq([wide.scrollWidth <= wide.clientWidth, wide.firstElementChild.getBoundingClientRect().height > line + 0.02], [true, true], 'a token wider than the cell wraps and is whole on the page');
 });
 
 await test('pattern index: a public --pattern-index-* property on an ancestor reaches it', async () => {

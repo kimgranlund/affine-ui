@@ -7,6 +7,7 @@
 <!--STYLES-->
 </head>
 <body>
+<a class="site-skip" href="#site-title" data-site="skip">Skip to the page</a>
 <!-- The one region the pattern sheets' toast specimens write to (toast() in kit/core/toast.js, wired in site.js): empty until one is fired. -->
 <section class="toasts" aria-label="Notifications"></section>
 <shell-app>
@@ -29,9 +30,13 @@
       </div>
     </div>
   </header>
-  <main id="page"></main>
+  <!-- An entry's page has its parts and every entry beside it: the list from 88 text sizes of page width, "On this page" below that (site.css). Both stay in the document from page to page, so the list keeps its scroll; site.js marks the page shown and puts its parts in. -->
+  <div class="site-here scope tier-product" data-site="here" hidden><ui-button id="site-here-button" variant="quiet">On this page<ui-icon data-site="caret"></ui-icon></ui-button></div>
+  <nav class="site-list scope tier-product" data-site="list" aria-label="Components, patterns, blocks and shells" hidden><!--LIST--></nav>
+  <main id="page"><!--PAGE--></main>
 </shell-app>
 <div class="site-grid" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<ui-popover class="site-parts scope tier-product" data-site="parts" for="site-here-button" aria-label="On this page"><nav aria-label="On this page"><!--PARTS--></nav></ui-popover>
 <!-- The Settings item in the bar, a gear named Settings (L-053), opens this popover (kit/components/popover): the page's controls. Width's options are WIDTHS in site/copy.mjs, which check holds them to; Theme's and Material's are written by the build from tokens/themes/registry.ts and MATERIALS (L-064). The two dialogs sit outside it; opening one closes it and its close puts focus back on Settings. -->
 <ui-popover class="site-settings scope tier-product" for="site-bar-settings" aria-label="Settings">
   <ui-stack>
@@ -42,10 +47,11 @@
     <ui-field label="Tier" layout="inline" help="Live previews only"><ui-select name="tier" data-site="tier"><div data-part="list"><ui-option value="product">Product</ui-option><ui-option value="content">Content</ui-option><ui-option value="brand">Brand</ui-option></div></ui-select></ui-field>
     <ui-field label="Width" layout="inline"><ui-select name="width" data-site="width"><div data-part="list"><ui-option value="full">Full</ui-option><ui-option value="1280">1280px</ui-option><ui-option value="768">768px</ui-option><ui-option value="380">380px</ui-option></div></ui-select></ui-field>
     <ui-field label="Show grid" layout="inline"><ui-switch name="grid" data-site="grid" aria-label="Show grid"></ui-switch></ui-field>
-    <ui-button data-site="everything">Show everything</ui-button>
-    <ui-button data-site="tune">Tune</ui-button>
+    <!--SITE--><ui-button data-site="everything">Show everything</ui-button>
+    <ui-button data-site="tune">Tune</ui-button><!--/SITE-->
   </ui-stack>
 </ui-popover>
+<!--SITE-->
 <dialog class="dialog site-everything" data-site="everything-dialog" aria-labelledby="site-everything-h">
   <div data-part="head"><h2 data-part="heading" id="site-everything-h">Everything</h2></div>
   <form method="dialog" data-part="actions"><ui-button type="submit" value="close">Close</ui-button></form>
@@ -57,6 +63,7 @@
 </dialog>
 <!--FRAMES-->
 <!--PAGES-->
-<script type="module">/*ENTRY*/</script>
+<!--/SITE-->
+<!--SCRIPT-->
 </body>
 </html>
