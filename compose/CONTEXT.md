@@ -7,7 +7,7 @@ How to use and change what is in compose/; what is there is in `compose/INDEX.md
 - **For a person's guide with examples,** read `packages/compose/README.md`.
 - **Start from the index:** `node compose/doors/cli.mjs describe` prints every command in a line; `describe <command>` its spelling, `describe <tag>` what the kit says of that tag. Do not read the tables to learn a command.
 - **A line** is words, `@ids`, `key=value`, `+on`, `-off`, `"text"`, then `--` and why: `add ui-button @pay "Pay now" to @form variant=primary -- the one action`. Several edits as one transaction: `a ; b`. A set into one edit: `find @home >> ui-button | set $_ size=sm`.
-- **Whole pieces in a line** (D235): `field add email @email "Email" in @signup +required` makes the control a kind names in its labelled field; `form add @signup "Sign up" in @home` the form pattern with its submit; `layout app @home --sidebar` frames a screen in `shell-app`.
+- **Whole pieces in a line** (D235): `field add email @email "Email" in @signup +required` makes the control a kind names in its labelled field; `form add @signup "Sign up" in @home` the form pattern with its submit (`--narrow` for a few short answers); `layout app @home --sidebar` frames a screen in `shell-app`.
 - **Ids are yours to give** (`@pay`); without one the session mints it and the script records it. Address by id or by a selector, never by position.
 - **`--plan`** on any write prints the diff and whether the line would apply or become a proposal, and keeps nothing.
 - **`--json`** on any line, a script or `describe` prints one object instead of text: each line's whole result, and a read's answer as `data`. A new read returns `data` beside its `text`, unless the text is the value (`show`, `export`, `script`).

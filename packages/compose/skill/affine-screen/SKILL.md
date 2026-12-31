@@ -26,7 +26,7 @@ If npm cannot be reached or Node is older, say so and stop: a page written by ha
 ## A new screen
 
 1. Say in a sentence what the screen is for and what the person does on it. Ask only what would change the screen.
-2. Look for a command that makes a whole piece (a form, a field, an app frame) before adding elements one by one. An app frame also gives the content its margins; without one it starts at the window's edge.
+2. Look for a command that makes a whole piece (a form, a field, an app frame) before adding elements one by one. An app frame also gives the content its margins; without one it starts at the window's edge. A form of a few short answers, such as a sign-in, can be made narrow, so that it does not stretch over a wide window.
 3. Run one line at a time, with an id you choose for whatever you will name again and, after `--`, why. A refused line leaves the design as it was and says what to try or where to look: correct yours and go on.
 4. Add the states the screen needs, such as an error or an empty list.
 
@@ -41,8 +41,11 @@ Write real words: labels, messages and data that fit the user's subject. Add no 
    npx affine-ui-compose design.json --plan 'text @save "Send" -- a clearer word'
    ```
 
-3. Tell the user in plain words what would change, and wait for a yes.
-4. After the yes, run the same lines without `--plan`, and nothing else. A line changed since then needs a new plan and a new yes.
+3. Read what the plan shows, then choose:
+   - The user gave the exact words or values, and the plan shows that change and no other: go on without asking.
+   - Anything is unclear, such as a state that says other words, or the plan shows more than the user named: tell them in plain words what would change, and wait for a yes.
+4. Run the same lines without `--plan`, and nothing else. A line changed since then needs a new plan, and step 3 again.
+5. Tell the user what changed, the old words or value and the new.
 
 Never accept a proposal and never undo another's change on your own: both are the user's.
 
