@@ -320,7 +320,9 @@ feed.addEventListener('click', (e) => {
 });
 
 /** Keeps the chat and the screen for this tab, and says so under the box. A message still being answered is kept as a failure, which is what a reload makes of it. */
+let left = false;
 function keepTab() {
+  if (left) return;
   let now = { log, extras, draft: comp.text };
   if (asking) {
     const { back, note } = settle({ words: 'The page was left before the answer ended.', box: now.draft });
@@ -335,7 +337,9 @@ function keepTab() {
   line.className = `cc-kept ${ok ? 'cc-note' : 'cc-refused'}`;
   line.textContent = ok ? 'The chat and the screen stay until you close this tab.' : 'This browser keeps nothing for the page: a reload clears the chat and the screen.';
 }
-addEventListener('pagehide', keepTab);
+// Once, as the page is left: the browser then drops the request, and the failure that makes is not what happened.
+addEventListener('pagehide', () => { keepTab(); left = true; });
+addEventListener('pageshow', () => { left = false; });
 
 // ---- start ----
 const statusEl = document.querySelector('.cc-status');

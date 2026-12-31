@@ -36,6 +36,7 @@ async function call(server, body, signal) {
     res = await fetch(server.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal });
     json = await res.json().catch(() => null);
   } catch (e) {
+    if (!signal.aborted) await new Promise((done) => { setTimeout(done, 500); }); // a page being left drops its request first and says so after: let it go before this is called a failure
     if (signal.aborted) throw e;
     throw new Failed(server.open ? 'The model could not be reached: check that you are online and send again.' : 'The model could not be reached: check that npm run serve is still running and that you are online.');
   }
@@ -70,11 +71,13 @@ export async function startChat(editor) {
   }
 
   /** Keeps the conversation and its design for this tab. One still being answered is kept as a failure, which is what a reload makes of it. */
+  let left = false;
   function keep() {
+    if (left) return;
     let kept = { turns, seen, draft: composer.text };
     if (running) {
-      const left = settle(running.turn, { outcome: 'failed', words: 'The page was left before the answer ended.', box: kept.draft, before: running.before, now: running.now });
-      kept = { turns: [...turns.slice(0, -1), left.turn], seen: left.seen, draft: left.draft ?? kept.draft };
+      const ended = settle(running.turn, { outcome: 'failed', words: 'The page was left before the answer ended.', box: kept.draft, before: running.before, now: running.now });
+      kept = { turns: [...turns.slice(0, -1), ended.turn], seen: ended.seen, draft: ended.draft ?? kept.draft };
     }
     editor.kept(store.write(pack(sys, { ...kept, design: editor.design() })));
     sayKept();
@@ -229,7 +232,9 @@ export async function startChat(editor) {
     ({ turns, seen } = kept);
     if (kept.draft) write(kept.draft);
   }
-  addEventListener('pagehide', keep);
+  // Once, as the page is left: the browser then drops the request, and the failure that makes is not what happened.
+  addEventListener('pagehide', () => { keep(); left = true; });
+  addEventListener('pageshow', () => { left = false; });
   keep();
   const server = await findModel();
   if (!server) { turns.forEach(drawKept); return unavailable(); }

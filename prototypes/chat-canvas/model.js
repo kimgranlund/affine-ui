@@ -37,7 +37,11 @@ function userText(s, text, ctx) {
 async function call(body, signal) {
   let res;
   try { res = await fetch('/api/model', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal }); }
-  catch (e) { if (signal?.aborted) throw e; throw new ModelError('The model could not be reached: check that npm run serve is still running and that you are online.'); } // the route was there when the page opened
+  catch (e) {
+    if (!signal?.aborted) await new Promise((done) => { setTimeout(done, 500); }); // a page being left drops its request first and says so after: let it go before this is called a failure
+    if (signal?.aborted) throw e;
+    throw new ModelError('The model could not be reached: check that npm run serve is still running and that you are online.'); // the route was there when the page opened
+  }
   const json = await res.json().catch(() => ({ error: { message: `the route answered ${res.status} with no JSON` } }));
   if (res.status === 404 || res.status === 405) throw new NoRoute('this server has no model route: open the page from npm run serve');
   if (res.status === 503) throw new NoRoute(json.error?.message ?? 'the route has no key');

@@ -69,6 +69,8 @@
     was typed since, and out of the conversation, so sending them again does not say them twice. A stop gives them back only when nothing had
     been said or changed; a cut answer stands the same way, and "go on" continues it. The kit has no such thing: a page writes the text and
     fires `input`, or block-composer does not see it.
+  - ui-list follow loses the end for a reader who was there when its feed shrinks and grows again in one task with a layout read between
+    (Firefox and WebKit), so what comes is added before what goes is removed.
   - A reload kept nothing and did not say so. The tab now keeps the exchanges with their Undo, the design as its own keys and the text in the
     box, and reads them back through the test every tool call goes through: all of it or none, since words about another design mislead. Not
     the JSON's keys, for the reason above. An answer cut short by the reload counts as failed. A browser that refuses the storage is said so.
