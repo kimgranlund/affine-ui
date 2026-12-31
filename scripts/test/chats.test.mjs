@@ -212,6 +212,6 @@ test('both: a tab that refuses the storage, or is full, keeps nothing and says s
 test('both pages use these: a failure is settled and written back, and the chat is read at the start and kept as the page is left', async () => {
   for (const file of ['token-editor/chat.js', 'chat-canvas/app.js']) {
     const js = await source(file);
-    for (const call of [/\bsettle\(/, /\bunpack\([^;]*store\.read\(\)\)/, /store\.write\(pack\(/, /addEventListener\('pagehide', keep/, /dispatchEvent\(new Event\('input'/]) assert.match(js, call, `${file}: ${call}`);
+    for (const call of [/\bsettle\((turn, )?\{ \.\.\.end/, /write\(ended\.draft\)|setText\(asking\.entry\.text\)/, /\bunpack\([^;]*store\.read\(\)\)/, /store\.write\(pack\(/, /addEventListener\('pagehide', keep/, /dispatchEvent\(new Event\('input'/]) assert.match(js, call, `${file}: ${call}`);
   }
 });
