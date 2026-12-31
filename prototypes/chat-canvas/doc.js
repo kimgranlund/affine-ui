@@ -42,6 +42,16 @@ export function makeSession(world) {
   return s;
 }
 
+/** The person's session made again from its script, or null where it no longer comes to the same document (another version of the kit or of Compose, a broken value). */
+export function restoreSession(world, { script, digest }) {
+  try {
+    const s = createSession({ world, surface: 'cli', script });
+    if (s.digest() !== digest) return null;
+    s.base = makeSession(world).base;
+    return s.history().length < s.base ? null : s;
+  } catch { return null; }
+}
+
 /** A session for one answer of the model: the agent caller over a replay of the person's script, so the kernel's policy (D211) judges each act as an agent's. */
 export const agentSession = (world, s) => createSession({ world, caller: 'agent', surface: 'cli', script: s.script() });
 

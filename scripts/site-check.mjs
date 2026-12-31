@@ -1880,6 +1880,9 @@ export const MATERIAL_WALK_FIXTURE = '@scope ([data-material="outline"]) to ([da
 /** What a failed line's page says about its mouse, after the first problem: how many moves were read back, sent again and never landed. @param {{ mouse?: { moves: number, resent: number, lost: string[] } }} o */
 const mouseNote = (o) => (o.mouse?.moves ? ` [the mouse, read back after each move: ${o.mouse.moves} moves, ${o.mouse.resent} sent again, ${o.mouse.lost.length} never landed${o.mouse.lost.length ? ` (first: ${o.mouse.lost[0]})` : ''}]` : '');
 export const SITE_PARALLEL = 6;
+/** How long one click may take, in ms. An input, not a speed the site is held to: it only ends a click that never lands. With three engines at once on four cores a Firefox click took up to 6.3s and always landed
+ * (measured 2026-12-31, issue 180: 5s closed Firefox and its other lines with it), so it is well past that, and under the site's stall bound (120s with no line or beat), so a dead click is named by its own line. */
+const CLICK_MS = 30000;
 /** A queue that runs at most `limit` async functions at once, in the order given; each call resolves with its function's result. */
 export const pool = (limit) => {
   let active = 0; const waiting = [];
@@ -2070,7 +2073,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
     const first = await read();
     if (first.id !== themeList[0].id) bad.push(`on load the frame's root carries ${first.id}, expected ${themeList[0].id}`);
     for (const t of themeList) {
-      await o.page.click(`#page ui-tab[value="${t.id}"]`, { timeout: 5000 });
+      await o.page.click(`#page ui-tab[value="${t.id}"]`, { timeout: CLICK_MS });
       await o.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       got.push(await read());
     }
@@ -2087,7 +2090,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
     const at = themeList.findIndex((t, i) => i > 0 && t.colour?.accent);
     let fixture = at < 0;
     if (at > 0) {
-      await o.page.click(`#page ui-tab[value="${themeList[at].id}"]`, { timeout: 5000 });
+      await o.page.click(`#page ui-tab[value="${themeList[at].id}"]`, { timeout: CLICK_MS });
       await o.page.evaluate(() => document.querySelector('#page iframe[data-frame="themes"]').contentDocument.documentElement.removeAttribute('data-affine-theme'));
       fixture = (await read()).button === base0.button;
     }
@@ -2218,7 +2221,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     const o = await fresh(); const bad = [];
     const state = () => o.page.evaluate(() => ({ open: document.querySelector('block-command[data-site="palette"] > dialog').open, hash: location.hash, focus: document.activeElement?.localName, id: document.activeElement?.id, scheme: document.documentElement.getAttribute('data-theme') }));
     const run = async (how, words) => {
-      if (how === 'the shortcut') await o.page.keyboard.press('ControlOrMeta+k'); else await o.page.click('#site-bar-search', { timeout: 5000 });
+      if (how === 'the shortcut') await o.page.keyboard.press('ControlOrMeta+k'); else await o.page.click('#site-bar-search', { timeout: CLICK_MS });
       await settle(o.page); if (!(await state()).open) bad.push(`${how} opened no palette`);
       await o.page.keyboard.type(words); await settle(o.page); await o.page.keyboard.press('Enter'); await settle(o.page); await settle(o.page); return state();
     };
@@ -2227,7 +2230,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     await o.page.evaluate(() => document.querySelector('[data-site="everything"]').click()); await settle(o.page);
     const over = await run('the shortcut', 'ui-switch'), all = await o.page.evaluate(() => document.querySelector('dialog.site-everything').open);
     if (all || over.hash !== '#/components/switch' || over.focus !== 'h1') bad.push(`over Show everything, "ui-switch", Enter: that dialog open ${all}, at ${over.hash}, focus on ${over.focus}; expected closed, #/components/switch and its h1`);
-    await o.page.click('#site-bar-search', { timeout: 5000 }); await settle(o.page); await o.page.keyboard.press('Escape'); await settle(o.page);
+    await o.page.click('#site-bar-search', { timeout: CLICK_MS }); await settle(o.page); await o.page.keyboard.press('Escape'); await settle(o.page);
     const shut = await state(); if (shut.open || shut.id !== 'site-bar-search') bad.push(`Escape: open ${shut.open}, focus on ${shut.id || shut.focus}; expected closed and site-bar-search`);
     await done(o, bad);
     check(!bad.length, `${name}: site: the palette opens by Mod+K and its button, a page picked is shown with its h1 focused, the scheme changes, and Escape gives the focus back`, `${bad.join(' | ')}. The palette is block-command[data-site="palette"] in site/index.html, its commands run in site/site.js`);
@@ -2243,7 +2246,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     await o.page.evaluate(() => { /** @type {any} */ (document.querySelector('.site-list')).__kept = true; });
     for (const path of ['/patterns/table', '/shells/app', '/components/slider']) {
       const link = o.page.locator(`.site-list a[href="#${path}"]`); await link.scrollIntoViewIfNeeded(); await settle(o.page);
-      const y = await link.evaluate((a) => a.getBoundingClientRect().top); await link.click({ timeout: 5000 }); await settle(o.page); await settle(o.page);
+      const y = await link.evaluate((a) => a.getBoundingClientRect().top); await link.click({ timeout: CLICK_MS }); await settle(o.page); await settle(o.page);
       const s = await state(); holds(s, path, `${path} chosen in the list`);
       if (!s.same || (!(s.scroll > 0) && !path.startsWith('/components/')) || Math.abs(s.y - y) > 1) bad.push(`${path} chosen in the list: the list is ${s.same ? 'kept' : 'drawn again'}, scrolled ${s.scroll}, its row moved from ${y} to ${s.y}`);
       if (s.focus !== 'h1' || s.top !== 0) bad.push(`${path} chosen in the list: focus on ${s.focus}, the page scrolled ${s.top}`);
@@ -2275,8 +2278,8 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
       const was = await look(); await o.page.evaluate(() => { location.hash = '#p2'; }); await settle(o.page); const now = await look(); if (now.h1 !== was.h1 || now.on !== was.on) bad.push(`${width}px, #p2: ${JSON.stringify(now)}`);
     }
     await o.page.setViewportSize({ width: 1500, height: 700 }); await o.page.evaluate((h) => { location.hash = h; }, at); await settle(o.page); await settle(o.page);
-    const link = o.page.locator('.site-list a[href$="/settings"]'); await link.click({ timeout: 5000 }); await sees('its link in the list', 'settings', `${at}/settings`);
-    await o.page.mouse.move(900, 400); await o.page.mouse.wheel(0, 900); await o.page.waitForTimeout(300); await link.click({ timeout: 5000 }); await sees('its link pressed again after a scroll', 'settings', `${at}/settings`);
+    const link = o.page.locator('.site-list a[href$="/settings"]'); await link.click({ timeout: CLICK_MS }); await sees('its link in the list', 'settings', `${at}/settings`);
+    await o.page.mouse.move(900, 400); await o.page.mouse.wheel(0, 900); await o.page.waitForTimeout(300); await link.click({ timeout: CLICK_MS }); await sees('its link pressed again after a scroll', 'settings', `${at}/settings`);
     await o.page.reload(); await o.page.waitForFunction(() => customElements.get('shell-app'), null, { timeout: 15000 }).catch(() => {}); await sees('a reload', 'settings', `${at}/settings`);
     await done(o, bad);
     check(!bad.length, `${name}: site: a part's address shows its page with the part under the bar and the focus on its label, wide and narrow, by link, reload, Back and Forward and pressed twice; the folded part opens, and a part no page has is the page`, `${bad.join(' | ')}. route() and showPart() in site/site.js, scroll-padding in site/site.css`);
@@ -2299,7 +2302,8 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     for (const width of [700, 1500]) {
       await o.page.setViewportSize({ width, height: 700 }); await settle(o.page); await o.page.evaluate(() => { scrollTo(0, document.documentElement.scrollHeight); const links = document.querySelectorAll('#page a[href]'); /** @type {HTMLElement} */ (links[links.length - 1]).focus(); });
       let stops = 0;
-      for (let i = 0; i < 40; i++) { await o.page.keyboard.press(back); const hid = await o.page.evaluate(() => { const at = document.activeElement; if (!at?.closest('#page') || at.matches('iframe')) return null; const top = Math.max(...[document.querySelector('.site-bar'), document.querySelector('.site-here')].map((e) => e?.getBoundingClientRect().bottom ?? 0)), r = at.getBoundingClientRect(); return r.top < top - 1 && r.bottom < top + 8 ? `${at.localName} "${(at.getAttribute('aria-label') ?? at.textContent ?? '').trim().slice(0, 30)}" at ${r.top}..${r.bottom} under ${top}` : ''; }); if (hid === null) break; stops++; if (hid) bad.push(`${width}px, ${back}: ${hid}`); }
+      // read two frames after the press: WebKit moves the focus first and scrolls to it in the next frame, so under load a read at once finds the place it scrolls from (issue 180)
+      for (let i = 0; i < 40; i++) { await o.page.keyboard.press(back); await settle(o.page); const hid = await o.page.evaluate(() => { const at = document.activeElement; if (!at?.closest('#page') || at.matches('iframe')) return null; const top = Math.max(...[document.querySelector('.site-bar'), document.querySelector('.site-here')].map((e) => e?.getBoundingClientRect().bottom ?? 0)), r = at.getBoundingClientRect(); return r.top < top - 1 && r.bottom < top + 8 ? `${at.localName} "${(at.getAttribute('aria-label') ?? at.textContent ?? '').trim().slice(0, 30)}" at ${r.top}..${r.bottom} under ${top}` : ''; }); if (hid === null) break; stops++; if (hid) bad.push(`${width}px, ${back}: ${hid}`); }
       if (stops < 10) bad.push(`${width}px: only ${stops} stops were read`);
     }
     await done(o, bad);
@@ -2317,14 +2321,14 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
       if (path === 'components/button') {
         await o.page.setViewportSize({ width: 1500, height: 700 }); await settle(o.page);
         const atOn = async (page, id, tries = 20) => { for (let i = 0; ; i++) { await settle(page); const r = await page.evaluate((x) => { const p = document.getElementById(x), bar = document.querySelector('.site-bar').getBoundingClientRect().bottom, fold = p.querySelector('.site-fold'); return { on: document.activeElement?.closest('section')?.id ?? document.activeElement?.localName, gap: p.getBoundingClientRect().top - bar, open: fold ? fold.hasAttribute('open') : true, end: scrollY + innerHeight >= document.documentElement.scrollHeight - 2 }; }, id); const ok = r.on === id && r.gap > -1 && (r.gap < 40 || r.end) && r.open; if (ok || i >= tries) return ok ? '' : `#${id}: ${JSON.stringify(r)}`; await page.waitForTimeout(50); } }, at = (id) => atOn(o.page, id);
-        for (const id of ['settings', 'style']) { await o.page.click(`.site-list .site-sections a[href="#${id}"]`, { timeout: 5000 }); const wrong = await at(id); if (wrong) bad.push(`${path}.html, its link: ${wrong}`); }
+        for (const id of ['settings', 'style']) { await o.page.click(`.site-list .site-sections a[href="#${id}"]`, { timeout: CLICK_MS }); const wrong = await at(id); if (wrong) bad.push(`${path}.html, its link: ${wrong}`); }
         await o.page.goBack(); const wrong = await at('settings'); if (wrong) bad.push(`${path}.html, Back: ${wrong}`);
         // as a search result arrives: the page and the folded part in one address, nothing pressed; read once, well after `load`, when the browser has made its own jump to the #name
         const straight = await open(`${folder}${path}.html#style`); await straight.page.setViewportSize({ width: 1500, height: 700 }); await straight.page.reload(); await straight.page.waitForFunction(() => customElements.get('shell-app'), null, { timeout: 15000 }).catch(() => {});
         const landed = await (await straight.page.waitForLoadState('load'), await straight.page.waitForTimeout(400), await atOn(straight.page, 'style', 0)); if (landed) bad.push(`${path}.html#style, loaded: ${landed}`); await straight.page.close();
-        const row = o.page.locator('.site-list a[href="../patterns/table.html"]'); await row.scrollIntoViewIfNeeded(); await o.page.evaluate(() => { document.querySelector('.site-list').scrollTop += 120; }); /* off the middle, where a page's row is put when nothing is kept */ const y0 = await row.evaluate((a) => a.getBoundingClientRect().top); await row.click({ timeout: 5000 }); await o.page.waitForURL('**/table.html'); await o.page.waitForFunction(() => customElements.get('shell-app')); await settle(o.page);
+        const row = o.page.locator('.site-list a[href="../patterns/table.html"]'); await row.scrollIntoViewIfNeeded(); await o.page.evaluate(() => { document.querySelector('.site-list').scrollTop += 120; }); /* off the middle, where a page's row is put when nothing is kept */ const y0 = await row.evaluate((a) => a.getBoundingClientRect().top); await row.click({ timeout: CLICK_MS }); await o.page.waitForURL('**/table.html'); await o.page.waitForFunction(() => customElements.get('shell-app')); await settle(o.page);
         const y1 = await o.page.evaluate(() => document.querySelector('.site-list a[aria-current="page"]').getBoundingClientRect().top); if (Math.abs(y1 - y0) > 1) bad.push(`${path}.html, Table in its list: the row moved from ${y0} to ${y1}`);
-        await o.page.click('.site-list a[href="../patterns/dialog.html"]', { timeout: 5000 }); await o.page.waitForURL('**/dialog.html'); await o.page.waitForLoadState(); const h1 = await o.page.evaluate(() => [location.pathname.split('/').at(-1), document.querySelector('h1')?.textContent, document.querySelector('.site-list a[aria-current="page"]')?.getAttribute('href')].join(' ')); if (!/^dialog\.html dialog\.dialog \.\.\/patterns\/dialog\.html$/i.test(h1)) bad.push(`${path}.html, Dialog in its list: ${h1}`);
+        await o.page.click('.site-list a[href="../patterns/dialog.html"]', { timeout: CLICK_MS }); await o.page.waitForURL('**/dialog.html'); await o.page.waitForLoadState(); const h1 = await o.page.evaluate(() => [location.pathname.split('/').at(-1), document.querySelector('h1')?.textContent, document.querySelector('.site-list a[aria-current="page"]')?.getAttribute('href')].join(' ')); if (!/^dialog\.html dialog\.dialog \.\.\/patterns\/dialog\.html$/i.test(h1)) bad.push(`${path}.html, Dialog in its list: ${h1}`);
       }
       await o.page.close();
     }
@@ -2347,7 +2351,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     const state = () => o.page.evaluate(() => ({ open: document.querySelector('ui-popover.site-settings').matches(':popover-open'), expanded: document.querySelector('#site-bar-settings').getAttribute('aria-expanded'), focus: document.activeElement?.id || document.activeElement?.localName }));
     for (const how of ['Enter', 'a click']) {
       if (how === 'Enter') { if (!(await openPanel(o.page))) bad.push('Enter on Settings opened no popover'); }
-      else { await o.page.click('#site-bar-settings', { timeout: 5000 }); await settle(o.page); }
+      else { await o.page.click('#site-bar-settings', { timeout: CLICK_MS }); await settle(o.page); }
       const open = await state();
       if (!open.open || open.expanded !== 'true') bad.push(`${how}: open ${open.open}, aria-expanded ${open.expanded}; expected open and true`);
       await o.page.keyboard.press('Escape'); await settle(o.page);
@@ -2418,8 +2422,8 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
       const paper = () => o.page.evaluate(() => getComputedStyle(document.querySelector('shell-app')).backgroundColor);
       const before = await paper();
       await openPanel(o.page);
-      await o.page.click('ui-select[data-site="theme"]', { timeout: 5000 }); await settle(o.page);
-      await o.page.click('ui-select[data-site="theme"] ui-option[value="dark"]', { timeout: 5000 }); await settle(o.page);
+      await o.page.click('ui-select[data-site="theme"]', { timeout: CLICK_MS }); await settle(o.page);
+      await o.page.click('ui-select[data-site="theme"] ui-option[value="dark"]', { timeout: CLICK_MS }); await settle(o.page);
       const dark = await paper(), attr = await o.page.evaluate(() => document.documentElement.getAttribute('data-theme'));
       if (attr !== 'dark' || dark === before) bad.push(`${host ? 'under the host style' : 'alone'}: data-theme ${attr}, the mid rung ${before} then ${dark}; expected dark and another colour`);
       if (!host) {
@@ -2458,7 +2462,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     const pick = async (value, byKey) => {
       if (!(await openPanel(o.page))) { bad.push(`${value}: no popover`); return; }
       if (byKey) { await o.page.focus('ui-select[data-site="width"]'); await o.page.keyboard.press(byKey); await settle(o.page); await o.page.keyboard.press('Enter'); }
-      else { await o.page.click('ui-select[data-site="width"]', { timeout: 5000 }); await settle(o.page); await o.page.click(`ui-select[data-site="width"] ui-option[value="${value}"]`, { timeout: 5000 }); }
+      else { await o.page.click('ui-select[data-site="width"]', { timeout: CLICK_MS }); await settle(o.page); await o.page.click(`ui-select[data-site="width"] ui-option[value="${value}"]`, { timeout: CLICK_MS }); }
       await settle(o.page); await o.page.keyboard.press('Escape'); await settle(o.page);
     };
     for (const w of WIDTHS) {
@@ -2538,7 +2542,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     for (const hash of ['#/', '#/components']) { await o.page.evaluate((h) => { location.hash = h; }, hash); await settle(o.page); const w = await wide(hash); if (w) bad.push(w); }
     await openPanel(o.page);
     // a press: at 22px text the popover scrolls inside itself, and with an anchor-size() cap WebKit reset that scroll on the press, which then landed elsewhere (L-029)
-    await o.page.click('[data-site="everything"]', { timeout: 5000 }); await settle(o.page);
+    await o.page.click('[data-site="everything"]', { timeout: CLICK_MS }); await settle(o.page);
     const dlg = await o.page.evaluate(() => { const d = document.querySelector('dialog.site-everything'); const r = d.getBoundingClientRect(); return { open: d.open, left: r.left, right: r.right, w: innerWidth, size: getComputedStyle(document.documentElement).fontSize }; });
     if (!dlg.open) bad.push('the modal index did not open');
     else if (dlg.left < -0.5 || dlg.right > dlg.w + 0.5) bad.push(`the modal index runs from ${dlg.left} to ${dlg.right} in ${dlg.w}`);
@@ -2580,7 +2584,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
   // e. the modal index: "sel" filters; Down reaches the rows, which arrows move over, and Enter on ui-select's row goes to its page and closes the dialog; Escape closes a row's preview, then the dialog, and focus is on Settings; no shadow on the dialog or the preview
   await line('the modal index', async () => {
     const o = await fresh(); const bad = [];
-    const showAll = async () => { await openPanel(o.page); await o.page.click('[data-site="everything"]', { timeout: 5000 }); await settle(o.page); };
+    const showAll = async () => { await openPanel(o.page); await o.page.click('[data-site="everything"]', { timeout: CLICK_MS }); await settle(o.page); };
     await showAll();
     const total = await o.page.evaluate(() => document.querySelector('dialog.site-everything block-index')?.count);
     await o.page.keyboard.type('sel'); await settle(o.page);
@@ -2717,7 +2721,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
       await o.page.setViewportSize({ width, height: 900 });
       for (const path of ['/', '/components']) { await o.page.evaluate((p) => { location.hash = `#${p}`; }, path); await settle(o.page); await staged('#page', path, width, 12); }
       await o.page.evaluate(() => scrollTo(0, 0));
-      await openPanel(o.page); await o.page.click('[data-site="everything"]', { timeout: 5000 }); await settle(o.page);
+      await openPanel(o.page); await o.page.click('[data-site="everything"]', { timeout: CLICK_MS }); await settle(o.page);
       await staged('dialog.site-everything', '', width, 10);
       await o.page.keyboard.press('Escape'); await settle(o.page); await o.page.evaluate(() => { const d = document.querySelector('dialog.site-everything'); if (d.open) d.close(); }); await settle(o.page);
     }
@@ -2796,7 +2800,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
       await o.page.setViewportSize({ width, height: 800 });
       await o.page.evaluate((f) => { document.documentElement.style.fontSize = `${f}px`; location.hash = '#/'; scrollTo(0, 0); }, size); await settle(o.page);
       for (const scope of ['#page', 'dialog.site-everything']) {
-        if (scope !== '#page') { await openPanel(o.page); await o.page.click('[data-site="everything"]', { timeout: 5000 }); await settle(o.page); }
+        if (scope !== '#page') { await openPanel(o.page); await o.page.click('[data-site="everything"]', { timeout: CLICK_MS }); await settle(o.page); }
         const r = await room(scope);
         if (!r.staged || r.stage < r.need - 0.5) bad.push(`${scope === '#page' ? 'Home' : 'the modal'} at ${width}px and ${size}px text: a stage of ${Math.round(r.stage)}px (${r.staged ? 'staged' : 'not staged'}), a preview needs ${Math.round(r.need)}`);
         if (r.side > 0) bad.push(`at ${width}px and ${size}px text the page scrolls sideways by ${r.side}px`);
@@ -2855,7 +2859,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     const before = await o.page.evaluate(() => document.querySelector('dialog.site-tune iframe').hasAttribute('srcdoc'));
     if (before) bad.push('the iframe holds the jig before Tune is pressed');
     await openPanel(o.page);
-    await o.page.click('[data-site="tune"]', { timeout: 5000 });
+    await o.page.click('[data-site="tune"]', { timeout: CLICK_MS });
     const frame = o.page.frame({ url: 'about:srcdoc' }) ?? o.page.frames().find((f) => f !== o.page.mainFrame());
     let set = null;
     try { await frame.waitForFunction(() => window.jig, null, { timeout: 15000 }); set = await frame.evaluate(() => window.jig.changeSet()); } catch (e) { bad.push(`the jig did not start in the iframe: ${e.message.split('\n')[0]}`); }
@@ -2869,7 +2873,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     await o.page.setViewportSize({ width: 1280, height: 800 }); await settle(o.page);
     // the jig's own menu takes the first Escape and Tune the second
     if (frame) {
-      await frame.click('#more', { timeout: 5000 }); await settle(o.page);
+      await frame.click('#more', { timeout: CLICK_MS }); await settle(o.page);
       await o.page.keyboard.press('Escape'); await settle(o.page);
       const one = await o.page.evaluate(() => document.querySelector('dialog.site-tune').open);
       const menu = await frame.evaluate(() => document.getElementById('menu').hidden);
@@ -2895,7 +2899,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     for (const [how, what] of [['a click', 'Patterns'], ['Enter', 'Blocks'], ['a click', 'Tokens'], ['Enter', 'Stories'], ['Enter', 'a row'], ['a click', 'a row']]) {
       if (what === 'a row') { await o.page.evaluate(() => { location.hash = '#/components'; }); await settle(o.page); }
       const link = what === 'a row' ? o.page.locator('#page table a[href^="#/"]').first() : o.page.locator('header').getByRole('link', { name: what, exact: true }).first();
-      if (how === 'Enter') { await link.focus(); await o.page.keyboard.press('Enter'); } else await link.click({ timeout: 5000 });
+      if (how === 'Enter') { await link.focus(); await o.page.keyboard.press('Enter'); } else await link.click({ timeout: CLICK_MS });
       await settle(o.page); await o.page.waitForTimeout(100);
       const r = await read(), want = how === 'Enter' ? ring : 'none';
       if (!r.h1 || !r.outline.startsWith(want)) bad.push(`${how} on ${what} (${r.hash}): focus ${r.h1 ? 'on' : 'not on'} the h1, its outline ${r.outline}; expected on, ${how === 'Enter' ? `the kit's ring, ${ring}` : 'none'}`);
@@ -2913,7 +2917,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     await tab('Patterns').focus(); await o.page.keyboard.press('Enter'); await after('Enter on Patterns', true);
     await o.page.goBack(); await after('then Back, with no input since', false);
     await o.page.goForward(); await after('then Forward', false);
-    await tab('Blocks').click({ timeout: 5000 }); await after('a click on Blocks', false);
+    await tab('Blocks').click({ timeout: CLICK_MS }); await after('a click on Blocks', false);
     await o.page.goBack(); await after('then Back', false);
     await o.page.keyboard.press('Shift'); await o.page.goForward(); await after('a key in the page, then Forward', true);
     await done(o, bad);
@@ -3132,12 +3136,12 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
       else {
         if (first.open) bad.push('the dialog is open before anything is pressed');
         const trigger = o.page.locator('#page ui-button[data-opens]').nth(1);
-        const open = async (how) => { await trigger.click({ timeout: 5000 }); await settle(o.page); const s = await state(); if (!s.open || !s.modal) bad.push(`${how}: a click on the trigger left the dialog ${s.open ? 'open but not modal' : 'closed'}`); };
+        const open = async (how) => { await trigger.click({ timeout: CLICK_MS }); await settle(o.page); const s = await state(); if (!s.open || !s.modal) bad.push(`${how}: a click on the trigger left the dialog ${s.open ? 'open but not modal' : 'closed'}`); };
         await open('Escape'); await o.page.keyboard.press('Escape'); await settle(o.page);
         let s = await state(); if (s.open) bad.push('Escape left it open'); if (!s.focusOnTrigger) bad.push('after Escape focus is not on the trigger');
         await open('backdrop'); await o.page.mouse.click(4, 4); await settle(o.page);
         s = await state(); if (s.open) bad.push('a click on the backdrop left it open');
-        await open('button'); await o.page.locator(`#page dialog.${id}[open] ui-button[value="cancel"]`).click({ timeout: 5000 }); await settle(o.page);
+        await open('button'); await o.page.locator(`#page dialog.${id}[open] ui-button[value="cancel"]`).click({ timeout: CLICK_MS }); await settle(o.page);
         s = await state(); if (s.open) bad.push('Cancel left it open'); if (s.returned !== 'cancel') bad.push(`Cancel gave returnValue ${JSON.stringify(s.returned)}, expected "cancel"`);
       }
       await done(o, bad);
@@ -3152,12 +3156,12 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     if (!triggers) bad.push('no ui-button[data-toast] on the toast sheet');
     else {
       const before = await read(); if (before.toasts.length) bad.push(`${before.toasts.length} toasts before a press`);
-      await o.page.locator('#page ui-button[data-toast]').first().click({ timeout: 5000 }); await settle(o.page);
+      await o.page.locator('#page ui-button[data-toast]').first().click({ timeout: CLICK_MS }); await settle(o.page);
       let s = await read();
       if (s.toasts.length !== 1 || !s.shown) bad.push(`after a click: toasts ${JSON.stringify(s.toasts)}, region shown ${s.shown}; expected one toast in a shown region`);
-      await o.page.locator('#page ui-button[data-toast][data-toast-tone="critical"]').first().click({ timeout: 5000 }).catch(() => bad.push('no critical trigger')); await settle(o.page);
+      await o.page.locator('#page ui-button[data-toast][data-toast-tone="critical"]').first().click({ timeout: CLICK_MS }).catch(() => bad.push('no critical trigger')); await settle(o.page);
       s = await read(); if (s.toasts.length !== 2) bad.push(`after the critical trigger: ${s.toasts.length} toasts, expected 2`);
-      await o.page.locator('section.toasts [data-part="dismiss"]').first().click({ timeout: 5000 }); await settle(o.page);
+      await o.page.locator('section.toasts [data-part="dismiss"]').first().click({ timeout: CLICK_MS }); await settle(o.page);
       s = await read(); if (s.toasts.length !== 1) bad.push(`after Dismiss: ${s.toasts.length} toasts, expected 1`);
     }
     await done(o, bad);
@@ -3179,7 +3183,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
   // Cancelling `invalid` (no bubble), no anchor, and a native input all type; Chromium and Firefox type. The repro is FORM_BUBBLE_REPRO below (and docs/loops/stack/L-403-*/repro.html); the line
   // after the form line asserts it still fails, so the stated skip goes once WebKit is fixed.
   const formLine = async (page, bad, toasts) => {
-    await page.locator('#page form.form ui-button[type="submit"]').first().click({ timeout: 5000 }); await settle(page);
+    await page.locator('#page form.form ui-button[type="submit"]').first().click({ timeout: CLICK_MS }); await settle(page);
     if ((await toasts()).length) bad.push(`an empty required email sent anyway (${JSON.stringify(await toasts())})`);
     await page.locator('#page form.form ui-input').first().click(); await page.keyboard.type('me@example.com'); await page.keyboard.press('Enter'); await settle(page);
     const sent = await toasts(); if (sent.length !== 1 || !/me@example\.com/.test(sent[0] ?? '')) bad.push(`a valid submit showed ${JSON.stringify(sent)}, expected one toast naming the email`);
@@ -3202,9 +3206,9 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
   await operate('pagination', 'on the pagination sheet Next and a page link move aria-current, and Previous and Next are disabled at the ends', async (page, bad) => {
     const read = () => page.evaluate(() => [...document.querySelector('#page nav.pagination').querySelectorAll('a')].map((a) => `${a.getAttribute('aria-label') ?? a.textContent}${a.hasAttribute('aria-current') ? '*' : ''}${a.getAttribute('aria-disabled') === 'true' ? '!' : ''}`).join(' '));
     const start = await read(); if (start !== 'Previous page! 1* 2 9 Next page') bad.push(`at first: ${start}`);
-    await page.locator('#page nav.pagination a[aria-label="Next page"]').first().click({ timeout: 5000 });
+    await page.locator('#page nav.pagination a[aria-label="Next page"]').first().click({ timeout: CLICK_MS });
     const next = await read(); if (next !== 'Previous page 1 2* 9 Next page') bad.push(`after Next: ${next}`);
-    await page.locator('#page nav.pagination a', { hasText: '9' }).first().click({ timeout: 5000 });
+    await page.locator('#page nav.pagination a', { hasText: '9' }).first().click({ timeout: CLICK_MS });
     const last = await read(); if (last !== 'Previous page 1 2 9* Next page!') bad.push(`after the last page: ${last}`);
   });
   await operate('table', 'on the table sheet a sortable heading holds a button: one Tab stop each, no tabindex on the th, and a click, Enter and Space sort the rows and move aria-sort with focus kept on the button', async (page, bad) => {
@@ -3214,7 +3218,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     if (shape !== 'button,button,button') bad.push(`the headings hold ${shape}, expected a button each and no tabindex on a th`);
     const names = await page.evaluate(() => [...document.querySelector('#page table.table thead').querySelectorAll('th')].map((t) => t.textContent.trim()).join(','));
     if (names !== 'Name,Status,Default') bad.push(`the headings' names are ${names}`);
-    await page.locator('#page table.table th button').nth(1).click({ timeout: 5000 });
+    await page.locator('#page table.table th button').nth(1).click({ timeout: CLICK_MS });
     const status = await read(); if (!status.startsWith('none,ascending,none')) bad.push(`after a click on Status: ${status}`);
     // from the first heading's button, Tab visits each other button once and leaves the table (no stop on a th or its caret)
     const tab = name === 'webkit' ? 'Alt+Tab' : 'Tab'; // Safari's default: plain Tab skips buttons
@@ -3230,11 +3234,11 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     if (kept !== 'Default') bad.push(`focus after the sort is on ${kept}, expected the Default button`);
   });
   await operate('empty', "on the empty sheet the action answers with a toast", async (page, bad, toasts) => {
-    await page.locator('#page .empty ui-button').first().click({ timeout: 5000 }); await settle(page);
+    await page.locator('#page .empty ui-button').first().click({ timeout: CLICK_MS }); await settle(page);
     if (!(await toasts()).length) bad.push('the action showed no toast');
   });
   await operate('item', "on the item sheet the action answers with a toast naming the file", async (page, bad, toasts) => {
-    await page.locator('#page .item ui-button').first().click({ timeout: 5000 }); await settle(page);
+    await page.locator('#page .item ui-button').first().click({ timeout: CLICK_MS }); await settle(page);
     const t = await toasts(); if (t.length !== 1 || !/Report\.pdf/.test(t[0] ?? '')) bad.push(`the action showed ${JSON.stringify(t)}`);
   });
   await operate('audio', 'on the audio sheet the player has a source', async (page, bad) => {
