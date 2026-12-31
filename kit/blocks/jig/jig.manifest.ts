@@ -35,7 +35,7 @@ export default defineBlock({
   },
   private: [],
   events: [
-    { name: "copied", when: "The change set is on the clipboard, by Copy as prompt or Copy JSON. Bubbles, is not cancelable; no detail." },
+    { name: "copied", when: "The change set is on the clipboard, by Copy as prompt or Copy JSON. Bubbles, composed, cancelable (this.emit; cancelling changes nothing); no detail." },
   ],
   states: [],
   provides: [],
