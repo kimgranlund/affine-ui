@@ -14,11 +14,11 @@ export function early(reason) {
 /**
  * An answer that did not end well: whether the person's words go back to the box, and out of the chat, and what the page says. A failed or stopped answer changes
  * nothing here, since its lines are replayed only at its end; a cut one that said or changed something stands, so "go on" has something to go on from.
- * @param {{ words: string, cut?: boolean, left?: boolean, box: string }} end `left`: it said or changed something; `box`: what the box holds now, which nothing replaces
+ * @param {{ words: string, cut?: boolean, left?: boolean, changed?: boolean, box: string }} end `left`: it said or did something; `changed`: the screen; `box`: what the box holds now, which nothing replaces
  */
-export function settle({ words, cut = false, left = false, box }) {
+export function settle({ words, cut = false, left = false, changed = false, box }) {
   const back = !left && !box.trim();
-  const on = !cut ? '' : left ? 'What it did is kept. Send \u201cgo on\u201d for the rest, or ask for less at once.' : 'Ask for less at once, or set the thinking lower.';
+  const on = !cut ? '' : left ? `${changed ? 'What it changed is kept. ' : ''}Send \u201cgo on\u201d for the rest, or ask for less at once.` : 'Ask for less at once, or set the thinking lower.';
   return { back, note: [words, on, back ? 'Your message is back in the box.' : ''].filter(Boolean).join(' ') };
 }
 

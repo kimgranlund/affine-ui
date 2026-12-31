@@ -89,6 +89,7 @@ test('canvas: what a cut answer had already changed is kept, and "Done." is not 
   assert.ok(r.left && r.cut && !r.say);
   assert.match(r.tail, /add ui-text @note/);
   assert.match(history[1].content, /cut off/);
+  assert.match(canvas.settle({ words: r.cut, cut: true, left: true, changed: true, box: '' }).note, /What it changed is kept/);
 });
 test('canvas: an answer cut before it did anything leaves no exchange, and its message goes back', async () => {
   const { r, history } = await answer([says('', 'max_tokens')]);

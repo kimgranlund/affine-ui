@@ -163,11 +163,13 @@ export async function startChat(editor) {
   async function send(text, model) {
     text = String(text).trim();
     if (!text || busy) return;
-    if (spent(turns.at(-1))) { turns.pop(); feed.lastElementChild.remove(); }
+    const over = spent(turns.at(-1)) ? feed.lastElementChild : null;
+    if (over) turns.pop();
     const history = historyOf(turns);
     const asked = say('person', el('p', {}, text)).parentElement;
     const prose = el('div', { class: 'prose' }), wait = el('p', { class: 'chat-note' }, 'Working\u2026');
     const body = say('agent', prose, wait);
+    over?.remove(); // added first, then removed: a feed that shrinks and grows again loses its reader's end in WebKit
     const { signal } = (busy = new AbortController());
     composer.setAttribute('busy', '');
     transcript.setAttribute('busy', '');
@@ -206,8 +208,8 @@ export async function startChat(editor) {
     Object.assign(turn, ended.turn);
     seen = ended.seen;
     busy = running = null;
-    wait.remove();
     drawEnd(body, turn);
+    wait.remove();
     if (ended.draft !== null) { asked.remove(); write(ended.draft); }
     lockUndo(false);
     keep();

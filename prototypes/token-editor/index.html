@@ -51,6 +51,7 @@
   - The jig block is not drawn: its example throws outside a page of its own.
   - WebKit applies no rule at all while a stylesheet is still loading, and a link added by script has its `sheet` before it has loaded.
     So the sizes first measured there were of unstyled boxes, as wide as the window. They are measured again when those boxes change size.
+    The chat's window was placed by the same wrong size, below the edge of the browser's; it is placed again too (2026-12-30).
   What the chat tries (2026-12-27): a floating window holds block-transcript over block-composer, and the model changes the design
   through one tool, change_design, whose input is the JSON's own flat keys merged into the present design, null putting a key back. The
   prompt is the agent instructions less the two parts written for a paste, and every value is held by tokens/design.js `read`, so the

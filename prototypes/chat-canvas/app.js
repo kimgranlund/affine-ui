@@ -51,6 +51,8 @@ const history = kept?.history ?? []; // the conversation as the model reads it: 
 const log = kept?.log ?? []; // the chat as drawn, after its first two turns (turns.js)
 /** The message being answered: its entry and its context, until the answer ends. */
 let asking = null;
+/** From a send until its answer is here: the suggestions are gone. */
+let waiting = false;
 let extras = EXTRAS.filter((x) => kept?.extras.includes(x.value)), dismissed = null, live = false, busy = null;
 /** The last answer that added elements: its ids and the history length it left, so Discard undoes only it. */
 let pending = null;
@@ -239,7 +241,7 @@ comp.addEventListener('pick', (e) => {
 
 /** The suggestions after the last answer; gone while one is running. */
 function drawAsks() {
-  asks.hidden = !!busy;
+  asks.hidden = waiting;
   asks.innerHTML = `<span class="cc-asks-h" id="cc-asks">You could ask</span>${suggestions().map((words) => `<button type="button">${icon('sparkle')}<span>${esc(words)}</span></button>`).join('')}`;
 }
 asks.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) putText(b.textContent); });
@@ -251,42 +253,44 @@ comp.addEventListener('stop', () => busy?.abort());
 async function send(text, model, thinking) {
   text = text.trim(); if (!text) return;
   // a failure whose message went back to the box gives way to the next one
-  if (log.at(-1)?.spent) { log.pop(); asks.previousElementSibling.remove(); }
+  const over = log.at(-1)?.spent ? asks.previousElementSibling : null;
+  if (over) log.pop();
   const sel = dismissed === v.sel.join() ? [] : [...v.sel], ctx = { sel, extras: [...extras] };
   const entry = { from: 'person', text, with: [...(sel.length ? [summary(v.s, sel)] : []), ...extras.map((x) => x.name)] };
   asking = { entry, ctx, el: record(entry), read: history.length };
   extras = [];
   if (pending) keep();
-  busy = new AbortController(); comp.setAttribute('busy', ''); draw();
   const wait = turn('agent', `<p class="cc-note">${live ? `Asking ${model === 'haiku' ? 'Haiku' : 'Sonnet'}…` : 'The stand-in is answering…'}</p>`);
+  // Here and as the answer ends, what comes is added before what goes: a feed that shrinks and grows again loses its reader's end in WebKit.
+  over?.remove();
+  busy = new AbortController(); waiting = true; comp.setAttribute('busy', ''); draw();
   // What the answer brings is on the page before busy ends: a message queued meanwhile is sent as it ends (D159), and its turn comes after.
-  try { await answered({ text, ctx, model, thinking, wait }); }
+  try { await answered({ text, ctx, model, thinking }); }
   catch (error) {
-    wait.remove();
     const known = busy.signal.aborted || error instanceof ModelError;
     if (!known) console.error(error);
     history.length = asking.read; // nothing of it is read again
     unanswered({ words: busy.signal.aborted ? 'Stopped.' : known ? error.message : 'Something went wrong in the page while answering.' });
-  } finally { busy = asking = null; drawAsks(); keepTab(); comp.removeAttribute('busy'); }
+  } finally { wait.remove(); busy = asking = null; keepTab(); comp.removeAttribute('busy'); }
 }
 /** An answer that did not end well (turns.js): the message and the context it carried go back to the box, or stay where they are. */
 function unanswered(end, entry = agentEntry()) {
+  waiting = false; drawAsks();
   const { back, note } = settle({ ...end, box: comp.text });
+  record({ ...entry, bad: note, spent: back });
   if (back) {
     log.splice(log.indexOf(asking.entry), 1); asking.el.remove();
     setText(asking.entry.text);
     extras = EXTRAS.filter((x) => extras.includes(x) || asking.ctx.extras.includes(x)); draw();
   }
-  record({ ...entry, bad: note, spent: back });
 }
-async function answered({ text, ctx, model, thinking, wait }) {
+async function answered({ text, ctx, model, thinking }) {
   let r;
   try { r = await answer({ world, s: v.s, text, ctx, model, thinking, history, signal: busy.signal, live }); }
   catch (error) {
     if (!(error instanceof NoRoute)) throw error;
     live = false; status(error.message); r = await answer({ world, s: v.s, text, ctx, model, thinking, history, live: false });
   }
-  wait.remove();
   if (!r.left) { unanswered({ words: r.cut, cut: true }); return; }
   // The answer's part of the agent session's script, replayed into the person's: its lines keep `by agent`, its proposals wait for a person.
   const before = new Set(v.s.proposals().map((p) => p.id)), hist = v.s.history().length;
@@ -299,7 +303,8 @@ async function answered({ text, ctx, model, thinking, wait }) {
     say: r.say, lines, refused: refused.length && !lines.length ? refused.at(-1).error : null, proposals: fresh.map((p) => ({ id: p.id, line: p.line, done: '' })),
     note: r.source === 'stand-in' ? `The stand-in answered${statusEl.title ? `: ${statusEl.title}` : ''}.` : '',
   });
-  if (r.cut) unanswered({ words: r.cut, cut: true, left: true }, entry); else record(entry);
+  if (r.cut) unanswered({ words: r.cut, cut: true, left: true, changed: lines.length > 0 }, entry); else record(entry);
+  waiting = false;
   if (added.length && entries) { v.ghost = added; pending = { end: v.s.history().length, entries }; }
   changed(results);
 }
