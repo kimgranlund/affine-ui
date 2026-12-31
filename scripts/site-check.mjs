@@ -1511,7 +1511,7 @@ export const gridWalk = async ({ paths, twin, heads }) => {
         if (!rs.length) continue;
         if (getComputedStyle(blk).textAlign === 'center') continue;
         const side = blk.closest('[data-part="side"]'), sideLeft = side ? side.getBoundingClientRect().left + parseFloat(getComputedStyle(side).paddingLeft) : lines[b] + inset; // a pair's second half starts on its own column line
-        want(`${blk.localName}${blk.dataset.part ? `[${blk.dataset.part}]` : ''} "${name(blk)}" (${stacked ? 'folded' : 'beside'})`, rs[0].left, sideLeft);
+        want(`${blk.localName}${blk.dataset.part ? `[${blk.dataset.part}]` : ''} "${name(blk)}" (${stacked ? 'folded' : 'beside'})`, rs[0].left, sideLeft + (blk.matches('.site-fold > [data-part="summary"]') ? px('var(--control-slot)') : 0)); // a fold's caret stands on the text edge, its words one slot on
       }
       // a control the body holds (a field, the index's search): its box starts at the column line + the inset; its own text is its component's (a field's label pads to the control's text edge)
       for (const c of body.querySelectorAll('ui-field, ui-input[data-part="search"]')) { if (c.parentElement.closest('ui-field, ui-input') || c.closest('table, template, [data-specimen], figure, [hidden]') || c.getClientRects().length === 0) continue; want(`${c.localName} "${c.getAttribute('label') ?? c.getAttribute('aria-label') ?? ''}" (${stacked ? 'folded' : 'beside'}) box`, c.getBoundingClientRect().left, lines[b] + inset); }

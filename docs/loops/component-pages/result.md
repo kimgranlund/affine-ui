@@ -73,7 +73,7 @@ After the review (at ec047007: fail, two blocking points, then five notes), and 
 - **The focus after a first load at `#style`** (blocking): the check read it before `load`, where WebKit takes it off. The page now shows the part again after `load`, and the check reads once, 400ms after it, in each engine; without the fix it fails in WebKit.
 - **The two exhibits** let off at 1280px are named, not their pages.
 - **From one entry's own page to the next** the row pressed stays where it was, by `sessionStorage`; refused, the list starts at the page's row.
-- **With scripts off** the fold's summary is plain text, and the check counts a button there as dead.
+- **With scripts off** the fold's summary is plain text, and the check counts a button there as dead. With scripts on it is a `span` that the kit makes a button, and the grid walk holds its words one slot past the text edge, after the caret.
 - **The served `site.css`** holds no comment (736 KB before, 494 KB now), and the ids check reads it.
 - **The lines bite:** a list that shifts by 60px, a bar that hides what Tab reaches, a row not kept, a dead button with scripts off: one fault each, each caught. Closing "On this page" by hand when a part is chosen is not caught when taken out, since the focus leaving closes it.
 - **The components in the list are grouped by purpose**, from their manifests' `kinds`: Actions, Form controls, Fields, Options and items, Menus, tabs and grids, Cards and popovers, Groups and layout, Content and status, Page settings. The check derives the list a second time.
