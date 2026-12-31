@@ -3,12 +3,13 @@
  *  It sets the document title from the template, focuses the page's h1 after a navigation, and falls back to Home for a path no template holds.
  *  A hash that does not start with `#/` (a link inside a specimen, `#p2`) is not a route: after the page is shown it changes nothing, and on the first load the page shows Home. */
 
-// The package's own name: the build pastes this file into a bundle whose root is the repo, and the layer check reads it from site/, and both resolve `@affine-ui/kit/…` through package.json's exports.
+// The package's own name: the build and the layer check both resolve `@affine-ui/kit/…` through package.json's exports.
 import { openDialog } from '@affine-ui/kit/core/dialog.js';
 import { fitSpecimens } from '@affine-ui/kit/core/specimens.js';
 import { announce } from '@affine-ui/kit/core/live.js';
 import { toast } from '@affine-ui/kit/core/toast.js';
 import { startLens } from '@affine-ui/kit/core/lens.js';
+import { picked, pickers, read } from './picker.js';
 
 // The bar's icons (site/index.html) are named here; their paths are site/icons.js's, the first thing the bundle runs.
 document.querySelector('.site-bar ui-icon[data-site="gear"]')?.setAttribute('name', 'gear');
@@ -184,6 +185,7 @@ function settle() {
   operable(main);
   tierSpecimens(main);
   current(shown ?? '/');
+  pickers(main, shown ?? '/');
 }
 
 /** Shows what the address names: a page (`#/components/button`), or a part of an entry's (`#/components/button/settings`, on its own page `#settings`); an unknown part shows the page.
@@ -323,19 +325,6 @@ route(null, true);
 startLens({ attribute: 'data-material', value: 'liquid-glass' });
 
 // ---- the live geometry story (site/stories/every-length.mjs): the slider sets the text size of its scope and each read-out is the token as the browser resolves it there ----
-/** @param {Element} scope @param {string} name the token's value in px, read as the browser computes it: a margin of var(name), or of the name times 1px for a unitless one */
-function read(scope, name) {
-  const probe = document.createElement('i');
-  probe.style.cssText = 'position:absolute;visibility:hidden';
-  scope.append(probe);
-  try {
-    probe.style.marginLeft = `var(${name})`;
-    const a = parseFloat(getComputedStyle(probe).marginLeft);
-    probe.style.marginLeft = `calc(var(${name}) * 1px)`;
-    const b = parseFloat(getComputedStyle(probe).marginLeft);
-    return a !== 0 ? a : b;
-  } finally { probe.remove(); }
-}
 main.addEventListener('input', (e) => {
   const slider = /** @type {any} */ (e.target instanceof Element ? e.target.closest('ui-slider[data-live="size"]') : null);
   if (!slider) return;
@@ -347,6 +336,11 @@ main.addEventListener('input', (e) => {
   slider.closest('ui-field')?.setAttribute('help', `${F}px`);
   for (const td of main.querySelectorAll('[data-readout]')) td.textContent = String(read(scope, /** @type {string} */ (td.getAttribute('data-readout'))));
 });
+
+// ---- an entry's picker (site/picker.js): a pick redraws the example and its code; a page the browser gives back with its picks kept draws them ----
+const examplePart = () => main.querySelector('section[data-section="example"]:has([data-pick])');
+main.addEventListener('input', (e) => { if (e.target instanceof Element && e.target.closest('[data-pick]') && e.target.closest('section[data-section="example"]')) picked(examplePart(), shown ?? '/'); });
+if (own) addEventListener('pageshow', () => setTimeout(() => { if (examplePart()) picked(examplePart(), own); pickers(main, own); }));
 
 // ---- the Settings popover (site/index.html): scheme, theme, material, text size, width and the grid, stored; "Show everything" and "Tune" open the dialogs outside it ----
 const KEY = 'affine-ui-site';
