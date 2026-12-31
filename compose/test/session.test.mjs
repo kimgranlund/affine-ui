@@ -252,6 +252,18 @@ test('field add: a kind of answer makes its control in a labelled field, inside 
   assert.deepEqual(vals, ['été', 'hiver', '夏', '冬', 'c', 'c-2'], 'an option keeps its words in any script, and no two share a value (the review of L-510)');
 });
 
+test('form add --narrow marks the form narrow and the script keeps it; without the flag a line makes the document it always made', () => {
+  const start = () => createSession({ world, caller: 'person', surface: 'ci' }), all = (s, text) => { for (const r of s.run(text)) assert.ok(r.ok, `${r.line}: ${r.error?.message}`); };
+  const s = start(); all(s, 'screen add @in "Sign in"\nform add @f "Sign in" in @in --narrow -- a few short answers\nfield add email @mail "Email" in @f');
+  assert.equal(s.doc.nodes.f.attrs['data-width'], 'narrow');
+  assert.match(s.script(), /form add @f .*--narrow/);
+  const again = createSession({ world, caller: 'person', surface: 'ci', script: s.script() });
+  assert.deepEqual([again.digest(), again.doc.nodes.f.attrs['data-width']], [s.digest(), 'narrow'], 'the script replays to the same document');
+  const plain = start(); all(plain, 'screen add @in "Sign in"\nform add @f "Sign in" in @in');
+  assert.deepEqual(plain.doc.nodes.f.attrs, { class: 'form', 'aria-label': 'Sign in' }, 'a design saved before the flag must replay to its own digest');
+  all(plain, 'set @f data-width=narrow'); assert.equal(plain.doc.nodes.f.attrs['data-width'], 'narrow', 'a form that exists is made narrow by set');
+});
+
 test('field add: an author\'s class joins the pattern\'s, so a password field keeps its look; a kind with no pattern keeps the class as given (the after-merge audit of PR 54)', () => {
   const s = createSession({ world, caller: 'person', surface: 'ci' }), ok = (line) => { const [r] = s.run(line); assert.ok(r.ok, `${line}: ${r.error?.message}`); };
   ok('screen add @home "Home"'); ok('form add @signup "Create your account" in @home');

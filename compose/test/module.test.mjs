@@ -69,6 +69,12 @@ test('a form with a password is written to post, by both printers, and only then
   assert.ok(s.run('set @f method=get')[0].ok); assert.match(open(), / method="get"/, 'a method the design names is kept');
 });
 
+test('a narrow form is narrow in the page and in the module', async () => {
+  const s = session('screen add @in "Sign in" ; form add @f "Sign in" in @in --narrow');
+  assert.match(print(s.doc, 'in').markup, /<form[^>]* data-width="narrow"/);
+  assert.match(s.run('export @in as=module base=/')[0].text, /<form[^>]* data-width="narrow"/); assert.equal(await parity(s), 1);
+});
+
 test('live data: a path that leads nowhere draws nothing, a value is text, a list is keyed by the ids its items have', async () => {
   const s = session(EVERY), m = await mod(s, 's');
   for (const none of [undefined, null, {}, { rows: 'no list', user: null }]) { const out = m.view(none)._html; assert.ok(out.includes('<p title="still"></p>') && !out.includes('<li') && !/undefined|null|\[object/.test(out), out); }
