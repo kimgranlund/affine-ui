@@ -3046,6 +3046,9 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     await o.page.evaluate(() => document.documentElement.setAttribute('data-affine-theme', 'editorial')); const themed = await draw(null);
     if (themed.svgs !== 1 || !near(themed.H, themed.box[1]) || !near(themed.total, themed.box[0])) bad.push(`under another theme the button is ${themed.box}, its drawing ${themed.total} by ${themed.H}`);
     if (JSON.stringify([themed.H, themed.lead, themed.label, themed.radius]) === JSON.stringify([plain.H, plain.lead, plain.label, plain.radius])) bad.push('the other theme changes no length here: the line proves nothing of it');
+    // a change on the root that moves no box is drawn too
+    const corner = ':root[data-planted] #page [data-drawn] > ui-button { border-radius: 1px; }'; await draw(null, corner); await o.page.evaluate(() => document.documentElement.setAttribute('data-planted', '')); const cornered = await draw(null, corner);
+    if (!near(cornered.radius, 1)) bad.push(`a root whose new attribute gives the button a 1px corner has it drawn ${cornered.radius}px`);
     await o.page.setViewportSize({ width: 380, height: 800 }); await settle(o.page);
     const narrow = await o.page.evaluate(() => { const r = document.querySelector('#page [data-drawing]'), f = [...document.querySelectorAll('#page .site-picks > ui-field')].map((x) => x.getBoundingClientRect()); r.focus(); return { page: document.documentElement.scrollWidth - innerWidth, region: r.scrollWidth > r.clientWidth, focus: document.activeElement === r, out: f.filter((x) => x.left < 0 || x.right > innerWidth || x.width < 100).length }; });
     if (narrow.page > 0 || !narrow.region || !narrow.focus || narrow.out) bad.push(`at 380px: the page ${narrow.page}px over, the drawing ${narrow.region ? '' : 'not '}scrolled in its region, ${narrow.focus ? '' : 'not '}focused, ${narrow.out} fields out of the window or under 100px`);
