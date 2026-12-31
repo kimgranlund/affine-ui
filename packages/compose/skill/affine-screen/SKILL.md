@@ -27,14 +27,14 @@ If npm cannot be reached or Node is older, say so and stop: a page written by ha
 
 1. Say in a sentence what the screen is for and what the person does on it. Ask only what would change the screen.
 2. Look for a command that makes a whole piece (a form, a field, an app frame) before adding elements one by one. An app frame also gives the content its margins; without one it starts at the window's edge.
-3. Run one line at a time, with an id you choose for whatever you will name again and, after `--`, why. A refused line leaves the design as it was and shows one that works: read it, correct yours, go on.
+3. Run one line at a time, with an id you choose for whatever you will name again and, after `--`, why. A refused line leaves the design as it was and says what to try or where to look: correct yours and go on.
 4. Add the states the screen needs, such as an error or an empty list.
 
 Write real words: labels, messages and data that fit the user's subject. Add no CSS and no script: the kit gives the look, and the design shows each state. What a button does in the product is the app's own code, so tell the user which ones do nothing yet.
 
 ## A change to a design that exists
 
-1. Read it: `tree`, and `show` for the part in question.
+1. Read it: `tree`, `show` for the part in question, and `states`: a state may say other words than the ones you change.
 2. Run every line as a plan first. `--plan` stands before the quoted line, never inside it, where it would be read as your reason and the line applied:
 
    ```bash
@@ -54,6 +54,6 @@ npx affine-ui-compose design.json 'export @home' > home.html
 npx affine-ui-validate home.html
 ```
 
-Use the screen's own id for `@home`, and export every screen you made or changed. `describe export` says how to export one of its states. Done means that `affine-ui-validate` says 0 errors; correct the design, not the exported page, and export again.
+Use the screen's own id for `@home`, and export every screen you made or changed. `describe export` says how to export one of its states. Done means that `affine-ui-validate` says 0 errors; its advice on `<html>`, `<head>` and `<body>` needs nothing. Correct the design, not the exported page, and export again.
 
 Give the user both files: the page to open, and `design.json`, which later changes start from. The page loads its styles and scripts from a CDN, so it needs the internet; a viewer that blocks other sites shows it bare. Say what you did not check, such as how it looks in a browser.
