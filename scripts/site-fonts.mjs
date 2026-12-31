@@ -50,8 +50,9 @@ const ASK = /(?:https?:)?\/\/fonts\.googleapis\.com\/css2\?((?:[\w+:@;=.,]|&amp;
 const EARLY = /<link\b[^>]*\/\/fonts\.(?:googleapis|gstatic)\.com\/?["'][^>]*>\s*/gi;
 /** Every address at a font host a text holds, a slash written `\/` too. @param {string} text @returns {string[]} */
 export const fontHosts = (text) => [...text.replaceAll('\\/', '/').matchAll(/\/\/fonts\.(?:googleapis|gstatic)\.com[^\s"'()<]{0,60}/gi)].map((m) => m[0]);
-/** A script's line that holds the address and asks nothing of it says so at its end, with why: `// names Google Fonts: <why>`. The browser line (check/public-fonts.mjs) still sees what it asks. */
-const NAMED = /^.*\/\/ names Google Fonts: \w.*$/gm;
+/** A page that gives a reader a stylesheet for a project of their own holds this tag, empty in the repo; the public folder writes in it where the faces came from. The one place there that names Google, and nothing loads it. */
+const FROM = (content) => `<meta name="fonts-from" content="${content}">`;
+export const TOLD = FROM('https://fonts.googleapis.com/css2');
 
 /**
  * One file with each request for fonts moved to the folder's fonts/. `file` is its path in the folder; `sheet(query)` gives a stylesheet's name. The query stays on the address, so a tool can tell what was asked for.
@@ -66,9 +67,9 @@ export function movedFonts(file, text, sheet) {
     if (text.slice(i - 2, i) !== '\\"') throw new Error(`${file} names ${all} in a form the public folder cannot move: load tokens/fonts.css instead`);
     return `" + new URL(${JSON.stringify(to)}, import.meta.url).href + "?${query}`;
   });
-  const left = fontHosts(script ? out.replace(NAMED, '') : out);
+  const left = fontHosts(out);
   if (left.length) throw new Error(`${file} still asks a Google font host for ${left[0]}: load the faces by tokens/fonts.css or a css2 stylesheet`);
-  return out;
+  return file.endsWith('.html') ? out.replace(FROM(''), TOLD) : out;
 }
 /** What a browser loads, or a script reads as a sheet. */
 const LOADS = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg']);
@@ -78,7 +79,7 @@ export async function ownFonts(out) {
   const sheet = (query) => { const s = sheetFor(askedOf(query), faces); sheets.set(s.name, s.css); return s.name; };
   for (const f of await readdir(out, { recursive: true })) {
     if (!LOADS.has(extname(f))) continue;
-    const text = await readFile(join(out, f), 'utf8'), moved = /fonts\.(?:googleapis|gstatic)/i.test(text) ? movedFonts(f.replaceAll('\\', '/'), text, sheet) : text;
+    const text = await readFile(join(out, f), 'utf8'), moved = /fonts\.(?:googleapis|gstatic)/i.test(text) || text.includes(FROM('')) ? movedFonts(f.replaceAll('\\', '/'), text, sheet) : text;
     if (moved !== text) await writeFile(join(out, f), moved);
   }
   await mkdir(to);

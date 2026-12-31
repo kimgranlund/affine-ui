@@ -45,10 +45,9 @@ async function constantsOf(id) {
   return out;
 }
 
-/** The faces a theme imports. On the public site they are the site's own, at an address relative to the token files that keeps what was asked for after its `?`: this page sits elsewhere, and a reader's project has no such file. */
-const OWN_FACES = /url\("(\.\.\/fonts\/[^"?]*)\?([^"]*)"\)/g;
-const facesHere = (css) => css.replace(OWN_FACES, (_, file, asked) => `url("${new URL(`tokens/${file}?${asked}`, new URL(ROOT, document.baseURI)).href}")`);
-const facesThere = (css) => css.replace(OWN_FACES, 'url("https://fonts.googleapis.com/css2?$2")'); // names Google Fonts: the stylesheet is for the reader's own project
+/** A theme's faces on the public site are the site's own, addressed from the token files, with what was asked for after the `?`. This page draws with those; a stylesheet for a reader's project asks where the repo's does, which the site writes in the page's `fonts-from` tag. */
+const facesHere = (css) => css.replaceAll('"../fonts/', `"${ROOT}fonts/`);
+const facesThere = (css) => { const from = document.querySelector('meta[name="fonts-from"]').content; return from ? css.replace(/"\.\.\/fonts\/[^"?]*\?/g, `"${from}?`) : css; };
 /** A stylesheet whose root rules are moved onto main, so its tokens resolve there and not on the page. @imports go first. */
 function scopedSheet(css) {
   const imports = [...css.matchAll(IMPORT)].map((m) => facesHere(m[0]));

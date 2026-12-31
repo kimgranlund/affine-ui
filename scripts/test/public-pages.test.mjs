@@ -12,7 +12,7 @@ import { outside } from '../check/entry-html-rules.mjs';
 import { addressesIn } from '../check/entry-page-rules.mjs';
 import { chatProxy, layPages, PUBLIC } from '../public-pages.mjs';
 import { entryPaths } from '../build/entry-pages.mjs';
-import { askedOf, facesOf, FAMILIES, fontHosts, licenceOf, movedFonts, ownFonts, sheetFor } from '../site-fonts.mjs';
+import { askedOf, facesOf, FAMILIES, fontHosts, licenceOf, movedFonts, ownFonts, sheetFor, TOLD } from '../site-fonts.mjs';
 import { stripCss, stripJs } from '../strip.mjs';
 
 let dir, list;
@@ -137,7 +137,7 @@ async function fontFaults(root) {
     if (!/\.(?:html|css|m?js|json|svg)$/.test(f)) continue;
     files += 1;
     const text = await readFile(join(root, f), 'utf8');
-    for (const line of text.split('\n')) if (!/\/\/ names Google Fonts: \w/.test(line)) for (const h of fontHosts(line)) out.push(`${f} names ${h}`);
+    for (const h of fontHosts(text.replace(TOLD, ''))) out.push(`${f} names ${h}`);
     for (const [, to] of text.matchAll(/((?:\.\.\/)*fonts\/[\w-]+\.css)[?"']/g)) { links += 1; if (!existsSync(join(root, dirname(f), to))) out.push(`${f}: ${to} is not there`); }
     const sheets = f.endsWith('.css') ? [text] : f.endsWith('.html') ? [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]) : [];
     for (const css of sheets) if (/\{[\s\S]*@import/.test(stripCss(css))) out.push(`${f} has an @import after a rule`);
