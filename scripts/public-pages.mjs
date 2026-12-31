@@ -8,6 +8,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { at, read, root } from './fs.mjs';
 import { PROTOTYPES, prototypes } from './build/registries.mjs';
+import { ownFonts } from './site-fonts.mjs';
 
 /** The public site's address (D261), GitHub Pages behind a domain of its own: named here alone, and every canonical link, sitemap line, share tag and Markdown address is made from it. The domain is set in the repository's Settings, Pages, not by a file: a workflow's deployment ignores a CNAME file. */
 export const PUBLIC = 'https://affine.nonoun.io/';
@@ -114,6 +115,7 @@ export async function layPages(out, { proxy = process.env.AFFINE_CHAT_PROXY } = 
   await writeFile(join(out, 'sitemap.xml'), sitemap(['', 'pages/', ...list.map((p) => p.path).filter((p) => p.endsWith('/') || p.endsWith('.html')), ...entryPaths().map((e) => e.html)]));
   await writeFile(join(out, 'robots.txt'), robots());
   await put(`site/${SHARE}`, SHARE);
+  await ownFonts(out); // last: every file is laid (D263)
   await writeFile(join(out, '.nojekyll'), '');
   return list;
 }
@@ -122,8 +124,8 @@ async function main() {
   const { readFile } = await import('node:fs/promises');
   const { pageHash } = await import('./build/outputs.mjs');
   const out = resolve(process.argv[2] ?? '_pages'), list = await layPages(out);
-  // each page's hash, to compare with docs/registry.ts and the batch
-  for (const p of [{ path: '' }, ...list, { path: 'pages/' }]) { const f = join(out, p.path.endsWith('/') || !p.path ? `${p.path}index.html` : p.path); console.log(`${pageHash(await readFile(f))} /${p.path}`); }
+  // each page's hash as it was built, to compare with docs/registry.ts and the batch: laying it out moves its fonts and names the chat's server
+  for (const p of [{ path: '', from: 'site/dist/site.html' }, ...list, { path: 'pages/', from: '' }]) console.log(`${pageHash(await readFile(p.from ? at(p.from) : join(out, 'pages/index.html')))} /${p.path}`);
 }
 // Not awaited: outputs.mjs reaches this module again through the site's build, and a top-level await in that circle never settles.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(e); process.exitCode = 1; });

@@ -4,7 +4,7 @@ Built 2026-12-30 (D262), on the change that moves the site to its own address. T
 
 ## What is sent, and when
 
-Nothing is asked of Google Analytics, and no cookie is set, before a visitor presses "Yes, count visits". After that, on `affine.nonoun.io` alone (Google Fonts is another matter: every load asks it for the typefaces, whatever the answer, as it did before this change):
+Nothing is asked of Google, and no cookie is set, before a visitor presses "Yes, count visits": the public site serves its typefaces itself (D263). After that, on `affine.nonoun.io` alone:
 
 | Event | When | What it carries |
 |---|---|---|

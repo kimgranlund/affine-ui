@@ -45,9 +45,12 @@ async function constantsOf(id) {
   return out;
 }
 
+/** A theme's faces on the public site are the site's own, addressed from the token files, with what was asked for after the `?`. This page draws with those; a stylesheet for a reader's project asks where the repo's does, which the site writes in the page's `fonts-origin` tag. */
+const facesHere = (css) => css.replaceAll('"../fonts/', `"${ROOT}fonts/`);
+const facesThere = (css) => { const from = document.querySelector('meta[name="fonts-origin"]').content; return from ? css.replace(/"\.\.\/fonts\/[^"?]*\?/g, `"${from}?`) : css; };
 /** A stylesheet whose root rules are moved onto main, so its tokens resolve there and not on the page. @imports go first. */
 function scopedSheet(css) {
-  const imports = [...css.matchAll(IMPORT)].map((m) => m[0]);
+  const imports = [...css.matchAll(IMPORT)].map((m) => facesHere(m[0]));
   const style = document.createElement('style');
   style.textContent = `${imports.join('\n')}\n${css.replace(IMPORT, '').replaceAll(':root', '#kit')}`;
   return style;
@@ -600,7 +603,7 @@ function drawCss() {
   const name = String($('ed-name').value ?? '').trim(), wrong = sys.nameFault(name);
   if (wrong) { $('ed-name-field').setAttribute('error', wrong); return false; }
   $('ed-name-field').removeAttribute('error');
-  $('ed-css-text').value = sys.css(state, name, 'made in the token editor');
+  $('ed-css-text').value = facesThere(sys.css(state, name, 'made in the token editor'));
   return true;
 }
 $('ed-name').addEventListener('input', drawCss);

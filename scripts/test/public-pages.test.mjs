@@ -3,14 +3,16 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { outside } from '../check/entry-html-rules.mjs';
 import { addressesIn } from '../check/entry-page-rules.mjs';
 import { chatProxy, layPages, PUBLIC } from '../public-pages.mjs';
 import { entryPaths } from '../build/entry-pages.mjs';
+import { askedOf, facesOf, FAMILIES, fontHosts, licenceOf, movedFonts, ownFonts, sheetFor, TOLD } from '../site-fonts.mjs';
 import { stripCss, stripJs } from '../strip.mjs';
 
 let dir, list;
@@ -127,6 +129,65 @@ test('the old address is in no tracked file but the records, and one put back is
   assert.deepEqual(heldIn(ls.stdout.trim().split('\n').map((f) => [f, OLD])), []);
   assert.deepEqual(heldIn([['README.md', `https://${OLD}/affine-ui/`], ['docs/decisions.md', OLD]]), ['README.md']);
   for (const f of ['index.html', 'llms.txt', 'sitemap.xml', 'components/button.md', 'components/button.html']) assert.ok(!(await readFile(join(dir, f), 'utf8')).includes(`https://${OLD}`), f); // the news says the old name in words
+});
+/** What is wrong with the fonts of a folder laid out (D263): a file that names a Google font host, an address in fonts/ with no file, an `@import` after a rule, which a browser drops. */
+async function fontFaults(root) {
+  const out = []; let files = 0, links = 0;
+  for (const f of await readdir(root, { recursive: true })) {
+    if (!/\.(?:html|css|m?js|json|svg)$/.test(f)) continue;
+    files += 1;
+    const text = await readFile(join(root, f), 'utf8');
+    for (const h of fontHosts(text.replace(TOLD, ''))) out.push(`${f} names ${h}`);
+    for (const [, to] of text.matchAll(/((?:\.\.\/)*fonts\/[\w-]+\.css)[?"']/g)) { links += 1; if (!existsSync(join(root, dirname(f), to))) out.push(`${f}: ${to} is not there`); }
+    const sheets = f.endsWith('.css') ? [text] : f.endsWith('.html') ? [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]) : [];
+    for (const css of sheets) if (/\{[\s\S]*@import/.test(stripCss(css))) out.push(`${f} has an @import after a rule`);
+  }
+  return { out, files, links };
+}
+test('no file of the folder names a Google font host, every page finds the folder\'s own faces, and a link put back is caught', async () => {
+  const { out, files, links } = await fontFaults(dir);
+  assert.deepEqual(out, []);
+  assert.ok(files > 500 && links >= 8, `${files} files, ${links} links to fonts/`);
+  for (const [name, text, want] of [
+    ['a.html', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400&amp;display=swap">', /names/], ['a.css', '@import url(//FONTS.googleapis.com/css2?family=Inter);', /names/], ['a.js', 'load("https:\\/\\/fonts.gstatic.com\\/s\\/x.woff2")', /names/],
+    ['a.html', '<link rel="stylesheet" href="fonts/none.css">', /not there/], ['a.css', 'a { color: red } @import "fonts/none.css";', /after a rule/],
+  ]) {
+    await writeFile(join(dir, name), text);
+    const { out: got } = await fontFaults(dir);
+    await rm(join(dir, name));
+    assert.ok(got.some((x) => want.test(x)), `${text}: ${got.join('; ')}`);
+  }
+});
+test('fonts/ holds each family once under its licence, in its weights and scripts, and every one is asked for', async () => {
+  const names = await readdir(join(dir, 'fonts')), sheets = names.filter((f) => f.endsWith('.css')), faces = facesOf(await readFile('site/fonts/faces.css', 'utf8')), used = new Set();
+  assert.deepEqual(Object.fromEntries(Object.keys(FAMILIES).map((f) => [f, [...new Set(faces.filter((x) => x.family === f).map((x) => x.set))]])), Object.fromEntries(Object.entries(FAMILIES).map(([f, { sets }]) => [f, sets.map((w) => w.join(';'))])));
+  assert.ok(faces.every((f) => f.set.split(';').includes(String(f.weight))));
+  for (const s of sheets) for (const { family, weight, rule } of facesOf(await readFile(join(dir, 'fonts', s), 'utf8'))) {
+    const file = /url\(([^)]+)\) format\('woff2'\)/.exec(rule)?.[1];
+    assert.match(rule, /font-display: swap/); assert.match(rule, /unicode-range: U\+/);
+    assert.equal((await readFile(join(dir, 'fonts', file))).toString('latin1', 0, 4), 'wOF2', file);
+    used.add(rule); used.add(file); assert.ok(faces.some((f) => f.family === family && f.weight === weight && f.rule === rule), rule);
+  }
+  assert.deepEqual(faces.filter((f) => !used.has(f.rule)).map((f) => `${f.family} ${f.set}`), [], 'held and never asked for: take it out of FAMILIES');
+  assert.deepEqual(names.filter((f) => f.endsWith('.woff2') && !used.has(f)), []);
+  for (const f of Object.keys(FAMILIES)) assert.match(await readFile(join(dir, 'fonts', licenceOf(f)), 'utf8'), /^Copyright [\s\S]*SIL Open Font License, Version 1\.1/i, f);
+});
+test('a request is answered with its own families and weights, moved in a page, a frame, a stylesheet and a module, and one the folder cannot answer stops the layout', async () => {
+  const faces = facesOf(await readFile('site/fonts/faces.css', 'utf8')), sheet = (q) => sheetFor(askedOf(q), faces).name, G = 'https://fonts.googleapis.com/css2?', q = 'family=Inter+Tight:wght@600&family=IBM+Plex+Mono:wght@400;500&display=swap';
+  assert.deepEqual([...new Set(facesOf(sheetFor(askedOf(q), faces).css).map((f) => `${f.family} ${f.weight}`))], ['Inter Tight 600', 'IBM Plex Mono 400', 'IBM Plex Mono 500']);
+  const name = 'inter-tight-600_ibm-plex-mono-400-500.css', amp = q.replaceAll('&', '&amp;');
+  assert.equal(movedFonts('a/b/x.html', `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="${G}${amp}"><i data-srcdoc="@import url(&quot;${G}${amp}&quot;);"></i>`, sheet), `<link rel="stylesheet" href="../../fonts/${name}?${amp}"><i data-srcdoc="@import url(&quot;../../fonts/${name}?${amp}&quot;);"></i>`);
+  assert.equal(movedFonts('x.css', `@import url(${G}${q});a{}`, sheet), `@import url(fonts/${name}?${q});a{}`);
+  for (const [f, text] of [['x.html', `<link href="${G}family=Lato:wght@400&display=swap">`], ['x.html', `<link href="${G}family=Inter:wght@700&display=swap">`], ['x.html', `<link href="${G}family=Inter:wght@400&display=swap">`], ['x.html', `<link href="${G}family=Inter:ital,wght@1,400&display=swap">`], ['x.html', `<link href="${G}family=Inter:wght@400">`], ['x.html', '<link href="https://fonts.googleapis.com/css?family=Inter">'], ['x.css', '@font-face { src: url(//fonts.gstatic.com/s/x.woff2) }'], ['x.js', `load('${G}${q}')`]]) assert.throws(() => movedFonts(f, text, sheet), undefined, text);
+  const root = await mkdtemp(join(tmpdir(), 'affine-fonts-'));
+  await mkdir(join(root, 'new'));
+  await writeFile(join(root, 'new/index.html'), `<link rel="stylesheet" href="${G}${amp}">`);
+  assert.deepEqual(await ownFonts(root), [name]);
+  assert.deepEqual((await fontFaults(root)).out, []);
+  await rm(root, { recursive: true, force: true });
+  const { THEMES } = await import(pathToFileURL(join(dir, 'tokens/theme.data.js')).href), editorial = THEMES.find((t) => t.id === 'editorial').css;
+  const at = /@import url\("(file:[^"?]*)\?family=Newsreader[^"]*"\);/.exec(editorial)?.[1];
+  assert.ok(at?.endsWith('/fonts/newsreader-500-700_ibm-plex-mono-400-500.css') && existsSync(new URL(at)), at);
 });
 test('no source, test or secret is in it', async () => {
   for (const f of ['kit/test', 'kit/registry.ts', 'kit/components/button/button.manifest.ts', '.env', 'demo/dist', 'node_modules']) assert.ok(!existsSync(join(dir, f)), f);

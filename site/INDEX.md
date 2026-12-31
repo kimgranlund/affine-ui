@@ -9,7 +9,8 @@ site.js          the router: `#/<path>` clones `template[data-route]` into `main
 pickers.mjs      which entries have a picker over their example, a comparison of its states and a measured drawing, a row an entry: the picks, the element in a state, the compared states, the lengths its tables list (D260)
 ways.mjs         that element written each way: HTML, React, Vue, Svelte, the kit's JSX, and A2UI or what it lacks; pure, read by pages.mjs, markdown.mjs, picker.js and the check
 picker.js        the picks and the drawing on the page shown: puts the picked element in, or the one a compared button stands for, writes its code, measures the live button and draws it with the jig's buttonDrawing
-icons.js         the path data of every icon the site draws, the first thing the bundle runs; it turns the CDN off in the built file (its `affine-icons` line; at `/` a missing icon loads, D71)
+styled.js        the first thing the bundle runs: waits until an entry's own page has its styles, which WebKit does not
+icons.js         the path data of every icon the site draws, run before every element; it turns the CDN off in the built file (its `affine-icons` line; at `/` a missing icon loads, D71)
 site.css         the site's own rules, in `@layer site`; no pattern class, no length literal; the bar, the popover's width and place
 analytics.js     what the public site may count: the events and their parameters, the kept answer, and the only calls to Google Analytics (D262); jig/count.js uses it too
 consent.js       the question before anything is counted, its switch in Settings, and the presses it counts; consent.css its strip
@@ -19,6 +20,7 @@ copy.mjs         the words and numbers no manifest holds, each an input with its
 functions.mjs    the Functions page's words: each command, function, format and payload input, and the roadmap; `check` fails on a name the source does not export and on a kit/core export neither listed nor left out
 frame.css        the Themes tab's frame: the bento's grid, in that document only
 format.mjs       formatMarkup(source): the markup a code sample prints, one element a line; `exact` adds none where a phrase element touches text or another (the Markdown files) (tested in format.test.mjs; `check` holds it lossless on every sample the pages print)
+fonts/           the public site's own faces (D263): Google Fonts' files, their rules (faces.css) and each family's licence; written by scripts/site-fonts.mjs, never by hand
 share.png        the picture a link to the site is shown with, 1280 by 640: the dark render of the social preview, copied
 news.mjs         the last versions, each held to git or docs/decisions.md (its header says how); stories/ one file each, listed in stories/registry.mjs
 dist/<layer>/    GENERATED: <id>.md and <id>.html per component, pattern, block and shell, with dist/llms.txt and the pages' shared site.js, site.css and frames/; GitHub Pages serves them at components/button.md, components/button.html and llms.txt (scripts/public-pages.mjs)
