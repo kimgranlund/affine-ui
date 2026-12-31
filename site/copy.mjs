@@ -3,6 +3,8 @@
 
 /** Home's lede: the user's own sentence from their specimen of the ruled sheet (2026-11-23). */
 export const LEDE = 'Affine is a set of web components and tokens in which every length follows from one text size. Change the text size and every control, gap and corner changes with it, in whole pixels.';
+/** Where the packages and their source are, a line of Home's Start. Each link's key is the only word counted of a press (site/consent.js). */
+export const PACKAGES = { npm: 'https://www.npmjs.com/package/@affine-ui/kit', github: 'https://github.com/kimgranlund/affine-ui' };
 
 /** One sentence per layer, shown on Home under the layer's name beside its live count, and as the summary of the layer's own page (L-010). Written for this site: each is true of this tree. */
 export const LAYERS = {
