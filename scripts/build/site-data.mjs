@@ -77,8 +77,8 @@ export async function siteAssets() {
   if (!es) throw new Error('esbuild is not installed: run `npm install`');
   const els = await elements();
   // package.json's sideEffects does not list site/, so esbuild would drop icons.js, which comes before every element, site.js and its consent.js as free of effects: each is marked as having them.
-  const own = { name: 'site-own', setup: (b) => { b.onResolve({ filter: /^\.\/site\/(icons|site)\.js$/ }, ({ path }) => ({ path: at(path), sideEffects: true })); b.onResolve({ filter: /^\.\/consent\.js$/ }, ({ importer }) => (importer === at('site/site.js') ? { path: at('site/consent.js'), sideEffects: true } : undefined)); } };
-  const contents = ["import './site/icons.js';", ...els.map((e) => `import './${e.define}';`), "import './site/site.js';"].join('\n');
+  const own = { name: 'site-own', setup: (b) => { b.onResolve({ filter: /^\.\/site\/(icons|site|styled)\.js$/ }, ({ path }) => ({ path: at(path), sideEffects: true })); b.onResolve({ filter: /^\.\/consent\.js$/ }, ({ importer }) => (importer === at('site/site.js') ? { path: at('site/consent.js'), sideEffects: true } : undefined)); } };
+  const contents = ["import './site/styled.js';", "import './site/icons.js';", ...els.map((e) => `import './${e.define}';`), "import './site/site.js';"].join('\n');
   const result = await es.build({ plugins: [own], stdin: { contents, resolveDir: root, sourcefile: 'site-entry.js' }, define: { AFFINE_PUBLIC: JSON.stringify(PUBLIC) }, bundle: true, format: 'esm', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
   const entry = result.outputFiles[0].text.trim();
   if (entry.includes('</script')) throw new Error('the site bundle contains </script and cannot be inlined');
