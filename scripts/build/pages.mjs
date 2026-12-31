@@ -34,6 +34,7 @@ export async function jigHtml() {
   const fill = (text, mark, value) => { if (!text.includes(mark)) throw new Error(`jig.src.html has no ${mark}`); return text.split(mark).join(value); };
   let out = fill(src, '/*TOKENS:host*/', host);
   out = fill(out, '/*TOKENS:panel*/', await panelTokens());
+  out = fill(out, '/*DRAWING*/', stripCss(await read('jig/drawing.css')).trim()); // the site's styles hold it too
   const themes = await jigThemes();
   out = fill(out, '/*TOKENS:themes*/', themes.css);
   out = fill(out, '/*THEMES*/[]', JSON.stringify(themes.list).replaceAll('<', '\\u003c'));

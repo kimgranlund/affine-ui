@@ -9,6 +9,7 @@ import { PUBLIC } from '../public-pages.mjs';
 import { validate } from '../validate.mjs';
 import { section, check } from './shared.mjs';
 import { entryMarkdown } from '../../site/markdown.mjs';
+import { PICKERS } from '../../site/pickers.mjs';
 import { elementsMade } from './schema-rules.mjs';
 import { publicPages } from '../public-pages.mjs';
 import { SHARED } from '../build/entry-pages.mjs';
@@ -41,7 +42,7 @@ const llms = await read(`${DIR}/llms.txt`), md = entries.map((e) => e.path), wan
   check(left === 'button.html,button.md,gone.txt', 'entry pages: the build removes the Markdown file and the HTML page of an entry that is gone, and no other file, on a fixture folder', `left ${left}`);
 }
 const urls = new Map(entries.map((e) => [e.m.selector ?? e.m.tag, `${PUBLIC}${e.path}`])), needs = new Map(catalog.components.map((c) => [c.tag, c.needs.flatMap((n) => n.from)]));
-const worldOf = (e) => ({ choices: catalog.choices, needs: needs.get(e.m.tag) ?? [], urlOf: (name) => urls.get(name), live: `${PUBLIC}${e.path.slice(0, -3)}.html`, json: `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@${catalog.version}/entries/${e.kind === 'pattern' ? `pattern-${e.m.id}` : e.m.tag}.json` });
+const worldOf = (e) => ({ choices: catalog.choices, needs: needs.get(e.m.tag) ?? [], urlOf: (name) => urls.get(name), ways: `/${e.path.slice(0, -3)}` in PICKERS, live: `${PUBLIC}${e.path.slice(0, -3)}.html`, json: `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@${catalog.version}/entries/${e.kind === 'pattern' ? `pattern-${e.m.id}` : e.m.tag}.json` });
 const problemsOf = (text, e) => entryPageProblems(text, e.kind, e.m, e.own, worldOf(e));
 const texts = new Map(await Promise.all(entries.map(async (e) => [e.path, files.includes(e.path) ? await read(`${DIR}/${e.path}`) : ''])));
 const have = entries.filter((e) => texts.get(e.path));
@@ -50,6 +51,8 @@ const have = entries.filter((e) => texts.get(e.path));
   check(!bad.length && have.length > 0, 'entry pages: read as Markdown, each file\'s own links, use, pairs, settings, values, functions, events, states, keys, role, name, parts and style properties are its manifest\'s, its example the manifest\'s, what it is related to the choices\', and every row of a table has the head\'s cells', `${some(bad)}. site/markdown.mjs writes them`);
   const find = (path) => { const e = entries.find((x) => x.path === path); return { e, text: texts.get(path) }; };
   const cases = [
+    ['another way to write it dropped', 'components/button.md', (t) => t.replace(/^\*\*Svelte\*\*.*\n\n```svelte\n[\s\S]*?\n```\n/m, ''), 'the other ways: '],
+    ['a way with another framework\'s listener', 'components/button.md', (t) => t.replace('@click="run"', 'onClick={run}'), 'the other ways: '],
     ['a setting dropped', 'components/button.md', (t) => t.replace(/^\| `name` \|.*\n/m, ''), 'settings: '],
     ['a default changed', 'components/button.md', (t) => t.replace('| boolean | `false` |', '| boolean | `true` |'), 'settings: '],
     ['a value\'s use lost', 'components/button.md', (t) => t.replace(/^(\| `primary` \|).*$/m, '$1 |'), 'values: '],

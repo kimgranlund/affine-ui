@@ -238,23 +238,7 @@ figure.tier figcaption .mono { font-size: 0.78rem; color: var(--color-muted); }
 .stage p.lede { margin: 0; font-size: 0.86rem; color: var(--color-muted); max-width: 70ch; }
 .viewing { font: 0.8rem var(--mono); color: var(--color-accent-11); }
 .sheet { overflow-x: auto; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-over-1); padding: 6px; }
-.sheet svg { display: block; margin: 0 auto; shape-rendering: geometricPrecision; }
-/* Straight hairlines snap to the pixel grid; curves and glyphs stay smooth. */
-.sheet .dim, .sheet .ext, .sheet .guide, .sheet .em, .sheet .band { shape-rendering: crispEdges; }
-.sheet rect.guide[rx] { shape-rendering: geometricPrecision; }
-.sheet text { text-rendering: geometricPrecision; }
-.sheet .glyph { shape-rendering: geometricPrecision; }
-.sheet .edge { fill: var(--color-ink); }
-.sheet .body { fill: var(--color-over-1); }
-.sheet .band { fill: var(--color-tint); }
-.sheet .guide { stroke: var(--color-accent-11); stroke-width: 1; stroke-dasharray: 4 3; fill: none; }
-.sheet .em { stroke: var(--color-muted); stroke-width: 1; stroke-dasharray: 2 3; fill: none; }
-.sheet .dim { stroke: var(--color-accent-11); stroke-width: 1; fill: none; }
-.sheet .ext { stroke: var(--color-line); stroke-width: 1; fill: none; }
-.sheet .glyph { fill: var(--color-ink); }
-.sheet text { font-family: var(--mono); font-size: 11px; fill: var(--color-muted); }
-.sheet text.label { font-family: var(--body); font-weight: 500; fill: var(--color-ink); }
-.sheet text.strong { fill: var(--color-strong); font-weight: 500; }
+/*DRAWING*/
 table.lv { min-width: 520px; }
 table.lv td { font: 0.84rem var(--mono); font-variant-numeric: tabular-nums; }
 table.lv th[scope="row"] { font: 500 0.86rem var(--body); }

@@ -31,7 +31,7 @@ const COUNTS = { many: ' Any number.', one: ' Exactly one.', optional: ' At most
 const nameOf = (use) => { const n = /^a native <(\w+) class="([\w-]+)">$/.exec(use); return n ? `${n[1]}.${n[2]}` : use.split(' ')[0]; };
 /**
  * What is wrong with one entry's file, from its manifest: `[sentence]`. `kind` is component, pattern, block or shell; `privates` its private components' manifests.
- * `world`: `{ choices, needs, urlOf(name), live, json }`, the choices of kit/choices.ts, the names it works inside (`consumes`), the address of an entry's file or undefined, and the file's own two links.
+ * `world`: `{ choices, needs, urlOf(name), live, json }`, the choices of kit/choices.ts, the names it works inside (`consumes`), the address of an entry's file or undefined, whether it has a picker (`ways`), and the file's own two links.
  */
 export function entryPageProblems(text, kind, m, privates, world) {
   const { title, top, sections, unclosed } = readEntry(text), out = [], say = (t) => out.push(t);
@@ -48,6 +48,11 @@ export function entryPageProblems(text, kind, m, privates, world) {
   }
   const example = part('Example').code[0]?.text ?? '';
   if (tight(example) !== tight(m.example)) say('its example is not the manifest\'s');
+
+  // the other ways to write it, of an entry that has a picker (`world.ways`): each the example with a listener, as that framework writes one
+  const at = (how, short) => tight(m.example.replace('>', ` ${how}>`).replace(/<(ui-icon[^>]*)><\/ui-icon>/g, short ? '<$1/>' : '$&'));
+  lists('the other ways', [...part('Other ways to write it').lines.filter((l) => l.startsWith('**')).map((l) => /^\*\*(\w+)\*\*/.exec(l)?.[1]), ...part('Other ways to write it').code.map((c) => `${c.lang} ${tight(c.text)}`)],
+    world.ways ? ['React', 'Vue', 'Svelte', 'JSX', `jsx ${at('onClick={run}', true)}`, `vue ${at('@click="run"')}`, `svelte ${at('onclick={run}')}`, `jsx ${at('onClick={run}', true)}`] : []);
 
   // its own links; an element another sentence names is linked to that element's file, itself to none
   for (const [what, line] of [['the catalog entry', world.json], ['Drawn live', world.live]]) if (!top.lines.some((l) => l.startsWith('- ') && l.endsWith(`: ${line}`))) say(`the head does not link ${what} at ${line}`);

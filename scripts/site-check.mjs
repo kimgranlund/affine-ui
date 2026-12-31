@@ -22,6 +22,10 @@ import { parse, validate } from './validate.mjs';
 import { stripCss } from './strip.mjs';
 import { LEDE, LAYERS, TABS, FRAMED, WIDTHS, COMPOSE_WAYS, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO, THEME_META, operableSpecimens } from '../site/copy.mjs';
 import { formatMarkup, isMarkup } from '../site/format.mjs';
+import { PICKERS } from '../site/pickers.mjs';
+import { startOf, waysOf, printed as printedWay } from '../site/ways.mjs';
+import { a2uiBasicCatalog } from '../kit/a2ui.ts';
+import { a2uiProblems, importProblems, namedIn, statesOf, wayBundle } from './check/way-rules.mjs';
 import { tree } from './validate.mjs';
 
 const kebab = (name) => name.replace(/[A-Z]/g, (x) => '-' + x.toLowerCase());
@@ -32,7 +36,7 @@ const squash = (s) => s.replace(/\s+/g, ' ').trim();
 export const HEADS = {
   settings: ['Attribute', 'Type', 'Default', 'Note'], parts: ['Part', 'Who writes it', 'Accepts', 'Count', 'Order', 'What'], events: ['Name', 'When'], states: ['Name', 'Means', 'How it happens'],
   keys: ['Key', 'Does'], properties: ['Name', 'Default', 'Note'], exports: ['Name', 'Signature', 'What'], regions: ['Part', 'Required', 'What'], uses: ['Components', 'Patterns'],
-  constants: ['Name', 'Default', 'Note'], layers: ['Layer', 'What it is', 'Count'], derived: ['Name', 'Line', '10', '14', '22', 'Formula'], index: ['Name', 'What it does', 'Status'], 'index-lite': ['Name', 'What it does'],
+  constants: ['Name', 'Default', 'Note'], layers: ['Layer', 'What it is', 'Count'], derived: ['Name', 'Line', '10', '14', '22', 'Formula'], lengths: ['Length', 'Property', 'Line', '10', '14', '22'], 'lengths-sm': ['Length', 'Property', 'Line', '10', '14', '22'], index: ['Name', 'What it does', 'Status'], 'index-lite': ['Name', 'What it does'],
   stories: ['Name', 'What it does'], prototypes: ['Name', 'What it tries', 'Status'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'], readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'], guidance: ['Token', 'Scales', 'What', 'Use'],
   roles: ['Role', 'Light', 'Dark', 'Use'], pairs: ['Pair', 'Drawn as'], 'rule-weights': ['Weight', 'Property', 'Role', 'Where'], tiers: ['Token', 'Product', 'Content', 'Brand'],
   unshown: ['Component', 'State', 'How it happens'], primitives: ['Token', 'Value', 'Feeds'], palettes: ['Scale', 'Steps'],
@@ -69,6 +73,22 @@ export const functionProblems = (f) => {
   for (const c of f.commands) for (const [flag] of c.run.matchAll(/--[a-z]+/g)) if (!f.usage.includes(flag)) out.push(`${c.run}: no command has ${flag}`);
   return out;
 };
+/** A length at a text size F, from the text a manifest gives it: written here a second time as arithmetic the engine reads, every name put in from the inside out (site/pages.mjs walks the tokens). `named` finds a name's own text. */
+export const lengthTwin = (name, F, named) => {
+  let text = named(name);
+  for (let i = 0; /var\(/.test(text) && i < 200; i++) text = text.replace(/var\((--[\w-]+)(?:, ((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*))?\)/, (_, n, last) => `(${n === '--F' ? `${F}px` : named(n) ?? last})`);
+  const sum = text.replace(/\bcalc\(/g, '(').replace(/\bclamp\(/g, 'clamp(').replace(/\b(max|min)\(/g, 'Math.$1(').replace(/([\d.]+)em\b/g, `($1 * ${F})`).replace(/([\d.]+)px\b/g, '$1');
+  if (!/^[\d\s.,()+*/a-zA-Z-]+$/.test(sum) || sum.replace(/Math\.(max|min)|clamp/g, '').match(/[a-zA-Z]/)) throw new Error(`${name} is no length: ${sum.slice(0, 80)}`);
+  return new Function('clamp', `return ${sum}`)((a, b, c) => Math.max(a, Math.min(b, c)));
+};
+/** A printed line at a text size: `4F − 26`, a bare figure, or the greater or the less of two, each with a sign before it or none. NaN for anything else, which no reader may take as near (`offLine`). */
+export const printedLineAt = (line, F) => {
+  const m = /^(max|min)\((.+), (.+)\)$/.exec(line), figure = (t) => Number(t.replace('−', '-'));
+  const one = (t) => { if (/^[−-]?\d+(\.\d+)?$/.test(t)) return figure(t); const x = /^([−-]?)(\d+(?:\.\d+)?)?F(?: ([−+]) (\d+(?:\.\d+)?))?$/.exec(t); return x ? (x[1] ? -1 : 1) * Number(x[2] ?? 1) * F + (x[4] ? (x[3] === '−' ? -1 : 1) * Number(x[4]) : 0) : NaN; };
+  return m ? Math[m[1]](one(m[2]), one(m[3])) : one(line);
+};
+/** The first whole size from 10 where a printed line does not give the value it should, as an index, or -1. A line that cannot be read is off at the first. */
+export const offLine = (line, values) => values.findIndex((v, i) => !(Math.abs(printedLineAt(line, i + 10) - v) <= 1e-6));
 /** The first sentence of a summary, cut by its own rule. */
 const sentence = (text) => String(text ?? '').split(/(?<=[.!?])\s/)[0];
 const strip = (text) => String(text ?? '').replace(/`/g, '');
@@ -212,15 +232,20 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     const said = list(notes);
     if (x.regions && [...x.uses.components, ...x.uses.patterns].length) tables.uses = [[x.uses.components.join(', '), x.uses.patterns.join(', ')]];
     tables.properties = props(m.properties);
+    // the entry's picker and its drawing (site/pickers.mjs), what the page shows of them derived here from the manifest: the forms of its first example, and each length's row but its line, which is held by its values (null: compared apart)
+    const picker = PICKERS[path], drawing = picker?.drawing, formulas = Object.fromEntries([...tokens.flatMap((g) => [...g.constants.map((c) => [c.name, `${c.default}`]), ...g.derived.map((d) => [d.name, d.formula])]), ...(m.properties ?? []).flatMap((p) => [[p.name, p.default], [p.name.replace('--', '--_'), p.default]])]);
+    for (const t of drawing?.tables ?? []) tables[t.id] = t.rows.map(([n, token]) => [n, token, null, ...[10, 14, 22].map((F) => String(Number(lengthTwin(token, F, (x) => formulas[x]).toFixed(4))))]);
+    const wired = (how, empty = (x) => x) => empty(m.example.replace('>', ` ${how}>`)), short = (x) => x.replace(/<(ui-icon[^>]*)><\/ui-icon>/g, '<$1 />');
+    if (picker) codes = [m.example, wired('onClick={run}', short), wired('@click="run"'), wired('onclick={run}'), wired('onClick={run}', short)];
     const kept = keep(tables), has = (...ids) => ids.filter((id) => id in kept);
     const related = (catalog.choices ?? []).filter((c) => c.options.some((o) => named(o.use) === name)).map((c) => ({ question: c.question, options: c.options.map((o) => { const to = named(o.use); return [`${o.when}: ${o.use}${to === name ? ', this page' : ''}`, to && to !== name ? `#/${every.find(([n]) => n === to)[1]}/${every.find(([n]) => n === to)[2].id}` : null]; }) }));
     const specimens = [...first, ...more];
     // each part: its word, its label, the tables in it, and whether the page has it
     const sections = [
-      ['example', 'Example', [], true], ['variants', 'Variants and sizes', [], more.length > 0], ['use', 'Use', [], !!(text || avoid.length || ruled.length || pairs.length)], ['settings', 'Settings', has('settings')], ['functions', 'Functions', has('exports')],
+      ['example', 'Example', [], true], ['variants', 'Variants and sizes', [], more.length > 0], ['geometry', 'Geometry', (drawing?.tables ?? []).map((t) => t.id)], ['use', 'Use', [], !!(text || avoid.length || ruled.length || pairs.length)], ['settings', 'Settings', has('settings')], ['functions', 'Functions', has('exports')],
       ['states', 'States and events', has('states', 'events')], ['keyboard', 'Keyboard and accessibility', has('keys'), !!k.lines], ['parts', 'Parts', has('parts', 'regions')], ['notes', 'Notes', [], said.length > 0], ['related', 'Related', has('uses'), related.length > 0 || 'uses' in kept], ['style', 'Style properties', has('properties')],
     ].filter(([, , ids, shown]) => shown ?? ids.length > 0).map(([id, label, ids]) => ({ id, label, tables: ids }));
-    out[path] = { page: info(name, name, m.summary, { entry: { status: m.status, sections, first: first.length, related }, use: { text, avoid, rules: ruled }, counter: ledes, a11y: { lines: k.lines, list: k.list }, specimens, frames, codes: [...codes, ...pairs.flatMap((c) => [c.markup, c.fix])], notes: said }), tables: kept };
+    out[path] = { page: info(name, name, m.summary, { entry: { status: m.status, sections, first: first.length, related, picker }, use: { text, avoid, rules: ruled }, counter: ledes, a11y: { lines: k.lines, list: k.list }, specimens, frames, codes: [...codes, ...pairs.flatMap((c) => [c.markup, c.fix])], notes: said, lengths: Object.fromEntries((drawing?.tables ?? []).map((t) => [t.id, Object.fromEntries(t.rows.map(([, token]) => [token, Array.from({ length: 13 }, (_, i) => lengthTwin(token, i + 10, (x) => formulas[x]))]))])) }), tables: kept };
     index.push({ name, summary: m.summary, kind, status: m.status || '', path, layer: folder, preview });
   };
   /** The example at 14px, then the other examples at 14px, then the example at the two other sizes. */
@@ -516,6 +541,24 @@ function pageProblems(r, w, out, routePaths, version) {
     const wantOpts = w.entry.related.flatMap((c) => c.options.map(([t, to]) => [squash(strip(t)), to]));
     if (JSON.stringify(opts) !== JSON.stringify(wantOpts)) say(`Related answers ${JSON.stringify(opts).slice(0, 200)}, expected ${JSON.stringify(wantOpts).slice(0, 200)}`);
   } else if (parts.length || inHead.some((n) => n.tag === 'a')) say('a part or a link of an entry\'s page on a page that is none');
+  // the picker, the ways and the drawing of an entry that has them, each in its first state, and of no other (site/pickers.mjs, D260)
+  const groups = els.filter((n) => attr(n, 'class') === 'site-picks'), ways = els.find((n) => attr(n, 'class') === 'site-ways'), stage = els.find((n) => attr(n, 'class') === 'site-drawing');
+  const picker = w.entry?.picker;
+  if (!picker) { if (groups.length || ways || stage) say('a picker, ways or a drawing that site/pickers.mjs does not give it'); }
+  else {
+    const picksOf = (g) => (g ? elementsIn(g.children).filter((n) => n.tag === 'ui-field') : []).map((f) => { const c = elementsIn(f.children).find((n) => attr(n, 'data-pick') !== undefined); return [attr(c, 'data-pick'), attr(f, 'label'), attr(c, 'value'), ...(c.tag === 'ui-slider' ? [attr(c, 'min'), attr(c, 'max')] : elementsIn(c.children).filter((n) => n.tag === 'ui-option').map((o) => `${attr(o, 'value')}=${text(o)}`))]; });
+    const wantPicks = (list) => list.map((p) => [p.id, p.label, p.start, ...(p.values ? p.values.map(([v, t]) => `${v}=${t}`) : [String(p.min), String(p.max)])]);
+    const lists = [picker.picks, ...(picker.drawing ? [picker.drawing.picks] : [])];
+    lists.forEach((list, i) => { const got = picksOf(groups[i]), want = wantPicks(list); if (JSON.stringify(got) !== JSON.stringify(want)) say(`the picks ${JSON.stringify(got).slice(0, 200)}, expected ${JSON.stringify(want).slice(0, 200)}`); });
+    if (groups.length !== lists.length || groups.some((g) => attr(g, 'role') !== 'group' || !attr(g, 'aria-label'))) say(`${groups.length} named groups of picks, expected ${lists.length}`);
+    const inWays = ways ? elementsIn(ways.children) : [], tabs = inWays.filter((n) => n.tag === 'ui-tab').map((n) => `${attr(n, 'value')}=${text(n)}`), panels = inWays.filter((n) => n.tag === 'ui-tab-panel');
+    const WAYS = ['html=HTML', 'react=React', 'vue=Vue', 'svelte=Svelte', 'jsx=JSX', 'a2ui=A2UI'];
+    if (tabs.join() !== WAYS.join() || panels.map((n) => attr(n, 'value')).join() !== WAYS.map((x) => x.split('=')[0]).join()) say(`the ways are ${tabs.join(', ')} over ${panels.map((n) => attr(n, 'value')).join(', ')}, expected ${WAYS.join(', ')}`);
+    for (const n of panels) { const inside = elementsIn(n.children), code = inside.some((x) => x.tag === 'pre'), gap = inside.find((x) => attr(x, 'data-gap') !== undefined); if (code === !!gap || (gap && !/^A2UI has no form for this one\. Its \w+ has no .+\.$/.test(text(gap)))) say(`the ${attr(n, 'value')} way shows ${code ? 'code' : 'no code'} and ${gap ? `says "${text(gap)}"` : 'says nothing'}`); }
+    if (!!stage !== !!picker.drawing) say(`${stage ? 'a' : 'no'} drawing, against site/pickers.mjs`);
+    const button = stage && elementsIn(stage.children).find((n) => attr(n, 'data-drawn') !== undefined);
+    if (stage && (attr(button ?? { attrs: [] }, 'inert') === undefined || !elementsIn(stage.children).some((n) => attr(n, 'data-drawing') !== undefined && attr(n, 'role') === 'region' && attr(n, 'aria-label') && attr(n, 'tabindex') === '0'))) say('the drawing has no inert button, or no named region a key can scroll');
+  }
   // Use: its sentence and its "Not when" list, the rules no pair shows, then a sentence over each pair of samples, each under its label
   const use = partOf('use');
   if (w.use && (w.use.text || w.use.avoid.length || w.use.rules.length || w.counter.length)) {
@@ -687,6 +730,8 @@ export function siteProblems(html, data) {
         if (JSON.stringify(cells) !== JSON.stringify(row.map((c) => (c === null ? null : squash(strip(String(c))))))) problems.tables.push(`${r.path} ${id} row ${i + 1}: ${JSON.stringify(cells).slice(0, 160)}, expected ${JSON.stringify(row).slice(0, 160)}`);
       });
     }
+    // each length's printed line gives the manifest's value at every whole text size from 10 to 22, not at the three that are printed alone
+    for (const [id, at] of Object.entries(want[r.path]?.page.lengths ?? {})) (got[id]?.rows ?? []).forEach((row) => { const f = at[row[1]], off = f && offLine(row[2], f); if (!f || off >= 0) problems.tables.push(`${r.path} ${id} ${row[1]}: the line "${row[2]}" ${f ? `gives ${printedLineAt(row[2], off + 10)} at ${off + 10}px, the manifest ${f[off]}` : 'is of no length the manifest has'}`); });
     specimensIn(r.html).forEach((markup, i) => {
       const { errors } = validate(markup, data.catalog, { fragment: true });
       if (errors.length) problems.specimens.push(`${r.path} specimen ${i + 1}: ${errors.map((e) => `${e.id} (${e.message})`).join('; ').slice(0, 200)}`);
@@ -721,6 +766,8 @@ export const gridProblems = (files) => {
   return out;
 };
 
+/** Each picker's states with its forms' texts: `[[path, entry, [{ state, html, react, vue, svelte, jsx, a2ui, gap }]]]`. */
+const waysIn = () => Object.entries(PICKERS).map(([path, entry]) => [path, entry, statesOf(entry.picks).map((state) => { const ways = waysOf(entry, state); return { state, ...Object.fromEntries(ways.map((w) => [w.id, w.text])), gap: ways.find((w) => w.gap)?.gap ?? '', notes: Object.fromEntries(ways.map((w) => [w.id, w.note])) }; })]);
 /** `derived` is what the check's build section made once: `{ idx, cat, data, assets }` (the index, the catalog, the site's data and its assets; scripts/check/build.mjs). */
 export async function siteStatic({ check, derived }) {
   // site/dist/site.html is what check's build section wrote and held deterministic (D63); a site that does not build is a FAIL there.
@@ -1000,6 +1047,31 @@ export async function siteStatic({ check, derived }) {
     ['a left-out name that is gone', fnWith({ leftOut: { ...data.functions.leftOut, 'kit/core/jsx.js': ['Fragment', 'Gone'] } }), 'Gone is left out and not exported'], ['a listed name left out too', fnWith({ leftOut: { ...data.functions.leftOut, 'kit/core/toast.js': true } }), 'toast is listed and left out'], ['a flag no command has', fnWith({ commands: [{ run: 'x --nowhere', from: '', what: '' }] }), 'no command has --nowhere']];
   const fnMissed = fnCases.filter(([, got, want]) => !got.some((g) => g.includes(want))).map(([w]) => w);
   check(!fnMissed.length, `site: the Functions line catches each fault in its fixtures (${fnCases.map(([w]) => w).join(', ')})`, `not caught: ${fnMissed.join(', ')}. functionProblems in scripts/site-check.mjs`);
+  // every state of every picker: the HTML form validates, and A2UI's form is there exactly where kit/a2ui.ts covers the state and comes back through the kit's adapter as the same element (the other forms are rendered in siteWiring)
+  const states = waysIn(), wayBad = [];
+  let covered = 0, count = 0;
+  for (const [path, entry, texts] of states) {
+    const a = a2uiProblems(entry, texts, a2uiBasicCatalog); covered += a.covered; count += texts.length;
+    wayBad.push(...a.bad.map((b) => `${path} ${b}`), ...texts.flatMap((t) => validate(t.html, data.catalog, { fragment: true }).errors.map((e) => `${path} ${Object.values(t.state).join(' ')}: ${e.id} (${e.message})`)));
+  }
+  check(!wayBad.length && covered > 0 && covered < count, `site: each of the ${count} states of the pickers validates as HTML, and ${covered} have an A2UI form, the ones kit/a2ui.ts covers, with what its catalog requires, which the kit's adapter turns back into the same element; the others say what A2UI lacks`, `${wayBad.slice(0, 4).join(' | ') || `${covered} of ${count} covered`}. The states are in site/pickers.mjs, the forms in site/ways.mjs`);
+  {
+    const [, entry, texts] = states[0], off = (edit) => a2uiProblems(entry, texts.map(edit), a2uiBasicCatalog).bad.length;
+    const wayCases = [['a covered state refused', off((t) => ({ ...t, a2ui: null, gap: t.gap || 'nothing' }))], ['another variant written', off((t) => ({ ...t, a2ui: t.a2ui?.replace('borderless', 'primary') ?? null }))], ['a gap that names nothing', off((t) => ({ ...t, gap: t.gap && 'A2UI has no form.' }))], ['a Button with no action', off((t) => ({ ...t, a2ui: t.a2ui?.replace('"action"', '"does"') ?? null }))], ['an action with no event', off((t) => ({ ...t, a2ui: t.a2ui?.replace('"event"', '"does"') ?? null }))], ['a form for a state it lacks', off((t) => ({ ...t, a2ui: t.a2ui ?? texts.find((x) => x.a2ui).a2ui }))]];
+    const missed = wayCases.filter(([, n]) => !n).map(([w]) => w);
+    // the files each form's note names, and what each registers, read from the file
+    const files = {}, registers = (f) => files[f] ?? []; for (const [, , t] of states) for (const f of new Set(t.flatMap((x) => Object.values(x.notes).flatMap(namedIn)))) files[f] = [...(await read(f.replace('@affine-ui/', '')).catch(() => '')).matchAll(/^define\('([\w-]+)'/gm)].map((m) => m[1]);
+    const unnamed = states.flatMap(([path, , t]) => importProblems(t, registers).map((b) => `${path} ${b}`)), cut = (text, to = '') => importProblems(texts.map((t) => ({ ...t, notes: { ...t.notes, html: t.notes.html.replace(text, to) } })), registers).length;
+    check(!unnamed.length && cut(/ and `[^`]*icon\.define\.js`/) > 0 && cut('button/button', 'button/buton') > 0, `site: the note over each form names the files that register its elements, no more and no fewer, in every state, and a file left out or misnamed is caught (2 fixtures)`, `${unnamed.slice(0, 3).join(' | ') || 'a fixture passed'}. imports in site/ways.mjs`);
+    check(!missed.length, `site: the A2UI rule catches each fault in its fixtures (${wayCases.map(([w]) => w).join(', ')})`, `not caught: ${missed.join(', ')}. a2uiProblems in scripts/check/way-rules.mjs`);
+  }
+  // every form lineOf prints is read back as the length it was made from, and no other text is a length
+  {
+    const { lineOf, printLine } = await import('../site/pages.mjs'), forms = { '4F − 26': (F) => 4 * F - 26, 'F': (F) => F, '1.5F + 2': (F) => 1.5 * F + 2, '3': () => 3, '-3': () => -3, '0': () => 0, '-0.5F + 20': (F) => 20 - F / 2, '-F − 3': (F) => -F - 3, 'max(-3, F − 14)': (F) => Math.max(-3, F - 14), 'min(-14, -F)': (F) => Math.min(-F, -14), 'max(3, F − 9)': (F) => Math.max(3, F - 9), 'min(2F − 19, F − 5)': (F) => Math.min(2 * F - 19, F - 5) };
+    const sizes = Array.from({ length: 13 }, (_, i) => i + 10), lineBad = Object.entries(forms).flatMap(([want, f]) => { const got = printLine(lineOf(f)); return got !== want || offLine(got, sizes.map(f)) >= 0 ? [`${want} prints "${got}", read as ${printedLineAt(got, 10)} at 10px for ${f(10)}`] : []; });
+    for (const text of ['about half', '', 'F F', '4F - 26 px', '1.F', 'max(3, half)']) if (offLine(text, sizes.map(() => 3)) !== 0) lineBad.push(`"${text}" is read as a length`);
+    check(!lineBad.length, `site: a length's printed line is read back as the length it was made from, in each form there is (${Object.keys(forms).length}, falling and below nought with them), and six texts that are no line are refused`, `${lineBad.join('; ')}. lineOf in site/pages.mjs, printedLineAt in scripts/site-check.mjs`);
+  }
   const badSample = [{ slug: 'x', title: 'x', summary: 'x', parts: [{ blocks: [{ code: { kind: 'html', validate: 'fragment', title: 't', text: '<ui-button variant="huge">x</ui-button>' } }, { code: { kind: 'html', files: true, title: 'f', text: '<link rel="stylesheet" href="kit/nowhere.css">' } }] }] }];
   const badLink = await storyProblems([{ slug: 'z', title: 'z', summary: 'z', parts: [{ blocks: [{ link: { to: '/components/nothing', text: 'x' } }, { link: { to: '/components/button', text: '' } }] }] }]);
   check(badLink.length === 2 && badLink[0].includes('no page of the site') && badLink[1].includes('no words'), 'site: the story rules catch, in a fixture, a link to a page that is not a route and a link with no words', `got ${badLink.length} problems: ${badLink.join('; ')}`);
@@ -1039,7 +1111,7 @@ export async function siteStatic({ check, derived }) {
     ['the link to the page of its own cut', swapIn('/shells/app', (h) => h.replace(/<a [^>]*data-site="own">[^<]*<\/a>/, '')), data, 'parts', "/shells/app: the head's links"],
     ['another status in the head', swapIn('/components/button', (h) => h.replace(/data-status="[a-z]+">[a-z]+/, 'data-status="new">new')), data, 'parts', "/components/button: the head's status is new"],
     // D260: the order of an entry's parts, their words and labels, what each holds, and the links to them
-    ['two parts in another order', swapIn('/components/button', (h) => { const [use] = cut('use').exec(h), [set] = cut('settings').exec(h); return h.replace(use, '').replace(set, () => set + use); }), data, 'parts', '/components/button: the parts are example, variants, settings, use'],
+    ['two parts in another order', swapIn('/components/button', (h) => { const [use] = cut('use').exec(h), [set] = cut('settings').exec(h); return h.replace(use, '').replace(set, () => set + use); }), data, 'parts', '/components/button: the parts are example, variants, geometry, settings, use'],
     ['a part under another word', swapIn('/blocks/command', (h) => h.replace('data-section="style"', 'data-section="styles"')), data, 'parts', '/blocks/command: the parts are'],
     ['a table in another part', swapIn('/components/button', (h) => { const t = /<table [^>]*data-table="events"[\s\S]*?<\/table>/.exec(h)[0]; return h.replace(t, '').replace(/(<table [^>]*data-table="settings"[\s\S]*?<\/table>)/, (m) => m + t); }), data, 'parts', '/components/button: the parts are'],
     ['a part with no address', swapIn('/patterns/kbd', (h) => h.replace(' data-section="notes"', '').replace(' data-section="use"', '')), data, 'parts', '/patterns/kbd: a part has no address'],
@@ -1061,7 +1133,7 @@ export async function siteStatic({ check, derived }) {
     ['the version alone in a code sample', swapIn('/stories/install-and-theme', (h) => h.replace('npm install', `${data.version} npm install`)), data, 'parts', 'is printed outside the bar'],
     ['a package pinned to another version in a code sample', swapIn('/stories/install-and-theme', (h) => h.replaceAll(`@affine-ui/tokens@${data.version}`, '@affine-ui/tokens@0.0.1')), data, 'parts', 'a code sample pins @affine-ui/tokens@0.0.1'],
     ['a backtick printed in a note', swapIn('/components/button', (h) => h.replace('<div data-part="body">', '<div data-part="body"><p>a `broken` pair</p>')), data, 'parts', 'a backtick is printed'],
-    ['the code sample of a page changed', swapIn('/components/button', (h) => h.replace(/(<pre data-part="code"[^>]*>)/, '$1x')), data, 'parts', '/components/button: 3 code samples'],
+    ['the code sample of a page changed', swapIn('/components/button', (h) => h.replace(/(<pre data-part="code"[^>]*>)/, '$1x')), data, 'parts', '/components/button: 7 code samples'],
     ['the Layers on Home with a wrong count', swapIn('/', (h) => h.replace(/<td>(\d+) token groups<\/td>/, '<td>99 token groups</td>')), data, 'tables', '/ layers row 1'],
     ['a lone dash in an empty cell', swapIn('/components/button', (h) => h.replace('<tbody><tr>', '<tbody><tr><td>–</td>')), data, 'parts', '/components/button: a cell prints a lone dash'],
     ['a count beside a label that is no index', swapIn('/components/button', (h) => h.replace('id="site-settings" tabindex="-1">Settings', 'id="site-settings" tabindex="-1">Settings <code data-count>3</code>')), data, 'parts', 'the label "Settings 3" carries a count'],
@@ -1089,6 +1161,16 @@ export async function siteStatic({ check, derived }) {
     // L-064: a shadow's summary (a cast row dropped, a far drop blanked), the Materials tab's matrix (a row in another material, a row dropped) and the Themes tab (an input row dropped, a frame without its theme, a member's sentence changed)
     ['a cast row dropped from the elevation sheet', swapIn('/tokens/elevation', (h) => h.replace(/(data-table="casts"[\s\S]*?<tbody>)<tr>[\s\S]*?<\/tr>/, '$1')), data, 'tables', '/tokens/elevation casts: '],
     ['a far drop left blank', swapIn('/tokens/elevation', (h) => h.replace(/(data-table="casts"[\s\S]*?<tbody><tr>[\s\S]*?<\/td>)<td data-figure>[^<]*<\/td>/, '$1<td data-figure></td>')), data, 'tables', 'a far drop is blank'],
+    // D260: an entry's picker, its ways and its drawing
+    ['a pick dropped', swapIn('/components/button', (h) => h.replace(/<ui-field label="Icons">[\s\S]*?<\/ui-field>/, '')), data, 'parts', '/components/button: the picks '],
+    ['a value the manifest has and the picker has not', swapIn('/components/button', (h) => h.replace('<ui-option value="quiet">quiet</ui-option>', '')), data, 'parts', '/components/button: the picks '],
+    ['the React form with no listener', swapIn('/components/button', (h) => h.replaceAll(' onClick={run}', '')), data, 'parts', '/components/button: '],
+    ['a way with no code and no reason', swapIn('/components/button', (h) => h.replace(/<p data-gap>[\s\S]*?<\/p>/, '')), data, 'parts', 'the a2ui way shows no code and says nothing'],
+    ['a picker on an entry with none', swapIn('/components/select', (h) => h.replace('<div class="specimens">', '<div class="site-picks"></div><div class="specimens">')), data, 'parts', '/components/select: a picker'],
+    ['a wrong length', swapIn('/components/button', (h) => h.replace(/(--button-sm-end-width<\/span><\/code><\/td>(?:<td[^>]*>.*?<\/td>){2}<td[^>]*>)[\d.]+/, '$110')), data, 'tables', '/components/button lengths-sm row 5'],
+    ['a line that is not the formula\'s', swapIn('/components/button', (h) => h.replace('>max(3, F − 9)<', '>max(3, 1.25F − 14.5)<')), data, 'tables', '/components/button lengths-sm --button-sm-radius: the line'],
+    ['a line in words', swapIn('/components/button', (h) => h.replace('>max(3, F − 9)<', '>about half<')), data, 'tables', '/components/button lengths-sm --button-sm-radius: the line "about half" gives NaN'],
+    ['a line of another sign', swapIn('/components/button', (h) => h.replace('>max(3, F − 9)<', '>−3<')), data, 'tables', '/components/button lengths-sm --button-sm-radius: the line "−3" gives -3'],
     ['a matrix row in another material', swapIn('/materials', (h) => h.replace('data-material="physical"', 'data-material="outline"')), data, 'parts', 'stands in the material outline, expected physical'],
     ['a matrix row dropped', swapIn('/materials', (h) => h.replace(/<figure data-part="specimen" data-wide data-material="flat">[\s\S]*?<!--\/specimen--><\/div><\/figure>/, '')), data, 'parts', '/materials: '],
     ['a theme input row dropped', swapIn('/themes', (h) => h.replace(/(data-table="theme-inputs"[\s\S]*?<tbody>)<tr>[\s\S]*?<\/tr>/, '$1')), data, 'tables', '/themes theme-inputs: '],
@@ -1151,7 +1233,7 @@ export async function siteStatic({ check, derived }) {
     const got = siteProblems(html, protoData)[kind];
     if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
   }
-  check(!faults.length, 'site: the page rules catch each fault in their fixtures (an index item with a wrong summary, status or layer, a pattern item with its status dropped or changed, and a token group item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body or alone in a code sample, a package pinned to another version, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X, a state row dropped from the size-by-state matrix, a control added to it by hand, a variant row dropped and an interaction row unmarked, a primitive row dropped, the Primitives part cut, a palette swatch drawn by another value and one labelled in ink again, and pages from a manifest whose state the matrix drops or whose kinds it would let in; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
+  check(!faults.length, 'site: the page rules catch each fault in their fixtures (a pick or a pick\'s value dropped, a form with no listener, a way with neither code nor reason, a picker on an entry with none, a wrong length, a line that is not the formula\'s, an index item with a wrong summary, status or layer, a pattern item with its status dropped or changed, and a token group item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body or alone in a code sample, a package pinned to another version, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X, a state row dropped from the size-by-state matrix, a control added to it by hand, a variant row dropped and an interaction row unmarked, a primitive row dropped, the Primitives part cut, a palette swatch drawn by another value and one labelled in ink again, and pages from a manifest whose state the matrix drops or whose kinds it would let in; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
 }
 
 // ---- the browser lines ----
@@ -1251,7 +1333,7 @@ export const MODE_TWIN = { hug: [1, 2], wide: [2, 2], name: [2, 3], wider: [3, 3
 export const SIZE_TWIN = {
   settings: ['wide', 'hug', 'hug', 'fill'], parts: ['wide', 'hug', 'hug', 'hug', 'hug', 'fill'], events: ['name', 'fill'], states: ['name', 'fill', 'fill'], keys: ['token', 'fill'],
   properties: ['token', 'wider', 'fill'], exports: ['name', 'fill', 'fill'], regions: ['name', 'hug', 'fill'], uses: ['fill', 'fill'], constants: ['token', 'wide', 'fill'],
-  derived: ['wide', 'wide', 'hug', 'hug', 'hug', 'fill'], index: ['wider', 'fill', 'name'], 'index-lite': ['wider', 'fill'], stories: ['wider', 'fill'], prototypes: ['wider', 'fill', 'name'], news: ['hug', 'fill'], readout: ['widest', 'widest', 'fill'], layers: ['wide', 'fill', 'wide'],
+  derived: ['wide', 'wide', 'hug', 'hug', 'hug', 'fill'], lengths: ['fill', 'wide', 'fill', 'hug', 'hug', 'hug'], 'lengths-sm': ['fill', 'wide', 'fill', 'hug', 'hug', 'hug'], index: ['wider', 'fill', 'name'], 'index-lite': ['wider', 'fill'], stories: ['wider', 'fill'], prototypes: ['wider', 'fill', 'name'], news: ['hug', 'fill'], readout: ['widest', 'widest', 'fill'], layers: ['wide', 'fill', 'wide'],
   readers: ['name', 'fill', 'name', 'name'], guidance: ['token', 'hug', 'fill', 'fill'], roles: ['token', 'hug', 'hug', 'fill'], pairs: ['widest', 'fill'], 'rule-weights': ['hug', 'widest', 'wide', 'fill'], tiers: ['fill', 'wide', 'wide', 'wide'], unshown: ['name', 'name', 'fill'],
   primitives: ['token', 'wide', 'fill'], palettes: ['name', 'fill'],
   casts: ['wide', 'hug', 'hug', 'hug', 'hug', 'fill'], materials: ['wide', 'wide', 'wide', 'wide', 'fill'], reliefs: ['name', 'name', 'fill'], 'cast-layers': ['fill', 'hug', 'hug', 'hug', 'wide', 'wide'],
@@ -1500,7 +1582,7 @@ export const gridWalk = async ({ paths, twin, heads }) => {
       for (let t = walker.nextNode(); t; t = walker.nextNode()) {
         if (!t.data.trim()) continue;
         const pe = t.parentElement;
-        if (pe.closest('table, template, [data-specimen], figure, ui-field, ui-button, button, ui-input, [hidden], [popover]')) continue;
+        if (pe.closest('table, template, [data-specimen], figure, ui-field, ui-button, button, ui-input, ui-tab, svg, [hidden], [popover]')) continue;
         let blk = pe;
         while (blk !== body && /^(inline|contents)/.test(getComputedStyle(blk).display)) blk = blk.parentElement;
         if (!blocks.has(blk)) blocks.set(blk, t);
@@ -1514,7 +1596,10 @@ export const gridWalk = async ({ paths, twin, heads }) => {
         want(`${blk.localName}${blk.dataset.part ? `[${blk.dataset.part}]` : ''} "${name(blk)}" (${stacked ? 'folded' : 'beside'})`, rs[0].left, sideLeft + (blk.matches('.site-fold > [data-part="summary"]') ? px('var(--control-slot)') : 0)); // a fold's caret stands on the text edge, its words one slot on
       }
       // a control the body holds (a field, the index's search): its box starts at the column line + the inset; its own text is its component's (a field's label pads to the control's text edge)
-      for (const c of body.querySelectorAll('ui-field, ui-input[data-part="search"]')) { if (c.parentElement.closest('ui-field, ui-input') || c.closest('table, template, [data-specimen], figure, [hidden]') || c.getClientRects().length === 0) continue; want(`${c.localName} "${c.getAttribute('label') ?? c.getAttribute('aria-label') ?? ''}" (${stacked ? 'folded' : 'beside'}) box`, c.getBoundingClientRect().left, lines[b] + inset); }
+      for (const c of body.querySelectorAll('ui-field, ui-input[data-part="search"]')) { if (c.parentElement.closest('ui-field, ui-input') || c.closest('table, template, [data-specimen], figure, [hidden]') || c.getClientRects().length === 0) continue;
+        // a pick (site.css, .site-picks) stands on a column of its row: a quarter of the body, half of it on a phone
+        if (c.parentElement.matches('.site-picks')) { const per = vw < 44 * rootSize ? 2 : stacked ? 4 : 5, i = [...c.parentElement.children].indexOf(c) % per, cr = c.getBoundingClientRect(), w = bodyCols * colw / per; want(`the pick "${c.getAttribute('label')}" (${stacked ? 'folded' : 'beside'}) box`, cr.left, lines[b] + i * w + inset); want(`the pick "${c.getAttribute('label')}" (${stacked ? 'folded' : 'beside'}) box`, cr.right, lines[b] + (i + 1) * w - inset, 'right'); continue; }
+        want(`${c.localName} "${c.getAttribute('label') ?? c.getAttribute('aria-label') ?? ''}" (${stacked ? 'folded' : 'beside'}) box`, c.getBoundingClientRect().left, lines[b] + inset); }
       n += blocks.size;
       if (seen === 0) say(`the ${el.dataset.part} "${label.textContent.trim().slice(0, 20)}" measured nothing`);
       partsSeen++;
@@ -1805,7 +1890,7 @@ export const pool = (limit) => {
   return (fn) => new Promise((ok, fail) => { waiting.push({ fn, ok, fail }); next(); });
 };
 /** The seconds a wiring line takes, measured; a line not listed counts one. The shards share the lines out by these, the same way in each (siteWiring). */
-export const WIRING_COST = { 'row previews on the stage and floating': 31, 'a part by its address': 20, "the entries' own pages": 16, "the matrix's interaction rows": 11 };
+export const WIRING_COST = { 'row previews on the stage and floating': 31, 'a part by its address': 20, "the entries' own pages": 16, "the matrix's interaction rows": 11, 'the measured drawing': 8, 'a picker and its code': 6, 'the ways, rendered': 3 };
 
 export async function siteBrowser({ context, base, name, check, beat = () => {}, newContext, ownContext, derived, heavyOf }) {
   const { routes } = await sitePages(derived.data);
@@ -2252,7 +2337,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
       await still.route((u) => u.hostname !== new URL(base).hostname, (r) => r.abort());
       for (const [path, width] of [...pages.map((p) => [p, 1500]), [pages[0], 380]]) {
         const page = await still.newPage(); await page.setViewportSize({ width, height: 900 }); await page.goto(`${folder}${path}.html`);
-        const s = await page.evaluate(() => { const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility === 'visible'; }, sheet = document.querySelector('#page article'), of = (sel) => [...sheet.querySelectorAll(sel)].filter((e) => !e.closest('[data-specimen]')); return { h1: seen(sheet.querySelector('h1')), code: seen(sheet.querySelector('[data-section="example"] pre')), tables: of('table').length, hid: [...of('table tbody tr'), ...of('[data-section] > [data-part="label"]')].filter((e) => !seen(e)).length, wide: document.documentElement.scrollWidth - innerWidth, list: seen(document.querySelector('.site-list')) === innerWidth > 1000, mark: document.querySelector('.site-bar > a').getBoundingClientRect().top, dead: [...document.querySelectorAll('#site-bar-search, #site-bar-settings, #site-here-button, .site-bar block-nav-menu, .site-fold button, main#page [data-part="copy"]')].filter((e) => e.getClientRects().length).length }; });
+        const s = await page.evaluate(() => { const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility === 'visible'; }, sheet = document.querySelector('#page article'), of = (sel) => [...sheet.querySelectorAll(sel)].filter((e) => !e.closest('[data-specimen]')); return { h1: seen(sheet.querySelector('h1')), code: of('[data-section="example"] pre').filter(seen).length === 1, tables: of('table').length, hid: [...of('table tbody tr'), ...of('[data-section] > [data-part="label"]')].filter((e) => !seen(e)).length, wide: document.documentElement.scrollWidth - innerWidth, list: seen(document.querySelector('.site-list')) === innerWidth > 1000, mark: document.querySelector('.site-bar > a').getBoundingClientRect().top, dead: [...document.querySelectorAll('#site-bar-search, #site-bar-settings, #site-here-button, .site-bar block-nav-menu, .site-fold button, main#page [data-part="copy"], #page .site-picks, #page .site-drawing, #page ui-tabs.site-ways > [data-part="list"], #page .site-ways > ui-tab-panel ~ ui-tab-panel')].filter((e) => e.getClientRects().length).length }; });
         if (!s.h1 || !s.code || !s.tables || s.hid || s.wide > 0 || !s.list || !(s.mark >= 0) || s.dead) bad.push(`${path}.html at ${width}px with scripts off: ${JSON.stringify(s)}`);
         await page.close();
       }
@@ -2898,6 +2983,112 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
   });
 
   // L-057: the size-by-state matrix's interaction rows are live: each specimen marked to operate takes the state its row names by a trusted pointer or key, from the opposite state, without its box moving
+  // D260: every state of a picker draws the one live element and each form's code as the forms say, by the picks alone; by keys the focus stays on the select, a tab shows its form, and Copy copies that form's source; another page and back starts it again
+  for (const [path, entry, texts] of waysIn()) await line('a picker and its code', async () => {
+    const o = await fresh(`#${path}`), bad = [], own = await open(`${base}/site/dist${path}.html`);
+    const want = texts.map((t) => ({ state: t.state, html: t.html, forms: waysOf(entry, t.state).map((x) => ({ id: x.id, text: x.text, printed: printedWay(x.text), note: x.note.replaceAll('`', ''), gap: x.gap.replaceAll('`', '') })) }));
+    const sweep = (page, list) => page.evaluate(async (all) => {
+      const part = document.querySelector('#page section[data-section="example"]'), out = [];
+      const shape = (n) => (n.nodeType === 3 ? n.data.trim() : [n.localName, [...n.attributes].map((a) => `${a.name}=${a.value}`).sort(), [...n.childNodes].filter((c) => (c.nodeType === 1 ? c.localName !== 'svg' : c.nodeType === 3 && c.data.trim())).map(shape)]);
+      for (const { state, html, forms } of all) {
+        const at = Object.values(state).join(' '), say = (m) => out.push(`${at}: ${m}`);
+        for (const [id, v] of Object.entries(state)) part.querySelector(`[data-pick="${id}"]`).value = v;
+        part.querySelector('[data-pick]').dispatchEvent(new Event('input', { bubbles: true }));
+        const live = part.querySelectorAll('[data-specimen] > *'), other = document.createElement('div'); other.innerHTML = html; other.hidden = true; document.body.append(other);
+        await Promise.all([live[0], other.firstElementChild].flatMap((e) => [e, ...e.children]).map((e) => e.settled));
+        if (live.length !== 1 || JSON.stringify(shape(live[0])) !== JSON.stringify(shape(other.firstElementChild))) say(`the live element is ${live[0]?.outerHTML.slice(0, 120)}, not ${html}`);
+        other.remove();
+        for (const f of forms) {
+          const panel = part.querySelector(`ui-tab-panel[value="${f.id}"]`), pre = panel.querySelectorAll('pre'), copy = panel.querySelectorAll('[data-part="copy"]'), gap = panel.querySelector('[data-gap]')?.textContent ?? '', note = panel.querySelector('p:not([data-gap])')?.textContent;
+          if (note !== f.note) say(`the ${f.id} note is ${JSON.stringify(note).slice(0, 160)}, not ${JSON.stringify(f.note).slice(0, 160)}`);
+          if (pre.length !== (f.text === null ? 0 : 1) || copy.length !== pre.length || (pre[0]?.textContent ?? '') !== f.printed || (copy[0]?.getAttribute('data-source') ?? null) !== f.text || gap !== f.gap) say(`the ${f.id} form shows ${JSON.stringify(pre[0]?.textContent ?? gap).slice(0, 90)} and copies ${JSON.stringify(copy[0]?.getAttribute('data-source') ?? null).slice(0, 60)}`);
+        }
+      }
+      return out;
+    }, list);
+    bad.push(...(await sweep(o.page, want)).slice(0, 4), ...(await sweep(own.page, want.filter((_, i) => i % 17 === 0))).slice(0, 2).map((b) => `on its own page, ${b}`));
+    // a page given back by the browser with its picks kept, and no event
+    await own.page.evaluate(() => { for (const c of document.querySelectorAll('section[data-section="example"] [data-pick]')) c.value = c.querySelectorAll('ui-option')[1].getAttribute('value'); dispatchEvent(new PageTransitionEvent('pageshow')); });
+    await own.page.waitForTimeout(50);
+    const kept = await own.page.evaluate(() => document.querySelector('section[data-section="example"] pre').textContent), wantKept = printedWay(waysOf(entry, Object.fromEntries(entry.picks.map((p) => [p.id, p.values[1][0]])))[0].text);
+    if (kept !== wantKept) bad.push(`a page given back with other picks shows ${JSON.stringify(kept).slice(0, 100)}, not ${JSON.stringify(wantKept).slice(0, 100)}`);
+    // away and back, then by keys
+    const first = printedWay(waysOf(entry, startOf(entry.picks))[0].text), code = () => o.page.evaluate(() => document.querySelector('#page section[data-section="example"] ui-tab-panel:not([hidden]) pre')?.textContent);
+    await o.page.evaluate(() => { location.hash = '#/components/card'; }); await settle(o.page); await o.page.evaluate((p) => { location.hash = `#${p}`; }, path); await settle(o.page);
+    if ((await code()) !== first) bad.push(`after another page it shows ${JSON.stringify(await code()).slice(0, 100)}, not its first state`);
+    const p0 = entry.picks[0], next = p0.values[(p0.values.findIndex(([v]) => v === p0.start) + 1) % p0.values.length][0];
+    await o.page.evaluate(() => document.querySelector('#page [data-pick]').focus()); for (const k of ['Enter', 'ArrowDown', 'Enter']) { await o.page.keyboard.press(k); await settle(o.page); }
+    const s = await o.page.evaluate(() => { const c = document.querySelector('#page [data-pick]'); return { value: c.value, focus: document.activeElement === c || c.contains(document.activeElement) }; });
+    if (s.value !== next || !s.focus) bad.push(`Enter, Down, Enter on the first pick left ${s.value}, focus ${s.focus ? 'on it' : 'elsewhere'}; expected ${next}, focus on it`);
+    await o.page.evaluate(() => { document.querySelector('#page .site-ways ui-tab').focus(); window.__got = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__got.push(t); return Promise.resolve(); } } }); });
+    await o.page.keyboard.press('ArrowRight'); await settle(o.page);
+    const react = waysOf(entry, { ...startOf(entry.picks), [p0.id]: next })[1];
+    if ((await code()) !== printedWay(react.text)) bad.push(`Right on the first tab shows ${JSON.stringify(await code()).slice(0, 100)}, not the ${react.label} form`);
+    await o.page.click('#page .site-ways ui-tab-panel:not([hidden]) [data-part="copy"]'); await settle(o.page); await o.page.waitForTimeout(100);
+    const copied = await o.page.evaluate(() => [window.__got[0], document.querySelector('[data-kit-live="polite"]')?.textContent]);
+    if (copied[0] !== react.text || copied[1] !== `Copied: Example, ${react.label}`) bad.push(`Copy gave ${JSON.stringify(copied)}`);
+    // a form the first state has not is made when a pick brings it: its Copy works as the others' do, once, however often it comes and goes
+    const last = texts.find((t) => t.a2ui !== null), shown = waysOf(entry, last.state).at(-1);
+    for (const state of [last.state, startOf(entry.picks), last.state]) await o.page.evaluate((st) => { for (const [id, v] of Object.entries(st)) document.querySelector(`#page section[data-section="example"] [data-pick="${id}"]`).value = v; document.querySelector('#page [data-pick]').dispatchEvent(new Event('input', { bubbles: true })); }, state);
+    await o.page.click(`#page .site-ways ui-tab[value="${shown.id}"]`); await settle(o.page); await o.page.evaluate(() => { window.__got = []; });
+    await o.page.click(`#page .site-ways ui-tab-panel[value="${shown.id}"] [data-part="copy"]`, { timeout: 5000 }).catch(() => {}); await settle(o.page); await o.page.waitForTimeout(100);
+    const late = await o.page.evaluate(() => [window.__got, document.querySelector('[data-kit-live="polite"]')?.textContent, document.querySelectorAll('#page .site-ways ui-tab-panel:not([hidden]) [data-part="copy"] svg').length]);
+    if (JSON.stringify(late) !== JSON.stringify([[shown.text], `Copied: Example, ${shown.label}`, 1])) bad.push(`Copy on the ${shown.label} form a pick brought gave ${JSON.stringify(late)}`);
+    bad.push(...own.errors.map((e) => `error on its own page: ${e}`)); await own.page.close(); await done(o, bad);
+    check(!bad.length, `${name}: site: ${path}: each of the ${texts.length} states of its picker draws one live element and the six forms of its code, or what A2UI lacks, with no Copy on it; its own page the same; by keys the focus stays on the pick, a tab shows its form and Copy copies that one; another page and back starts it again; a form that a pick brings copies as the others do`, `${bad.join(' | ')}. The picker is site/picker.js, its states site/pickers.mjs, the forms site/ways.mjs`);
+  });
+  // the forms in the frameworks the repo pins: what each renders is no engine's own, so one engine runs it
+  if (name === 'chromium') for (const [path, , texts] of waysIn()) await line('the ways, rendered', async () => {
+    const o = await fresh(), js = await wayBundle(texts), run = async (code) => { await o.page.goto('about:blank'); /* a window of its own: the site's has every element registered */ await o.page.setContent('<!doctype html><title>ways</title>'); await o.page.addScriptTag({ content: code }); return o.page.evaluate(() => globalThis.waysRendered); };
+    const { counts, bad } = await run(js), n = texts.length;
+    for (const way of ['html', 'react', 'vue', 'svelte', 'jsx']) if (counts[way] !== n) bad.unshift(`${way} rendered ${counts[way] ?? 0} of ${n}`);
+    await done(o, bad);
+    check(!bad.length, `${name}: site: ${path}: React, Vue, Svelte and the kit's JSX, at the versions the repo pins, each render every one of the ${n} states to the element its HTML gives, registered by the files its note names, and a click runs its listener once, or not at all where it is disabled`, `${bad.length} differ: ${bad.slice(0, 3).join(' | ')}. The forms are site/ways.mjs's`);
+  });
+  // D260: the drawing's lengths are the live button's own: at each size, text size and pair of ends they are what the manifest's formulas give; a button made taller and padded draws so; a theme draws again; at 380px it scrolls in a region of its own
+  for (const [path, { drawing }] of Object.entries(PICKERS)) if (drawing) await line('the measured drawing', async () => {
+    const o = await fresh(`#${path}`), bad = [], m = (await import(`../kit${path}/${path.split('/').at(-1)}.manifest.ts`)).default, groups = (await import('../tokens/registry.ts')).tokenGroups, own = Object.fromEntries(m.properties.flatMap((p) => [[p.name, p.default], [p.name.replace('--', '--_'), p.default]])), formulas = { ...own, ...Object.fromEntries(groups.flatMap((g) => [...g.constants.map((c) => [c.name, `${c.default}`]), ...g.derived.map((d) => [d.name, d.formula])])) };
+    const at = (token, F) => lengthTwin(token, F, (x) => formulas[x]);
+    const draw = (state, css = '') => o.page.evaluate(async ([st, extra]) => {
+      const part = document.querySelector('#page section[data-section="geometry"]'), frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      let sheet = document.getElementById('planted'); if (!sheet) { sheet = document.createElement('style'); sheet.id = 'planted'; document.head.append(sheet); } sheet.textContent = extra;
+      if (st) { for (const [id, v] of Object.entries(st)) part.querySelector(`[data-pick="${id}"]`).value = v; part.querySelector('[data-pick]').dispatchEvent(new Event('input', { bubbles: true })); }
+      await frame(); await Promise.all([...part.querySelectorAll('[data-drawn] *')].map((e) => e.settled)); await frame();
+      const svg = part.querySelectorAll('[data-drawing] > svg'), num = (t) => (t ? Number(/([\d.]+)$/.exec(t.textContent)?.[1]) : null), dim = (d) => num(svg[0]?.querySelector(`[data-dim="${d}"]`)), named = (w) => [...(svg[0]?.querySelectorAll('text') ?? [])].filter((t) => t.textContent.startsWith(`${w} `)).map(num);
+      const b = part.querySelector('[data-drawn] > *').getBoundingClientRect(), edge = svg[0]?.querySelector('rect.edge');
+      return { svgs: svg.length, lead: dim('lead'), trail: dim('trail'), label: dim('label'), total: dim('total'), H: dim('H'), inside: dim('inside'), icons: named('icon'), slot: named('slot')[0] ?? null, inset: named('inset')[0] ?? null, radius: Number(edge?.getAttribute('rx')) / 4, box: [b.width, b.height], says: svg[0]?.getAttribute('aria-label'), help: part.querySelector('[data-pick="text"]').closest('ui-field').getAttribute('help') };
+    }, [state, css]);
+    const near = (a, b) => a !== null && Math.abs(a - b) <= 1 / 64 + 0.005; // the drawing prints two places; a box snaps to 1/64px
+    let states = 0;
+    for (const size of ['md', 'sm']) for (const F of [10, 11, 12, 13, 14, 18, 22]) for (const [start, end] of [['md', 'sm'], ['none', 'none'], ['lg', 'none'], ['none', 'md']]) {
+      const g = await draw({ size, start, end, text: String(F) }), k = size === 'md' ? '--button' : '--button-sm', H = at(`${k}-height`, F), B = at('--button-border-width', F), wide = (x) => at(`${k}-${x === 'none' ? 'end' : 'cell'}-width`, F);
+      const icons = [start, end].filter((x) => x !== 'none').map((x) => at(size === 'md' ? `--control-icon-${x}` : '--button-sm-icon-glyph-size', F));
+      const want = { H, inside: H - 2 * B, lead: wide(start), trail: wide(end), radius: Math.min(at(`${k}-radius`, F), H / 2), total: 2 * B + wide(start) + wide(end) + g.label, ...(size === 'md' && { slot: at('--control-slot', F), ...(at('--control-inset', F) && { inset: at('--control-inset', F) }) }) };
+      states++;
+      const off = Object.entries(want).filter(([d, v]) => !near(g[d], v) && !(d === 'total' && Math.abs(g[d] - v) < 0.04)).map(([d, v]) => `${d} ${g[d]} for ${v}`);
+      if (g.icons.length !== icons.length || g.icons.some((v, i) => !near(v, icons[i]))) off.push(`icons ${g.icons} for ${icons}`);
+      if (g.svgs !== 1 || !near(g.total, g.box[0]) || !near(g.H, g.box[1]) || g.help !== `${F}px` || !g.says?.includes(`height ${Math.round(H * 100) / 100}`)) off.push(`${g.svgs} drawings of ${g.total} by ${g.H} for a button of ${g.box}, "${g.says}", help ${g.help}`);
+      if (size === 'sm' && g.slot !== null) off.push('a small button has no slot');
+      if (off.length) bad.push(`${size} ${F}px ${start}/${end}: ${off.join(', ')}`);
+    }
+    if (bad.length > 4) bad.splice(4, bad.length, `and ${bad.length - 4} more`);
+    const plain = await draw({ size: 'md', start: 'md', end: 'none', text: '14' }), planted = await draw(null, '#page [data-drawn] > ui-button { height: 41px; padding-inline-start: 5px; }');
+    if (!near(planted.H, 41) || !near(planted.lead, plain.lead + 5)) bad.push(`a button made 41px tall and padded 5px is drawn ${planted.H} tall with a start of ${planted.lead}: the drawing does not measure`);
+    const slotted = await draw(null, '#page [data-drawn] > ui-button { --control-slot: 7px; --control-inset: 9px; }');
+    if (!near(slotted.slot, 7) || !near(slotted.inset, 9)) bad.push(`a slot of 7px and an inset of 9px set on the button are drawn ${slotted.slot} and ${slotted.inset}: they are not read there`);
+    await o.page.evaluate(() => document.documentElement.setAttribute('data-affine-theme', 'editorial')); const themed = await draw(null);
+    if (themed.svgs !== 1 || !near(themed.H, themed.box[1]) || !near(themed.total, themed.box[0])) bad.push(`under another theme the button is ${themed.box}, its drawing ${themed.total} by ${themed.H}`);
+    if (JSON.stringify([themed.H, themed.lead, themed.label, themed.radius]) === JSON.stringify([plain.H, plain.lead, plain.label, plain.radius])) bad.push('the other theme changes no length here: the line proves nothing of it');
+    // a change on the root that moves no box is drawn too
+    const corner = ':root[data-planted] #page [data-drawn] > ui-button { border-radius: 1px; }'; await draw(null, corner); await o.page.evaluate(() => document.documentElement.setAttribute('data-planted', '')); const cornered = await draw(null, corner);
+    if (!near(cornered.radius, 1)) bad.push(`a root whose new attribute gives the button a 1px corner has it drawn ${cornered.radius}px`);
+    await o.page.setViewportSize({ width: 380, height: 800 }); await settle(o.page);
+    const narrow = await o.page.evaluate(() => { const r = document.querySelector('#page [data-drawing]'), f = [...document.querySelectorAll('#page .site-picks > ui-field')].map((x) => x.getBoundingClientRect()); r.focus(); return { page: document.documentElement.scrollWidth - innerWidth, region: r.scrollWidth > r.clientWidth, focus: document.activeElement === r, out: f.filter((x) => x.left < 0 || x.right > innerWidth || x.width < 100).length }; });
+    if (narrow.page > 0 || !narrow.region || !narrow.focus || narrow.out) bad.push(`at 380px: the page ${narrow.page}px over, the drawing ${narrow.region ? '' : 'not '}scrolled in its region, ${narrow.focus ? '' : 'not '}focused, ${narrow.out} fields out of the window or under 100px`);
+    await done(o, bad);
+    check(!bad.length, `${name}: site: ${path}: the drawing gives the live button's own lengths, and they are its manifest's formulas, in ${states} states (two sizes, seven text sizes from 10 to 22px, four pairs of ends, within 1/64px); it draws again under another theme, and at 380px it scrolls in a region a key reaches`, `${bad.join(' | ')}. The measuring is site/picker.js, the drawing buttonDrawing in kit/blocks/jig/jig.view.js`);
+  });
+
   await line('the matrix\'s interaction rows', async () => {
     const o = await fresh('#/stories/matrix'); const bad = [];
     await o.page.setViewportSize({ width: 1280, height: 900 });
