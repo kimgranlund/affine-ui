@@ -6,6 +6,8 @@
 //     pages     every entry, { kind, key, name, path, summary }: a name another entry's sentence gives is linked to its file
 //   llmsServed({ llms, pages, base }) → the repo's llms.txt and, after it, a line per entry
 import { formatMarkup } from './format.mjs';
+import { PICKERS } from './pickers.mjs';
+import { printed, startOf, waysOf } from './ways.mjs';
 import { eventRow, pageNamed, partRow, propertyRow, settingRow, stateRow } from './pages.mjs';
 
 /** Rows as the manifest says them: nothing is left out as said before, since a row is read alone here. */
@@ -61,6 +63,9 @@ export function entryMarkdown({ kind, entry: e, manifest: m, own = [], load, cho
     `Check your markup: \`npx -p @affine-ui/catalog@${version} affine-ui-validate --fragment page.html\``,
   ]), '## Example', markup(e.examples[0].markup), ...shownOnly(e, m), ...loadPart(load, e, version, link)];
   const add = (title, ...parts) => { const have = parts.flat().filter(Boolean); if (have.length) out.push(`## ${title}`, ...have); };
+
+  const picker = PICKERS[`/${me.path.replace(/\.md$/, '')}`];
+  add('Other ways to write it', picker && ['The example again, for a page built another way.', ...waysOf(picker, startOf(picker.picks)).filter((w) => w.id !== 'html' && w.text).flatMap((w) => [`**${w.label}** ${prose(w.note)}`, fence(w.lang, printed(w.text, { exact: true }))])]);
 
   const props = (e.props ?? []).map((p) => { const row = settingRow(p, ALL); return { p, name: row[0].replace(/ \(property only\)$/, ''), only: p.attribute === false, fallback: row[2], note: row.note, values: row.lines, explained: row.lines.some(([, n]) => n) }; });
   add('Values', props.filter((x) => x.explained).map((x) => table([codeSpan(x.name), 'What it is for'], x.values.map(([v, n]) => [`${codeSpan(v)}${v === x.fallback ? ' (default)' : ''}`, prose(n)]))));

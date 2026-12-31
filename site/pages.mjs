@@ -9,6 +9,8 @@
 
 import { formatMarkup, isMarkup } from './format.mjs';
 import { LEDE, LAYERS, TABS, FRAMED, PROTOTYPES_NOTE, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, THEME_META, MATERIALS_COPY, COMPOSE_WAYS, COMPOSE_EXAMPLE_LEDE, operableSpecimens } from './copy.mjs';
+import { PICKERS } from './pickers.mjs';
+import { htmlOf, startOf, waysOf } from './ways.mjs';
 
 const esc = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 /** A line as printed: a true minus between terms. */
@@ -30,6 +32,7 @@ export const COLUMNS = {
   uses: ['Components', 'Patterns'],
   constants: ['Name', 'Default', 'Note'],
   derived: ['Name', 'Line', '10', '14', '22', 'Formula'],
+  lengths: ['Length', 'Property', 'Line', '10', '14', '22'], 'lengths-sm': ['Length', 'Property', 'Line', '10', '14', '22'],
   index: ['Name', 'What it does', 'Status'],
   'index-lite': ['Name', 'What it does'],
   stories: ['Name', 'What it does'],
@@ -61,7 +64,7 @@ export const COLUMNS = {
   'commands': ['Command', 'Package', 'What it does'], 'fn-state': ['Function', 'Import from', 'What it does'], 'fn-markup': ['Function', 'Import from', 'What it does'], 'fn-page': ['Function', 'Import from', 'What it does'], 'fn-color': ['Function', 'Import from', 'What it does'], 'fn-agent': ['Function', 'Import from', 'What it does'], 'fn-compose': ['Function', 'Import from', 'What it does'], 'fn-check': ['Function', 'Import from', 'What it does'], 'fn-author': ['Function', 'Import from', 'What it does'], 'tools': ['Tool', 'Given by', 'Takes', 'What it does'], 'formats': ['Format', 'Where', 'What it holds', 'Read by'], 'fn-roadmap': ['Function', 'What it would do', 'Why'],
 };
 /** The columns printed as figures: `th[data-figure]` and `td[data-figure]`, which the index pattern end-aligns, sets mono and never wraps. */
-export const FIGURES = { derived: ['10', '14', '22'], news: ['Version'], readout: ['Pixels'], 'rule-weights': ['Weight'], tiers: ['Product', 'Content', 'Brand'], casts: ['10', '14', '22', 'Layers'], 'cast-layers': ['Drop', 'Blur', 'Spread', 'Light', 'Dark'] };
+export const FIGURES = { derived: ['10', '14', '22'], lengths: ['10', '14', '22'], 'lengths-sm': ['10', '14', '22'], news: ['Version'], readout: ['Pixels'], 'rule-weights': ['Weight'], tiers: ['Product', 'Content', 'Brand'], casts: ['10', '14', '22', 'Layers'], 'cast-layers': ['Drop', 'Blur', 'Spread', 'Light', 'Dark'] };
 /** The column modes (L-057; D69, the user's "hug", "fill", "wide", "wider", "widest" …): a table is declared by the mode of each column, never by numbers (twin: MODE_TWIN in scripts/site-check.mjs).
  *  Each is the whole grid columns it takes beside a label (the body's ten) and folded under it (all twelve):
  *  hug 1 / 2, a figure or one short word (folded, the floor lifts it to two);
@@ -77,7 +80,7 @@ export const MODES = { hug: [1, 2], wide: [2, 2], name: [2, 3], wider: [3, 3], t
 export const SIZES_OF = {
   settings: ['wide', 'hug', 'hug', 'fill'], parts: ['wide', 'hug', 'hug', 'hug', 'hug', 'fill'], events: ['name', 'fill'], states: ['name', 'fill', 'fill'],
   keys: ['token', 'fill'], properties: ['token', 'wider', 'fill'], exports: ['name', 'fill', 'fill'],
-  regions: ['name', 'hug', 'fill'], uses: ['fill', 'fill'], constants: ['token', 'wide', 'fill'], derived: ['wide', 'wide', 'hug', 'hug', 'hug', 'fill'],
+  regions: ['name', 'hug', 'fill'], uses: ['fill', 'fill'], constants: ['token', 'wide', 'fill'], derived: ['wide', 'wide', 'hug', 'hug', 'hug', 'fill'], lengths: ['fill', 'wide', 'fill', 'hug', 'hug', 'hug'], 'lengths-sm': ['fill', 'wide', 'fill', 'hug', 'hug', 'hug'],
   index: ['wider', 'fill', 'name'], 'index-lite': ['wider', 'fill'], stories: ['wider', 'fill'], prototypes: ['wider', 'fill', 'name'], news: ['hug', 'fill'],
   readout: ['widest', 'widest', 'fill'], layers: ['wide', 'fill', 'wide'], readers: ['name', 'fill', 'name', 'name'], guidance: ['token', 'hug', 'fill', 'fill'],
   roles: ['token', 'hug', 'hug', 'fill'], pairs: ['widest', 'fill'], 'rule-weights': ['hug', 'widest', 'wide', 'fill'], tiers: ['fill', 'wide', 'wide', 'wide'],
@@ -206,10 +209,11 @@ const withTokenNames = (tb) => Object.assign(tb, { cells: tb.rows.map((r) => [`<
 /** Each cast as a specimen: the card's first example at 14px with its shadow property set to the cast, captioned by its height. */
 const castSpecimens = (g, card, prefix) => g.derived.filter((d) => shadowsOf(g).has(d.name)).map((d, i) => ({ markup: withAttr(card.example, 'style', `--card-shadow: var(${d.name})`), size: 14, caption: d.name.replace(/^--elevation-/, ''), suffix: `${prefix}${i + 1}` }));
 
-/** A small calc() evaluator for the geometry tokens at a text size F: every length in px, `1em` is F, unitless numbers as they are. Throws on anything else (a colour, a time). `set` gives a token a value of its own, as a scope that redefines it does (`{ '--tiers-base': 1.5 }` inside a content tier). */
-export function tokenValues(groups) {
+/** A small calc() evaluator for the geometry tokens at a text size F: every length in px, `1em` is F, unitless numbers as they are. Throws on anything else (a colour, a time). `properties` are a component's own (`{ name, default }`), read by their names and by the private ones its stylesheet gives them (`--_button-height`); a fallback counts where nothing declares the name. `set` gives a token a value of its own, as a scope that redefines it does (`{ '--tiers-base': 1.5 }` inside a content tier). */
+export function tokenValues(groups, properties = []) {
   const defs = {};
   for (const g of groups.filter((g) => GEOMETRY(g.id))) { for (const c of g.constants) defs[c.name] = c.default; for (const d of g.derived) defs[d.name] = d.formula; }
+  for (const p of properties) defs[p.name] = defs[p.name.replace(/^--/, '--_')] = p.default;
   return (name, F, set = {}) => {
     const seen = new Set();
     const value = (n) => { if (n in set) return set[n]; if (!(n in defs) || seen.has(n)) throw new Error(`no value for ${n}`); seen.add(n); const v = evaluate(defs[n]); seen.delete(n); return v; };
@@ -224,7 +228,7 @@ export function tokenValues(groups) {
         const x = take();
         if (x === '-') return -factor();
         if (x === '(' || x === 'calc(') { const v = expr(); if (take() !== ')') throw new Error(')'); return v; }
-        if (x === 'var(') { const n = take(); if (peek() === ',') throw new Error('a fallback'); if (take() !== ')') throw new Error(')'); return n === '--F' ? F : value(n); }
+        if (x === 'var(') { const n = take(); let last = NaN; if (peek() === ',') { take(); last = expr(); } if (take() !== ')') throw new Error(')'); return n === '--F' ? F : n in defs || n in set || Number.isNaN(last) ? value(n) : last; }
         if (x === 'max(') return Math.max(...args());
         if (x === 'min(') return Math.min(...args());
         if (x === 'clamp(') { const [a, b, c] = args(); return Math.max(a, Math.min(b, c)); }
@@ -288,6 +292,15 @@ export const tierOf = (values, id, F) => (id === 'product' ? { tier: values('--t
 export const inTier = (values, name, id, F) => { const t = tierOf(values, id, F); return values(name, F + t.step, { '--tiers-base': t.tier }); };
 /** A figure as printed: the value to four places with no trailing zeros (a token at a whole F is a whole or a short ratio). */
 export const figure = (v) => (Number.isFinite(v) ? String(Number(v.toFixed(4))) : '');
+
+/** A length as a line of the text size, read from its values at every whole size from 10 to 22: `4F − 26`, or the greater or the less of two lines where it bends once. Throws on any other. @param {(F: number) => number} at */
+export function lineOf(at) {
+  const all = Array.from({ length: 13 }, (_, i) => i + 10), n = (v) => Number(v.toFixed(4));
+  const through = (F) => { const a = n(at(F + 1) - at(F)); return { a, b: n(at(F) - a * F) }; }, [low, high] = [through(10), through(21)], on = (l, F) => l.a * F + l.b;
+  const say = ({ a, b }) => (a === 0 ? String(b) : `${a === 1 ? '' : a === -1 ? '-' : a}F${b ? ` ${b < 0 ? '-' : '+'} ${Math.abs(b)}` : ''}`);
+  for (const [f, name] of [[(x) => x, ''], [Math.max, 'max'], [Math.min, 'min']]) if (all.every((F) => Math.abs(f(on(low, F), on(high, F)) - at(F)) < 1e-6)) return name ? `${name}(${say(low)}, ${say(high)})` : say(low);
+  throw new Error(`no line of the text size through ${all.map(at)}`);
+}
 
 /** A table as data: its columns with their spans, in the order of COLUMNS; a column that is empty on every row of a table in DROPS is left out and its span goes to the last column that is left. An empty cell stays empty: nothing is printed for it. */
 export function table(id, rows) {
@@ -447,7 +460,7 @@ export function suffixIds(markup, suffix) {
 
 const cell = (text, isFigure, isText) => (text === '' ? `<td${isFigure ? ' data-figure' : ''}></td>` : isFigure ? `<td data-figure>${rich(text)}</td>` : isText ? `<td><span data-part="text">${rich(text)}</span></td>` : `<td>${rich(text)}</td>`);
 /** A name, a value or a formula is code: the first column of every table but the prose ones, and these columns by name. */
-const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], readout: ['Token', 'Line'], keys: ['Key'], readers: ['Token'], 'rule-weights': ['Property'], tiers: ['Token'], unshown: ['Component', 'State'], primitives: ['Token', 'Value'], palettes: ['Scale'], casts: ['Token'], materials: ['Material', 'Lighting', 'Transmission', 'Delineation'], reliefs: ['Relief', 'Shown by'], 'cast-layers': ['Layer'], paint: ['Token', 'Value'], 'theme-sets': ['Input'], 'theme-inputs': ['Input', 'Value'], 'compose-edits': ['Command', 'Function', 'Line'], 'compose-reads': ['Command', 'Function', 'Line'], 'compose-history': ['Command', 'Function', 'Line'], 'compose-steps': ['Step', 'Undone by', 'Arguments'], 'compose-types': ['Type', 'Shape'], commands: ['Command', 'Package'], 'fn-state': ['Function', 'Import from'], 'fn-markup': ['Function', 'Import from'], 'fn-page': ['Function', 'Import from'], 'fn-color': ['Function', 'Import from'], 'fn-agent': ['Function', 'Import from'], 'fn-compose': ['Function', 'Import from'], 'fn-check': ['Function', 'Import from'], 'fn-author': ['Function', 'Import from'], tools: ['Tool', 'Takes'] };
+const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], lengths: ['Property', 'Line'], 'lengths-sm': ['Property', 'Line'], readout: ['Token', 'Line'], keys: ['Key'], readers: ['Token'], 'rule-weights': ['Property'], tiers: ['Token'], unshown: ['Component', 'State'], primitives: ['Token', 'Value'], palettes: ['Scale'], casts: ['Token'], materials: ['Material', 'Lighting', 'Transmission', 'Delineation'], reliefs: ['Relief', 'Shown by'], 'cast-layers': ['Layer'], paint: ['Token', 'Value'], 'theme-sets': ['Input'], 'theme-inputs': ['Input', 'Value'], 'compose-edits': ['Command', 'Function', 'Line'], 'compose-reads': ['Command', 'Function', 'Line'], 'compose-history': ['Command', 'Function', 'Line'], 'compose-steps': ['Step', 'Undone by', 'Arguments'], 'compose-types': ['Type', 'Shape'], commands: ['Command', 'Package'], 'fn-state': ['Function', 'Import from'], 'fn-markup': ['Function', 'Import from'], 'fn-page': ['Function', 'Import from'], 'fn-color': ['Function', 'Import from'], 'fn-agent': ['Function', 'Import from'], 'fn-compose': ['Function', 'Import from'], 'fn-check': ['Function', 'Import from'], 'fn-author': ['Function', 'Import from'], tools: ['Tool', 'Takes'] };
 /** A default is words and tokens: each run between spaces is one box that does not break inside (a name, a call), so a line breaks only after a space, and a token wider than its cell scrolls in the cell. The text is the same. */
 const tokenSpans = (text) => esc(text).split(' ').map((w) => `<span data-token>${w}</span>`).join(' ');
 const codeCell = (text, isFigure, isDefault) => (text === '' ? `<td${isFigure ? ' data-figure' : ''}></td>` : isDefault ? `<td data-tokens><code>${tokenSpans(text)}</code></td>` : `<td${isFigure ? ' data-figure' : ''}><code>${esc(text)}</code></td>`);
@@ -476,7 +489,7 @@ const tablePart = (tb, cells) => (tb.rows.length ? part(tb.id, TITLES[tb.id], (t
 const a11yBody = (k) => (!k?.lines ? '' : [k.lines.role, k.lines.name].filter((l) => l.trim()).map((l) => `<p>${rich(l)}</p>`).join('') + (k.table ? tableHtml(k.table, 'site-keyboard', undefined, { labels: true }) : listHtml(k.list)));
 const listHtml = (list) => (list.length ? `<ul>${list.map((t) => `<li>${rich(t)}</li>`).join('')}</ul>` : '');
 /** The parts of an entry's page, in order: the word its address ends in and its label. The words are an address (`#/components/button/settings`, `components/button.html#settings`), the same on every entry, so one is never renamed; a page leaves out a part it has nothing for.
- *  `geometry` is kept for the measured drawing, between `variants` and `use`. */
+ *  `geometry` is an entry's measured drawing (site/pickers.mjs). */
 export const SECTIONS = [['example', 'Example'], ['variants', 'Variants and sizes'], ['geometry', 'Geometry'], ['use', 'Use'], ['settings', 'Settings'], ['functions', 'Functions'], ['states', 'States and events'], ['keyboard', 'Keyboard and accessibility'], ['parts', 'Parts'], ['notes', 'Notes'], ['related', 'Related'], ['style', 'Style properties']];
 /** One part of an entry: a sheet part named by its word (`data-section`, an id on the entry's own HTML page), whose label a link to it focuses. */
 const sectionHtml = ([id, label], body) => `<section data-part="part" data-section="${id}" aria-labelledby="site-${id}"><h2 data-part="label" class="ty t-label t-kicker" id="site-${id}" tabindex="-1">${esc(label)}</h2><div data-part="body">${body}</div></section>`;
@@ -502,6 +515,15 @@ const head = (name, summary, tier = '', about = '') => `<header data-part="head"
  *  Copy is an icon button named "Copy" that copies the raw source, the text as the manifest or the story holds it, carried in its data-source (site.js), not the formatted text (L-053, the user's word, D69). */
 const code = (text, name) => `<div data-part="sample"><pre data-part="code" tabindex="0" aria-label="${esc(name)}">${esc(isMarkup(text) ? formatMarkup(text) : text)}</pre><ui-button data-part="copy" size="sm" aria-label="Copy" data-source="${esc(text)}"><ui-icon name="copy" size="sm"></ui-icon></ui-button></div>`;
 const codes = (name, list) => `<section class="story" data-ruled aria-label="${esc(name)}">${list.map((c) => code(c.markup, c.title)).join('')}</section>`;
+
+// ---- an entry's picker, its ways and its drawing (site/pickers.mjs, D260): each built in its first state, which site/picker.js changes ----
+const pickField = (p) => (p.values ? `<ui-field label="${esc(p.label)}"><ui-select data-pick="${p.id}" value="${esc(p.start)}"><div data-part="list">${p.values.map(([v, t]) => `<ui-option value="${esc(v)}">${esc(t)}</ui-option>`).join('')}</div></ui-select></ui-field>`
+  : `<ui-field label="${esc(p.label)}" help="${esc(p.start)}px"><ui-slider data-pick="${p.id}" min="${p.min}" max="${p.max}" value="${esc(p.start)}"></ui-slider></ui-field>`);
+const picksHtml = (picks, label) => `<div class="site-picks" role="group" aria-label="${esc(label)}">${picks.map(pickField).join('')}</div>`;
+/** The forms of the first state, a tab each; a form that cannot say it says why. */
+const waysHtml = (entry) => { const ways = waysOf(entry, startOf(entry.picks)); return `<ui-tabs class="site-ways" aria-label="The example's code" value="${ways[0].id}"><div data-part="list">${ways.map((w) => `<ui-tab value="${w.id}">${esc(w.label)}</ui-tab>`).join('')}</div>${ways.map((w) => `<ui-tab-panel value="${w.id}"><p>${rich(w.note)}</p>${w.text === null ? `<p data-gap>${rich(w.gap)}</p>` : codes(`The example in ${w.label}`, [{ markup: w.text, title: `Example, ${w.label}` }])}</ui-tab-panel>`).join('')}</ui-tabs>`; };
+/** The rows of a drawing's table: a length, the property or the token it is, its line, and its value at each size. */
+const lengthRows = (rows, values) => rows.map(([name, token]) => [name, token, printLine(lineOf((F) => values(token, F))), ...SIZES.map((F) => figure(values(token, F)))]);
 
 /** Specimens of one example at each size, or each example at one size: `div.specimens > figure[data-part=specimen] > figcaption + div.scope`. Returns the html and the markup of each specimen as written. */
 /** An exhibit that is a table: its box is the scroller pattern, so on a narrow page the table scrolls there and not its part. */
@@ -663,13 +685,23 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
     const sheet = tables(kind, x, { manifest: m, seen, notes }), tb = (id) => sheet.tables.find((y) => y.id === id && y.rows.length);
     const tableIn = (...ids) => ids.filter(tb).map((id) => [id, TITLES[id], (label) => tableHtml(tb(id), label, tb(id).cells, { labels: true })]);
     const variants = more.length ? specimens(more) : null;
+    // the picker, the ways to write what is picked and the measured drawing, for an entry that has a row in site/pickers.mjs
+    const picker = PICKERS[path], start = picker && startOf(picker.picks);
+    if (picker) {
+      if (htmlOf(picker.node(start)) !== m.example) throw new Error(`site/pickers.mjs: ${path} starts at ${htmlOf(picker.node(start))}, its manifest at ${m.example}`);
+      for (const p of picker.picks.filter((y) => y.of)) { const want = m.props.find((y) => y.name === p.of)?.values, got = p.values.map(([v]) => v); if (JSON.stringify(want) !== JSON.stringify(got)) throw new Error(`site/pickers.mjs: ${path} picks ${p.id} from ${got}, its manifest has ${want}`); }
+    }
+    const drawn = picker?.drawing, lengths = drawn ? drawn.tables.map((t) => { const rows = lengthRows(t.rows, tokenValues(tokens, m.properties)), tbl = table(t.id, rows); return { ...t, table: tbl, cells: rows.map((r) => [undefined, `<td data-tokens><code>${tokenSpans(r[1])}</code></td>`]) }; }) : [];
+    const takes = new Set(m.properties?.map((p) => p.name));
+    for (const [, token] of drawn?.tables.flatMap((t) => t.rows) ?? []) if (token.startsWith(`--${m.id}-`) && !takes.has(token)) throw new Error(`site/pickers.mjs: ${path} lists ${token}, which is no property of ${name}`);
     // the questions of kit/choices.ts this entry answers, each with its other answers
     const me = entries.find((e) => e.path === path);
     const related = (catalog.choices ?? []).filter((c) => c.options.some((o) => pageNamed(o.use, entries) === me)).map((c) => `<h3 class="site-sub">${rich(c.question)}</h3><ul>${c.options.map((o) => { const to = pageNamed(o.use, entries), it = `<code>${esc(o.use.replace(/^a native /, ''))}</code>`; return `<li>${rich(o.when)}: ${/^a native /.test(o.use) ? 'a native ' : ''}${to && to !== me ? `<a href="#${to.path}">${it}</a>` : it}${to === me ? ', this page' : ''}</li>`; }).join('')}</ul>`).join('');
     const properties = tb('properties');
     const bodies = {
-      example: shown.html + codes(`${name}, the example`, samples),
+      example: picker ? picksHtml(picker.picks, 'What the example shows') + shown.html + waysHtml(picker) : shown.html + codes(`${name}, the example`, samples),
       variants: variants?.html,
+      geometry: drawn && `<div class="site-drawing"><p>${rich(drawn.says)}</p>${picksHtml(drawn.picks, 'What the drawing shows')}<div class="scope" data-drawn style="font-size: ${drawn.picks.find((p) => p.id === 'text').start}px" inert>${htmlOf(drawn.node(startOf(drawn.picks)))}</div><div class="scroller" data-drawing role="region" aria-label="The drawing" tabindex="0"></div></div><p>${rich(drawn.lede)}</p>${under('geometry', lengths.map((t) => [t.id, t.title, (label) => tableHtml(t.table, label, t.cells, { labels: true })]))}`,
       use: (useText ? `<p>${rich(useText)}</p>` : '') + listHtml(avoid) + (rules.length ? `<h3 class="site-sub">Rules</h3>${ruleList(rules)}` : '') + (pairs.length ? `<h3 class="site-sub">Do and do not</h3>${counterHtml(pairs, ledes)}` : ''),
       settings: under('settings', tableIn('settings')),
       functions: under('functions', tableIn('exports')),
@@ -685,7 +717,7 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
     // the addresses are whole: the site is also copied as one file, where a relative link leads nowhere
     const about = `<div class="site-about"><span class="status" data-status="${esc(m.status)}">${esc(m.status)}</span><a href="${esc(base + markdownPath(layer, m.id))}">This page as Markdown</a><a href="${esc(base + htmlPath(layer, m.id))}" data-site="own">A page of its own</a></div>`;
     const body = head(name, x.summary, '', about) + have.map((sec) => sectionHtml(sec, bodies[sec[0]])).join('');
-    routes.push({ ...page(path, name, kind, m.id, body, sheet.tables, [...shown.markup, ...(variants?.markup ?? [])], [...samples.map((c) => c.markup), ...counterCodes(pairs)]), name, group: groupOf(kind, m), summary: x.summary, sections: sectionsHtml(path, have.map(([id]) => id)) });
+    routes.push({ ...page(path, name, kind, m.id, body, [...lengths.map((t) => t.table), ...sheet.tables], [...shown.markup, ...(variants?.markup ?? [])], [...(picker ? waysOf(picker, start).flatMap((w) => w.text ?? []) : samples.map((c) => c.markup)), ...counterCodes(pairs)]), name, group: groupOf(kind, m), summary: x.summary, sections: sectionsHtml(path, have.map(([id]) => id)) });
     removedAll.push(...seen.removed.map((r) => ({ route: path, ...r })));
   };
   const sample = (markup) => [{ markup, title: 'Example, markup' }];

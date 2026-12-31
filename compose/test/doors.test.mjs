@@ -29,6 +29,10 @@ test('D2 a door holds no rule: none applies steps, decides policy or reads the o
   assert.equal(doorFaults({ 'compose/doors/x.mjs': 'import { decide } from \'../policy.js\';\nif (decide(caller, act).verdict) applyAll(doc, steps);' }).length, 3);
   for (const [path, text] of Object.entries(files)) assert.ok(text.split('\n').length < 90, `${path} is ${text.split('\n').length} lines: a door stays small`);
 });
+test('the CLI: --help is one form a line, describe first', async () => {
+  const { code, out } = await run(['--help']), lines = out.trim().split('\n');
+  assert.equal(code, 0); assert.ok(lines.length > 5 && lines.every((l) => l.startsWith('affine-ui-compose ') && !l.includes(' | '))); assert.match(lines[0], / describe /);
+});
 test('the CLI: a line in, the diff out, exit 0; a refused line exits 1 with a line that works, and the file is as it was', async () => {
   const file = join(dir, 'a.compose.json');
   assert.equal((await run([file, 'screen add @home "Home"'])).code, 0);

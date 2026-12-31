@@ -1,0 +1,18 @@
+/* The dimensioned drawing's paint: what buttonDrawing (kit/blocks/jig/jig.view.js) draws, in the jig's #sheet and in the site's [data-drawing] (D260). The build puts it in jig.src.html at its DRAWING mark and in the site's styles. The jig names its faces --mono and --body, a page the tokens'. */
+:is(#sheet, [data-drawing]) svg { display: block; margin: 0 auto; shape-rendering: geometricPrecision; }
+/* Straight hairlines snap to the pixel grid; curves and glyphs stay smooth. */
+:is(#sheet, [data-drawing]) .dim, :is(#sheet, [data-drawing]) .ext, :is(#sheet, [data-drawing]) .guide, :is(#sheet, [data-drawing]) .em, :is(#sheet, [data-drawing]) .band { shape-rendering: crispEdges; }
+:is(#sheet, [data-drawing]) rect.guide[rx] { shape-rendering: geometricPrecision; }
+:is(#sheet, [data-drawing]) text { text-rendering: geometricPrecision; }
+:is(#sheet, [data-drawing]) .glyph { shape-rendering: geometricPrecision; }
+:is(#sheet, [data-drawing]) .edge { fill: var(--color-ink); }
+:is(#sheet, [data-drawing]) .body { fill: var(--color-over-1); }
+:is(#sheet, [data-drawing]) .band { fill: var(--color-tint); }
+:is(#sheet, [data-drawing]) .guide { stroke: var(--color-accent-11); stroke-width: 1; stroke-dasharray: 4 3; fill: none; }
+:is(#sheet, [data-drawing]) .em { stroke: var(--color-muted); stroke-width: 1; stroke-dasharray: 2 3; fill: none; }
+:is(#sheet, [data-drawing]) .dim { stroke: var(--color-accent-11); stroke-width: 1; fill: none; }
+:is(#sheet, [data-drawing]) .ext { stroke: var(--color-line); stroke-width: 1; fill: none; }
+:is(#sheet, [data-drawing]) .glyph { fill: var(--color-ink); }
+:is(#sheet, [data-drawing]) text { font-family: var(--mono, var(--font-mono)); font-size: 11px; fill: var(--color-muted); }
+:is(#sheet, [data-drawing]) text.label { font-family: var(--body, var(--font-sans)); font-weight: 500; fill: var(--color-ink); }
+:is(#sheet, [data-drawing]) text.strong { fill: var(--color-strong); font-weight: 500; }
