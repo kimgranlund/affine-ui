@@ -25,9 +25,7 @@ import { startChat } from './chat.mjs';
 import { createSession, render } from '../session.js';
 import { Refusal } from '../document.js';
 
-/** Every form of the command, the one that teaches the rest first. */
-const FORMS = ['describe [topic]', "<file> '<line>'", "<file> --plan '<line>'", '<file> -', "<file> --json '<line>'", 'diff <before> <after>', '<file> mcp', '<file> preview [--port=N]', '<file> chat [--model=M] [--effort=E] [--port=N]'];
-const USAGE = FORMS.map((f) => `affine-ui-compose ${f}`).join('\n');
+const USAGE = ['describe [topic]', "<file> '<line>'", "<file> --plan '<line>'", '<file> -', "<file> --json '<line>'", 'diff <before> <after>', '<file> mcp', '<file> preview [--port=N]', '<file> chat [--model=M] [--effort=E] [--port=N]'].map((f) => `affine-ui-compose ${f}`).join('\n'); // the form that teaches the rest first
 
 /** @param {string[]} argv @param {{ world: any, out: (s: string) => void, err: (s: string) => void, stdin?: () => string, input?: any, output?: any, random?: () => number, env?: Record<string, string | undefined>, fetch?: typeof globalThis.fetch, served?: (s: { url: string, close: () => Promise<void> }) => any }} io @returns {Promise<number>} */
 export async function cli(argv, { world, out, err, stdin, input, output, random, env = {}, fetch, served }) {
