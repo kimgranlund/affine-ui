@@ -51,7 +51,7 @@ const EARLY = /<link\b[^>]*\/\/fonts\.(?:googleapis|gstatic)\.com\/?["'][^>]*>\s
 /** Every address at a font host a text holds, a slash written `\/` too. @param {string} text @returns {string[]} */
 export const fontHosts = (text) => [...text.replaceAll('\\/', '/').matchAll(/\/\/fonts\.(?:googleapis|gstatic)\.com[^\s"'()<]{0,60}/gi)].map((m) => m[0]);
 /** A page that gives a reader a stylesheet for a project of their own holds this tag, empty in the repo; the public folder writes in it where the faces came from. The one place there that names Google, and nothing loads it. */
-const FROM = (content) => `<meta name="fonts-from" content="${content}">`;
+const FROM = (content) => `<meta name="fonts-origin" content="${content}">`;
 export const TOLD = FROM('https://fonts.googleapis.com/css2');
 
 /**
