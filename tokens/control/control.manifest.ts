@@ -41,6 +41,7 @@ export default defineTokens({
     { name: "--control-text-edge", linked: "calc(var(--control-side-padding) + var(--control-border))", formula: "calc(2 * var(--control-margin))", line: "2F - 18", note: "outer edge to text, where no icon box sits" },
     { name: "--control-end-cell", formula: "calc(var(--control-end-cell-share) * var(--control-height))", line: "4F - 26", note: "a button's icon end, a share of H, before its borders; held whole by the theme line" },
     { name: "--control-end-empty", formula: "max(calc(var(--control-end-empty-share) * var(--control-height)), var(--control-text-edge))", line: "2F - 18", note: "a button's empty end, two margins or a share of H when that is more, before its border; held whole by the theme line" },
+    { name: "--control-toggle-target", formula: "max(var(--control-target-min), var(--control-icon-sm))", note: "Room for the toggle glyph and its minimum pointer target." },
     { name: "--control-step", formula: "calc(var(--F) / 4)" },
     { name: "--control-unit", formula: "calc(var(--control-height) / 8)" },
     { name: "--control-side-padding", linked: "calc((1 - var(--control-thirds)) * var(--control-side-padding-units) * var(--control-unit) + var(--control-thirds) * (var(--control-height) + min(var(--radius-control), var(--control-height) / 2)) / 3)", formula: "calc(var(--control-text-edge) - var(--control-border))" },
@@ -64,6 +65,7 @@ export default defineTokens({
     { id: "implementation", name: "Component properties", what: "A component's own properties, whose defaults read a token here. Described here only; each is in its component's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
   ],
   guidance: [
+    { tokens: ["--control-toggle-target"], layer: "semantic", kind: "length", scales: "F", what: "The larger of the small icon and the minimum pointer target.", use: "A toggle inside another control." },
     { tokens: ["--control-target-min"], layer: "semantic", kind: "length", scales: "fixed", what: "Minimum width and height of a separate pointer target.", use: "Protect the press area when shrinking a glyph." },
     { tokens: ["--control-height-steps"], layer: "primitive", kind: "factor", scales: "none", what: "Height in text steps, chosen from 7, 8, 9, 10 and 12.", use: "Set on a linked scope to tune this ratio." },
     { tokens: ["--control-side-padding-units"], layer: "primitive", kind: "factor", scales: "none", what: "Control units inside the border at an exposed text end.", use: "Set on a linked scope to tune this ratio." },

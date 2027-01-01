@@ -43,7 +43,7 @@
     --_combobox-list-step: var(--combobox-list-step, var(--popup-step, 2.375em));
     --_combobox-list-cap: var(--combobox-list-cap, var(--popup-cap, 28.5em));
     --_combobox-icon-fg: var(--combobox-icon-fg, var(--color-muted, dimgray));
-    --_combobox-toggle-min: var(--combobox-toggle-min, var(--control-target-min, 1.5em));
+    --_combobox-toggle-min: var(--combobox-toggle-min, var(--control-toggle-target, 1.5em));
     --_combobox-chevron-size: var(--combobox-chevron-size, var(--control-slot, 1.5em));
     --_combobox-chevron-fg: var(--combobox-chevron-fg, var(--color-faint, darkgray));
     --_combobox-chevron-glyph-size: var(--combobox-chevron-glyph-size, var(--control-icon-sm, 1em));

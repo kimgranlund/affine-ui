@@ -39,6 +39,7 @@
   --control-text-edge: calc(2 * var(--control-margin));  /* outer edge to text, where no icon box sits */
   --control-end-cell: calc(var(--control-end-cell-share) * var(--control-height));  /* a button's icon end, a share of H, before its borders */
   --control-end-empty: max(calc(var(--control-end-empty-share) * var(--control-height)), var(--control-text-edge));  /* a button's empty end, two margins or a share of H, before its border */
+  --control-toggle-target: max(var(--control-target-min), var(--control-icon-sm));
   --control-step: calc(var(--F) / 4);
   --control-unit: calc(var(--control-height) / 8);
   --control-side-padding: calc(var(--control-text-edge) - var(--control-border));
