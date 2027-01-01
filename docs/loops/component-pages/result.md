@@ -32,7 +32,7 @@ Decisions: D258, D259 and D260 (Kim, 2026-12-30). From a handoff Kim brought tha
 
 ## Step 2, built
 
-- **The files:** `npm run build` writes one Markdown file for each component, pattern, block and shell, and `llms.txt`, to `site/dist/`. GitHub Pages serves them at `components/button.md`, `patterns/table.md`, `blocks/command.md`, `shells/app.md` and `llms.txt`: the words of the site's own routes. `components/button.html` is free for step 3. They go live with the next release.
+- **The files:** `npm run build` writes one Markdown file for each component, pattern, block and shell, and `llms.txt`, to `site/dist/`. GitHub Pages serves them at `components/button.md`, `patterns/table.md`, `blocks/command.md`, `shells/app.md` and `llms.txt`: the words of the site's own routes. `components/button.html` is free for step 3. They are live since 0.56.0 (2026-12-31).
 - **The served `llms.txt`** is the repo's file and, after it, a line for each entry: its name, its whole address and its summary. The packages' `llms.txt` is unchanged.
 - **The generator** is `site/markdown.mjs`, pure, on the rows `site/pages.mjs` prints; `scripts/build/entry-pages.mjs` gives it the data and the files to load, and removes the file of an entry that is gone.
 - **The site** links to the file at the foot of each entry's page, "This page as Markdown", at the whole public address. The palette and the `pages/` index name `llms.txt`.
@@ -88,7 +88,7 @@ Picks made alone, not confirmed:
 - A reader who chose dark by hand may see an HTML page in light for a moment, since no script is in the page itself.
 - At 1280px a scroller's row and a code's long line scroll inside their own box, since the list takes a column's room there.
 
-Left: the pages go live with the next release.
+The pages are live since 0.56.0 (2026-12-31).
 
 ## Step 4, built
 
@@ -140,4 +140,4 @@ Picks made alone, not confirmed:
 - Settings' Tier leaves the two tables as they are, as it does every table; it makes the materials' buttons larger, as every specimen.
 - A second entry needs table ids of its own; the build stops on one used twice.
 
-Left: nothing of the four steps. The pages go live with the next release.
+Left: nothing of the four steps. The pages are live since 0.56.0 (2026-12-31).
