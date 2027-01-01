@@ -27,7 +27,7 @@ const lay = async () => {
 };
 const SITE = ['Inter', 'Inter Tight', 'IBM Plex Mono'];
 /** The families a page draws with, by its path; the rest ask for none. */
-const FACES = { '': SITE, 'components/button.html': SITE, 'jig/': ['IBM Plex Mono', 'IBM Plex Sans', 'IBM Plex Serif'], 'page-structure/': SITE, 'prototypes/token-editor/': ['Inter', 'IBM Plex Mono'], 'prototypes/social-preview/': SITE };
+const FACES = { '': SITE, 'design-system/': ['Inter', 'Inter Tight'], 'design-system/geometry.html': SITE, 'design-system/choosing.html': SITE, 'components/button.html': SITE, 'jig/': ['IBM Plex Mono', 'IBM Plex Sans', 'IBM Plex Serif'], 'page-structure/': SITE, 'prototypes/token-editor/': ['Inter', 'IBM Plex Mono'], 'prototypes/social-preview/': SITE };
 /** The families loaded in a page or a frame, once those wanted are, or after 10 s. */
 const loadedIn = (frame, want) => frame.evaluate(async (names) => {
   const have = () => [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/^["']|["']$/g, '')))].sort();

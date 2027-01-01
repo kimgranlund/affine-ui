@@ -11,6 +11,7 @@ import { THEMES, themeFile } from './themes.mjs';
 import { demoHtml, jigHtml } from './pages.mjs';
 import { catalogText } from './catalog-text.mjs';
 import { entryRows, ownRows } from './entry-pages.mjs';
+import { designRows } from './design-pages.mjs';
 import { packageRows, themeDataFile } from './packages.mjs';
 import { at, read } from '../fs.mjs';
 import { PACKAGES, PACKAGES_DIR } from './package-paths.mjs';
@@ -41,6 +42,7 @@ export function outputs({ idx: haveIdx, cat: haveCat, data: haveData, assets: ha
     ['site/dist/site.html', async () => siteHtml({ registered: true, pages: await pages(), assets: await assets() })],
     ...entryRows(data),
     ...ownRows(pages, assets),
+    ...designRows(data),
     ['compose/registry.json', async () => JSON.stringify(composeRegistry(JSON.parse(await read('package.json')).version), null, 2) + '\n'],
     ['compose/api.js', async () => composeApiText(composeRegistry(JSON.parse(await read('package.json')).version))],
   ];

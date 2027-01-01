@@ -12,6 +12,8 @@ import { outside } from '../check/entry-html-rules.mjs';
 import { addressesIn } from '../check/entry-page-rules.mjs';
 import { chatProxy, layPages, PUBLIC } from '../public-pages.mjs';
 import { entryPaths } from '../build/entry-pages.mjs';
+import { DESIGN_PAGES, MODEL_END, modelParts } from '../build/design-pages.mjs';
+import { CREDIT, idsIn, wordsOf } from '../check/id-rules.mjs';
 import { askedOf, facesOf, FAMILIES, fontHosts, licenceOf, movedFonts, ownFonts, sheetFor, TOLD } from '../site-fonts.mjs';
 import { stripCss, stripJs } from '../strip.mjs';
 
@@ -188,6 +190,38 @@ test('a request is answered with its own families and weights, moved in a page, 
   const { THEMES } = await import(pathToFileURL(join(dir, 'tokens/theme.data.js')).href), editorial = THEMES.find((t) => t.id === 'editorial').css;
   const at = /@import url\("(file:[^"?]*)\?family=Newsreader[^"]*"\);/.exec(editorial)?.[1];
   assert.ok(at?.endsWith('/fonts/newsreader-500-700_ibm-plex-mono-400-500.css') && existsSync(new URL(at)), at);
+});
+/** What is wrong with the design system's pages (D264): a link to a route the site does not have, a part or token group with no link, a choice left out, an id or a credit in the words. */
+async function designFaults(root) {
+  const site = await readFile(join(root, 'index.html'), 'utf8'), out = [], text = {};
+  for (const { path } of DESIGN_PAGES) {
+    const html = text[path] = await readFile(join(root, fileOf(path)), 'utf8'), words = wordsOf(html);
+    for (const [, route] of html.matchAll(/href="\.\.\/#([^"]*)"/g)) if (!site.includes(`<template data-route="${route}"`)) out.push(`${path}: no route ${route}`);
+    for (const id of [...idsIn(words), ...[...words.matchAll(CREDIT)].map((m) => m[0])]) out.push(`${path} says ${id}`);
+  }
+  const [home, geometry, choosing] = DESIGN_PAGES.map((p) => text[p.path]), groups = [...site.matchAll(/<template data-route="\/tokens\/([^"]+)"/g)].map((m) => m[1]);
+  for (const { html } of entryPaths()) if (!home.includes(`href="../${html}"`)) out.push(`no link to ${html}`);
+  for (const g of groups) if (!home.includes(`href="../#/tokens/${g}"`)) out.push(`no link to the ${g} tokens`);
+  const { choices } = await import('../../kit/choices.ts');
+  for (const c of choices) if (!choosing.includes(`<section id="${c.id}"`) || (choosing.split(`<section id="${c.id}"`)[1].split('</section>')[0].match(/<tr><td>/g) ?? []).length !== c.options.length) out.push(`the choice ${c.id} is not whole`);
+  const heads = [...(await readFile('docs/model.md', 'utf8')).split(`\n## ${MODEL_END}`)[0].matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+  for (const h of heads) if (!geometry.includes(`>${h}</h2>`)) out.push(`the geometry page lacks ${h}`);
+  return { out, groups: groups.length, heads: heads.length };
+}
+test('the design system\'s pages link every part and token group, hold every choice and every part of the model, and say no id; a fault put in is caught', async () => {
+  const { out, groups, heads } = await designFaults(dir);
+  assert.deepEqual(out, []);
+  assert.ok(groups > 10 && heads > 8, `${groups} token groups, ${heads} parts of the model`);
+  for (const [path, from, to, want] of [['index.html', '../#/tokens/control', '../#/tokens/controls', /no route/], ['index.html', '../components/button.html', '../components/card.html', /no link to components\/button/], ['choosing.html', '<tr><td>', '<tr><th>', /not whole/], ['geometry.html', 'Nothing is rounded', 'Nothing is rounded (D82)', /says D82/]]) {
+    const file = join(dir, 'design-system', path), text = await readFile(file, 'utf8');
+    assert.ok(text.includes(from), from);
+    await writeFile(file, text.replace(from, to));
+    const { out: got } = await designFaults(dir);
+    await writeFile(file, text);
+    assert.ok(got.some((x) => want.test(x)), `${to}: ${got.join('; ')}`);
+  }
+  assert.throws(() => modelParts('# The model\n\nStatus: maintained.\n\nx'), /ends before it/);
+  assert.throws(() => modelParts(`# The model\n\nStatus: maintained.\n\n## A\n\n| a | b |\n|---|---|\n| 1 |\n\n## ${MODEL_END}\n`), /more or fewer cells/);
 });
 test('no source, test or secret is in it', async () => {
   for (const f of ['kit/test', 'kit/registry.ts', 'kit/components/button/button.manifest.ts', '.env', 'demo/dist', 'node_modules']) assert.ok(!existsSync(join(dir, f)), f);

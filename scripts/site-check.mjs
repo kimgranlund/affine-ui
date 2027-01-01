@@ -937,7 +937,7 @@ export async function siteStatic({ check, derived }) {
   const { readdir: listDir } = await import('node:fs/promises');
   const { PUBLIC } = await import('./public-pages.mjs');
   const registryPages = (await import('../docs/registry.ts')).default.pages, folderOf = (p) => `${p.local.split('/').at(-2)}/`;
-  const beside = ['llms.txt', 'demo/', 'demo/chat.html', 'demo/shell.html', 'jig/', 'pages/', ...(await listDir(at('examples/pages'))).filter((f) => f.endsWith('.html')).map((f) => `examples/pages/${f}`),
+  const beside = ['design-system/', 'design-system/geometry.html', 'design-system/choosing.html', 'llms.txt', 'demo/', 'demo/chat.html', 'demo/shell.html', 'jig/', 'pages/', ...(await listDir(at('examples/pages'))).filter((f) => f.endsWith('.html')).map((f) => `examples/pages/${f}`),
     ...(await listDir(at(PROTOTYPES), { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => `${PROTOTYPES}/${e.name}/`), ...registryPages.filter((p) => p.kind === 'snapshot' || /roadmap|agent-system/.test(p.source ?? '')).map(folderOf)].map((p) => PUBLIC + p);
   const unescape = (t) => t.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&amp;', '&');
   const routeTitles = new Map([...built.matchAll(/<template data-route="([^"]*)" data-title="([^"]*)">/g)].map((m) => [`#${m[1]}`, unescape(m[2]).replace(/ · Affine UI$/, '')]));
