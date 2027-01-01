@@ -20,7 +20,9 @@ export async function publicPages() {
   const { pages } = (await import('../docs/registry.ts')).default;
   const id = (p) => basename(dirname(p.local));
   const examples = (await readdir(at('examples/pages'))).filter((f) => f.endsWith('.html')).sort();
+  const { DESIGN_PAGES } = await import('./build/design-pages.mjs'); // it reads this module too
   return [
+    ...DESIGN_PAGES.map((p) => ({ group: 'Design system', title: p.title, what: p.what, path: p.path, from: `site/dist/design-system/${p.file}` })),
     { group: 'For agents', title: 'llms.txt', what: 'Where an agent starts: how to load the kit, and every element with its page as Markdown.', path: 'llms.txt', from: 'site/dist/llms.txt' },
     { group: 'Demos', title: 'Components demo', what: 'Every component on one page, wired as an app would.', path: 'demo/', from: 'demo/dist/demo.html' },
     { group: 'Demos', title: 'Agent chat demo', what: 'A chat built only from the catalog, with a scripted reply.', path: 'demo/chat.html', from: 'demo/chat.html' },

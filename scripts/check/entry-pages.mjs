@@ -20,11 +20,12 @@ import { cellsOf, coverageProblems, entryPageProblems, goodMarkup, loadProblems,
 export default async function run(S) {
 // ---- entry pages: a Markdown file for each component, pattern, block and shell, and the llms.txt that leads to them (D258) ----
 section('entry pages');
+// design-system/ is no entry's: scripts/test/public-pages.test.mjs holds its three pages (D264)
 const DIR = 'site/dist', KIT = 'dist/packages/kit', { list, layerData } = S, catalog = S.derived.cat;
 const some = (l) => `${l.slice(0, 8).join('; ')}${l.length > 8 ? `; and ${l.length - 8} more` : ''}`;
 const entries = [['component', 'components', list], ['pattern', 'patterns', layerData.patterns], ['block', 'blocks', layerData.blocks], ['shell', 'shells', layerData.shells]]
   .flatMap(([kind, layer, ms]) => ms.map((m) => ({ kind, m, path: `${layer}/${m.id}.md`, own: layerData.private.filter((x) => x.layer === layer && x.owner === m.id).flatMap((x) => x.list ?? []) })));
-const folders = (await readdir(at(DIR), { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name);
+const folders = (await readdir(at(DIR), { withFileTypes: true })).filter((e) => e.isDirectory() && e.name !== 'design-system').map((e) => e.name);
 const files = (await Promise.all(folders.map(async (d) => (await readdir(at(DIR, d))).map((f) => `${d}/${f}`)))).flat().sort().filter((f) => !SHARED.includes(f));
 const llms = await read(`${DIR}/llms.txt`), md = entries.map((e) => e.path), want = md.flatMap((p) => [p, p.replace(/\.md$/, '.html')]);
 {
