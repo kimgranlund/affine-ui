@@ -26,7 +26,7 @@ test('every token with a line in F stands on it above the floors, and no length 
   }
   assert.ok(held > 150, `${held} read`);
   const v = tokenValues(14);
-  for (const g of groups.filter((x) => !['color', 'materials', 'elevation', 'motion'].includes(x.id))) for (const d of g.derived) assert.ok(d.name in v || d.name === '--tiers-inner', `${d.name} is missing`);
+  for (const g of groups.filter((x) => !['color', 'materials', 'elevation', 'motion'].includes(x.id))) for (const d of g.derived) assert.ok(d.name in v || ['--tiers-inner', '--radius-height-share'].includes(d.name), `${d.name} is missing`);
   assert.ok(Object.values(v).every(Number.isFinite));
   assert.ok(!Object.keys(v).some((k) => /^--(color|materials|elevation|motion)-|-font-|-factor$/.test(k)));
 });
@@ -49,4 +49,20 @@ test('what is no size or no constant throws, each fault named', () => {
 test('the package\'s copy gives the same', async () => {
   const { tokenValues: packed } = await import(at('dist/packages/tokens/values.js'));
   assert.deepEqual(packed(16, { theme: 'glass', curvature: 0.5 }), tokenValues(16, { theme: 'glass', curvature: 0.5 }));
+});
+
+test('linked: DTCG dimensions in both schemes agree with the numeric tokens, including fractions', async () => {
+  const { DTCG_KEY, dtcgDocument } = await import('../build/dtcg.mjs');
+  const v = tokenValues(14, { profile: 'linked' });
+  for (const scheme of ['light', 'dark']) {
+    const doc = dtcgDocument(groups, scheme);
+    assert.equal(doc.control.height.$value.value, 30);
+    const dimensions = doc.$extensions[DTCG_KEY].linked;
+    for (const [key, value] of Object.entries(v)) assert.deepEqual(dimensions[key].$value, { value, unit: 'px' }, key);
+  }
+  assert.equal(v['--control-icon-md'], 17.5);
+  assert.equal(v['--radius-control'], 5.25);
+  assert.equal(tokenValues(16, { profile: 'linked', spacing: 0.75, layoutFactor: 1.25 })['--control-gap'], 10);
+  assert.equal(tokenValues(16, { profile: 'linked', curvature: 2, textPadding: 'thirds' })['--control-side-padding'], 16);
+  assert.equal(tokenValues(16, { profile: 'linked', radiusUnits: 5 })['--radius-control'], 16);
 });

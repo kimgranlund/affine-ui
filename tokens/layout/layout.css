@@ -4,6 +4,7 @@
   --layout-sidebar-slope: 16;
   --layout-sidebar-offset: 16px;  /* sidebar width = slope * F + offset */
   --layout-measure-factor: 44;  /* x F: the width of a column of text, about 44 characters wide */
+  --layout-factor: 1;
 }
 
 :root, .scope, ui-tier {
@@ -12,4 +13,5 @@
   --layout-header-height: calc(var(--control-height) + var(--control-slot));
   --layout-measure: calc(var(--layout-measure-factor) * var(--F));
   --layout-dock-width: calc(var(--layout-sidebar-width) + var(--layout-measure) + 2 * var(--page-margin));  /* the page width at which the sidebar docks beside the content */
+  --layout-unit: calc(var(--control-step) * var(--layout-factor));
 }

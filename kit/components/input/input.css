@@ -13,6 +13,10 @@
 @layer kit {
   /* tokens */
   ui-input {
+    --_input-part-gap: var(--input-part-gap, calc(var(--control-part-gap-units, 2) * var(--_input-height) / 8));
+    --_input-side-padding: var(--input-side-padding, calc((1 - var(--control-thirds, 0)) * var(--control-side-padding-units, 2) * var(--_input-height) / 8 + var(--control-thirds, 0) * (var(--_input-height) + min(var(--_input-radius), var(--_input-height) / 2)) / 3));
+    --_input-icon-padding: var(--input-icon-padding, calc(var(--control-icon-padding-units, 2) * var(--_input-height) / 8));
+    --_input-label-line: var(--input-label-line, var(--type-label-line, 1.25));
     --_input-height: var(--input-height, var(--control-height, 2.375em));
     --_input-cell-width: var(--input-cell-width, calc(var(--_input-height) - 2 * var(--_input-border-width)));
     --_input-end-width: var(--input-end-width, calc(var(--control-text-edge, 0.875em) - var(--_input-border-width)));
@@ -20,7 +24,7 @@
     --_input-border-color: var(--input-border-color, var(--materials-relief-flush-edge, transparent));
     --_input-hover-border-color: var(--input-hover-border-color, var(--input-border-color, var(--materials-relief-flush-edge-hover, transparent)));
     --_input-hover-bg: var(--input-hover-bg, var(--input-bg, var(--materials-relief-flush-ground-hover, var(--color-field-hover, gainsboro))));
-    --_input-radius: var(--input-radius, var(--radius-control, 0.625em));
+    --_input-radius: var(--input-radius, calc(var(--radius-control, 0.625em) + var(--radius-height-share, 0) * (var(--_input-height) - var(--control-height, 2.375em))));
     --_input-corner-shape: var(--input-corner-shape, var(--radius-corner-style, round));
     --_input-bg: var(--input-bg, var(--materials-relief-flush-ground, var(--color-field, gainsboro)));
     --_input-fg: var(--input-fg, var(--color-ink, black));
@@ -108,5 +112,16 @@
     ui-input:state(user-invalid) > [data-part="text"]::before { color: inherit; }
     ui-input:where(:state(user-invalid)) > :where(ui-button, ui-switch, ui-checkbox) { forced-color-adjust: auto; }
     ui-input:state(user-invalid) > :is(ui-icon, span, kbd) { color: inherit; border-color: currentcolor; }
+  }
+  /* Linked spacing (D265). The surrounding scope supplies the ratios. */
+  @scope ([data-profile="linked"]) to ([data-profile]) {
+    ui-input { height: auto; min-height: var(--_input-height); padding-inline: var(--_input-side-padding); gap: var(--_input-part-gap); line-height: var(--_input-label-line); }
+    ui-input:not([hidden])::before, ui-input:has(> [data-part="text"])::after { content: none; }
+    ui-input:has(> ui-icon:nth-child(1 of :not([hidden]))) { padding-inline-start: var(--_input-icon-padding); }
+    ui-input:has(> ui-icon:nth-last-child(1 of :not([hidden]))) { padding-inline-end: var(--_input-icon-padding); }
+    ui-input:not([hidden]) > span:not([data-part]):nth-child(n) { min-width: 0; padding-inline: 0; }
+    ui-input:not([hidden]) > :is(kbd, ui-button[size="sm"]) { margin-inline: 0; }
+    ui-input:not([hidden]) > [data-part="text"] ~ :is(ui-switch, ui-checkbox):nth-child(n) { margin-inline: 0; }
+    ui-input:not([hidden]) > ui-button[size="sm"]:state(icon-only):state(icon-start):state(icon-end) { align-self: center; border-radius: var(--_input-button-radius); }
   }
 }

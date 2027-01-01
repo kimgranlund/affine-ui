@@ -10,6 +10,7 @@ export default defineTokens({
     { name: "--layout-sidebar-slope", default: "16", note: "the sidebar is 16F + 16 wide: sixteen text sizes and one fixed offset" },
     { name: "--layout-sidebar-offset", default: "16px", note: "sidebar width = slope * F + offset" },
     { name: "--layout-measure-factor", default: "44", note: "x F: the width of a column of text, about 44 characters wide" },
+    { name: "--layout-factor", default: "1", note: "Layout units in text steps, 0.75 for compact, 1 for standard and 1.25 for roomy." },
   ],
   derived: [
     { name: "--layout-sidebar-width", formula: "calc(var(--layout-sidebar-slope) * var(--F) + var(--layout-sidebar-offset))", line: "16F + 16" },
@@ -17,6 +18,7 @@ export default defineTokens({
     { name: "--layout-header-height", formula: "calc(var(--control-height) + var(--control-slot))", line: "6F - 34" },
     { name: "--layout-measure", formula: "calc(var(--layout-measure-factor) * var(--F))", line: "44F" },
     { name: "--layout-dock-width", formula: "calc(var(--layout-sidebar-width) + var(--layout-measure) + 2 * var(--page-margin))", line: "68F - 36", note: "the page width at which the sidebar docks beside the content; the line holds at the product tier, and the margin grows with the tier" },
+    { name: "--layout-unit", formula: "calc(var(--control-step) * var(--layout-factor))" },
   ],
   rules: [
     "Every shell length is a line in F with whole coefficients, so it is whole at every whole F",
@@ -29,6 +31,8 @@ export default defineTokens({
     { id: "implementation", name: "Component properties", what: "A component's own properties, whose defaults read a token here. Described here only; each is in its component's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
   ],
   guidance: [
+    { tokens: ["--layout-factor"], layer: "primitive", kind: "factor", scales: "none", what: "Layout units in text steps, 0.75 for compact, 1 for standard and 1.25 for roomy.", use: "Set on a linked scope to tune this ratio." },
+    { tokens: ["--layout-unit"], layer: "semantic", kind: "length", scales: "F", what: "One linked layout unit.", use: "Space separate controls, field groups and surrounding content." },
     { tokens: ["--layout-sidebar-slope", "--layout-measure-factor"], layer: "primitive", kind: "factor", scales: "none",
       what: "The factors of two lines: the sidebar's slope in F and the measure's in F; inputs, each with its reason in its note.",
       use: "Change one only to retune its length, in `layout.css` and this manifest together. No stylesheet outside this group reads them." },

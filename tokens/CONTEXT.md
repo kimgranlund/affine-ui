@@ -4,6 +4,8 @@ How to use and change what is in tokens/; what is there is in `tokens/INDEX.md`.
 
 ## Consume
 
+- Linked spacing (D265) starts with `newDesign()` in `theme.js`. A manifest’s `linked` formula supplies the CSS scope, numerical values and DTCG extension. Keep fractions. Check `control/linked-spacing-cases.json` and `kit/test/linked-spacing.test.js` before changing a ratio. Unmarked pages and saved themes are classic.
+
 - A page links `tokens.geometry.css`, `tokens.color.css`, `tokens.motion.css` and `reset.css`, in that order, and each component's CSS file (see `kit/CONTEXT.md`). They then work anywhere on it. Each token file loads alone: every `var()` in them has a fallback or names a property of its own file. A colour fallback is the name in the colour manifest's `note`.
 - **Colour** is a pass-through (D74): each step is its source file's own `css` (OKLCH) in `color/source/radix/<family>.json`, from the user's HCT boards (D78). Six scales (`color/color.manifest.ts`): neutral slate | sand, accent blue, critical, warning, success, information, each `-1`…`12`, `-a1`…`a12` and `-contrast`. To change one, remap a step on `:root` for both modes, after `tokens.color.css`: `:root { --color-accent-9: light-dark(#e5484d, #ff6369); }`. `data-theme` on the root forces a mode.
 - **A line round every surface:** under Flat a card, an alert, an item and the sidebar draw one only on another surface (D245). For all of them on the page, `:root { --color-surface-line: var(--color-line); }`; for one, its own `--<id>-border-color`. A ground a page paints itself under a card, in over-1 or over-2, needs it on its children: `.panel > * { --color-surface-line: var(--color-line); }`.

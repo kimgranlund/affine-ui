@@ -736,13 +736,31 @@ if (!process.argv.includes('--static')) {
               scope.className = 'scope';
               scope.style.fontSize = `${F}px`;
               host.append(scope);
+              // These diagnostic measures follow the theme's actual height and icon.
+              // Check the exact ratios even where the result is integral.
+              const lengths = new Map();
               for (const n of names) {
                 const probe = document.createElement('div');
                 probe.style.cssText = `display:block;margin-left:var(${n})`;
                 scope.append(probe);
                 const v = parseFloat(getComputedStyle(probe).marginLeft);
-                if (Number.isFinite(v)) { read++; if (Math.abs(v - Math.round(v)) > 0.01) { if (!t.id) base.set(`${n}@${F}`, v); else if (base.get(`${n}@${F}`) !== v) bad.push(`${t.id}: ${n} is ${v}px at ${F}px${base.has(`${n}@${F}`) ? `, ${base.get(`${n}@${F}`)}px with no theme` : ''}`); } }
+                lengths.set(n, v);
+                if (Number.isFinite(v)) read++;
                 probe.remove();
+              }
+              const unit = lengths.get('--control-height') / 8;
+              const inset = (lengths.get('--control-height') - lengths.get('--control-icon-md')) / 2;
+              const constant = (key) => parseFloat(getComputedStyle(scope).getPropertyValue(key));
+              const ratios = {
+                '--control-unit': unit,
+                '--control-icon-padding': unit * constant('--control-icon-padding-units'),
+                '--control-icon-outer-inset': inset,
+                '--control-icon-clearance': inset - constant('--control-border'),
+              };
+              for (const [n, v] of lengths) {
+                if (n in ratios) {
+                  if (!(Math.abs(v - ratios[n]) < 0.01)) bad.push(`${t.id}: ${n} is ${v}px at ${F}px, expected ${ratios[n]}px`);
+                } else if (Number.isFinite(v)) { if (Math.abs(v - Math.round(v)) > 0.01) { if (!t.id) base.set(`${n}@${F}`, v); else if (base.get(`${n}@${F}`) !== v) bad.push(`${t.id}: ${n} is ${v}px at ${F}px${base.has(`${n}@${F}`) ? `, ${base.get(`${n}@${F}`)}px with no theme` : ''}`); } }
               }
               scope.remove();
             }
@@ -758,7 +776,7 @@ if (!process.argv.includes('--static')) {
       const fixtureTheme = { id: 'fixture-fraction', name: 'Fixture', sentence: 'x', status: 'experimental', colour: {}, material: 'flat', constants: { '--radius-offset': { value: '-6.5px', reason: 'a fixture' } } };
       const real = await wholeUnder(list).catch((e) => ({ bad: [`threw ${first(e)}`], read: 0 }));
       const fixture = await wholeUnder([{ id: fixtureTheme.id, css: themeCss(fixtureTheme, { groups, src }) }]).catch((e) => ({ bad: [`threw ${first(e)}`], read: 0 }));
-      check(!real.bad.length && real.read > 0, `${name}: tokens/themes: under each of the ${THEMES.length} themes every derived length of the geometry and type groups (${names.length} tokens, ${real.read} reads) at 10, 14 and 22px is whole wherever it is whole with no theme, and the system's own fractions keep their value (${real.base?.length ?? 0} fractional with none: ${(real.base ?? []).join(', ')})`, real.bad.slice(0, 4).join(' | ') + '. A fractional pixel means a theme\'s constant is wrong (Do not round)');
+      check(!real.bad.length && real.read > 0, `${name}: tokens/themes: under each of the ${THEMES.length} themes every derived length of the geometry and type groups (${names.length} tokens, ${real.read} reads) at 10, 14 and 22px preserves its whole pixels or existing fractions, and the four linked measures keep their exact ratios (${real.base?.length ?? 0} fractional with none: ${(real.base ?? []).join(', ')})`, real.bad.slice(0, 4).join(' | ') + '. A fractional pixel means a theme\'s constant is wrong (Do not round)');
       check([10, 14, 22].every((F) => fixture.bad.includes(`fixture-fraction: --radius-control is ${F - 6.5}px at ${F}px`)) && fixture.bad.every((b) => b.startsWith('fixture-fraction: --')), `${name}: tokens/themes: the wholeness line bites (a theme with a −6.5px radius offset makes the control radius fractional at 10, 14 and 22px, ${fixture.bad.length} lengths in all, none of them the system's own fractions)`, fixture.bad.slice(0, 4).join(' | ') || 'the fixture passed');
       // L-135: a share of H for a button's end is whole at every size only in steps of 0.5 (H is always even): a theme that sets 1.5 and 1 passes the same line, one that sets 0.25 and 0.75 fails on --control-end-cell and --control-end-empty (0.75, since an empty end is never under two margins, D256)
       const shareTheme = (id, cell, empty) => ({ id, name: 'Fixture', sentence: 'x', status: 'experimental', colour: {}, material: 'flat', constants: { '--control-end-cell-share': { value: cell, reason: 'a fixture' }, '--control-end-empty-share': { value: empty, reason: 'a fixture' } } });

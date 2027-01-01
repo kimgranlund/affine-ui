@@ -19,4 +19,11 @@
   ui-icon[name][size="lg"]:not(:defined, :has(> svg))::before { width: var(--_icon-lg-glyph-size); height: var(--_icon-lg-glyph-size); }
   /* Before the script: the room of the drawing, whose lower edge is what an icon stands on in a row of text; nothing drawn. */
   ui-icon[name]:not(:defined, :has(> svg))::before { content: ""; }
+  /* Linked spacing (D265). The surrounding scope supplies the ratios. */
+  @scope ([data-profile="linked"]) to ([data-profile]) {
+    /* The box tracks the drawing even where a classic control allocates a cell. */
+    ui-icon { min-width: var(--_icon-glyph-size); max-width: var(--_icon-glyph-size); min-height: var(--_icon-glyph-size); max-height: var(--_icon-glyph-size); }
+    ui-icon[size="sm"] { min-width: var(--_icon-sm-glyph-size); max-width: var(--_icon-sm-glyph-size); min-height: var(--_icon-sm-glyph-size); max-height: var(--_icon-sm-glyph-size); }
+    ui-icon[size="lg"] { min-width: var(--_icon-lg-glyph-size); max-width: var(--_icon-lg-glyph-size); min-height: var(--_icon-lg-glyph-size); max-height: var(--_icon-lg-glyph-size); }
+  }
 }

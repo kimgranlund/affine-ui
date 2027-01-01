@@ -141,6 +141,11 @@ body.jig-off .jig-top { justify-content: center; }
 .group > p { margin: 0; font-size: var(--type-label); color: var(--color-muted); }
 .group > h2:not([hidden]) + * { margin-top: var(--levels-field-gap); }
 .ctx { display: grid; grid-template-columns: calc(3 * var(--control-height)) minmax(0, 1fr) calc(1.5 * var(--control-height)); align-items: center; gap: var(--levels-group-gap) var(--control-text-edge); }
+#linked-settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--levels-field-gap) var(--control-text-edge); align-items: center; }
+#linked-settings[hidden], #linked-preview[hidden] { display: none; }
+#linked-settings > p, #linked-settings > output, #linked-settings > ui-button { grid-column: 1 / -1; }
+#linked-settings output { font: var(--type-label)/1.5 var(--mono); }
+#linked-preview .showrow { gap: var(--control-gap); }
 .ctx > label, .ctx > .cl { font-weight: 500; }
 .ctx output { font-family: var(--mono); font-size: var(--type-label); text-align: right; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .ctx .wide { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: var(--control-gutter); min-width: 0; }
@@ -307,6 +312,33 @@ tbody tr { cursor: pointer; }
     <p id="theme-note"></p>
   </div>
 
+  <div class="group">
+    <h2>Control spacing</h2>
+    <div class="bar" id="profile" role="group" aria-label="Control spacing">
+      <ui-button data-v="classic">Classic</ui-button>
+      <ui-button data-v="linked">Linked</ui-button>
+    </div>
+    <p id="profile-help">Classic follows slot and margin. Choose Linked for a new design.</p>
+    <div id="linked-settings" hidden>
+      <label for="heightSteps">Height</label>
+      <ui-select id="heightSteps" aria-label="Height in text steps"><div data-part="list"></div></ui-select>
+      <label for="layoutFactor">Layout</label>
+      <ui-select id="layoutFactor" aria-label="Layout spacing"><div data-part="list">
+        <ui-option value="0.75">Compact × 0.75</ui-option><ui-option value="1">Standard × 1</ui-option><ui-option value="1.25">Roomy × 1.25</ui-option>
+      </div></ui-select>
+      <label for="sidePaddingUnits">Text padding</label><ui-number id="sidePaddingUnits" min="0" max="6" step="0.25" aria-label="Text padding in control units"></ui-number>
+      <label for="iconPaddingUnits">Icon padding</label><ui-number id="iconPaddingUnits" min="0" max="6" step="0.25" aria-label="Icon padding in control units"></ui-number>
+      <label for="partGapUnits">Part gap</label><ui-number id="partGapUnits" min="0" max="6" step="0.25" aria-label="Part gap in control units"></ui-number>
+      <label for="radiusUnits">Corner</label><ui-number id="radiusUnits" min="0" max="6" step="0.25" aria-label="Radius in control units"></ui-number>
+      <ui-button id="thirds">Use thirds at text ends</ui-button>
+      <p>Padding, part gap and corner use control units. The corner stops at half the height.</p>
+      <output id="linked-path" aria-live="polite"></output>
+      <label for="toolbarGapUnits">Toolbar gap</label><ui-number id="toolbarGapUnits" min="0" max="6" step="0.25" aria-label="Toolbar part gap in control units"></ui-number>
+      <ui-button id="reset-toolbar">Reset toolbar gap</ui-button>
+      <p id="toolbar-source"></p>
+      <ui-button id="reset-linked">Reset linked ratios</ui-button>
+    </div>
+  </div>
   <div class="group">
     <h2>Constants</h2>
     <div class="bar">

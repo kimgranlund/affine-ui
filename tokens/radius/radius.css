@@ -9,6 +9,7 @@
 }
 
 :root, .scope, ui-tier {
+  --radius-height-share: 0;
   --radius-control: clamp(0px, calc(var(--radius-slope) * var(--F) + var(--radius-offset)), calc(var(--control-height) / 2));
   --radius-nested: min(clamp(var(--radius-control) / 2, max(var(--radius-control) - var(--control-margin), var(--control-margin)), var(--radius-control)), var(--control-margin) * 99999);  /* one level in (D167): clamp(r / 2, max(r - M, M), r), 0 at inset 0 (the 99999 is the dialog switch's trick for a step at 0) */
   --radius-surface: calc(var(--radius-surface-factor) * var(--control-height));  /* one level out: a share of the control height, H / 2 by default (D89) */

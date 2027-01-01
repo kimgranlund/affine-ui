@@ -9,6 +9,10 @@
 @layer kit {
   /* tokens */
   ui-combobox {
+    --_combobox-part-gap: var(--combobox-part-gap, calc(var(--control-part-gap-units, 2) * var(--_combobox-height) / 8));
+    --_combobox-side-padding: var(--combobox-side-padding, calc((1 - var(--control-thirds, 0)) * var(--control-side-padding-units, 2) * var(--_combobox-height) / 8 + var(--control-thirds, 0) * (var(--_combobox-height) + min(var(--_combobox-radius), var(--_combobox-height) / 2)) / 3));
+    --_combobox-icon-padding: var(--combobox-icon-padding, calc(var(--control-icon-padding-units, 2) * var(--_combobox-height) / 8));
+    --_combobox-label-line: var(--combobox-label-line, var(--type-label-line, 1.25));
     --_combobox-height: var(--combobox-height, var(--control-height, 2.375em));
     --_combobox-cell-width: var(--combobox-cell-width, calc(var(--_combobox-height) - 2 * var(--_combobox-border-width)));
     --_combobox-end-width: var(--combobox-end-width, calc(var(--control-text-edge, 0.875em) - var(--_combobox-border-width)));
@@ -16,7 +20,7 @@
     --_combobox-border-color: var(--combobox-border-color, var(--materials-relief-flush-edge, transparent));
     --_combobox-hover-border-color: var(--combobox-hover-border-color, var(--combobox-border-color, var(--materials-relief-flush-edge-hover, transparent)));
     --_combobox-hover-bg: var(--combobox-hover-bg, var(--combobox-bg, var(--materials-relief-flush-ground-hover, var(--color-field-hover, gainsboro))));
-    --_combobox-radius: var(--combobox-radius, var(--radius-control, 0.625em));
+    --_combobox-radius: var(--combobox-radius, calc(var(--radius-control, 0.625em) + var(--radius-height-share, 0) * (var(--_combobox-height) - var(--control-height, 2.375em))));
     --_combobox-corner-shape: var(--combobox-corner-shape, var(--radius-corner-style, round));
     --_combobox-bg: var(--combobox-bg, var(--materials-relief-flush-ground, var(--color-field, gainsboro)));
     --_combobox-fg: var(--combobox-fg, var(--color-ink, black));
@@ -39,6 +43,7 @@
     --_combobox-list-step: var(--combobox-list-step, var(--popup-step, 2.375em));
     --_combobox-list-cap: var(--combobox-list-cap, var(--popup-cap, 28.5em));
     --_combobox-icon-fg: var(--combobox-icon-fg, var(--color-muted, dimgray));
+    --_combobox-toggle-min: var(--combobox-toggle-min, var(--control-toggle-target, 1.5em));
     --_combobox-chevron-size: var(--combobox-chevron-size, var(--control-slot, 1.5em));
     --_combobox-chevron-fg: var(--combobox-chevron-fg, var(--color-faint, darkgray));
     --_combobox-chevron-glyph-size: var(--combobox-chevron-glyph-size, var(--control-icon-sm, 1em));
@@ -187,5 +192,23 @@
   /* Forced colours replace the disabled ink: a disabled option of the list takes this element's disabled opacity. */
   @media (forced-colors: active) {
     ui-combobox > [data-part="list"] ui-option:state(disabled) { opacity: var(--_combobox-disabled-opacity); }
+  }
+  /* Linked spacing (D265). The surrounding scope supplies the ratios. */
+  @scope ([data-profile="linked"]) to ([data-profile]) {
+    ui-combobox { padding-inline: var(--_combobox-side-padding); line-height: var(--_combobox-label-line); }
+    ui-combobox:not([multiple]) { height: auto; min-height: var(--_combobox-height); }
+    ui-combobox:has(> [data-part="text"]):not([multiple])::before, ui-combobox:has(> [data-part="text"]):not([multiple])::after { content: none; }
+    ui-combobox:has(> ui-icon:not([hidden])) { padding-inline-start: var(--_combobox-icon-padding); }
+    ui-combobox:not([multiple]) > ui-icon, ui-combobox[multiple] > ui-icon { margin-inline-end: var(--_combobox-part-gap); }
+    /* The gap and the edge padding belong to the press area. Keep the glyph in the same
+       place, and if the whole target is very small, give extra room to the outer side. */
+    ui-combobox:not([multiple]):has(> [data-part="chevron"]:not([hidden])) { padding-inline-end: 0; }
+    ui-combobox[multiple]:state(affix-end) { padding-inline-end: max(var(--_combobox-toggle-min), var(--_combobox-icon-padding) + var(--_combobox-chevron-glyph-size) + var(--_combobox-part-gap)); }
+    ui-combobox:not([multiple]) > [data-part="chevron"], ui-combobox[multiple] > [data-part="chevron"] {
+      width: calc(var(--_combobox-icon-padding) + var(--_combobox-chevron-glyph-size) + var(--_combobox-part-gap));
+      padding-inline: var(--_combobox-part-gap) var(--_combobox-icon-padding); justify-items: start;
+      min-width: var(--_combobox-toggle-min); min-height: var(--_combobox-toggle-min); }
+    ui-combobox[multiple]:dir(ltr) > [data-part="chevron"] { right: 0; }
+    ui-combobox[multiple]:dir(rtl) > [data-part="chevron"] { left: 0; }
   }
 }

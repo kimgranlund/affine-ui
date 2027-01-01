@@ -111,3 +111,35 @@ test('the command in the package writes the same file, and refuses with nothing 
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('linked geometry: the design, its CSS header and linked jig exports round-trip through the package CLI', async () => {
+  const { themeCss, themeAttributes } = await import(at('dist/packages/tokens/theme.js'));
+  const { newDesign } = await import(at('dist/packages/tokens/theme.js'));
+  const design = { F: '16px', profile: 'linked', heightSteps: 10, spacing: 1.25, curvature: 0.5, radiusUnits: 5, partGapUnits: 3, textPadding: 'thirds', toolbarGapUnits: 1 };
+  assert.equal(themeAttributes(newDesign())['data-profile'], 'linked');
+  assert.deepEqual(sys.json(sys.read({ F: 16 }).design), { F: '16px' });
+  assert.deepEqual(themeAttributes(design), { 'data-affine-theme': 'mine', 'data-profile': 'linked' });
+  const header = (css) => JSON.parse(css.split('*/')[0].split('\n').at(-1).trim());
+  const css = themeCss(design);
+  assert.deepEqual(header(css), design);
+  assert.equal(themeCss(header(css)), css);
+  assert.match(css, /--layout-factor: 1.25;/);
+  assert.match(css, /--control-radius-units: 5;/);
+  assert.match(css, /\.scope\[data-affine-spacing="toolbar"\] \{\s+--control-part-gap-units: 1;/);
+  for (const bad of [{ heightSteps: 11 }, { spacing: 2 }, { layoutFactor: 0 }, { partGapUnits: -1 }, { toolbarGapUnits: '2px' }, { textPadding: 'auto' }, { corner: 'constructor' }, { profile: 'latest' }]) {
+    assert.throws(() => themeCss({ profile: 'linked', ...bad }), /design holds/);
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'affine-linked-')), file = join(dir, 'design.json');
+  const { version } = JSON.parse(await read('package.json'));
+  const linked = { $schema: 'jig.changeset/1', base: { version }, changes: [], overrides: [], context: { profile: 'linked', fontSize: 16, theme: 'affine', spacing: { heightSteps: 10, thirds: 1, toolbarGapUnits: 3 } } };
+  try {
+    for (const input of [design, linked]) {
+      writeFileSync(file, JSON.stringify(input));
+      const result = spawnSync(process.execPath, [at('dist/packages/tokens/bin/theme.mjs'), file, '--id', 'mine'], { encoding: 'utf8' });
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(header(result.stdout).heightSteps, 10);
+      assert.equal(header(result.stdout).toolbarGapUnits, input === linked ? 3 : 1);
+      assert.equal(themeCss(header(result.stdout)), result.stdout.replace('written by affine-ui-theme', 'written by themeCss'));
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

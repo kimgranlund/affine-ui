@@ -14,8 +14,9 @@ export default defineTokens({
     { name: "--radius-corner-style", default: "round", note: "the controls' corner shape: round, or squircle where the engine has corner-shape (Chromium), else round" },
   ],
   derived: [
-    { name: "--radius-control", formula: "clamp(0px, calc(var(--radius-slope) * var(--F) + var(--radius-offset)), calc(var(--control-height) / 2))", line: "F - 6" },
-    { name: "--radius-nested", formula: "min(clamp(var(--radius-control) / 2, max(var(--radius-control) - var(--control-margin), var(--control-margin)), var(--radius-control)), var(--control-margin) * 99999)", line: "max(3, F - 9)", note: "one level in: 0 where the inset M is 0, else the control radius less M, never under M or half the radius, never over the radius" },
+    { name: "--radius-height-share", formula: "0", linked: "clamp(0, var(--control-radius-units) / 8, 0.5)", note: "The control radius grows by this share of a local height change. Classic radii stay fixed." },
+    { name: "--radius-control", linked: "clamp(0px, var(--control-radius-units) * var(--control-unit), var(--control-height) / 2)", formula: "clamp(0px, calc(var(--radius-slope) * var(--F) + var(--radius-offset)), calc(var(--control-height) / 2))", line: "F - 6" },
+    { name: "--radius-nested", linked: "clamp(0px, var(--control-radius-units) * var(--small-nested-height) / 8, var(--small-nested-height) / 2)", formula: "min(clamp(var(--radius-control) / 2, max(var(--radius-control) - var(--control-margin), var(--control-margin)), var(--radius-control)), var(--control-margin) * 99999)", line: "max(3, F - 9)", note: "one level in: 0 where the inset M is 0, else the control radius less M, never under M or half the radius, never over the radius" },
     { name: "--radius-surface", formula: "calc(var(--radius-surface-factor) * var(--control-height))", line: "2F - 13", note: "one level out: a share of the control height, H / 2 by default" },
     { name: "--radius-dialog", formula: "calc(var(--radius-surface) + var(--radius-corner-factor) * var(--control-margin))", line: "3F - 22", note: "two levels out: the surface's plus M, H / 2 + M by default" },
   ],
@@ -30,6 +31,9 @@ export default defineTokens({
     { id: "implementation", name: "Component properties", what: "A component's own properties, whose defaults read a token here. Described here only; each is in its component's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
   ],
   guidance: [
+    { tokens: ["--radius-height-share"], layer: "semantic", kind: "factor", scales: "none",
+      what: "The share of a local change in control height to add to its radius.",
+      use: "For a control with its own height, including a nested control." },
     { tokens: ["--radius-control"], layer: "semantic", kind: "length", scales: "F",
       what: "The corner of a control: F − 6, capped at a pill.",
       use: "A button's, an input's and a select's corner." },

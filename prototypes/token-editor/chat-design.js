@@ -46,7 +46,7 @@ export function applyInput(sys, design, input) {
     if (!known.has(key)) { skipped.push(`${key} (no such constant)`); continue; }
     if (raw === null) { sets.push([key, undefined]); continue; }
     if (typeof raw !== 'string' && typeof raw !== 'number') { skipped.push(`${key} (use a string, a number or null)`); continue; }
-    const { design: read, faults } = sys.read({ [key]: raw });
+    const { design: read, faults } = sys.read({ ...(design.profile ? { profile: design.profile } : {}), [key]: raw });
     if (faults.length) { skipped.push(...faults); continue; }
     // read drops a constant that equals the default, which here may still be a change from the design's own value
     sets.push([key, sys.defaults.has(key) ? String(raw).trim() : own(read, key)]);

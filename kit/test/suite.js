@@ -4,7 +4,7 @@ import { results } from './harness.js';
 
 export const FILES = [
   'templates', 'jsx', 'element', 'context', 'locale-core', 'input', 'text-field', 'select', 'switch', 'tokens', 'fonts', 'type-roles', 'checkbox', 'radio-group', 'checkbox-group', 'field',
-  'field-group', 'button', 'button-theme-inputs', 'slider', 'number', 'join', 'geometry', 'icon', 'popup', 'drive', 'textarea', 'settled',
+  'field-group', 'button', 'button-theme-inputs', 'linked-spacing', 'slider', 'number', 'join', 'geometry', 'icon', 'popup', 'drive', 'textarea', 'settled',
   'pattern-dialog', 'shell-app', 'block-jig', 'block-trigger',
   'change', 'beforechange', 'agent', 'agent-demo', 'demo-narrow',
   'pattern-table', 'pattern-scroller', 'pattern-badge', 'pattern-kbd', 'pattern-separator', 'pattern-sheet', 'pattern-index', 'pattern-tag', 'pattern-status', 'pattern-count', 'pattern-metric', 'pattern-password', 'pattern-grid', 'pattern-story', 'pattern-specimens',

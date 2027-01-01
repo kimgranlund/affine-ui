@@ -33,9 +33,18 @@ export const NOT_SET = ['color', 'materials'];
 /** The constants a design may set, from the token groups (`{ id, constants }`): the literals of every group but `NOT_SET`. */
 export const designConstants = (groups) => groups.filter((g) => !NOT_SET.includes(g.id)).flatMap((g) => g.constants).filter((c) => !/var\(|calc\(|max\(|min\(|clamp\(/.test(c.default)).map((c) => ({ name: c.name, default: c.default }));
 
-const CHOICES = { '--radius-corner-style': ['round', 'squircle'], '--type-label-case': ['none', 'uppercase'] };
+// Only new work opts in automatically. Reading a design without a profile is a legacy load.
+export const HEIGHTS = [7, 8, 9, 10, 12];
+export const LAYOUTS = [0.75, 1, 1.25];
+const LINKED_KEYS = {
+  heightSteps: '--control-height-steps', layoutFactor: '--layout-factor',
+  sidePaddingUnits: '--control-side-padding-units', iconPaddingUnits: '--control-icon-padding-units',
+  partGapUnits: '--control-part-gap-units', radiusUnits: '--control-radius-units',
+};
+const MODES = { corner: { linked: 1.5, square: 0, pill: 4 }, textPadding: { linked: 0, thirds: 1 } };
+const CHOICES = { '--control-height-steps': HEIGHTS.map(String), '--layout-factor': LAYOUTS.map(String), '--control-thirds': ['0', '1'], '--radius-corner-style': ['round', 'squircle'], '--type-label-case': ['none', 'uppercase'] };
 /** Bounds where the general rule in `kindOf` is too loose or too tight. */
-const BOUNDS = { '--control-slot-slope': [1, 4], '--radius-slope': [0, 4], '--layout-sidebar-offset': [-64, 64], '--type-label-tracking': [-0.1, 0.5] };
+const BOUNDS = { '--control-target-min': [24, 64], '--control-radius-units': [0, 6], '--control-slot-slope': [1, 4], '--radius-slope': [0, 4], '--layout-sidebar-offset': [-64, 64], '--type-label-tracking': [-0.1, 0.5] };
 const NUM = '[+-]?(?:\\d+\\.?\\d*|\\.\\d+)';
 const EASING = new RegExp(`^(?:linear|ease|ease-in|ease-out|ease-in-out|step-start|step-end|cubic-bezier\\(\\s*(?:0?\\.\\d+|[01](?:\\.0*)?)\\s*,\\s*${NUM}\\s*,\\s*(?:0?\\.\\d+|[01](?:\\.0*)?)\\s*,\\s*${NUM}\\s*\\)|steps\\(\\s*[1-9]\\d*\\s*(?:,\\s*(?:jump-start|jump-end|jump-none|jump-both|start|end)\\s*)?\\)|linear\\(\\s*${NUM}(?:\\s+${NUM}%){0,2}(?:\\s*,\\s*${NUM}(?:\\s+${NUM}%){0,2})+\\s*\\))$`);
 const WORD = '-?[A-Za-z_\\u0080-\\uffff][\\w\\u0080-\\uffff-]*', FACE = `(?:"[^"\\\\\\n]*"|'[^'\\\\\\n]*'|${WORD}(?: +${WORD})*)`;
@@ -92,7 +101,7 @@ export const isHex = (v) => /^#[0-9a-f]{6}$/.test(v);
 export const IMPORT = /@import\s+(?:url\(\s*(?:"[^"]*"|'[^']*'|[^)]*)\s*\)|"[^"]*"|'[^']*')[^;]*;/g;
 
 /** A design with nothing set. `colors`: scale → a family or #rrggbb; `masters`: spacing and curvature, where set; `values`: constant → its value. */
-export const emptyDesign = () => ({ F: SIZE.start, scheme: '', theme: '', colors: new Map(), masters: new Map(), values: new Map() });
+export const emptyDesign = (profile = '') => ({ profile, linked: new Map(), F: SIZE.start, scheme: '', theme: '', colors: new Map(), masters: new Map(), values: new Map() });
 
 export function designSystem({ constants, palettes, themes }) {
   const defaults = new Map(constants.map((c) => [c.name, c.default]));
@@ -103,9 +112,33 @@ export function designSystem({ constants, palettes, themes }) {
   /** The theme's value of a constant, else the system's. */
   const themed = (d, name) => themeOf(d)?.values.get(name) ?? defaults.get(name);
   /** The master that sets a constant in this design, if one does. */
-  const masterOf = (d, name) => [...d.masters.keys()].find((id) => name in MASTERS[id].set(1));
+  const masterOf = (d, name) => {
+    if (d.profile === 'linked') {
+      if (name === '--layout-factor' && d.masters.has('spacing')) return 'spacing';
+      if (name === '--control-radius-units' && d.masters.has('curvature') && !d.linked.has('corner')) return 'curvature';
+      return;
+    }
+    return [...d.masters.keys()].find((id) => name in MASTERS[id].set(1));
+  };
   /** A constant before the design's own value: a master's, else the theme's, else the system's. */
-  const base = (d, name) => { const id = masterOf(d, name); return id ? String(MASTERS[id].set(d.masters.get(id))[name]) : themed(d, name); };
+  const linkedBase = (d, name) => {
+    if (d.profile !== 'linked') return;
+    if (name === '--layout-factor' && d.masters.has('spacing')) return d.masters.get('spacing');
+    if (name === '--control-thirds' && d.linked.has('textPadding')) return MODES.textPadding[d.linked.get('textPadding')];
+    if (name === '--control-radius-units') {
+      if (d.linked.has('corner')) return MODES.corner[d.linked.get('corner')];
+      if (d.masters.has('curvature')) {
+        const c = d.masters.get('curvature');
+        return c === 2 ? 4 : 1.5 * c;
+      }
+    }
+  };
+  const base = (d, name) => {
+    const linked = linkedBase(d, name);
+    if (linked !== undefined) return String(linked);
+    const id = masterOf(d, name);
+    return id ? String(MASTERS[id].set(d.masters.get(id))[name]) : themed(d, name);
+  };
   const effective = (d, name) => d.values.get(name) ?? base(d, name);
   /** Keeps a value only where it differs from what is under it, so a master or a theme moved later still reaches the rest. */
   const keep = (d, name, value) => { if (value === base(d, name)) d.values.delete(name); else d.values.set(name, value); };
@@ -124,10 +157,37 @@ export function designSystem({ constants, palettes, themes }) {
   /** An object as a design, and what of it did not fit, each a phrase that names the key: `{ design, faults }`. */
   function read(object) {
     if (!object || typeof object !== 'object' || Array.isArray(object)) throw new Error('expected an object of names and values');
-    const d = emptyDesign(), faults = [];
+    const d = emptyDesign(object.profile === 'linked' ? 'linked' : ''), faults = [];
+    const set = (k, v, label = k) => {
+      const wrong = kinds.get(k).test(v);
+      if (wrong) faults.push(`${label} (${wrong.replace(/^U/, 'u').replace(/\.$/, '')})`);
+      else d.values.set(k, v);
+    };
     for (const [k, raw] of Object.entries(object)) {
       const v = String(raw).trim();
-      if (k === 'F') { if (/^\d+(\.\d+)?(px)?$/.test(v) && parseFloat(v) >= SIZE.min && parseFloat(v) <= SIZE.max) d.F = parseFloat(v); else faults.push(`F (use ${SIZE.min} to ${SIZE.max}px)`); }
+      if (k === 'profile') {
+        if (raw === 'classic') d.profile = 'classic';
+        else if (raw !== 'linked') faults.push('profile (use classic or linked)');
+      }
+      else if (d.profile === 'linked' && k === 'toolbarGapUnits') {
+        if (typeof raw === 'number' && raw >= 0 && raw <= 6) d.linked.set(k, raw);
+        else faults.push('toolbarGapUnits (use a number from 0 to 6)');
+      }
+      else if (d.profile === 'linked' && Object.hasOwn(MODES, k)) {
+        if (typeof raw === 'string' && Object.hasOwn(MODES[k], v)) d.linked.set(k, v);
+        else faults.push(`${k} (use ${Object.keys(MODES[k]).join(' or ')})`);
+      }
+      else if (d.profile === 'linked' && Object.hasOwn(LINKED_KEYS, k)) {
+        const name = LINKED_KEYS[k];
+        if (Object.hasOwn(object, name)) faults.push(`${k} (already specified as ${name})`);
+        else if (typeof raw !== 'number' && typeof raw !== 'string') faults.push(`${k} (use a number)`);
+        else set(name, v, k);
+      }
+      else if (k === 'spacing' && d.profile === 'linked') {
+        if ((typeof raw === 'number' || typeof raw === 'string') && LAYOUTS.includes(Number(v))) d.masters.set(k, Number(v));
+        else faults.push('spacing (use 0.75, 1 or 1.25 in linked mode)');
+      }
+      else if (k === 'F') { if (/^\d+(\.\d+)?(px)?$/.test(v) && parseFloat(v) >= SIZE.min && parseFloat(v) <= SIZE.max) d.F = parseFloat(v); else faults.push(`F (use ${SIZE.min} to ${SIZE.max}px)`); }
       else if (k === 'scheme') { if (SCHEMES.includes(v)) d.scheme = v; else faults.push(`scheme ${v} (use light or dark)`); }
       else if (k === 'theme') { if (themeList.some((t) => t.id === v)) d.theme = v; else faults.push(`theme ${v} (use one of ${themeList.map((t) => t.id).join(', ')})`); }
       else if (COLORS.includes(k)) {
@@ -137,7 +197,7 @@ export function designSystem({ constants, palettes, themes }) {
       }
       else if (Object.hasOwn(MASTERS, k)) { const n = Number(v), m = MASTERS[k]; if (v && n >= m.min && n <= m.max && Number.isInteger(n / m.step)) d.masters.set(k, n); else faults.push(`${k} (use ${m.min} to ${m.max} in steps of ${m.step})`); }
       else if (!kinds.has(k)) faults.push(`${k} (no such constant)`);
-      else { const wrong = kinds.get(k).test(v); if (wrong) faults.push(`${k} (${wrong.replace(/^U/, 'u').replace(/\.$/, '')})`); else d.values.set(k, v); }
+      else set(k, v);
     }
     for (const [k, v] of [...d.values]) keep(d, k, v); // once the theme and the masters are known, whatever their order
     return { design: d, faults };
@@ -146,16 +206,24 @@ export function designSystem({ constants, palettes, themes }) {
   /** A design as the object `read` takes. A scale is said by its one color; every constant that moved is said, a master's too. */
   function json(d) {
     const out = { F: `${d.F}px` };
+    if (d.profile) out.profile = d.profile;
+    if (d.profile === 'linked') {
+      for (const [k, v] of d.linked) out[k] = v;
+      for (const [key, name] of Object.entries(LINKED_KEYS)) if (d.values.has(name)) out[key] = Number(d.values.get(name));
+    }
     if (d.scheme) out.scheme = d.scheme;
     if (d.theme) out.theme = d.theme;
     for (const scale of COLORS) if (d.colors.has(scale)) out[scale] = d.colors.get(scale);
     for (const [id, v] of d.masters) out[id] = v;
-    for (const k of defaults.keys()) if (effective(d, k) !== themed(d, k)) out[k] = effective(d, k);
+    for (const k of defaults.keys()) {
+      if (d.profile === 'linked' && (Object.values(LINKED_KEYS).includes(k) || !d.values.has(k))) continue;
+      if (effective(d, k) !== themed(d, k) || d.values.has(k)) out[k] = effective(d, k);
+    }
     return out;
   }
 
   /** What the page's root carries for a design: the theme's name, the base theme's material and a scheme, where one is forced. */
-  const attributes = (d, name) => Object.fromEntries(Object.entries({ 'data-affine-theme': name, 'data-material': themeOf(d)?.material, 'data-theme': d.scheme }).filter(([, v]) => v));
+  const attributes = (d, name) => Object.fromEntries(Object.entries({ 'data-affine-theme': name, 'data-profile': d.profile, 'data-material': themeOf(d)?.material, 'data-theme': d.scheme }).filter(([, v]) => v));
   const rootAttributes = (d, name) => Object.entries(attributes(d, name)).map(([k, v]) => `${k}="${v}"`).join(' ');
   /** Why a theme of one's own cannot have this name, or ''. */
   const nameFault = (name) => (!/^[a-z][a-z0-9-]*$/.test(name) ? 'Use small letters, digits and hyphens, starting with a letter.' : themeList.some((t) => t.id === name) ? 'A theme of the system has this name.' : '');
@@ -180,11 +248,13 @@ export function designSystem({ constants, palettes, themes }) {
     // the base theme's faces: its imports, and its rules that set no token
     const bare = (t?.css ?? '').replace(/\/\*[\s\S]*?\*\//g, '');
     const faces = [...bare.replace(IMPORT, '').matchAll(/[^{}]+\{[^{}]*\}/g)].map((m) => m[0].trim()).filter((rule) => !/\{\s*--/.test(rule)).map((rule) => rule.replaceAll(`"${t.id}"`, `"${name}"`));
+    const toolbar = d.profile === 'linked' && d.linked.has('toolbarGapUnits')
+      ? block(`${root} .scope[data-affine-spacing="toolbar"]`, [['--control-part-gap-units', d.linked.get('toolbarGapUnits')]]) : '';
     return `/* ${name}: a theme for Affine UI, ${made}.
    Link it after the token files and put this on the page's root: <html ${rootAttributes(d, name)}>
    To change it, paste this into the token editor:
    ${JSON.stringify(json(d)).replaceAll('*/', '*\\/')} */
-${(bare.match(IMPORT) ?? []).map((i) => `${i}\n`).join('')}${block(root, [['font-size', `${d.F}px`], ...own])}${faces.map((f) => `${f}\n`).join('')}${castsMoved(d) ? block(`${root}, ${root} .scope, ${root} ui-tier`, casts(d)) : ''}`;
+${(bare.match(IMPORT) ?? []).map((i) => `${i}\n`).join('')}${block(root, [['font-size', `${d.F}px`], ...own])}${toolbar}${faces.map((f) => `${f}\n`).join('')}${castsMoved(d) ? block(`${root}, ${root} .scope, ${root} ui-tier`, casts(d)) : ''}`;
   }
   return { defaults, kinds, families, familiesFor, themes: themeList, themeOf, themed, masterOf, base, effective, keep, stepsOf, castsMoved, casts, read, whole, json, css, attributes, rootAttributes, nameFault };
 }

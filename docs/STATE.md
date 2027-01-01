@@ -6,6 +6,10 @@ Update this file when something stays open; move an entry out when it closes (D2
 
 What is built is in the registries (`AGENTS.md`, "To find what exists"), its release in `docs/STATE.digest.md` and `site/news.mjs`. Finished work up to 2026-12-24, with its reviews and its older picks, some still marked "not confirmed", is in `docs/loops/state-archive/result.md`.
 
+## Linked control spacing
+
+D265, #190 to #193. The model compares alignments and the tokens README gives the migration and rollback. The linked fixture is versioned in `tokens/control/`. Existing themes and bare pages stay classic. A release is still needed before consumers can install the linked profile from npm.
+
 ## Not verified
 
 - **Anything on screen since D26.** The user looked at the site on screen on 2026-11-23 and reported faults (D36, D37, D41 to D44), which `site-faults` and the layers L-001 to L-011 were built against; the user has not looked again since. Each layer's builder read screenshots in Chromium only, kept in the session's scratchpad, which a reboot clears (settled, D69); L-002 read one in Firefox. The orchestrator looked at the showcase in Chromium at 1280 and 2000px, and at the spinner on the live site; `spinner-fix` read screenshots of the spinner in Chromium, and `showcase` of the site in Chromium. No record says anyone has looked at the HCT colours, the sizes, the other parity components and blocks, the demo's new cards, the patterns, the App Shell or the trigger. The `site-look` lane looked at the site in screenshots (1200 and 380px, light and dark, 14 and 22px text), not by eye in Firefox or WebKit and not with real fonts. The published site opened with a route in its URL (`…#/components/combobox`) showed Home in the artifact frame; the cause was not found. The orchestrator last looked at the demo after the colour merge of 2026-11-22, in one Chromium engine. Nobody has typed in, dragged or opened a D22 control on screen, in any engine. Every other claim rests on `check` and reviewers' probes in headless Chromium, Firefox and WebKit.

@@ -93,6 +93,18 @@ export function dtcgDocument(groups, scheme) {
     }
     if (Object.keys(node).length) doc[g.id] = node;
   }
+  // The default document stays classic. Keep the linked product dimensions under
+  // the same extension as the resolution context, keyed by their CSS spelling.
+  const linked = Object.fromEntries(groups.flatMap((g) => g.derived.filter((d) => d.linked).map((d) => [d.name, d.linked])));
+  const read = (name) => linked[name] ?? vars(name);
+  const dimensions = {};
+  for (const name of entries.keys()) {
+    if (classify(name).type !== 'dimension') continue;
+    const { n, u } = cssNumber(read(name), read);
+    if (u !== 'px' || !Number.isFinite(n)) throw new Error(`${name} has no linked dimension`);
+    dimensions[name] = { $type: 'dimension', $value: { value: n, unit: u } };
+  }
+  doc.$extensions[DTCG_KEY].linked = dimensions;
   return doc;
 }
 /** The text of a scheme's file: the document, two-space indented, one newline at the end. */
