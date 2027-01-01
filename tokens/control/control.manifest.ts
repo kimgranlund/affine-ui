@@ -19,6 +19,7 @@ export default defineTokens({
     { name: "--control-end-cell-share", default: "1", note: "x H: the width of a button's end that holds an icon or a chevron, less two borders; share x H must be whole at every size, and H is always even, so a multiple of 0.5 keeps it whole (a share of 0.25 is fractional at 14px text); a theme may set it. Read by the button (md and sm) only: input, number, select, combo box, date picker and the option and menu-item rows keep H" },
     { name: "--control-end-empty-share", default: "0", note: "x H: a button's empty end is two margins, the text edge, or this share of H when that is more, less one border; a multiple of 0.5, since H is always even, so it stays whole; a theme may set it. Read by the button only (at sm, of its own height): the other end-cell controls keep the text edge" },
     { name: "--control-disabled-opacity", default: "0.45", note: "a disabled control's opacity: every component's --<id>-disabled-opacity falls back to it, so one value dims them all" },
+    { name: "--control-target-min", default: "24px", note: "Minimum separate pointer target, WCAG 2.2, 2.5.8." },
     { name: "--control-height-steps", default: "8", note: "Height in text steps, chosen from 7, 8, 9, 10 and 12." },
     { name: "--control-side-padding-units", default: "2", note: "Control units inside the border at an exposed text end." },
     { name: "--control-icon-padding-units", default: "2", note: "Control units between the border and a separate icon." },
@@ -63,6 +64,7 @@ export default defineTokens({
     { id: "implementation", name: "Component properties", what: "A component's own properties, whose defaults read a token here. Described here only; each is in its component's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
   ],
   guidance: [
+    { tokens: ["--control-target-min"], layer: "semantic", kind: "length", scales: "fixed", what: "Minimum width and height of a separate pointer target.", use: "Protect the press area when shrinking a glyph." },
     { tokens: ["--control-height-steps"], layer: "primitive", kind: "factor", scales: "none", what: "Height in text steps, chosen from 7, 8, 9, 10 and 12.", use: "Set on a linked scope to tune this ratio." },
     { tokens: ["--control-side-padding-units"], layer: "primitive", kind: "factor", scales: "none", what: "Control units inside the border at an exposed text end.", use: "Set on a linked scope to tune this ratio." },
     { tokens: ["--control-icon-padding-units"], layer: "primitive", kind: "factor", scales: "none", what: "Control units between the border and a separate icon.", use: "Set on a linked scope to tune this ratio." },

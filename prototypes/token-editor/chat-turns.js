@@ -46,7 +46,7 @@ export const historyOf = (turns) => turns.filter((t) => t.text).flatMap((t) => [
 
 const FORM = 1; // of what is kept: raise it when an exchange changes shape, and what an older page kept is dropped
 /** What the tab keeps: the exchanges, the design they are about, what the model knows of it, and the text in the box. */
-export const pack = (sys, { turns, design, seen, draft }) => ({ form: FORM, turns: turns.map((t) => ({ ...t, changes: [...t.changes] })), design: snapshot(sys, design), seen, draft });
+export const pack = (sys, { turns, design, seen, draft }) => ({ form: FORM, turns: turns.map((t) => ({ ...t, changes: [...t.changes] })), design: design.profile ? sys.json(design) : snapshot(sys, design), seen, draft });
 
 const plain = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
 /**
@@ -55,9 +55,11 @@ const plain = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
  */
 export function unpack(sys, empty, kept) {
   if (!plain(kept) || kept.form !== FORM || !Array.isArray(kept.turns) || !plain(kept.design) || typeof kept.draft !== 'string') return null;
-  const design = empty();
-  const fits = (values) => !applyInput(sys, empty(), values).skipped.length;
-  if (applyInput(sys, design, kept.design).skipped.length) return null;
+  const imported = kept.design.profile ? sys.read(kept.design) : null;
+  if (imported?.faults.length) return null;
+  const design = imported?.design ?? empty();
+  const fits = (values) => !applyInput(sys, empty(design.profile), values).skipped.length;
+  if (!imported && applyInput(sys, design, kept.design).skipped.length) return null;
   const turns = [];
   for (const t of kept.turns) {
     if (!plain(t) || ![t.text, t.say, t.note].every((s) => typeof s === 'string') || typeof t.bad !== 'boolean' || !Array.isArray(t.changes)) return null;

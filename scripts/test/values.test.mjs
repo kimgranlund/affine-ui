@@ -26,7 +26,7 @@ test('every token with a line in F stands on it above the floors, and no length 
   }
   assert.ok(held > 150, `${held} read`);
   const v = tokenValues(14);
-  for (const g of groups.filter((x) => !['color', 'materials', 'elevation', 'motion'].includes(x.id))) for (const d of g.derived) assert.ok(d.name in v || d.name === '--tiers-inner', `${d.name} is missing`);
+  for (const g of groups.filter((x) => !['color', 'materials', 'elevation', 'motion'].includes(x.id))) for (const d of g.derived) assert.ok(d.name in v || ['--tiers-inner', '--radius-height-share'].includes(d.name), `${d.name} is missing`);
   assert.ok(Object.values(v).every(Number.isFinite));
   assert.ok(!Object.keys(v).some((k) => /^--(color|materials|elevation|motion)-|-font-|-factor$/.test(k)));
 });

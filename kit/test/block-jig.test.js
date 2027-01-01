@@ -3133,6 +3133,8 @@ await test('linked jig: height presets and capped radius, measured preview, tool
     el('s-out').querySelector('button').click();
     el('thirds').click();
     eq(el('linked-measured').textContent.includes('20px text padding · 10px part gap'), true, 'thirds only at text');
+    change('iconPaddingUnits', 1);
+    eq(parseFloat(getComputedStyle(el('linked-button')).paddingInlineStart), 5, 'icon ratio is independent');
     change('toolbarGapUnits', 3);
     eq(gap(), 15, 'local override');
     const saved = win.jig.changeSet();

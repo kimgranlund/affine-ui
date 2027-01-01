@@ -4,6 +4,8 @@ How to use and change what is in kit/; what is there is in `kit/INDEX.md`. The r
 
 ## Consume
 
+- On a `.scope` with `data-profile="linked"` (D265), use one part gap between visible neighbours and keep exposed text padding inside the border. A lone icon gets a square. The text variant stays flush (D165). See `test/linked-spacing.test.js`. Cell and margin rules below describe classic controls.
+
 ```html
 <link rel="stylesheet" href="tokens/tokens.geometry.css">
 <link rel="stylesheet" href="tokens/tokens.color.css">  <!-- Display P3; tokens/tokens.color.srgb.css instead (or after) for sRGB -->

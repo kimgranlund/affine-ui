@@ -44,7 +44,7 @@ const LINKED_KEYS = {
 const MODES = { corner: { linked: 1.5, square: 0, pill: 4 }, textPadding: { linked: 0, thirds: 1 } };
 const CHOICES = { '--control-height-steps': HEIGHTS.map(String), '--layout-factor': LAYOUTS.map(String), '--control-thirds': ['0', '1'], '--radius-corner-style': ['round', 'squircle'], '--type-label-case': ['none', 'uppercase'] };
 /** Bounds where the general rule in `kindOf` is too loose or too tight. */
-const BOUNDS = { '--control-radius-units': [0, 6], '--control-slot-slope': [1, 4], '--radius-slope': [0, 4], '--layout-sidebar-offset': [-64, 64], '--type-label-tracking': [-0.1, 0.5] };
+const BOUNDS = { '--control-target-min': [24, 64], '--control-radius-units': [0, 6], '--control-slot-slope': [1, 4], '--radius-slope': [0, 4], '--layout-sidebar-offset': [-64, 64], '--type-label-tracking': [-0.1, 0.5] };
 const NUM = '[+-]?(?:\\d+\\.?\\d*|\\.\\d+)';
 const EASING = new RegExp(`^(?:linear|ease|ease-in|ease-out|ease-in-out|step-start|step-end|cubic-bezier\\(\\s*(?:0?\\.\\d+|[01](?:\\.0*)?)\\s*,\\s*${NUM}\\s*,\\s*(?:0?\\.\\d+|[01](?:\\.0*)?)\\s*,\\s*${NUM}\\s*\\)|steps\\(\\s*[1-9]\\d*\\s*(?:,\\s*(?:jump-start|jump-end|jump-none|jump-both|start|end)\\s*)?\\)|linear\\(\\s*${NUM}(?:\\s+${NUM}%){0,2}(?:\\s*,\\s*${NUM}(?:\\s+${NUM}%){0,2})+\\s*\\))$`);
 const WORD = '-?[A-Za-z_\\u0080-\\uffff][\\w\\u0080-\\uffff-]*', FACE = `(?:"[^"\\\\\\n]*"|'[^'\\\\\\n]*'|${WORD}(?: +${WORD})*)`;

@@ -110,7 +110,7 @@ const base = (name) => sys.base(state, name);
 const effective = (name) => sys.effective(state, name);
 const keep = (name, value) => sys.keep(state, name, value);
 /** Where a master stands: where it was put, else where its constant is. */
-const standing = (id) => { const m = MASTERS[id]; return m.token ? m.from(effective(m.token)) : state.masters.get(id) ?? m.from(themed(m.lead)); };
+const standing = (id) => { const m = MASTERS[id]; return m.token ? m.from(effective(m.token)) : state.masters.get(id) ?? (state.profile === 'linked' ? 1 : m.from(themed(m.lead))); };
 const masterMoved = (id) => (MASTERS[id].token ? isChanged(MASTERS[id].token) : state.masters.has(id));
 const isChanged = (name) => state.values.has(name) && state.values.get(name) !== base(name);
 const changedNames = () => [...sys.defaults.keys()].filter(isChanged);
@@ -150,6 +150,8 @@ function fault(name, message) {
 const shown = (kind, value) => (kind.number ? String(parseFloat(value)) : value);
 
 function applyAll() {
+  const linked = state.profile === 'linked';
+  if (state.profile) kit.dataset.profile = state.profile; else delete kit.dataset.profile;
   kit.style.fontSize = `${state.F}px`;
   for (const name of sys.defaults.keys()) if (effective(name) !== themed(name)) kit.style.setProperty(name, effective(name)); else kit.style.removeProperty(name);
   for (const scale of COLOUR_NAMES) {
@@ -183,6 +185,11 @@ function applyAll() {
   $('ed-colours').querySelector('.count').textContent = state.colors.size ? `${state.colors.size} of ${colourRows.size}` : `${colourRows.size}`;
   for (const [id, r] of masterRows) {
     const at = standing(id);
+    if (id === 'spacing') {
+      const range = linked ? { min: 0.75, max: 1.25, step: 0.25 } : MASTERS.spacing;
+      for (const key of ['min', 'max', 'step']) r.slider.setAttribute(key, String(range[key]));
+      r.row.querySelector('ui-field').help = linked ? 'Multiplies the space outside controls. A local layout factor takes priority.' : MASTERS.spacing.why;
+    }
     r.row.toggleAttribute('data-changed', masterMoved(id));
     r.out.textContent = MASTERS[id].show(at);
     if (Number(r.slider.value) !== at) r.slider.value = String(at);
@@ -193,7 +200,7 @@ function applyAll() {
     d.hidden = rows.every((r) => r.hidden);
   }
   $('ed-none').hidden = !only || state.masters.size > 0 || state.colors.size > 0 || [...$('ed-groups').children].some((d) => !d.hidden);
-  $('ed-reset').disabled = !changed.size && !state.masters.size && !state.colors.size && !state.scheme && !state.theme && state.F === F.start && ![...fields.values()].some((f) => f.bad);
+  $('ed-reset').disabled = !state.profile && !changed.size && !state.masters.size && !state.colors.size && !state.scheme && !state.theme && state.F === F.start && ![...fields.values()].some((f) => f.bad);
   if (!$('ed-json').matches(':focus-within')) $('ed-json').value = JSON.stringify(sys.json(state), null, 2);
   drawCss();
   if (!$('ed-f').matches(':focus-within')) $('ed-f').value = String(state.F);

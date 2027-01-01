@@ -157,7 +157,7 @@ function linkedSetCss(set, options) {
   const design = { profile: 'linked', F: context.fontSize };
   if (context.theme) design.theme = context.theme;
   for (const [key, value] of Object.entries(context.spacing)) {
-    if (!['heightSteps', 'layoutFactor', 'sidePaddingUnits', 'partGapUnits', 'radiusUnits', 'thirds', 'toolbarGapUnits'].includes(key) || typeof value !== 'number') {
+    if (!['heightSteps', 'layoutFactor', 'sidePaddingUnits', 'iconPaddingUnits', 'partGapUnits', 'radiusUnits', 'thirds', 'toolbarGapUnits'].includes(key) || typeof value !== 'number') {
       throw new Error(`invalid linked setting ${key}`);
     }
     design[key === 'thirds' ? '--control-thirds' : key] = value;

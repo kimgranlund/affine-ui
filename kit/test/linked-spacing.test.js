@@ -1,7 +1,7 @@
 import '../components/combobox/combobox.define.js';
 import { settled } from '../core/signals.js';
 import { tokenValues } from '../../tokens/values.js';
-import { drive, eq, mount, near, test, token } from './harness.js';
+import { drive, eq, mount, near, test, token, wait } from './harness.js';
 
 const { cases } = await (await fetch(new URL('../../tokens/control/linked-spacing-cases.json', import.meta.url))).json();
 const names = {
@@ -60,6 +60,83 @@ await test('linked spacing v1: all 260 values in CSS and numbers, and the actual
   }
 });
 
+await test('linked spacing: a local scope, explicit overrides and flush text actions', async () => {
+  const scope = await mount(`<div class="scope" data-profile="linked" style="font-size:16px;--control-thirds:1;--control-icon-padding-units:1">
+      <ui-button>${icon}<span>Sort by</span></ui-button></div>`);
+  const local = scope.firstElementChild;
+  const [start, label] = local.children;
+  near(box(start).left - box(local).left, 5, 'direct profile and icon override');
+  near(box(label).left - box(start).right, 8, 'inherited gap');
+  near(box(local).right - box(label).right, 1 + 38 / 3, 'thirds on the exposed label');
+  local.style.setProperty('--button-part-gap', '7px');
+  near(box(label).left - box(start).right, 7, 'component override');
+  local.style.removeProperty('--button-part-gap');
+  local.variant = 'text';
+  await settled();
+  near(box(start).left - box(local).left, 0, 'text action flush with preceding text');
+  near(box(label).left - box(start).right, 8, 'one gap remains');
+  near(box(local).right - box(label).right, 0, 'text action flush at both ends');
+});
+
+await test('linked spacing: local height, thirds and explicit component inputs', async () => {
+  const list = '<div data-part="list"><ui-option value="a">Amsterdam</ui-option></div>';
+  const scope = await mount(`<section class="scope" data-profile="linked" style="font-size:16px">
+    <ui-button>Choose${icon}</ui-button><ui-input aria-label="Value">${text}${icon}</ui-input>
+    <ui-select aria-label="City">${list}</ui-select><ui-combobox aria-label="Town">${list}</ui-combobox>
+    <ui-button size="sm">Choose${icon}</ui-button>
+  </section>`);
+  for (const el of scope.children) {
+    const role = el.localName.slice(3) + (el.getAttribute('size') === 'sm' ? '-sm' : '');
+    const set = (key, v) => el.style.setProperty('--' + role + '-' + key, v);
+    const cs = getComputedStyle(el);
+    const end = el.querySelector('[data-part="chevron"] svg, ui-icon');
+    const gap = () => el.localName === 'ui-combobox' ? getComputedStyle(end.parentElement).paddingInlineStart : cs.columnGap;
+    set('height', '40px');
+    near(box(el).height, 40, role + ' height');
+    near(parseFloat(cs.borderTopLeftRadius), 7.5, role + ' corner');
+    near(parseFloat(cs.paddingInlineStart), 10, role + ' padding');
+    near(parseFloat(gap()), 10, role + ' gap');
+    near(box(el).right - box(end).right - 1, 10, role + ' icon end');
+    set('height', '32px');
+    set('radius', '16px');
+    el.style.setProperty('--control-thirds', '1');
+    near(parseFloat(cs.paddingInlineStart), 16, role + ' exposed padding with local radius');
+    set('radius', '25px');
+    near(parseFloat(cs.paddingInlineStart), 16, role + ' radius capped');
+    const chevron = el.querySelector('[data-part="chevron"]');
+    if (chevron) {
+      chevron.hidden = true;
+      await settled();
+      near(parseFloat(cs.paddingInlineEnd), 16, role + ' text end with no chevron');
+    }
+    set('side-padding', '4px');
+    set('part-gap', '3px');
+    near(parseFloat(cs.paddingInlineStart), 4, role + ' explicit padding');
+    near(parseFloat(gap()), 3, role + ' explicit gap');
+  }
+});
+
+await test('linked spacing: the combobox chevron toggles from its padding in both directions', async () => {
+  for (const mode of ['', 'multiple']) for (const dir of ['ltr', 'rtl']) {
+    const scope = await mount(`<div class="scope" data-profile="linked" dir="${dir}" style="width:300px;font-size:16px;--control-height-steps:12">
+      <ui-combobox aria-label="Town" ${mode}><div data-part="list"><ui-option>Bern</ui-option></div></ui-combobox></div>`);
+    const el = scope.firstElementChild;
+    const chevron = el.querySelector('[data-part="chevron"]');
+    const rect = box(chevron), glyph = box(chevron.querySelector('svg'));
+    eq(rect.width >= 24 && rect.height >= 24, true, 'minimum pointer target');
+    near((dir === 'ltr' ? rect.right - glyph.right : glyph.left - rect.left), 12, 'outer icon padding');
+    const click = [dir === 'ltr' ? rect.right - 6 : rect.left + 6, rect.top + rect.height / 2];
+    for (const open of [true, false]) {
+      await drive([{ click }]);
+      await settled();
+      await wait(30);
+      eq(el.querySelector('[data-part="list"]').matches(':popover-open'), open, 'toggle in ' + dir + ' ' + mode);
+    }
+    scope.style.cssText = 'font-size:12px;--control-height-steps:7;--control-part-gap-units:0;--control-icon-padding-units:0';
+    eq(box(chevron).width >= 24 && box(chevron).height >= 24, true, 'minimum even without padding');
+  }
+});
+
 await test('linked spacing: four multi-part controls, optional parts, RTL, selection and independent actions', async () => {
   const list = '<div data-part="list"><ui-option value="a">Amsterdam</ui-option></div>';
   for (const dir of ['ltr', 'rtl']) {
@@ -72,7 +149,8 @@ await test('linked spacing: four multi-part controls, optional parts, RTL, selec
       <ui-combobox aria-label="City">${icon}${list}</ui-combobox>
     </form>`);
     function inspect(el, count) {
-      const parts = [...el.children].filter((p) => !p.hidden && p.dataset.part !== 'list').map(box);
+      const parts = [...el.children].filter((p) => !p.hidden && p.dataset.part !== 'list')
+        .map((p) => box(p.dataset.part === 'chevron' ? p.querySelector('svg') : p));
       eq(parts.length - 1, count, dir + ' gap count');
       for (let i = 1; i < parts.length; i++) near(dir === 'rtl' ? parts[i - 1].left - parts[i].right : parts[i].left - parts[i - 1].right, 10, dir + ' ' + el.localName + ' part ' + i);
     }

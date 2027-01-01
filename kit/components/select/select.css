@@ -8,14 +8,14 @@
 @layer kit {
   /* tokens */
   ui-select {
-    --_select-part-gap: var(--select-part-gap, var(--control-part-gap, 0.5em));
-    --_select-side-padding: var(--select-side-padding, var(--control-side-padding, 0.5em));
-    --_select-icon-padding: var(--select-icon-padding, var(--control-icon-padding, 0.5em));
+    --_select-part-gap: var(--select-part-gap, calc(var(--control-part-gap-units, 2) * var(--_select-height) / 8));
+    --_select-side-padding: var(--select-side-padding, calc((1 - var(--control-thirds, 0)) * var(--control-side-padding-units, 2) * var(--_select-height) / 8 + var(--control-thirds, 0) * (var(--_select-height) + min(var(--_select-radius), var(--_select-height) / 2)) / 3));
+    --_select-icon-padding: var(--select-icon-padding, calc(var(--control-icon-padding-units, 2) * var(--_select-height) / 8));
     --_select-label-line: var(--select-label-line, var(--type-label-line, 1.25));
     --_select-height: var(--select-height, var(--control-height, 2.375em));
     --_select-border-width: var(--select-border-width, var(--control-border, 1px));
     --_select-border-color: var(--select-border-color, var(--materials-relief-flush-edge, transparent));
-    --_select-radius: var(--select-radius, var(--radius-control, 0.625em));
+    --_select-radius: var(--select-radius, calc(var(--radius-control, 0.625em) + var(--radius-height-share, 0) * (var(--_select-height) - var(--control-height, 2.375em))));
     --_select-corner-shape: var(--select-corner-shape, var(--radius-corner-style, round));
     --_select-bg: var(--select-bg, var(--materials-relief-flush-ground, var(--color-field, gainsboro)));
     --_select-hover-border-color: var(--select-hover-border-color, var(--select-border-color, var(--materials-relief-flush-edge-hover, transparent)));
@@ -138,7 +138,8 @@
   /* Linked spacing (D265). The surrounding scope supplies the ratios. */
   @scope ([data-profile="linked"]) to ([data-profile]) {
     ui-select { display: flex; height: auto; min-height: var(--_select-height); line-height: var(--_select-label-line);
-      gap: var(--_select-part-gap); padding-inline: var(--_select-side-padding) var(--_select-icon-padding); }
+      gap: var(--_select-part-gap); padding-inline: var(--_select-side-padding); }
+    ui-select:has(> [data-part="chevron"]:not([hidden])) { padding-inline-end: var(--_select-icon-padding); }
     ui-select:has(> ui-icon:not([hidden])) { padding-inline-start: var(--_select-icon-padding); }
     ui-select > ui-icon { order: -1; }
     ui-select > [data-part="value"] { flex: 1; }

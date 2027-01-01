@@ -185,7 +185,7 @@ function jig(block, homes, themes, again) {
   // The jig opens on the installed Affine theme. A new linked design is a single undoable choice.
   const heightsInSteps = [7, 8, 9, 10, 12];
   const byKey = { heightSteps: "--control-height-steps", layoutFactor: "--layout-factor", sidePaddingUnits: "--control-side-padding-units",
-    partGapUnits: "--control-part-gap-units", radiusUnits: "--control-radius-units", thirds: "--control-thirds" };
+    iconPaddingUnits: "--control-icon-padding-units", partGapUnits: "--control-part-gap-units", radiusUnits: "--control-radius-units", thirds: "--control-thirds" };
   const linkedDefaults = Object.fromEntries(Object.entries(byKey).map(([key, prop]) => [key, Number(getComputedStyle(host).getPropertyValue(prop))]));
   let profile = "classic", spacing = clone(linkedDefaults);
   const linked = () => profile === "linked";
@@ -196,7 +196,7 @@ function jig(block, homes, themes, again) {
     if (key === "heightSteps") return heightsInSteps.includes(value);
     if (key === "layoutFactor") return [0.75, 1, 1.25].includes(value);
     if (key === "thirds") return [0, 1].includes(value);
-    return ["partGapUnits", "sidePaddingUnits", "radiusUnits", "toolbarGapUnits"].includes(key) && Number.isFinite(value) && value >= 0 && value <= 6;
+    return ["partGapUnits", "sidePaddingUnits", "iconPaddingUnits", "radiusUnits", "toolbarGapUnits"].includes(key) && Number.isFinite(value) && value >= 0 && value <= 6;
   }
   function editSpacing(key, value) {
     if (!validRatio(key, value) || spacing[key] === value) return;
@@ -482,6 +482,7 @@ function jig(block, homes, themes, again) {
     var edit = theme
       ? "2. This change set was made under the theme " + ctx.theme + ", so it applies to that theme's file, " + themeFile() + ", and to no group stylesheet or token manifest. For each entry in changes whose from differs from its to (skip one whose from equals its to: it moved nothing, and the theme keeps its own value and reason), set the constant named in home in that file's constants (its elevation field for an elevation constant) from the value in from to the value in to, with the note as its reason. The value there is the theme's own entry; where the file has none, the constant is at its default, which is from. If the value there is not from, stop. If the new value is the constant's default, remove the entry instead. If home is null, propose where the constant should live and say that you did."
       : "2. For each entry in changes whose from differs from its to (skip one whose from equals its to: it moved nothing), edit the place named in home from the value in from to the value in to, and the default in that group's token manifest with it. If the value there is not from, stop. If home is null, propose where the constant should live and say that you did.";
+    if (linked()) edit = "2. Use the linked profile in context. Apply context.spacing in the theme, with toolbarGapUnits only on the toolbar scope. Apply any numeric changes over the named theme and keep the installed classic defaults.";
     return ["Apply this jig change set to the border-aware affine design system.", "",
       "1. base.source and each change's home name where the constants live. Check base.sha256 or base.version against it. If neither matches, stop and say the base moved. Apply nothing.",
       edit,
@@ -499,6 +500,7 @@ function jig(block, homes, themes, again) {
     var theirs = o.base || {}, c = o.context || {}, themeId = ctx.theme, nb = base;
     const next = c.profile === undefined ? "classic" : c.profile;
     if (!["classic", "linked"].includes(next)) errs.push("context.profile must be classic or linked");
+    if ((next === "linked") !== (c.spacing !== undefined)) errs.push("context.spacing belongs to the linked profile");
     if (c.spacing !== undefined && (!c.spacing || typeof c.spacing !== "object" || Array.isArray(c.spacing) ||
         Object.entries(c.spacing).some(([k, v]) => !validRatio(k, v)))) errs.push("context.spacing must hold valid linked choices");
     if (c.theme !== undefined) { if (!knownTheme(c.theme)) errs.push("context.theme: " + JSON.stringify(c.theme) + " is not a theme here"); else themeId = c.theme; }

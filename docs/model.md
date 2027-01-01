@@ -4,7 +4,7 @@ Status: maintained.
 
 <!-- The public page design-system/geometry.html prints this file, up to "Fallbacks without the tokens" (scripts/build/design-pages.mjs): keep a decision's id, who decided and what was before in a comment. -->
 
-Each scope has a local body size **F** in px. Many lengths are lines in F, `a·F + b`. Keep fractions until rendering. A shadow is paint and moves no box, so a cast's offsets, blur and spread may be fractional<!-- D82 -->; the casts are generated from the constants of `tokens/elevation/` by `elevationCasts` in `scripts/theme.mjs`.
+Each scope has a local body size **F** in px. Many lengths are lines in F, `a·F + b`. Nothing is rounded before rendering. A shadow is paint and moves no box, so a cast's offsets, blur and spread may be fractional<!-- D82 -->; the casts are generated from the constants of `tokens/elevation/` by `elevationCasts` in `scripts/theme.mjs`.
 
 ## Linked control spacing
 
@@ -15,7 +15,7 @@ A text step is F/4. The nominal border box is 7, 8, 9, 10 or 12 steps tall, norm
 - Inside a control, one unit is its nominal height divided by 8. Start with 2 units from the inside of each border to the first or last part and 2 units once between adjacent parts. Optional parts leave no gap. A separate icon takes its own padding at the edge. A lone icon sits in a square with half the difference between height and icon size on each side, including the border.
 - Round a corner by 1.5 units, at most half the height. The optional thirds rule replaces each exposed text padding with (height + capped radius) / 3. At 32px that gives 10⅔px for a square corner, 12⅔px for a 6px radius and 16px for a pill. The icon end and part gap stay 8px.
 - Outside a control, multiply the step by 0.75, 1 or 1.25 to get a layout unit. Use 2 for a control gap, 4 between field groups, 6 inside a card and 8 at the page edge. A field label sits one text step above the control. Product, content and brand each use their local size once.
-- Set a ratio at the nearest scope. A component override such as `--button-part-gap` wins there. Removing it restores the current inherited value.
+- Set a ratio at the nearest scope. A component override such as `--button-part-gap` wins there. Removing it restores the current inherited value. A button with `variant="text"` is an inline text action. It keeps its ends flush even with an icon or thirds, while adjacent parts still take one gap.
 
 ### Which edges align
 

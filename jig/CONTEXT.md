@@ -4,6 +4,8 @@ How to use and change what is in jig/; what is there is in `jig/INDEX.md`. The r
 
 ## Consume
 
+- Select Linked for new work (D265). Its size and layout use discrete choices, the corner has a cap and the toolbar can override one inherited ratio. Change sets keep the profile and the linked settings in `context`. Test the measured controls and imports in `kit/test/block-jig.test.js`.
+
 - Open `jig/dist/jig.html` (directly, or through `npm run serve`).
 - Move a dial; **Change set… → Copy as prompt** gives a change set to apply.
 - A dial the user set stays a change, with a row, a Reset and an export entry, even at the picked theme's own value (`from` equal to `to`, D103); it stays a change until its own Reset, Reset all, an import (which replaces the touched set) or an Undo back past the set. An import that switches theme is one Undo step, the history kept (D104).
