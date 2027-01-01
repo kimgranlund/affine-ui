@@ -17,6 +17,8 @@ A text step is F/4. The nominal border box is 7, 8, 9, 10 or 12 steps tall, norm
 - Outside a control, multiply the step by 0.75, 1 or 1.25 to get a layout unit. Use 2 for a control gap, 4 between field groups, 6 inside a card and 8 at the page edge. A field label sits one text step above the control. Product, content and brand each use their local size once.
 - Set a ratio at the nearest scope. A component override such as `--button-part-gap` wins there. Removing it restores the current inherited value. A button with `variant="text"` is an inline text action. It keeps its ends flush even with an icon or thirds, while adjacent parts still take one gap.
 
+For example, at 16px text, setting `--button-height` to 40px changes the unit from 4px to 5px, the gap and end padding from 8px to 10px, and the radius from 6px to 7.5px. A local radius changes thirds as well. The same rule applies to input, select and combobox. Measure the combobox gap to the chevron drawing. Its surrounding whitespace belongs to the toggle's press area, which is at least 24px on each axis by default.
+
 ### Which edges align
 
 Measured from the outside start edge in px, with a 1px border unless stated. Each pair is classic then linked, at standard size and ordinary padding. Field labels stay flush with the outside edge. A trailing icon leaves the text start unchanged. An icon at the start moves the label beyond the icon.

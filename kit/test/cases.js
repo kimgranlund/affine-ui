@@ -99,12 +99,12 @@ const EXTRA = {
   // As the slider's: at the 17px host the small ring's width is (17 - 8) / 3 = 3px, the sentinel itself.
   spinner: [{ name: 'extra · sm at 16px', root: 'ui-spinner', html: '<div class="scope" style="font-size:16px"><ui-spinner size="sm" aria-label="Checking"></ui-spinner></div>' }],
   // A list wider than its narrow box: its width is its content's in steps, not the box's (--select-list-step, --select-list-cap; D59).
-  select: [{ name: 'extra · linked', html: '<div class="scope" data-profile="linked"><ui-select aria-label="Choose"><ui-icon name="plus"></ui-icon><div data-part="list"><ui-option value="a">One</ui-option></div></ui-select></div>' },
+  select: [{ name: 'extra · linked', html: '<div class="scope" data-profile="linked"><ui-select aria-label="Choose"><div data-part="list"><ui-option value="a">One</ui-option></div></ui-select></div>' },
     { name: 'extra · flush, options in groups', state: 'open', html: '<ui-select aria-label="City" flush><div data-part="list"><div role="group"><div data-part="label">Europe</div><ui-option value="ams">Amsterdam</ui-option></div></div></ui-select>' },
     { name: 'extra · a list wider than its box', state: 'open', html: '<ui-select aria-label="Region" style="width:4em"><div data-part="list"><ui-option value="emea">Europe, the Middle East and Africa</ui-option></div></ui-select>' },
     // A chosen row that is not the active one, for its ground: a disabled option is chosen and never active.
     { name: 'extra · multiple, a chosen row', state: 'open', html: '<ui-select aria-label="Days" value="mon" multiple><div data-part="list"><ui-option value="mon" disabled>Monday</ui-option><ui-option value="tue">Tuesday</ui-option></div></ui-select>' }],
-  combobox: [{ name: 'extra · linked', html: '<div class="scope" data-profile="linked" style="--control-icon-padding-units:0;--control-part-gap-units:0"><ui-combobox aria-label="Choose"><ui-icon name="plus"></ui-icon><div data-part="list"><ui-option>One</ui-option></div></ui-combobox></div>' },
+  combobox: [{ name: 'extra · linked', html: '<div class="scope" data-profile="linked" style="--control-icon-padding-units:0;--control-part-gap-units:0"><ui-combobox aria-label="Choose"><div data-part="list"><ui-option>One</ui-option></div></ui-combobox></div>' },
     { name: 'extra · flush, options in groups', state: 'open', html: '<ui-combobox aria-label="City" flush><div data-part="list"><div role="group"><div data-part="label">Europe</div><ui-option>Amsterdam</ui-option></div></div></ui-combobox>' },
     { name: 'extra · a list wider than its box', state: 'open', html: '<ui-combobox aria-label="Region" style="width:4em"><div data-part="list"><ui-option>Europe, Middle East and Africa</ui-option></div></ui-combobox>' },
     // The rest of the match, drawn after what is typed.

@@ -160,13 +160,15 @@ const root = themeAttributes(design, { id: 'mine' }); // { 'data-affine-theme': 
 
 ### From a jig change set
 
-You tune constants in the jig, which hands back a change set. It holds constants only, not colours:
+Use the jig to adjust a profile, its ratios and the advanced constants. Save the change set and run this command.
 
 ```bash
 npx --yes -p @affine-ui/tokens affine-ui-theme change-set.json --id mine > mine.css
 ```
 
-Link `mine.css` after the token files and put `data-affine-theme="mine"` on the root. It holds only the constants the set moved, each with the set's note as its reason, and the elevation casts again when an elevation constant moved (the casts are generated from the constants, so a shadow follows them). The same set always gives the same file.
+For a **linked** export, `context.profile` is `linked` and `context.spacing` holds the height steps, layout factor, corner and padding ratios, the thirds switch and any local toolbar gap. The command checks the base version and the named theme's constants, then writes a design. Copy its root attributes from the header. Put `class="scope" data-affine-spacing="toolbar"` on the toolbar that should take the local gap. Reset the toolbar in the jig and export again to restore inheritance.
+
+For a **classic** export, link `mine.css` after the token files and put `data-affine-theme="mine"` on the root. It holds only the constants the set moved, each with the set's note as its reason, and the elevation casts again when an elevation constant moved (the casts are generated from the constants, so a shadow follows them). The same set always gives the same file.
 
 Open the [jig](https://affine.nonoun.io/jig/), tune it and take the JSON from **Change set… → Copy as prompt**, or write one by hand:
 
@@ -184,7 +186,7 @@ Open the [jig](https://affine.nonoun.io/jig/), tune it and take the JSON from **
 
 This set makes a control 32px tall at 14px text, against 30 (measured with the bin's output linked after the token files).
 
-The bin refuses a change set, with a sentence and exit 1: one made against another version than `__VERSION__` (`base.version`), a set made under another theme than Affine (`context.theme`), a change with no `from` or a `from` that is not the constant's value in these tokens, a set with `overrides` (a pinned derived value is no input), a set with no `note`, a call with no `--id`, and any result the system's own theme rules refuse: a constant that does not exist, a derived token, a colour role, a value of another kind than its default. A change whose `from` equals its `to` writes nothing.
+The bin refuses a classic change set, with a sentence and exit 1: one made against another version than `__VERSION__` (`base.version`), a set made under another theme than Affine (`context.theme`), a change with no `from` or a `from` that is not the constant's value in these tokens, a set with `overrides` (a pinned derived value is no input), a set with no `note`, a call with no `--id`, and any result the system's own theme rules refuse: a constant that does not exist, a derived token, a colour role, a value of another kind than its default. A change whose `from` equals its `to` writes nothing.
 
 ### Theme inputs
 

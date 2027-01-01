@@ -142,6 +142,17 @@ test('token editor: a reload brings back the words, the design they are about an
   for (const t of back.turns.toReversed()) assert.deepEqual(design.undo(back.design, t.changes).left, []);
   assert.deepEqual(design.snapshot(sys, back.design), design.snapshot(sys, emptyDesign()));
 });
+test('token editor: a linked profile and its local exception survive reload and enforce linked spacing', () => {
+  const input = { profile: 'linked', F: '16px', heightSteps: 10, textPadding: 'thirds', toolbarGapUnits: 3 };
+  const { design: d, faults } = sys.read(input);
+  assert.deepEqual(faults, []);
+  assert.deepEqual(design.applyInput(sys, d, { spacing: 1.25 }).skipped, []);
+  const saved = editor.pack(sys, { design: d, turns: [], seen: null, draft: '' });
+  const back = editor.unpack(sys, emptyDesign, reload(saved));
+  assert.deepEqual(sys.json(back.design), { ...input, spacing: 1.25 });
+  assert.equal(design.applyInput(sys, back.design, { spacing: 2 }).skipped.length, 1);
+  assert.equal(sys.effective(back.design, '--layout-factor'), '1.25');
+});
 test('token editor: a kept value that is broken, old or no longer fits is dropped whole', () => {
   const { d, turns } = chatted(), good = editor.pack(sys, { turns, design: d, seen: null, draft: '' });
   assert.ok(editor.unpack(sys, emptyDesign, reload(good)));
