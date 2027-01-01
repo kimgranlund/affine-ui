@@ -12,11 +12,11 @@ export default defineTokens({
     { name: "--page-factor", default: "1", note: "x H: content area margin, and the gap between surfaces in it" },
   ],
   derived: [
-    { name: "--page-gutter", formula: "calc(var(--page-gutter-factor) * var(--control-margin))", line: "2F - 18", note: "2M; at 10px text M is held at the border by its floor, so the gutter is 2" },
+    { name: "--page-gutter", linked: "var(--control-gap)", formula: "calc(var(--page-gutter-factor) * var(--control-margin))", line: "2F - 18", note: "2M; at 10px text M is held at the border by its floor, so the gutter is 2" },
     { name: "--page-inset", formula: "calc(var(--page-gutter) / 2)", line: "F - 9", note: "M, half a gutter: what a thing placed on the grid pads itself by on each inline side, so two neighbours' insets make one gutter" },
-    { name: "--page-margin-regular", formula: "var(--control-slot)", line: "2F - 8", note: "S: the page's edge padding where a sheet's label sits beside its body. No tier multiplies it, so Content and Brand scale the space inside a sheet, not the page's edge" },
-    { name: "--page-margin-compact", formula: "max(var(--page-gutter), calc(var(--control-slot) / 2))", line: "2F - 18, floored at F - 4", note: "the edge padding below that width: one gutter, 2M. The floor is a pick: at 10px text the gutter is 2px (M's floor), under a 2px focus ring's reach, so it holds at half a slot (6px); the two meet at 14px text (10px). No tier multiplies it" },
-    { name: "--page-margin", formula: "calc(var(--tiers-base) * var(--page-factor) * var(--control-height))", line: "4F - 26" },
+    { name: "--page-margin-regular", linked: "var(--page-margin)", formula: "var(--control-slot)", line: "2F - 8", note: "S: the page's edge padding where a sheet's label sits beside its body. No tier multiplies it, so Content and Brand scale the space inside a sheet, not the page's edge" },
+    { name: "--page-margin-compact", linked: "var(--levels-surface-base)", formula: "max(var(--page-gutter), calc(var(--control-slot) / 2))", line: "2F - 18, floored at F - 4", note: "the edge padding below that width: one gutter, 2M. The floor is a pick: at 10px text the gutter is 2px (M's floor), under a 2px focus ring's reach, so it holds at half a slot (6px); the two meet at 14px text (10px). No tier multiplies it" },
+    { name: "--page-margin", linked: "calc(8 * var(--layout-unit))", formula: "calc(var(--tiers-base) * var(--page-factor) * var(--control-height))", line: "4F - 26" },
   ],
   rules: [
     "The page's edge padding is a function of the width in two steps, --page-margin-regular from the width where a sheet's label folds above its body (72 text sizes, one container query on the page and one on the sheet part, the same literal) and --page-margin-compact below it; a tier never multiplies either",

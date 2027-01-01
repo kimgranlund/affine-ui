@@ -29,6 +29,8 @@ export type TokenDerived = {
   name: string;
   /** The CSS expression, exactly as in the stylesheet. */
   formula: string;
+  /** Formula on a linked scope. Absent when the same formula applies to both profiles. */
+  linked?: string;
   /** The value as a line in F at the default constants, before any floor or cap. Omitted when it is not a single line. */
   line?: string;
   note?: string;

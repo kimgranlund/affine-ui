@@ -1086,7 +1086,7 @@ section('packages');
           for (const t of r.themes) { if (!themeFiles.includes(t.file)) out.push(`theme ${t.id}: ${t.file} is not in the package`); const row = THEMES.find((x) => x.id === t.id); if (!row) out.push(`theme ${t.id}: no theme of that id`); else if (JSON.stringify(t.attributes) !== JSON.stringify(themeAttributes(row))) out.push(`theme ${t.id}: its attributes are not the ones its root needs (${JSON.stringify(themeAttributes(row))})`); }
           for (const f of themeFiles) if (!r.themes.some((t) => t.file === f)) out.push(`${f}: a theme file the registry lacks`);
           for (const g of r.groups) { const m = groups.find((x) => x.id === g.id); if (!m) { out.push(`group ${g.id}: no token group of that id`); continue; }
-            const src = new Map([...m.constants.map((c) => [c.name, JSON.stringify({ value: c.default })]), ...m.derived.map((d) => [d.name, JSON.stringify({ formula: d.formula, ...(d.line ? { line: d.line } : {}) })])]);
+            const src = new Map([...m.constants.map((c) => [c.name, JSON.stringify({ value: c.default })]), ...m.derived.map((d) => [d.name, JSON.stringify({ formula: d.formula, ...(d.linked ? { linked: d.linked } : {}), ...(d.line ? { line: d.line } : {}) })])]);
             for (const t of g.tokens) { const { name, ...rest } = t; if (src.get(name) !== JSON.stringify(rest)) out.push(`${name}: its value, formula or line is not its manifest's`); } }
           const pm = r.groups.flatMap((g) => g.guides).find((e) => e.tokens.includes('--page-margin'));
           if (!/between cards/.test(pm?.use ?? '')) out.push('no guide answers "the gap between two cards": --page-margin\'s use does not say it');

@@ -14,7 +14,7 @@
  */
 import { Unsupported, cssNumber } from './calc.js';
 import { SIZE, designSystem } from './design.js';
-import { CONSTANTS, FAMILIES, FORMULAS, THEMES } from './theme.data.js';
+import { CONSTANTS, FAMILIES, FORMULAS, LINKED, THEMES } from './theme.data.js';
 
 let made; // on the first call, since it reads every theme
 const system = () => (made ??= designSystem({ constants: CONSTANTS, palettes: FAMILIES, themes: THEMES }));
@@ -26,7 +26,8 @@ export function tokenValues(size, constants = {}) {
   if (!constants || typeof constants !== 'object' || Array.isArray(constants)) throw new TypeError('tokenValues takes its constants as an object of names and values');
   const { design, faults } = sys.read({ ...constants, F: SIZE.start });
   if (faults.length) throw new Error(`the constants hold what the tokens do not take:\n${faults.map((f) => `  ${f}`).join('\n')}`);
-  const text = (name) => (name === '--F' ? `${size}px` : sys.defaults.has(name) ? sys.effective(design, name) : FORMULAS[name]);
+  const formulas = design.profile === 'linked' ? { ...FORMULAS, ...LINKED } : FORMULAS;
+  const text = (name) => (name === '--F' ? `${size}px` : sys.defaults.has(name) ? sys.effective(design, name) : formulas[name]);
   const out = {};
   for (const name of [...Object.keys(FORMULAS), ...sys.defaults.keys()]) {
     try {

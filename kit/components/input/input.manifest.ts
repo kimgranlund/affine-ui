@@ -65,9 +65,13 @@ export default defineComponent({
     { key: "urlMismatch", default: "Please enter a URL." },
     { key: "patternMismatch", default: "Please match the requested format." },
   ],
-  tokens: ["--control-text-edge", "--control-border", "--control-height", "--radius-control", "--radius-corner-style", "--control-margin", "--small-mark-md", "--small-mark-sm", "--small-nested-height", "--radius-nested", "--control-slot", "--type-label", "--materials-relief-flush-ground", "--materials-relief-flush-edge", "--materials-relief-flush-shadow", "--materials-relief-flush-edge-hover", "--materials-relief-flush-ground-hover", "--control-disabled-opacity"],
+  tokens: ["--control-part-gap", "--control-side-padding", "--control-icon-padding", "--type-label-line", "--control-text-edge", "--control-border", "--control-height", "--radius-control", "--radius-corner-style", "--control-margin", "--small-mark-md", "--small-mark-sm", "--small-nested-height", "--radius-nested", "--control-slot", "--type-label", "--materials-relief-flush-ground", "--materials-relief-flush-edge", "--materials-relief-flush-shadow", "--materials-relief-flush-edge-hover", "--materials-relief-flush-ground-hover", "--control-disabled-opacity"],
   colors: ["--color-over-1", "--color-critical", "--color-ink", "--color-line", "--color-muted", "--color-faint", "--color-field-hover", "--color-field"],
   properties: [
+    { name: "--input-part-gap", default: "var(--control-part-gap, 0.5em)", note: "Linked gap between adjacent parts, once per pair." },
+    { name: "--input-side-padding", default: "var(--control-side-padding, 0.5em)", note: "Linked padding at a text end, inside the border." },
+    { name: "--input-icon-padding", default: "var(--control-icon-padding, 0.5em)", note: "Linked padding at a separate icon end, inside the border." },
+    { name: "--input-label-line", default: "var(--type-label-line, 1.25)", note: "Linked label line height, relative to text size." },
     { name: "--input-height", default: "var(--control-height, 2.375em)" },
     { name: "--input-cell-width", default: "calc(var(--_input-height) - 2 * var(--_input-border-width))", note: "An end cell, H less two borders, a square inside the border: a leading icon's box, and the least width of a text affix at the edge. The text beside it starts at H − B; the glyph sits exactly on H / 2." },
     { name: "--input-end-width", default: "calc(var(--control-text-edge, 0.875em) - var(--_input-border-width))", note: "An end that holds nothing: two margins less the border, on every corner (pill, rounded or square), so the text starts 2M from the outer edge." },
@@ -119,6 +123,7 @@ export default defineComponent({
     { title: "A large switch inside an input", markup: "<ui-input name=\"q\" aria-label=\"Find\"><span data-part=\"text\"></span><ui-switch size=\"lg\" aria-label=\"Match case\"></ui-switch></ui-input>", breaks: "nests-small-controls", fix: "<ui-input name=\"q\" aria-label=\"Find\"><span data-part=\"text\"></span><ui-switch aria-label=\"Match case\"></ui-switch></ui-input>" },
   ],
   behaviour: [
+    "In a linked scope the nominal height is a minimum. Separate parts take one part gap, with text or icon padding inside the border. The classic cell rules below apply outside linked scopes.",
     "Its ends are cells: the box has no padding. An icon, before the text or after it, is an H-square cell from the outer edge, inside the border, the text at H from that edge; a text affix, a kbd, a nested button with text, a switch or a check box takes its own width and one margin on each side, at least a square; a nested icon button fills its cell as its press area, its corner the box's inner curve. An end with nothing is two margins, so the text starts at 2M (10px at 14px text). A kbd is at least as wide as it is tall.",
     "The element is the form control and has no role of its own; the text part is the textbox. aria-label, aria-labelledby, aria-describedby, inputmode, enterkeyhint, autocapitalize, autocorrect and spellcheck written on the element are copied to the part.",
     "email and url add typeMismatch (HTML's valid-email rule; URL.canParse). Each type sets a default inputmode and turns spellcheck off where a native input does; an author's own attribute wins. autocomplete does nothing.",

@@ -8,6 +8,10 @@
 @layer kit {
   /* tokens */
   ui-select {
+    --_select-part-gap: var(--select-part-gap, var(--control-part-gap, 0.5em));
+    --_select-side-padding: var(--select-side-padding, var(--control-side-padding, 0.5em));
+    --_select-icon-padding: var(--select-icon-padding, var(--control-icon-padding, 0.5em));
+    --_select-label-line: var(--select-label-line, var(--type-label-line, 1.25));
     --_select-height: var(--select-height, var(--control-height, 2.375em));
     --_select-border-width: var(--select-border-width, var(--control-border, 1px));
     --_select-border-color: var(--select-border-color, var(--materials-relief-flush-edge, transparent));
@@ -130,5 +134,14 @@
   /* Forced colours replace the disabled ink: a disabled option of the list takes this element's disabled opacity. */
   @media (forced-colors: active) {
     ui-select > [data-part="list"] ui-option:state(disabled) { opacity: var(--_select-disabled-opacity); }
+  }
+  /* Linked spacing (D265). The surrounding scope supplies the ratios. */
+  @scope ([data-profile="linked"]) to ([data-profile]) {
+    ui-select { display: flex; height: auto; min-height: var(--_select-height); line-height: var(--_select-label-line);
+      gap: var(--_select-part-gap); padding-inline: var(--_select-side-padding) var(--_select-icon-padding); }
+    ui-select:has(> ui-icon:not([hidden])) { padding-inline-start: var(--_select-icon-padding); }
+    ui-select > ui-icon { order: -1; }
+    ui-select > [data-part="value"] { flex: 1; }
+    ui-select > [data-part="chevron"] { order: 1; flex: none; width: var(--_select-chevron-glyph-size); }
   }
 }

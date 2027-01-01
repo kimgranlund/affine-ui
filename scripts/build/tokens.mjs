@@ -15,7 +15,18 @@ export function withGenerated(group) {
 }
 /** A group's first stylesheet as the build writes it: its derived block gains the generated declarations of `withGenerated`, each `--name: formula;` on a line of its own. */
 export async function groupCss(group) {
-  const css = await read('tokens', group.id, group.files[0]);
+  let css = await read('tokens', group.id, group.files[0]);
+  // Recompute from inherited inputs at each scope. A nested profile starts its own chain.
+  const linked = group.derived.filter((d) => d.linked);
+  if (linked.length) {
+    if (!css.includes('\n/* rules */\n')) css += '\n/* rules */\n';
+    css += `@scope ([data-profile="linked"]) to ([data-profile]) {
+  :scope, :scope .scope, :scope ui-tier {
+${linked.map((d) => `    ${d.name}: ${d.linked};`).join('\n')}
+  }
+}
+`;
+  }
   const make = GENERATED_DERIVED[group.id];
   if (!make) return css;
   const decls = make(group.constants).map((d) => `  ${d.name}: ${d.formula};`).join('\n');

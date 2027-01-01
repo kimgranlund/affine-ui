@@ -145,6 +145,35 @@ export function themeFromDesign(object, { id, version, system }) {
   const sys = system();
   return sys.css(sys.whole(object, id), id, `written by affine-ui-theme (@affine-ui/tokens ${version})`);
 }
+// A linked change set has ratios and a scoped exception. Keep the same base checks
+// as the classic bin, then let the design reader validate each public input.
+function linkedSetCss(set, options) {
+  const { context, changes, overrides } = set;
+  if (set.$schema !== 'jig.changeset/1' || !Array.isArray(changes) || !context.spacing || typeof context.spacing !== 'object' || Array.isArray(context.spacing)) {
+    throw new Error('expected a linked jig change set with context.spacing');
+  }
+  if (set.base?.version !== options.version) throw new Error('the change set was made against another version');
+  if (overrides?.length) throw new Error('the change set pins derived values, turn each into a constant first');
+  const design = { profile: 'linked', F: context.fontSize };
+  if (context.theme) design.theme = context.theme;
+  for (const [key, value] of Object.entries(context.spacing)) {
+    if (!['heightSteps', 'layoutFactor', 'sidePaddingUnits', 'partGapUnits', 'radiusUnits', 'thirds', 'toolbarGapUnits'].includes(key) || typeof value !== 'number') {
+      throw new Error(`invalid linked setting ${key}`);
+    }
+    design[key === 'thirds' ? '--control-thirds' : key] = value;
+  }
+  const sys = options.system(), base = sys.whole(design, options.id);
+  for (const change of changes) {
+    const prop = String(change.home ?? '').trim().split(/\s+/).at(-1);
+    const unit = sys.kinds.get(prop)?.unit;
+    if (unit === undefined || typeof change.to !== 'number' || sys.effective(base, prop) !== String(change.from) + unit) {
+      throw new Error(`the change ${prop} has no matching numeric base`);
+    }
+    design[prop] = String(change.to) + unit;
+  }
+  return themeFromDesign(design, options);
+}
+
 /** A flat object is a design; a list of changes, or anything a change set carries, is a change set, so a broken one is refused as one. */
 const isDesign = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && !['$schema', 'changes', 'base', 'context', 'overrides'].some((k) => k in o);
 /**
@@ -165,6 +194,11 @@ export function themeCli(argv, { data, version, system, readText, out, err }) {
   if (file === undefined) { err(`give the design's or the change set's file\n${USAGE}\n`); return 1; }
   let set;
   try { set = JSON.parse(readText(file)); } catch (e) { err(`cannot read ${file} as JSON: ${e.code ?? e.message}\n`); return 1; }
-  try { out(isDesign(set) ? themeFromDesign(set, { id, version, system }) : themeFromSetCss(set, { id, version, data })); } catch (e) { err(`${e.message}\n`); return 1; }
+  try {
+    const options = { id, version, system, data };
+    if (isDesign(set)) out(themeFromDesign(set, options));
+    else if (set?.context?.profile === 'linked') out(linkedSetCss(set, options));
+    else out(themeFromSetCss(set, options));
+  } catch (e) { err(`${e.message}\n`); return 1; }
   return 0;
 }

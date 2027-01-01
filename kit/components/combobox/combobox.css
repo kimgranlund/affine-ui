@@ -9,6 +9,10 @@
 @layer kit {
   /* tokens */
   ui-combobox {
+    --_combobox-part-gap: var(--combobox-part-gap, var(--control-part-gap, 0.5em));
+    --_combobox-side-padding: var(--combobox-side-padding, var(--control-side-padding, 0.5em));
+    --_combobox-icon-padding: var(--combobox-icon-padding, var(--control-icon-padding, 0.5em));
+    --_combobox-label-line: var(--combobox-label-line, var(--type-label-line, 1.25));
     --_combobox-height: var(--combobox-height, var(--control-height, 2.375em));
     --_combobox-cell-width: var(--combobox-cell-width, calc(var(--_combobox-height) - 2 * var(--_combobox-border-width)));
     --_combobox-end-width: var(--combobox-end-width, calc(var(--control-text-edge, 0.875em) - var(--_combobox-border-width)));
@@ -187,5 +191,17 @@
   /* Forced colours replace the disabled ink: a disabled option of the list takes this element's disabled opacity. */
   @media (forced-colors: active) {
     ui-combobox > [data-part="list"] ui-option:state(disabled) { opacity: var(--_combobox-disabled-opacity); }
+  }
+  /* Linked spacing (D265). The surrounding scope supplies the ratios. */
+  @scope ([data-profile="linked"]) to ([data-profile]) {
+    ui-combobox:not([multiple]) { height: auto; min-height: var(--_combobox-height); padding-inline: var(--_combobox-side-padding) var(--_combobox-icon-padding);
+      gap: var(--_combobox-part-gap); line-height: var(--_combobox-label-line); }
+    :scope ui-combobox:not([multiple])::before, :scope ui-combobox:not([multiple])::after { content: none; }
+    ui-combobox:has(> ui-icon:not([hidden])) { padding-inline-start: var(--_combobox-icon-padding); }
+    ui-combobox:not([multiple]) > [data-part="chevron"] { width: var(--_combobox-chevron-glyph-size); }
+    ui-combobox[multiple]:state(affix-end) { padding-inline-end: calc(var(--_combobox-icon-padding) + var(--_combobox-chevron-glyph-size) + var(--_combobox-part-gap)); }
+    ui-combobox[multiple] > [data-part="chevron"] { width: var(--_combobox-chevron-glyph-size); }
+    ui-combobox[multiple]:dir(ltr) > [data-part="chevron"] { right: var(--_combobox-icon-padding); }
+    ui-combobox[multiple]:dir(rtl) > [data-part="chevron"] { left: var(--_combobox-icon-padding); }
   }
 }

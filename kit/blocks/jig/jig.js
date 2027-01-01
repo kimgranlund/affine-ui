@@ -182,9 +182,82 @@ function jig(block, homes, themes, again) {
   CONSTANTS.forEach(function (k) { base[k.path] = parseFloat(getComputedStyle(host).getPropertyValue(k.prop)); });
   values = clone(base);
   var past = [], future = [];
+  // The jig opens on the installed Affine theme. A new linked design is a single undoable choice.
+  const heightsInSteps = [7, 8, 9, 10, 12];
+  const byKey = { heightSteps: "--control-height-steps", layoutFactor: "--layout-factor", sidePaddingUnits: "--control-side-padding-units",
+    partGapUnits: "--control-part-gap-units", radiusUnits: "--control-radius-units", thirds: "--control-thirds" };
+  const linkedDefaults = Object.fromEntries(Object.entries(byKey).map(([key, prop]) => [key, Number(getComputedStyle(host).getPropertyValue(prop))]));
+  let profile = "classic", spacing = clone(linkedDefaults);
+  const linked = () => profile === "linked";
+  const presets = signal([]);
+  block.use(() => mount(h(Options, { items: presets }), $("heightSteps").querySelector('[data-part="list"]')));
+  let presetFont = 0;
+  function validRatio(key, value) {
+    if (key === "heightSteps") return heightsInSteps.includes(value);
+    if (key === "layoutFactor") return [0.75, 1, 1.25].includes(value);
+    if (key === "thirds") return [0, 1].includes(value);
+    return ["partGapUnits", "sidePaddingUnits", "radiusUnits", "toolbarGapUnits"].includes(key) && Number.isFinite(value) && value >= 0 && value <= 6;
+  }
+  function editSpacing(key, value) {
+    if (!validRatio(key, value) || spacing[key] === value) return;
+    remember();
+    spacing[key] = value;
+    update();
+  }
+  listen($("profile"), "click", (e) => {
+    const choice = e.target.closest("[data-v]")?.dataset.v;
+    if (choice && profile !== choice) { remember(); profile = choice; update(); }
+  });
+  for (const key of [...Object.keys(byKey), "toolbarGapUnits"]) {
+    if (key === "thirds") continue;
+    listen($(key), "change", () => editSpacing(key, Number($(key).value)));
+  }
+  listen($("thirds"), "click", () => editSpacing("thirds", 1 - spacing.thirds));
+  listen($("reset-toolbar"), "click", () => { remember(); delete spacing.toolbarGapUnits; update(); });
+  listen($("reset-linked"), "click", () => { remember(); spacing = clone(linkedDefaults); update(); });
+
+  function writeProfile(useBase) {
+    if (linked()) host.dataset.profile = "linked"; else host.removeAttribute("data-profile");
+    const values = useBase ? linkedDefaults : spacing;
+    for (const [key, prop] of Object.entries(byKey)) {
+      if (linked()) host.style.setProperty(prop, values[key]); else host.style.removeProperty(prop);
+    }
+    const toolbar = $("linked-toolbar");
+    if (linked() && values.toolbarGapUnits !== undefined) toolbar.style.setProperty(byKey.partGapUnits, values.toolbarGapUnits);
+    else toolbar.style.removeProperty(byKey.partGapUnits);
+  }
+  function showProfile() {
+    pressed("profile", profile);
+    $("linked-settings").hidden = $("linked-preview").hidden = !linked();
+    $("profile-help").textContent = linked() ? "Applies to the canvas. Classic slot, margin and level dials remain available below when you switch back." : "Classic follows slot and margin. Choose Linked for a new design.";
+    if (!linked()) return;
+    const F = ctx.fontSize, step = F / 4;
+    if (presetFont !== F) {
+      presets.value = heightsInSteps.map((n) => ({ id: String(n), label: n + " steps · " + n * step + "px" }));
+      presetFont = F;
+    }
+    for (const key of Object.keys(byKey)) if (key !== "thirds") show($(key), spacing[key]);
+    $("thirds").setAttribute("aria-pressed", String(!!spacing.thirds));
+    $("sidePaddingUnits").disabled = !!spacing.thirds;
+    const local = spacing.toolbarGapUnits !== undefined;
+    show($("toolbarGapUnits"), local ? spacing.toolbarGapUnits : spacing.partGapUnits);
+    $("reset-toolbar").disabled = !local;
+    $("toolbar-source").textContent = local ? "Override on this toolbar only." : "Inherited from the canvas part gap.";
+    const v = showBase ? linkedDefaults : spacing, H = step * v.heightSteps, unit = H / 8;
+    const radius = Math.min(unit * v.radiusUnits, H / 2), padding = v.thirds ? (H + radius) / 3 : unit * v.sidePaddingUnits;
+    $("linked-path").textContent = F + "px text ÷ 4 = " + step + "px step × " + v.heightSteps + " = " + H + "px height ÷ 8 = " + unit + "px unit. " +
+      (v.thirds ? "Thirds (height + " + radius + "px radius) ÷ 3" : v.sidePaddingUnits + " units") + " = " + r3(padding) + "px text padding.";
+    for (const [button, output] of [[$("linked-button"), "linked-measured"], [$("linked-toolbar").firstElementChild, "toolbar-measured"]]) {
+      const [icon, label] = button.children, rect = button.getBoundingClientRect(), cs = getComputedStyle(button);
+      const gap = label.getBoundingClientRect().left - icon.getBoundingClientRect().right;
+      const pad = rect.right - label.getBoundingClientRect().right - parseFloat(cs.borderRightWidth);
+      $(output).textContent = "Measured " + round(rect.height) + "px high · " + round(pad) + "px text padding · " + round(gap) + "px part gap · " + round(parseFloat(getComputedStyle(button.parentElement).columnGap)) + "px between controls";
+    }
+  }
 
   /* Edits are written on the host root, where the constants are declared, so every scope picks them up. */
   function write(vals, withOverrides) {
+    writeProfile(vals === base);
     CONSTANTS.forEach(function (k) {
       if (vals[k.path] === base[k.path]) host.style.removeProperty(k.prop); else host.style.setProperty(k.prop, vals[k.path] + (k.unit || ""));
     });
@@ -270,6 +343,16 @@ function jig(block, homes, themes, again) {
     L.dialog = scale(L.H, v["/surface/dialog-factor"]);
     L.region = scale(L.S, v["/region/padding-factor"]);
     L.page = scale(L.H, v["/page/margin-factor"]);
+    if (linked()) {
+      const cfg = v === base ? linkedDefaults : spacing;
+      const h = cfg.heightSteps / 4, unit = h / 8, layout = cfg.layoutFactor / 4, r = Math.min(h / 2, unit * cfg.radiusUnits);
+      const edge = cfg.thirds ? (h + r) / 3 : unit * cfg.sidePaddingUnits;
+      const line = (a, b = 0) => ({ a, b });
+      Object.assign(L, { S: line(1.5), H: line(h), M: line((h - 1.5) / 2), I: line((h - 1.5) / 2, -v["/border-width"]),
+        G: line(cfg.partGapUnits * unit), rowGap: line(2 * layout), T: line(edge, v["/border-width"]), md: line(1.25),
+        lead: line(0.5), mark: line(1.5), sw: line(3, -4 * v["/border-width"]), r: line(r), fieldGap: line(0.25),
+        groupGap: line(4 * layout), card: line(6 * layout), dialog: line(8 * layout), region: line(6 * layout), page: line(8 * layout) });
+    }
     return L;
   }
   function val(l, F) { return l.a * F + l.b; }
@@ -343,7 +426,18 @@ function jig(block, homes, themes, again) {
     x = meet(L.r, scale(L.H, 0.5)); if (x !== null) out.push("The radius equals a pill at " + round(x) + "px text; " + (L.r.a < L.H.a / 2 ? "smaller" : "larger") + " sizes are capped at a pill");
     return out;
   }
-  function run(list, dv, h) { return list.map(function (c) { return { id: c.id, text: c.text, failure: c.fails(values, dv, h) || "" }; }); }
+  function run(list, dv, h) {
+    if (linked()) {
+      if (list === CONTRACT) return [
+        { id: "H", text: "Height follows the selected count of text steps", failure: Math.abs(dv["--control-height"] - ctx.fontSize * spacing.heightSteps / 4) > 0.02 ? "Height differs" : "" },
+        { id: "G", text: "The part gap follows height and the row gap follows layout", failure:
+          Math.abs(dv["--control-gutter"] - spacing.partGapUnits * dv["--control-height"] / 8) > 0.02 ||
+          Math.abs(dv["--control-row-gap"] - ctx.fontSize * spacing.layoutFactor / 2) > 0.02 ? "Gap differs" : "" },
+      ];
+      // Whole-pixel slopes, two margins and square end cells are classic constraints only.
+      list = list.filter((rule) => !["P2", "P5", "P8"].includes(rule.id));
+    }
+    return list.map(function (c) { return { id: c.id, text: c.text, failure: c.fails(values, dv, h) || "" }; }); }
   function notes(h) {
     var under = Object.keys(h).filter(function (k) { return h[k] < 44; }).length;
     return ["N1 " + under + " of " + Object.keys(h).length + " sizes are under a 44px touch target"];
@@ -377,7 +471,7 @@ function jig(block, homes, themes, again) {
   function changeSet(snap) {
     var s = snap || snapshot(), contract = failures(run(CONTRACT, s.dv, s.h)), proposed = failures(run(PROPOSED, s.dv, s.h));
     return { $schema: "jig.changeset/1", kind: "system", base: clone(BASE), createdAt: new Date().toISOString(),
-      context: { fontSize: ctx.baseSize, tier: ctx.tier, leading: ctx.leading, trailing: ctx.trailing, label: ctx.label, zoom: ctx.zoom, bands: ctx.bands, snap: ctx.snap, tab: ctx.tab, theme: ctx.theme },
+      context: { profile, ...(linked() ? { spacing: clone(spacing) } : {}), fontSize: ctx.baseSize, tier: ctx.tier, leading: ctx.leading, trailing: ctx.trailing, label: ctx.label, zoom: ctx.zoom, bands: ctx.bands, snap: ctx.snap, tab: ctx.tab, theme: ctx.theme },
       changes: changesList(), overrides: overridesList(s.dv),
       checks: { contract: { passed: contract.length === 0, failures: contract }, proposed: { passed: proposed.length === 0, failures: proposed, notes: notes(s.h) } },
       effects: DERIVED.filter(function (d) { return s.dv[d.target] !== s.baseDv[d.target]; }).map(function (d) { return { target: d.target, at: at(), from: s.baseDv[d.target], to: s.dv[d.target] }; }),
@@ -403,6 +497,10 @@ function jig(block, homes, themes, again) {
     try { o = JSON.parse(m ? m[1] : String(text)); } catch (e) { return ["Not JSON: " + e.message]; }
     if (!o || o.$schema !== "jig.changeset/1") return ["Not a jig change set: $schema is not jig.changeset/1."];
     var theirs = o.base || {}, c = o.context || {}, themeId = ctx.theme, nb = base;
+    const next = c.profile === undefined ? "classic" : c.profile;
+    if (!["classic", "linked"].includes(next)) errs.push("context.profile must be classic or linked");
+    if (c.spacing !== undefined && (!c.spacing || typeof c.spacing !== "object" || Array.isArray(c.spacing) ||
+        Object.entries(c.spacing).some(([k, v]) => !validRatio(k, v)))) errs.push("context.spacing must hold valid linked choices");
     if (c.theme !== undefined) { if (!knownTheme(c.theme)) errs.push("context.theme: " + JSON.stringify(c.theme) + " is not a theme here"); else themeId = c.theme; }
     if (!errs.length && themeId !== ctx.theme) nb = readBase(themeId);
     if (!["sha256", "version"].some(function (id) { return typeof BASE[id] === "string" && theirs[id] === BASE[id]; })) errs.push("Made against a different base: neither the hash nor the version matches the tokens in this page.");
@@ -420,6 +518,8 @@ function jig(block, homes, themes, again) {
     });
     if (errs.length) return errs;
     remember();
+    profile = next;
+    spacing = { ...linkedDefaults, ...c.spacing };
     if (themeId !== ctx.theme) { ctx.theme = themeId; applyTheme(themeId); base = nb; }   /* a theme is the base; the history stays, and remember() above makes the import one step that restores the theme (D104) */
     values = clone(base); overrides = {};          /* onto the base, not onto the edits in progress */
     touched = {}; plan.forEach(function (fn) { fn(); });   /* an import touches the constants its changes name */
@@ -437,12 +537,12 @@ function jig(block, homes, themes, again) {
   }
 
   /* ---- undo and redo ---- */
-  function stamp() { return JSON.stringify({ v: values, o: overrides, t: ctx.theme, m: touched }); }
+  function stamp() { return JSON.stringify({ v: values, o: overrides, t: ctx.theme, m: touched, profile, spacing, font: ctx.baseSize }); }
   function remember() { past.push(stamp()); if (past.length > 100) past.shift(); future = []; }
   function travel(from, to) {
     if (!from.length) return;
     to.push(stamp());
-    var s = JSON.parse(from.pop()); values = s.v; overrides = s.o; touched = s.m || {};
+    var s = JSON.parse(from.pop()); values = s.v; overrides = s.o; touched = s.m || {}; profile = s.profile; spacing = s.spacing; ctx.baseSize = s.font;
     if (s.t !== ctx.theme && themeOf(s.t)) { var tb = readBase(s.t); ctx.theme = s.t; applyTheme(s.t); base = tb; $("c-theme").value = s.t; }   /* a switch of theme is a step too */
     update();
   }
@@ -544,7 +644,13 @@ function jig(block, homes, themes, again) {
     /* The end-cell box model (D85, D86, D94): no padding. An end with an icon is a cell, --control-end-cell-share x H less two borders wide and the inside height tall, its glyph centred both ways;
        an empty end is two margins, or --control-end-empty-share x H when that is more, less one border (D256). Both widths are probed from the host's own tokens, as the button computes them. */
     var cellW = Math.max(0, probeLength("calc(var(--control-end-cell-share) * " + height + "px - " + 2 * B + "px)")), endW = Math.max(0, probeLength("calc(max(var(--control-end-empty-share) * " + height + "px, var(--control-text-edge)) - " + B + "px)"));
-    function endPart(pick, path) { return pick === "none" ? { kind: "end", width: endW } : { kind: "cell", width: cellW, icon: { name: "icon-" + pick, size: Math.min(sizes[pick], cellW), path: path } }; }
+    if (linked()) endW = probeLength("var(--control-side-padding)");
+    function endPart(pick, path) {
+      if (linked() && pick !== "none") {
+        const pad = probeLength("var(--control-icon-padding)"), gap = probeLength("var(--control-part-gap)");
+        return { kind: "cell", width: pad + sizes[pick] + gap, icon: { name: "icon-" + pick, size: sizes[pick], path, offset: path === BELL ? pad : gap } };
+      }
+      return pick === "none" ? { kind: "end", width: endW } : { kind: "cell", width: cellW, icon: { name: "icon-" + pick, size: Math.min(sizes[pick], cellW), path: path } }; }
     /* A button is never narrower than it is tall (D256): between two empty ends a short label is centred, so each end takes half of what is left. */
     if (ctx.leading === "none" && ctx.trailing === "none") endW = Math.max(endW, (height - 2 * B - labelW) / 2);
     /* Built in a fragment and swapped in whole: the last drawing's effects stop first. */
@@ -596,7 +702,10 @@ function jig(block, homes, themes, again) {
     DERIVED.forEach(function (d) {
       var moved = snap.dv[d.target] !== snap.baseDv[d.target];
       var u = d.unit || " px"; if (lineEls[d.target] && LINE_OF[d.target]) lineEls[d.target].textContent = "= " + fmtLine(LL[LINE_OF[d.target]]) + (d.target === "--radius-control" || d.target === "--control-margin" || d.target === "--control-inset" ? " (before its floor or cap)" : "");
-      if (!d.override) { reads[d.target].text.value = snap.dv[d.target] + u; reads[d.target].was.value = moved ? snap.baseDv[d.target] + u : ""; return; }
+      if (!d.override) {
+        const formula = lineEls[d.target].previousElementSibling;
+        formula.textContent = linked() ? "Linked · " + d.target : d.formula;
+        reads[d.target].text.value = snap.dv[d.target] + u; reads[d.target].was.value = moved ? snap.baseDv[d.target] + u : ""; return; }
       var o = pinned[d.target];
       show(orow.input, o ? o.to : snap.dv[d.target]); orow.was.hidden = !o; reason.hidden = !o;
       orow.text.textContent = o ? "formula " + o.from + ", pinned " + o.to : "";
@@ -607,6 +716,7 @@ function jig(block, homes, themes, again) {
     $("viewing").textContent = "Viewing " + at() + (showBase ? " · showing the base, not your edits" : "");
     heroState.leading.value = ctx.leading; heroState.trailing.value = ctx.trailing; heroState.label.value = ctx.label;
     var live = {}; DERIVED.forEach(function (d) { live[d.target] = measure(d); });
+    showProfile();
     draw(live);
     var px = function (t) { return live[t] + " px"; };
     var gr = function (key) { return r3(LL[key].a) + " px"; };
@@ -641,11 +751,11 @@ function jig(block, homes, themes, again) {
 
     checkList($("contract"), run(CONTRACT, snap.dv, snap.h), []);
     checkList($("proposed"), run(PROPOSED, snap.dv, snap.h), set.checks.proposed.notes);
-    checkList($("cross"), [], crossings(values));
+    checkList($("cross"), [], linked() ? ["Linked lengths are proportional to local text. Fractions are preserved."] : crossings(values));
     solve();
     if ($("note").value !== note) $("note").value = note;
     var failing = set.checks.contract.failures.length + set.checks.proposed.failures.length;
-    $("summary").textContent = plural(set.changes.length, "change") + ", " + plural(set.overrides.length, "override") + ". " + (failing ? plural(failing, "check") + " failing." : "All checks hold.");
+    $("summary").textContent = (linked() ? "Linked · " : "") + plural(set.changes.length, "change") + ", " + plural(set.overrides.length, "override") + ". " + (failing ? plural(failing, "check") + " failing." : "All checks hold.");
     $("json").textContent = JSON.stringify(set, null, 2);
   }
 
@@ -696,7 +806,7 @@ function jig(block, homes, themes, again) {
   }
   listen($("copy-json"), "click", function () { copy(JSON.stringify(changeSet(), null, 2), "the change set as JSON"); });
   listen($("copy-prompt"), "click", function () { copy(promptText(), "the change set as a prompt"); });
-  listen($("reset-all"), "click", function () { remember(); values = clone(base); overrides = {}; touched = {}; update(); say("Reset every constant and override."); });
+  listen($("reset-all"), "click", function () { remember(); values = clone(base); overrides = {}; touched = {}; profile = "classic"; spacing = clone(linkedDefaults); update(); say("Reset every constant and override."); });
   function importOpen(open) { $("imp").hidden = !open; $("imp-errs").textContent = ""; if (open) $("imp-text").focus(); }
   listen($("import-open"), "click", function () { importOpen(true); });
   listen($("imp-cancel"), "click", function () { importOpen(false); more.focus(); });
@@ -758,6 +868,33 @@ function jig(block, homes, themes, again) {
   $("s-target").value = "--control-height";
   function solve() {
     var target = $("s-target").value, raw = $("s-value").value.trim(), goal = parseFloat(raw), wants = raw !== "" && isFinite(goal);
+    if (linked()) {
+      const step = ctx.fontSize / 4, H = spacing.heightSteps * step;
+      const rows = [];
+      function offer(name, key, need, got) {
+        const residual = got - goal;
+        const row = { name, bad: Math.abs(residual) > 1e-9,
+          msg: "Closest " + r3(need) + " → " + r3(got) + "px · residual " + (residual > 0 ? "+" : "") + r3(residual) + "px" };
+        if (spacing[key] !== need) row.apply = { label: "Apply " + name + " " + r3(need), run: () => editSpacing(key, need) };
+        rows.push(row);
+      }
+      const nearest = (choices, unit) => choices.reduce((a, b) => Math.abs(a * unit - goal) <= Math.abs(b * unit - goal) ? a : b);
+      if (wants && target === "--control-height") {
+        const n = nearest(heightsInSteps, step);
+        offer("Height steps", "heightSteps", n, n * step);
+      } else if (wants && target === "--radius-control") {
+        const units = Math.max(0, Math.min(4, goal * 8 / H));
+        offer("Corner units", "radiusUnits", units, units * H / 8);
+      } else if (wants && target === "--control-gutter") {
+        const units = Math.max(0, Math.min(6, goal * 8 / H));
+        offer("Part gap units", "partGapUnits", units, units * H / 8);
+      } else if (wants && target === "--control-row-gap") {
+        const ratio = nearest([0.75, 1, 1.25], 2 * step);
+        offer("Layout", "layoutFactor", ratio, ratio * 2 * step);
+      } else rows.push({ name: "Linked", msg: "Enter a target for height, radius, gutter or gap between controls." });
+      fill($("s-out"), h(SolveRows, { rows }));
+      return;
+    }
     /* Where a value has a line, its sensitivity is exact arithmetic on the line. Otherwise it is measured. */
     var key = LINE_OF[target], F = ctx.fontSize;
     var f = function (vals) { return key ? val(lines(vals)[key], F) : deriveWith(vals)[target]; };

@@ -76,9 +76,12 @@ const EXTRA = {
   // No value, so the month shown is this one and today is drawn in it: the examples show November 2026, which today left on 2026-12-01.
   calendar: [{ name: 'extra · today', html: '<ui-calendar aria-label="Departure"></ui-calendar>' }],
   // L-118: a small button that is not primary (the example is), so --button-sm-rim has a case that draws it.
-  button: [{ name: 'extra · small, default', html: '<ui-button size="sm">Go</ui-button>' }],
+  button: [{ name: 'extra · linked', html: '<ui-button class="scope" data-profile="linked" aria-label="Choose"><ui-icon name="plus"></ui-icon>Choose</ui-button>' },
+    { name: 'extra · linked size="sm"', html: '<ui-button class="scope" data-profile="linked" aria-label="Choose" size="sm"><ui-icon name="plus"></ui-icon>Choose</ui-button>' },
+    { name: 'extra · small, default', html: '<ui-button size="sm">Go</ui-button>' }],
   // A nested switch at the default size, md (--input-switch-margin), and one at sm (--input-switch-sm-margin).
-  input: [{ name: 'extra · affix, kbd and switch', html: '<ui-input name="k" aria-label="Site"><span>https://</span><span data-part="text"></span><kbd>K</kbd><ui-switch aria-label="Exact"></ui-switch></ui-input>' },
+  input: [{ name: 'extra · linked', html: '<ui-input class="scope" data-profile="linked" aria-label="Choose"><ui-icon name="plus"></ui-icon></ui-input>' },
+    { name: 'extra · affix, kbd and switch', html: '<ui-input name="k" aria-label="Site"><span>https://</span><span data-part="text"></span><kbd>K</kbd><ui-switch aria-label="Exact"></ui-switch></ui-input>' },
     // L-092: a nested button with text and an icon button, so --input-button-margin-inline, -cell-width and -radius have a case that draws them.
     { name: 'extra · a nested button with text and an icon button', html: '<ui-input name="k" aria-label="Site"><span data-part="text"></span><ui-button size="sm">Go</ui-button><ui-button size="sm" aria-label="Clear"><ui-icon name="x" size="sm"></ui-icon></ui-button></ui-input>' },
     { name: 'extra · a small switch', html: '<ui-input name="k" aria-label="Site"><span data-part="text"></span><ui-switch size="sm" aria-label="Exact"></ui-switch></ui-input>' }],
@@ -96,11 +99,13 @@ const EXTRA = {
   // As the slider's: at the 17px host the small ring's width is (17 - 8) / 3 = 3px, the sentinel itself.
   spinner: [{ name: 'extra · sm at 16px', root: 'ui-spinner', html: '<div class="scope" style="font-size:16px"><ui-spinner size="sm" aria-label="Checking"></ui-spinner></div>' }],
   // A list wider than its narrow box: its width is its content's in steps, not the box's (--select-list-step, --select-list-cap; D59).
-  select: [{ name: 'extra · flush, options in groups', state: 'open', html: '<ui-select aria-label="City" flush><div data-part="list"><div role="group"><div data-part="label">Europe</div><ui-option value="ams">Amsterdam</ui-option></div></div></ui-select>' },
+  select: [{ name: 'extra · linked', html: '<ui-select class="scope" data-profile="linked" aria-label="Choose"><ui-icon name="plus"></ui-icon><div data-part="list"><ui-option value="a">One</ui-option></div></ui-select>' },
+    { name: 'extra · flush, options in groups', state: 'open', html: '<ui-select aria-label="City" flush><div data-part="list"><div role="group"><div data-part="label">Europe</div><ui-option value="ams">Amsterdam</ui-option></div></div></ui-select>' },
     { name: 'extra · a list wider than its box', state: 'open', html: '<ui-select aria-label="Region" style="width:4em"><div data-part="list"><ui-option value="emea">Europe, the Middle East and Africa</ui-option></div></ui-select>' },
     // A chosen row that is not the active one, for its ground: a disabled option is chosen and never active.
     { name: 'extra · multiple, a chosen row', state: 'open', html: '<ui-select aria-label="Days" value="mon" multiple><div data-part="list"><ui-option value="mon" disabled>Monday</ui-option><ui-option value="tue">Tuesday</ui-option></div></ui-select>' }],
-  combobox: [{ name: 'extra · flush, options in groups', state: 'open', html: '<ui-combobox aria-label="City" flush><div data-part="list"><div role="group"><div data-part="label">Europe</div><ui-option>Amsterdam</ui-option></div></div></ui-combobox>' },
+  combobox: [{ name: 'extra · linked', html: '<ui-combobox class="scope" data-profile="linked" aria-label="Choose"><ui-icon name="plus"></ui-icon><div data-part="list"><ui-option>One</ui-option></div></ui-combobox>' },
+    { name: 'extra · flush, options in groups', state: 'open', html: '<ui-combobox aria-label="City" flush><div data-part="list"><div role="group"><div data-part="label">Europe</div><ui-option>Amsterdam</ui-option></div></div></ui-combobox>' },
     { name: 'extra · a list wider than its box', state: 'open', html: '<ui-combobox aria-label="Region" style="width:4em"><div data-part="list"><ui-option>Europe, Middle East and Africa</ui-option></div></ui-combobox>' },
     // The rest of the match, drawn after what is typed.
     { name: 'extra · complete, typed', state: 'open', drive: { keys: ['a', 'm'] }, html: '<ui-combobox aria-label="City" complete><div data-part="list"><ui-option>Amsterdam</ui-option><ui-option>Berlin</ui-option></div></ui-combobox>' },

@@ -19,7 +19,7 @@ export function tokensRegistry(groups, themes, version) {
       id: g.id, title: g.title, summary: g.summary, system: g.system, file: `groups/${g.id}.css`, builtInto: `${tokenKind(g.id)}.css`,
       layers: (g.layers ?? []).map((l) => pick(l, ['id', 'name', 'what'])),
       guides: (g.guidance ?? []).map((e) => ({ tokens: [...e.tokens], ...pick(e, ['layer', 'kind', 'scales', 'what', 'use']), ...(e.avoid?.length ? { avoid: e.avoid.map((a) => pick(a, ['when', 'instead', 'why'])) } : {}) })),
-      tokens: [...g.constants.map((c) => ({ name: c.name, value: c.default })), ...g.derived.map((d) => ({ name: d.name, formula: d.formula, ...(d.line ? { line: d.line } : {}) }))],
+      tokens: [...g.constants.map((c) => ({ name: c.name, value: c.default })), ...g.derived.map((d) => ({ name: d.name, formula: d.formula, ...(d.linked ? { linked: d.linked } : {}), ...(d.line ? { line: d.line } : {}) }))],
     })),
     themes: themes.map((t) => ({
       id: t.id, name: t.name, sentence: t.sentence, status: t.status, file: `themes/${t.id}.css`, attributes: themeAttributes(t),

@@ -18,6 +18,13 @@
 @layer kit {
   /* tokens */
   ui-button {
+    --_button-part-gap: var(--button-part-gap, var(--control-part-gap, 0.5em));
+    --_button-side-padding: var(--button-side-padding, var(--control-side-padding, 0.5em));
+    --_button-icon-padding: var(--button-icon-padding, var(--control-icon-padding, 0.5em));
+    --_button-label-line: var(--button-label-line, var(--type-label-line, 1.25));
+    --_button-sm-part-gap: var(--button-sm-part-gap, calc(var(--control-part-gap-units, 2) * var(--_button-sm-height) / 8));
+    --_button-sm-side-padding: var(--button-sm-side-padding, calc((1 - var(--control-thirds, 0)) * var(--control-side-padding-units, 2) * var(--_button-sm-height) / 8 + var(--control-thirds, 0) * (var(--_button-sm-height) + min(var(--_button-sm-radius), var(--_button-sm-height) / 2)) / 3));
+    --_button-sm-icon-padding: var(--button-sm-icon-padding, calc(var(--control-icon-padding-units, 2) * var(--_button-sm-height) / 8));
     --_button-height: var(--button-height, var(--control-height, 2.375em));
     --_button-cell-width: var(--button-cell-width, calc(var(--control-end-cell-share, 1) * var(--_button-height) - 2 * var(--_button-border-width)));
     --_button-end-width: var(--button-end-width, calc(max(var(--control-end-empty-share, 0) * var(--_button-height), var(--control-text-edge, 0.875em)) - var(--_button-border-width)));
@@ -200,5 +207,24 @@
     ui-button[aria-pressed="true"], ui-button[variant][aria-pressed="true"] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: none; border-color: currentcolor; box-shadow: inset 0 2px 0 currentcolor, inset 0 -2px 0 currentcolor; backdrop-filter: none; }
     ui-button[aria-pressed="true"]:focus-visible { outline-color: currentcolor; }
     ui-button:where([aria-pressed="true"]) > * { forced-color-adjust: auto; }
+  }
+  /* Linked spacing (D265). The surrounding scope supplies the ratios. */
+  @scope ([data-profile="linked"]) to ([data-profile]) {
+    ui-button { display: inline-flex; justify-content: center; align-items: center; min-height: var(--_button-height);
+      padding-inline: var(--_button-side-padding); gap: var(--_button-part-gap); line-height: var(--_button-label-line);
+      white-space: normal; overflow-wrap: anywhere; max-width: 100%; flex-shrink: 1; }
+    :scope ui-button { height: auto; }
+    :scope ui-button::before, :scope ui-button::after { content: none; }
+    :scope ui-button:state(icon-start) { padding-inline-start: var(--_button-icon-padding); }
+    :scope ui-button:state(icon-end) { padding-inline-end: var(--_button-icon-padding); }
+    :scope ui-button:state(pinned) > ui-icon:last-of-type { position: static; }
+    :scope ui-button > :is(span.badge, kbd.kbd, ui-avatar) { position: static; translate: none; }
+    ui-button[size="sm"] { min-height: var(--_button-sm-height); gap: var(--_button-sm-part-gap); padding-inline: var(--_button-sm-side-padding); }
+    :scope ui-button[size="sm"]:state(icon-start) { padding-inline-start: var(--_button-sm-icon-padding); }
+    :scope ui-button[size="sm"]:state(icon-end) { padding-inline-end: var(--_button-sm-icon-padding); }
+    :scope ui-button[variant="text"]:is(:state(icon-start), :state(icon-end), :not([hidden])) { padding-inline: var(--_button-text-end-width); }
+    :scope ui-button:state(icon-only):state(icon-start):state(icon-end) { width: var(--_button-height); padding-inline: 0; flex: none; }
+    ui-button[size="sm"]:state(icon-only) { min-height: var(--_button-sm-height); }
+    :scope ui-button[size="sm"]:state(icon-only):state(icon-start):state(icon-end) { width: var(--_button-sm-height); }
   }
 }

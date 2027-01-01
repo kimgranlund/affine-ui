@@ -13,6 +13,8 @@
   --type-floor: 9px;  /* no text is set smaller than this */
   --type-font-body: "Inter", "Segoe UI", system-ui, sans-serif;
   --type-font-display: "Inter", "Segoe UI", system-ui, sans-serif;  /* tokens/fonts.css redefines it */
+  --type-label-line: 1.25;
+  --type-body-line: 1.5;
 }
 
 :root, .scope, ui-tier {

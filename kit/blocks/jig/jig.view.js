@@ -71,14 +71,14 @@ export const Schematic = ({ width, height, says = 'Dimensioned drawing of the bu
  * A button drawn with its dimensions, from its lengths in px, unrounded: the jig gives those its host's tokens resolve to, the site those it measures on a live button (D260). An end is an icon's cell or empty.
  * `zoom` is how many px one of the button's is drawn as, `label` its text, `labelWidth` with its tracking, `slot` null where no slot is drawn (a small button), `says` the name a screen reader reads.
  * @param {{ zoom: number, text: number, label: string, labelWidth: number, track?: number, upper?: boolean, height: number, radius: number, border: number, inset?: number, slot?: number | null, says?: string,
- *   ends: { kind: 'cell' | 'end', width: number, icon?: { name: string, size: number, path: string } }[] }} p
+ *   ends: { kind: 'cell' | 'end', width: number, icon?: { name: string, size: number, path: string, offset?: number } }[] }} p
  */
 export function buttonDrawing({ zoom: Z, text: n, label, labelWidth: labelW, track = 0, upper = false, height, radius, border: B, inset = 0, slot = null, says, ends }) {
   const round = (/** @type {number} */ v) => Math.round(v * 100) / 100, inside = height - 2 * B, o = /** @type {unknown[]} */ ([]);
   /** The first row in which a text from left to right touches no other. @param {number[]} taken @param {number} left @param {number} right */
   const rowFor = (taken, left, right) => { for (let i = 0; i < taken.length; i++) if (left >= taken[i] + 6) { taken[i] = right; return i; } taken.push(right); return taken.length - 1; };
   const [start, end] = ends.map((e, i) => ({ name: e.kind, w: e.width, dim: i ? 'trail' : 'lead', kind: e.kind, icon: e.icon }));
-  /** @type {{ name: string, w: number, dim?: string, kind?: string, icon?: { name: string, size: number, path: string } }[]} */
+  /** @type {{ name: string, w: number, dim?: string, kind?: string, icon?: { name: string, size: number, path: string, offset?: number } }[]} */
   const parts = [{ name: 'border', w: B }, start, { name: 'label', w: labelW, dim: 'label' }, end, { name: 'border', w: B }];
   const W = parts.reduce((a, p) => a + p.w, 0);
   const mL = 104, mR = slot === null ? 94 : 170, mT = 78, mB = 112, bw = W * Z, bh = height * Z, x0 = mL, y0 = mT;
@@ -99,7 +99,7 @@ export function buttonDrawing({ zoom: Z, text: n, label, labelWidth: labelW, tra
       o.push(h('rect', { class: 'guide', 'data-end': p.kind, x: round(x), y: round(iy), width: round(w), height: round(ih), style: p.kind === 'end' ? 'opacity:.55' : null }));
     }
     if (p.kind === 'cell') {
-      const { name, size, path } = p.icon, offx = (p.w - size) / 2 * Z, offy = (inside - size) / 2 * Z;
+      const { name, size, path } = p.icon, offx = (p.icon.offset ?? (p.w - size) / 2) * Z, offy = (inside - size) / 2 * Z;
       o.push(h('svg', { class: 'glyph', x: round(x + offx), y: round(iy + offy), width: round(size * Z), height: round(size * Z), viewBox: '0 0 256 256' }, h('path', { d: path })));
       tops.push({ a: x + offx, b: x + offx + size * Z, text: name + ' ' + round(size) });
     }
@@ -248,7 +248,16 @@ export const Canvas = () => [
   h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Showcases', id: 'tabs' },
     TABS.map((t) => h('ui-button', { variant: 'quiet', role: 'tab', id: 'tabbtn-' + t[0], 'aria-controls': 'tab-' + t[0], 'data-tab': t[0] }, t[1]))),
 
-  panel('control', h('section', null, h('h3', null, 'Schematic'), h('div', { class: 'viewing', id: 'viewing', style: 'margin-top:2px' }), h('div', { class: 'sheet', id: 'sheet' }))),
+  panel('control',
+    h('section', { id: 'linked-preview', hidden: true },
+      h('h3', null, 'Linked controls'),
+      h('div', { class: 'showrow' }, btn({ id: 'linked-button' }, ico('plus', 'md'), h('span', null, 'Add item')), btn(null, 'Cancel')),
+      h('output', { id: 'linked-measured', 'aria-live': 'polite' }),
+      h('h3', null, 'Toolbar'),
+      h('div', { class: 'scope showrow', id: 'linked-toolbar', 'data-affine-spacing': 'toolbar' },
+        btn(null, ico('download', 'md'), h('span', null, 'Download')), btn(null, 'Share')),
+      h('output', { id: 'toolbar-measured' })),
+    h('section', null, h('h3', null, 'Schematic'), h('div', { class: 'viewing', id: 'viewing', style: 'margin-top:2px' }), h('div', { class: 'sheet', id: 'sheet' }))),
 
   panel('type',
     h('section', null, h('h3', null, 'Tier'), h('p', { class: 'lede' }, 'A tier sets the text size for a kind of page, and every role follows. Pick one to see the scale a product screen, a content page or a brand page works with.'), tierPick()),

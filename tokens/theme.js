@@ -4,7 +4,7 @@
  *   themeCss(design, { id = 'mine' } = {}) → string           the stylesheet, for after the token files
  *   themeAttributes(design, { id = 'mine' } = {}) → object     what the page's root carries for it: its name, and a material or a scheme where the design has one
  *
- *   const design = { F: '16px', accent: '#0f766e', neutral: 'sage', curvature: 0.5 };
+ *   const design = newDesign({ F: '16px', accent: '#0f766e', neutral: 'sage', curvature: 0.5 });
  *   document.head.append(Object.assign(document.createElement('style'), { textContent: themeCss(design) }));
  *   for (const [name, value] of Object.entries(themeAttributes(design))) document.documentElement.setAttribute(name, value);
  *
@@ -16,6 +16,12 @@ import { CONSTANTS, FAMILIES, THEMES, VERSION } from './theme.data.js';
 
 let made; // on the first call, since it reads every family
 const system = () => (made ??= designSystem({ constants: CONSTANTS, palettes: FAMILIES, themes: THEMES }));
+
+/** Start a new design. Saved designs are read directly so that a missing profile keeps its old meaning.
+ * @param {Record<string, string | number>} [values] */
+export function newDesign(values = {}) {
+  return { profile: 'linked', ...values };
+}
 
 /** @param {Record<string, string | number>} design @param {{ id?: string }} [options] @returns {string} */
 export function themeCss(design, { id = 'mine' } = {}) {

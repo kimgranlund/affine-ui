@@ -1978,6 +1978,30 @@ const CANVAS_SNAPSHOT = `<div class="tabs" role="tablist" aria-label="Showcases"
 <ui-button variant="quiet" role="tab" id="tabbtn-sizes" aria-controls="tab-sizes" data-tab="sizes">Sizes</ui-button>
 </div>
 <div class="panel" role="tabpanel" id="tab-control" aria-labelledby="tabbtn-control">
+<section id="linked-preview" hidden="">
+<h3>Linked controls</h3>
+<div class="showrow">
+<ui-button id="linked-button">
+<ui-icon name="plus" size="md">
+</ui-icon>
+<span>Add item</span>
+</ui-button>
+<ui-button>Cancel</ui-button>
+</div>
+<output id="linked-measured" aria-live="polite">
+</output>
+<h3>Toolbar</h3>
+<div class="scope showrow" id="linked-toolbar" data-affine-spacing="toolbar">
+<ui-button>
+<ui-icon name="download" size="md">
+</ui-icon>
+<span>Download</span>
+</ui-button>
+<ui-button>Share</ui-button>
+</div>
+<output id="toolbar-measured">
+</output>
+</section>
 <section>
 <h3>Schematic</h3>
 <div class="viewing" id="viewing" style="margin-top:2px">
@@ -3083,4 +3107,51 @@ await test('the jig takes the type roles from the kit: its source declares no .t
       eq([s.fontSize, s.color], want, `${sel} takes ${size} and ${colour}`);
     }
   });
+});
+
+await test('linked jig: height presets and capped radius, measured preview, toolbar inheritance and history', async () => {
+  const { frame, win, doc } = await framed();
+  const el = (id) => doc.getElementById(id);
+  const change = (id, value, event = 'change') => {
+    el(id).value = String(value);
+    el(id).dispatchEvent(new win.Event(event, { bubbles: true }));
+  };
+  const gap = () => parseFloat(getComputedStyle(el('linked-toolbar').firstElementChild).columnGap);
+  try {
+    eq(setContext(win, { fontSize: 16 }), [], 'start on Affine');
+    eq(win.jig.changeSet().context.profile, 'classic', 'installed theme');
+    doc.querySelector('#profile [data-v="linked"]').click();
+    change('s-value', 39, 'input');
+    eq(el('s-out').textContent.includes('40px · residual +1px'), true, 'residual before applying');
+    eq(el('linked-button').getBoundingClientRect().height, 32, 'no implicit change');
+    el('s-out').querySelector('button').click();
+    eq(el('linked-measured').textContent, 'Measured 40px high · 10px text padding · 10px part gap · 8px between controls', 'actual values');
+    eq(el('linked-path').textContent.includes('10 = 40px height ÷ 8 = 5px unit'), true, 'calculation');
+    change('s-target', '--radius-control');
+    change('s-value', 30, 'input');
+    eq(el('s-out').textContent.includes('20px · residual -10px'), true, 'radius caps before solving');
+    el('s-out').querySelector('button').click();
+    el('thirds').click();
+    eq(el('linked-measured').textContent.includes('20px text padding · 10px part gap'), true, 'thirds only at text');
+    change('toolbarGapUnits', 3);
+    eq(gap(), 15, 'local override');
+    const saved = win.jig.changeSet();
+    el('reset-toolbar').click();
+    eq(gap(), 10, 'inherits again');
+    change('partGapUnits', 1);
+    eq(gap(), 5, 'responds to parent');
+    eq(win.jig.importSet(JSON.stringify(saved)), [], 'import');
+    eq(gap(), 15, 'restored');
+    el('undo').click();
+    eq(gap(), 5, 'undo import');
+    el('redo').click();
+    eq(gap(), 15, 'redo import');
+    saved.context.spacing.heightSteps = 11;
+    eq(win.jig.importSet(JSON.stringify(saved)).length > 0, true, 'unsupported count');
+    eq(gap(), 15, 'refusal atomic');
+    el('reset-all').click();
+    eq(win.jig.changeSet().context.profile, 'classic', 'reset');
+    el('undo').click();
+    eq(gap(), 15, 'undo reset');
+  } finally { frame.remove(); }
 });

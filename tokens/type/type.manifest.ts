@@ -19,6 +19,8 @@ export default defineTokens({
     { name: "--type-floor", default: "9px", note: "no text is set smaller than this" },
     { name: "--type-font-body", default: "\"Inter\", \"Segoe UI\", system-ui, sans-serif", note: "the body face: Inter first, then the system faces, so a page without fonts.css still reads" },
     { name: "--type-font-display", default: "\"Inter\", \"Segoe UI\", system-ui, sans-serif", note: "equals --type-font-body until tokens/fonts.css is loaded" },
+    { name: "--type-label-line", default: "1.25", note: "The label line height as a multiple of local text size." },
+    { name: "--type-body-line", default: "1.5", note: "The reading line height as a multiple of local text size." },
   ],
   derived: [
     { name: "--type-leading", formula: "calc(var(--control-slot) - var(--F))", line: "F - 8", note: "line height = size + leading" },
@@ -52,8 +54,8 @@ export default defineTokens({
     { name: "--type-code-sm", formula: "var(--type-label-sm)" },
     { name: "--type-code", formula: "var(--type-label)", line: "F - 2", note: "on the label line, never under 9px" },
     { name: "--type-code-lg", formula: "var(--type-label-lg)" },
-    { name: "--type-line-label", formula: "calc(var(--type-label) + var(--type-leading))" },
-    { name: "--type-line-body", formula: "calc(var(--type-body) + var(--type-leading))" },
+    { name: "--type-line-label", linked: "calc(var(--type-label-line) * var(--F))", formula: "calc(var(--type-label) + var(--type-leading))" },
+    { name: "--type-line-body", linked: "calc(var(--type-body-line) * var(--F))", formula: "calc(var(--type-body) + var(--type-leading))" },
     { name: "--type-line-title", formula: "calc(var(--type-title) + var(--type-leading))" },
   ],
   rules: [
@@ -69,6 +71,8 @@ export default defineTokens({
     { id: "implementation", name: "Component properties", what: "A component's own text properties, whose defaults read a size here: a field's label size defaults to `var(--type-label, …)`. Described here only; each is in its component's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
   ],
   guidance: [
+    { tokens: ["--type-label-line"], layer: "primitive", kind: "factor", scales: "none", what: "The label line height as a multiple of local text size.", use: "Set on a linked scope to tune this ratio." },
+    { tokens: ["--type-body-line"], layer: "primitive", kind: "factor", scales: "none", what: "The reading line height as a multiple of local text size.", use: "Set on a linked scope to tune this ratio." },
     { tokens: ["--type-label-case", "--type-label-tracking"], layer: "primitive", kind: "input", scales: "none",
       what: "The case and the tracking of a button's label: none or uppercase, and a letter spacing in em: inputs, none and 0em by default.",
       use: "Set in a theme or on a scope for capitals and a tracked label; the button reads them (its own `--button-text-transform` and `--button-letter-spacing` win) and indents a tracked label by its spacing so it stays centred. No other component reads them." },
